@@ -8,6 +8,7 @@ import '../utils/inventory_scope.dart';
 import 'inventory_report_export.dart';
 import 'inventory_report_labels.dart';
 import 'inventory_report_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _t(String key, [Map<String, Object?>? args]) => 'inventory.reports.$key'.tr(args: args);
 
@@ -185,7 +186,7 @@ class _StockReportViewState extends State<StockReportView> {
             controller: _searchCtrl,
             onChanged: _onSearch,
             style: const TextStyle(fontSize: 13),
-            decoration: reportInputDecoration(hint: searchHint, icon: Icons.search),
+            decoration: reportInputDecoration(hint: searchHint, icon: LucideIcons.search),
           ),
         ),
         Expanded(

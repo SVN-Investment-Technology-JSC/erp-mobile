@@ -5,6 +5,7 @@ import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Modal "Di chuyển CV..." (Move Task Dialog)
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/move-dialog.tsx
@@ -268,7 +269,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                       color: WebPalette.danger50Xfee2e2,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.close, size: 16, color: WebPalette.danger400Xef4444),
+                    child: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger400Xef4444),
                   ),
                 ),
               ],
@@ -295,7 +296,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                   controller: _searchCtrl,
                   onChanged: (val) => setState(() => _query = val.trim()),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                     hintText: 'workspace.move.search_hint'.tr(),
                     hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -323,13 +324,13 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                       if (canMoveToRoot) ...[
                         ListTile(
                           dense: true,
-                          leading: const Icon(Icons.account_tree_outlined, size: 20, color: WebPalette.info500),
+                          leading: const Icon(LucideIcons.network, size: 20, color: WebPalette.info500),
                           title: Text(
                             'workspace.move.root_option'.tr(),
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                           ),
                           trailing: _selectedTargetId == rootTarget
-                              ? const Icon(Icons.check, size: 18, color: WebPalette.info500)
+                              ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                               : null,
                           onTap: () {
                             setState(() {
@@ -348,7 +349,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                         return ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.only(left: 16.0 + 14.0 * t.depth, right: 16),
-                          leading: const Icon(Icons.subdirectory_arrow_right, size: 18, color: WebPalette.neutral500),
+                          leading: const Icon(LucideIcons.cornerDownRight, size: 18, color: WebPalette.neutral500),
                           title: Text(
                             label,
                             style: TextStyle(
@@ -358,7 +359,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                             ),
                           ),
                           trailing: isSelected
-                              ? const Icon(Icons.check, size: 18, color: WebPalette.info500)
+                              ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                               : null,
                           onTap: () {
                             setState(() {

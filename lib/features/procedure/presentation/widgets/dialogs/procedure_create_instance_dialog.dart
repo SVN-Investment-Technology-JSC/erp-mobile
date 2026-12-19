@@ -9,6 +9,7 @@ import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dar
 import '../../services/procedure_workspace_api.dart';
 import '../components/procedure_project_allocation_editor.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hiển thị Modal "Tạo Đơn / Yêu cầu Mới" (Đồng bộ 1:1 với Web `StartInstanceForm`).
 Future<void> showCreateProcedureInstanceDialog({
@@ -506,7 +507,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -867,7 +868,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                           children: [
                             const Padding(
                               padding: EdgeInsets.only(top: 1),
-                              child: Icon(Icons.error_outline, size: 18, color: WebPalette.danger500),
+                              child: Icon(LucideIcons.circleAlert, size: 18, color: WebPalette.danger500),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -950,7 +951,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('$hour:$min', style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
-            const Icon(Icons.access_time, size: 16, color: WebPalette.neutral500),
+            const Icon(LucideIcons.clock, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -971,7 +972,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(_dateFormat.format(date), style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
-            const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+            const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),

@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Địa điểm GPS (GPS Locations Config View) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmGpsLocationsConfigView extends StatefulWidget {
@@ -98,7 +99,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'hrm_config.gps.reload'.tr(),
-                  icon: const Icon(Icons.refresh_rounded, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.refreshCw, size: 20, color: WebPalette.neutral500),
                   onPressed: widget.onRefreshGpsSites,
                 ),
                 const SizedBox(width: 4),
@@ -114,7 +115,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.add, size: 14, color: WebPalette.warning800X78350f),
+                        const Icon(LucideIcons.plus, size: 14, color: WebPalette.warning800X78350f),
                         const SizedBox(width: 4),
                         Text(
                           'hrm_config.gps.add'.tr(),
@@ -183,10 +184,10 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                               decoration: InputDecoration(
                                 hintText: 'hrm_config.gps.search_hint'.tr(),
                                 hintStyle: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
-                                prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral400),
+                                prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                                 suffixIcon: _searchQuery.isNotEmpty
                                     ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 14, color: WebPalette.neutral400),
+                                        icon: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                                         onPressed: () {
                                           _searchCtrl.clear();
                                           setState(() => _searchQuery = '');
@@ -229,7 +230,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                                   style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: WebPalette.neutral500),
+                                const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                               ],
                             ),
                           ),
@@ -361,7 +362,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                               alignment: Alignment.centerRight,
                               child: PopupMenuButton<String>(
                                 padding: EdgeInsets.zero,
-                                icon: const Icon(Icons.more_horiz_rounded, size: 18, color: WebPalette.neutral500),
+                                icon: const Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral500),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 onSelected: (action) {
                                   if (action == 'edit') {
@@ -459,7 +460,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       onPressed: isSubmitting ? null : () => Navigator.pop(modalCtx),
                     ),
                   ],
@@ -484,7 +485,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline, size: 16, color: WebPalette.danger500),
+                        const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger500),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(

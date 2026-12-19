@@ -11,6 +11,7 @@ import '../../screens/maintenance_matrix_asset_screen.dart';
 import '../maintenance_matrix_controller.dart';
 import '../maintenance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ma trận bảo trì (web `MaintenanceMatrixBoard`) gọn cho điện thoại: mỗi thiết bị một thẻ, chạm ô chu kỳ để bật hoặc
 /// tắt (bản nháp), "Lưu thay đổi" ghi một lần; chạm thẻ mở chi tiết thiết bị (ưu tiên, người phụ trách, quy trình,
@@ -366,7 +367,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton.icon(
                         onPressed: _busy || matrix.availableAssets.isEmpty ? null : _addAsset,
-                        icon: const Icon(Icons.add, size: 18),
+                        icon: const Icon(LucideIcons.plus, size: 18),
                         label: Text('maintenance.plan.mx_add_btn'.tr()),
                       ),
                     ),
@@ -375,7 +376,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
                   if (_busy) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator(minHeight: 2)),
                   if (shown.isEmpty)
                     MaintEmpty(
-                      icon: Icons.grid_off_rounded,
+                      icon: LucideIcons.grid2x2X,
                       text: rows.isEmpty
                           ? (widget.canManage ? 'maintenance.plan.mx_empty_manage'.tr() : 'maintenance.plan.mx_empty_view'.tr())
                           : 'maintenance.plan.mx_no_match'.tr(),
@@ -447,7 +448,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
             ]),
           ),
           if (dirty) MaintPill('maintenance.plan.mx_unsaved'.tr(), maintAmber),
-          const Icon(Icons.chevron_right, size: 20, color: AppColors.slate400),
+          const Icon(LucideIcons.chevronRight, size: 20, color: AppColors.slate400),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 4, children: [
@@ -458,7 +459,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
         Wrap(spacing: 12, runSpacing: 4, children: [
           MaintPill(maintPriorityLabel(d.priority), maintPriorityColor(d.priority)),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.person_outline, size: 14, color: AppColors.slate400),
+            const Icon(LucideIcons.user, size: 14, color: AppColors.slate400),
             const SizedBox(width: 3),
             Text(assignee ?? 'maintenance.occ.unassigned'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
           ]),
@@ -483,7 +484,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
           border: Border.all(color: on ? WebPalette.success500X10b981 : maintBorder),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(on ? Icons.check_circle : Icons.radio_button_unchecked, size: 15, color: on ? WebPalette.success600X059669 : AppColors.slate400),
+          Icon(on ? LucideIcons.circleCheck : LucideIcons.circle, size: 15, color: on ? WebPalette.success600X059669 : AppColors.slate400),
           const SizedBox(width: 4),
           Text(label, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.bold : FontWeight.normal, color: on ? WebPalette.success800X065f46 : AppColors.slate600)),
           if (dueText != null) ...[

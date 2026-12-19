@@ -10,6 +10,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'linked_docs_shared.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khối thông tin một tài liệu (web `detailPanel` của `DocumentPanel`), mở dạng bottom sheet trên điện thoại.
 /// Gọi [onChanged] sau mỗi thao tác làm đổi danh sách (gỡ liên kết, gắn việc, khoá, lưu trữ).
@@ -254,7 +255,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
                       for (final o in options)
                         ListTile(
                           dense: true,
-                          leading: const Icon(Icons.folder_outlined, size: 18),
+                          leading: const Icon(LucideIcons.folder, size: 18),
                           title: Text(o.label, style: const TextStyle(fontSize: 13.5)),
                           onTap: () => Navigator.of(ctx).pop(o.id),
                         ),
@@ -343,7 +344,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
         ),
         IconButton(
           tooltip: 'common.close'.tr(),
-          icon: const Icon(Icons.close_rounded, size: 20),
+          icon: const Icon(LucideIcons.x, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ]),
@@ -359,14 +360,14 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
               ? null
               : () => LinkedDocsUtils.download(context, widget.api,
                   documentId: doc.id, name: doc.name, fileName: doc.fileName),
-          icon: const Icon(Icons.download_rounded, size: 16),
+          icon: const Icon(LucideIcons.download, size: 16),
           label: Text('common.download'.tr()),
         ),
         if (current != null && current.sizeBytes != null && LinkedDocsUtils.isPreviewable(current.contentType, fileName: current.fileName))
           OutlinedButton.icon(
             onPressed: () => LinkedDocsUtils.preview(context, widget.api,
                 documentId: doc.id, fileName: current.fileName, contentType: current.contentType),
-            icon: const Icon(Icons.visibility_outlined, size: 16),
+            icon: const Icon(LucideIcons.eye, size: 16),
             label: Text('workspace.linked_docs.preview'.tr()),
           ),
         if (widget.canWrite)
@@ -377,7 +378,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
                       final r = await widget.api.setLocked(doc.id, doc.lockedByUserId == null);
                       return (ok: r.ok, error: r.error);
                     }, doc.lockedByUserId == null ? 'workspace.linked_docs.lock_failed' : 'workspace.linked_docs.unlock_failed'),
-            icon: Icon(doc.lockedByUserId == null ? Icons.lock_outline : Icons.lock_open_outlined, size: 16),
+            icon: Icon(doc.lockedByUserId == null ? LucideIcons.lock : LucideIcons.lockOpen, size: 16),
             label: Text((doc.lockedByUserId == null ? 'workspace.linked_docs.lock' : 'workspace.linked_docs.unlock').tr()),
           ),
         if (widget.canWrite && doc.status == 'active')
@@ -388,7 +389,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
                       final r = await widget.api.setAudience(doc.id, doc.audience == 'customer' ? 'internal' : 'customer');
                       return (ok: r.ok, error: r.error);
                     }, 'Không đổi được phân loại tài liệu.'),
-            icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+            icon: const Icon(LucideIcons.arrowLeftRight, size: 16),
             label: Text(doc.audience == 'customer' ? 'Đổi về nội bộ' : 'Đổi sang tài liệu khách hàng'),
           ),
       ]),
@@ -396,7 +397,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
         const Padding(
           padding: EdgeInsets.only(top: 8),
           child: Row(children: [
-            Icon(Icons.groups_outlined, size: 14, color: WebPalette.info700X0891b2),
+            Icon(LucideIcons.users, size: 14, color: WebPalette.info700X0891b2),
             SizedBox(width: 4),
             Expanded(child: Text('Tài liệu khách hàng', style: TextStyle(fontSize: 12.5, color: WebPalette.info700X0891b2))),
           ]),
@@ -405,7 +406,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(children: [
-            const Icon(Icons.lock_outline, size: 13, color: WebPalette.warning700Xb45309),
+            const Icon(LucideIcons.lock, size: 13, color: WebPalette.warning700Xb45309),
             const SizedBox(width: 4),
             Expanded(
               child: Text(
@@ -419,10 +420,10 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
           ]),
         ),
       _heading('Nơi hiển thị'),
-      _placeRow(Icons.folder_outlined, doc.folderPath ?? widget.pathOf(doc.folderId), 'Thư mục gốc'),
+      _placeRow(LucideIcons.folder, doc.folderPath ?? widget.pathOf(doc.folderId), 'Thư mục gốc'),
       for (final ref in doc.folderRefs)
         _placeRow(
-          Icons.link_rounded,
+          LucideIcons.link2,
           ref.path ?? widget.pathOf(ref.folderId),
           null,
           onRemove: widget.canWrite ? () => _removeFolderRef(doc, ref) : null,
@@ -491,7 +492,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
                   message: 'workspace.linked_docs.unlink'.tr(),
                   child: const Padding(
                     padding: EdgeInsets.all(3),
-                    child: Icon(Icons.close_rounded, size: 13, color: WebPalette.info600X1d4ed8),
+                    child: Icon(LucideIcons.x, size: 13, color: WebPalette.info600X1d4ed8),
                   ),
                 ),
               )
@@ -550,7 +551,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
                         }
                         return (ok: r.ok, error: r.error);
                       }, 'workspace.linked_docs.link_failed'),
-              icon: const Icon(Icons.link_rounded, size: 16),
+              icon: const Icon(LucideIcons.link2, size: 16),
               label: Text('workspace.linked_docs.link_submit'.tr()),
             ),
           ]),
@@ -575,7 +576,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
           if (v.sizeBytes != null && LinkedDocsUtils.isPreviewable(v.contentType, fileName: v.fileName))
             IconButton(
               tooltip: 'workspace.linked_docs.preview'.tr(),
-              icon: const Icon(Icons.visibility_outlined, size: 18),
+              icon: const Icon(LucideIcons.eye, size: 18),
               onPressed: () => LinkedDocsUtils.preview(context, widget.api,
                   documentId: doc.id, versionId: v.id, fileName: v.fileName, contentType: v.contentType),
             ),
@@ -584,7 +585,7 @@ class _LinkedDocDetailSheetState extends State<_LinkedDocDetailSheet> {
           else
             IconButton(
               tooltip: 'workspace.linked_docs.download_file'.tr(args: {'name': v.fileName}),
-              icon: const Icon(Icons.download_rounded, size: 18),
+              icon: const Icon(LucideIcons.download, size: 18),
               onPressed: () => LinkedDocsUtils.download(context, widget.api,
                   documentId: doc.id, name: doc.name, fileName: v.fileName, versionId: v.id),
             ),

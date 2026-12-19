@@ -3,6 +3,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
 import '../screens/correspondence_letter_detail_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
   final LetterSummary letter;
@@ -101,7 +102,7 @@ class CorrespondenceLetterDetailBottomSheet extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, color: WebPalette.neutral500),
                 ),
               ],
             ),

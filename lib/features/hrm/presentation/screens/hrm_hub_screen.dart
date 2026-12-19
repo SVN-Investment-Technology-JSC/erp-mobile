@@ -34,6 +34,7 @@ import '../../config/presentation/views/hrm_config_static_views.dart';
 import '../../requests/presentation/views/hrm_approvals_view.dart';
 import '../../employees/presentation/views/hrm_employees_directory_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _HrmHubCache {
   static DateTime? loadedAt;
@@ -582,7 +583,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(LucideIcons.chevronLeft, size: 20),
           tooltip: 'common.back'.tr(),
           onPressed: () {
             if ((_activeView == 'config' || _activeView == 'policy' || _activeView == 'settings') && _configSubTab != 'OVERVIEW') {
@@ -612,18 +613,18 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
         actions: [
           if (_activeView == 'config' || _activeView == 'policy' || _activeView == 'settings')
             IconButton(
-              icon: const Icon(Icons.view_sidebar_outlined, size: 22),
+              icon: const Icon(LucideIcons.panelRight, size: 22),
               tooltip: 'hrm_hub.appbar.config_menu'.tr(),
               onPressed: () => setState(() => _configSubTab = 'OVERVIEW'),
             ),
           if (_activeView != 'dashboard' && widget.initialView == null)
             IconButton(
-              icon: const Icon(Icons.dashboard_outlined, size: 20),
+              icon: const Icon(LucideIcons.layoutDashboard, size: 20),
               tooltip: 'hrm_hub.appbar.back_to_dashboard'.tr(),
               onPressed: () => _navigateToView('dashboard'),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'common.refresh'.tr(),
             onPressed: () async {
               await _loadAllHrmData();
@@ -824,7 +825,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                         padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                         child: Row(
                           children: [
-                            Icon(Icons.arrow_back_ios_rounded, size: 12, color: WebPalette.info500),
+                            Icon(LucideIcons.chevronLeft, size: 12, color: WebPalette.info500),
                             SizedBox(width: 4),
                             Text('hrm_hub.config.overview'.tr(), style: TextStyle(fontSize: 11.5, color: WebPalette.info500, fontWeight: FontWeight.bold)),
                           ],
@@ -832,7 +833,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right, size: 14, color: WebPalette.neutral400),
+                    const Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400),
                     const SizedBox(width: 4),
                     Text(
                       _getConfigSubTabSubtitle(),
@@ -987,7 +988,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                         color: WebPalette.primary50,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.schedule_rounded, color: WebPalette.warning600Xd97706),
+                      child: const Icon(LucideIcons.clock, color: WebPalette.warning600Xd97706),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

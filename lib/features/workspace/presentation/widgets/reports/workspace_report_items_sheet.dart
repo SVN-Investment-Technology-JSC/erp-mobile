@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// BottomSheet hiển thị danh sách công việc chi tiết khi bấm vào con số trên Báo cáo
 /// Hỗ trợ Tab con theo trạng thái (Đang làm, Đã huỷ, Vướng mắc, Hoàn thành, Chưa làm)
@@ -363,7 +364,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, color: WebPalette.neutral500, size: 20),
+                  icon: const Icon(LucideIcons.x, color: WebPalette.neutral500, size: 20),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -393,7 +394,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 40, color: WebPalette.danger500),
+              const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger500),
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger500)),
               const SizedBox(height: 12),
@@ -412,7 +413,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.inbox_outlined, size: 48, color: WebPalette.neutral400),
+              Icon(LucideIcons.inbox, size: 48, color: WebPalette.neutral400),
               SizedBox(height: 10),
               Text('Không có công việc nào thoả điều kiện', style: TextStyle(color: WebPalette.neutral500, fontSize: 13.5)),
             ],
@@ -530,14 +531,14 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _meta(Icons.person_outline,
+                  _meta(LucideIcons.user,
                       item.assigneeUserId == null || item.assigneeUserId!.isEmpty
                           ? 'workspace.report.item_unassigned'.tr()
                           : (widget.userNames[item.assigneeUserId] ?? item.assigneeUserId!)),
                   if ((item.plannedEnd ?? '').isNotEmpty)
-                    _meta(Icons.calendar_today_outlined, 'workspace.report.item_due'.tr(args: {'date': _dmy(item.plannedEnd)})),
+                    _meta(LucideIcons.calendar, 'workspace.report.item_due'.tr(args: {'date': _dmy(item.plannedEnd)})),
                   if ((item.actualEnd ?? '').isNotEmpty)
-                    _meta(Icons.check_circle_outline, 'workspace.report.item_done'.tr(args: {'date': _dmy(item.actualEnd)})),
+                    _meta(LucideIcons.circleCheck, 'workspace.report.item_done'.tr(args: {'date': _dmy(item.actualEnd)})),
                 ],
               ),
             ],

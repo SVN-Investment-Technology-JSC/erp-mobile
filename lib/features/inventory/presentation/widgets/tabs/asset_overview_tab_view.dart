@@ -4,6 +4,7 @@ import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Tổng quan tham số" (web AssetDetail TAB 1): thông số kỹ thuật (sửa được) và định danh, vị trí.
 class AssetOverviewTabView extends StatefulWidget {
@@ -150,7 +151,7 @@ class _AssetOverviewTabViewState extends State<AssetOverviewTabView> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: AppColors.slate200),
                       ),
-                      child: const Icon(Icons.qr_code_2, size: 30, color: AppColors.slate700),
+                      child: const Icon(LucideIcons.qrCode, size: 30, color: AppColors.slate700),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -250,7 +251,7 @@ class _AssetOverviewTabViewState extends State<AssetOverviewTabView> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 18, color: WebPalette.danger500),
+                    icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                     onPressed: () {
                       final removed = _rows[i];
                       setState(() => _rows.removeAt(i));
@@ -261,7 +262,7 @@ class _AssetOverviewTabViewState extends State<AssetOverviewTabView> {
               ),
             ),
           TextButton.icon(
-            icon: const Icon(Icons.add, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('inventory.assets.spec_add'.tr()),
             onPressed: () => setState(() => _rows.add(_SpecRow('', ''))),
           ),

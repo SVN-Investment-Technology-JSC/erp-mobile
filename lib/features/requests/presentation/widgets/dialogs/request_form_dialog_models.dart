@@ -17,22 +17,22 @@ const List<RequestCategoryOption> kRequestCategories = [
   RequestCategoryOption(
     key: 'leave',
     label: 'Đơn xin nghỉ',
-    icon: Icons.event_note_outlined,
+    icon: LucideIcons.calendarClock,
   ),
   RequestCategoryOption(
     key: 'ot',
     label: 'Đơn tăng ca',
-    icon: Icons.access_time_filled_rounded,
+    icon: LucideIcons.clock,
   ),
   RequestCategoryOption(
     key: 'business_trip',
     label: 'Đơn công tác',
-    icon: Icons.business_center_outlined,
+    icon: LucideIcons.briefcase,
   ),
   RequestCategoryOption(
     key: 'correction',
     label: 'Đơn giải trình chấm công',
-    icon: Icons.edit_calendar_outlined,
+    icon: LucideIcons.calendarCog,
   ),
 ];
 

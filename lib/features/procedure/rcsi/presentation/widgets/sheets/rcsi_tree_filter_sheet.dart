@@ -7,6 +7,7 @@ import '../../../domain/rcsi_definition_models.dart';
 import '../../state/rcsi_columns_mixin.dart';
 import '../../state/rcsi_store.dart';
 import '../components/rcsi_common.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn nút chọn sơ đồ (`triggerLabel` của web).
 String rcsiTreeTriggerLabel(RcsiStore store, ProcedureDefinition? definition) {
@@ -68,7 +69,7 @@ class _TreeFilterBody extends StatelessWidget {
         children: [
           ListTile(
             leading: Icon(
-              allSelected ? Icons.check_rounded : null,
+              allSelected ? LucideIcons.check : null,
               color: AppColors.primary,
             ),
             title: Text(

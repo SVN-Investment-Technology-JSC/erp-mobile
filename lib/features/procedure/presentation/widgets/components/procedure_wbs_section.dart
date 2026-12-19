@@ -11,6 +11,7 @@ import '../../services/procedure_runtime_api.dart';
 import '../sheets/procedure_wbs_editor_sheet.dart';
 import 'procedure_option_picker.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phân rã công việc (WBS) của vai E trên điện thoại, như `SubtaskPanel` của web: nạp đầu việc từ thiết bị,
 /// tự nhập / sửa (tên, trọng số, người nhận, vật tư, song song hay tuần tự), chọn thiết bị, hoàn tất / bỏ
@@ -332,7 +333,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info500),
                     ),
                   const SizedBox(width: 4),
-                  Icon(open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
+                  Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -397,7 +398,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
           const SizedBox(height: 4),
           OutlinedButton.icon(
             onPressed: _working ? null : _pickAsset,
-            icon: _workingKey == 'asset' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.precision_manufacturing_outlined, size: 16),
+            icon: _workingKey == 'asset' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.factory, size: 16),
             label: Text(
               code == null ? 'procedure.wbs.pick_asset'.tr() : (name == null ? code : '$name ($code)'),
               maxLines: 1,
@@ -438,7 +439,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
           Row(
             children: [
               Icon(
-                st.isCompleted ? Icons.check_circle : (st.isCancelled ? Icons.cancel_outlined : Icons.radio_button_unchecked),
+                st.isCompleted ? LucideIcons.circleCheck : (st.isCancelled ? LucideIcons.circleX : LucideIcons.circle),
                 size: 16,
                 color: st.isCompleted ? WebPalette.success500 : (st.isCancelled ? WebPalette.neutral400 : WebPalette.warning600Xd97706),
               ),
@@ -486,7 +487,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                 onTap: () => ProcedureRuntimeApi.openAttachmentPreview(context, widget.service.dio, instanceId: widget.instance.id, attachment: file),
                 child: Row(
                   children: [
-                    const Icon(Icons.attach_file, size: 14, color: WebPalette.info500),
+                    const Icon(LucideIcons.paperclip, size: 14, color: WebPalette.info500),
                     const SizedBox(width: 4),
                     Expanded(child: Text(file.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: WebPalette.info500))),
                   ],
@@ -501,18 +502,18 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                 children: [
                   TextButton.icon(
                     onPressed: _working || widget.busy ? null : () => _attach(st),
-                    icon: _workingKey == 'upload:${st.id}' ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.attach_file, size: 15),
+                    icon: _workingKey == 'upload:${st.id}' ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.paperclip, size: 15),
                     label: Text('procedure.wbs.attach'.tr(), style: const TextStyle(fontSize: 12)),
                   ),
                   TextButton.icon(
                     onPressed: _working || widget.busy ? null : () => _complete(st),
-                    icon: const Icon(Icons.check_circle_outline, size: 15, color: WebPalette.success500),
+                    icon: const Icon(LucideIcons.circleCheck, size: 15, color: WebPalette.success500),
                     label: Text('procedure.wbs.done'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.success500)),
                   ),
                   if (_canManage)
                     TextButton.icon(
                       onPressed: _working || widget.busy ? null : () => _cancel(st),
-                      icon: const Icon(Icons.close, size: 15, color: WebPalette.neutral400),
+                      icon: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                       label: Text('procedure.wbs.skip'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                     ),
                 ],
@@ -563,7 +564,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
           else
             ElevatedButton.icon(
               onPressed: _working ? null : () => _order(remaining),
-              icon: _workingKey == 'materials' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.shopping_cart_outlined, size: 16),
+              icon: _workingKey == 'materials' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.shoppingCart, size: 16),
               label: Text(
                 orders.isNotEmpty
                     ? 'procedure.wbs.order_more'.tr()
@@ -592,7 +593,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
             ),
           OutlinedButton.icon(
             onPressed: _working ? null : _openEditor,
-            icon: _workingKey == 'subtasks' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.edit_outlined, size: 16),
+            icon: _workingKey == 'subtasks' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.pencil, size: 16),
             label: Text(subtasks.isEmpty ? 'procedure.wbs.manual'.tr() : 'procedure.wbs.edit'.tr(), style: const TextStyle(fontSize: 12.5)),
           ),
         ],

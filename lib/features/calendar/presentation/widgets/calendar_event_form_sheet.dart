@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Giờ mặc định khi tạo lịch mới không có giờ gợi ý (khớp `suggestStart` của web: 07:30 đến 17:00).
 const TimeOfDay calendarEventDefaultStart = TimeOfDay(hour: 7, minute: 30);
@@ -290,7 +291,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                       onChanged: (_) => setModalState(() {}),
                       decoration: InputDecoration(
                         hintText: 'Tìm theo tên hoặc đơn vị...',
-                        prefixIcon: const Icon(Icons.search, size: 18),
+                        prefixIcon: const Icon(LucideIcons.search, size: 18),
                         isDense: true,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -551,7 +552,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.warning_amber_rounded, color: WebPalette.danger500, size: 20),
+                        const Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -599,7 +600,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _pickDate(true),
-                        icon: const Icon(Icons.calendar_today, size: 16),
+                        icon: const Icon(LucideIcons.calendar, size: 16),
                         label: Text('Từ: ${dFmt.format(_startDate)}', style: const TextStyle(fontSize: 12.5)),
                       ),
                     ),
@@ -607,7 +608,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: () => _pickTime(true),
-                        icon: const Icon(Icons.access_time, size: 16),
+                        icon: const Icon(LucideIcons.clock, size: 16),
                         label: Text(_startTime.format(context), style: const TextStyle(fontSize: 12.5)),
                       ),
                     ],
@@ -619,7 +620,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _pickDate(false),
-                        icon: const Icon(Icons.calendar_today, size: 16),
+                        icon: const Icon(LucideIcons.calendar, size: 16),
                         label: Text('Đến: ${dFmt.format(_endDate)}', style: const TextStyle(fontSize: 12.5)),
                       ),
                     ),
@@ -627,7 +628,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: () => _pickTime(false),
-                        icon: const Icon(Icons.access_time, size: 16),
+                        icon: const Icon(LucideIcons.clock, size: 16),
                         label: Text(_endTime.format(context), style: const TextStyle(fontSize: 12.5)),
                       ),
                     ],
@@ -727,7 +728,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
         Tooltip(
           message: hint,
           triggerMode: TooltipTriggerMode.tap,
-          child: const Icon(Icons.help_outline_rounded, size: 16, color: WebPalette.neutral400),
+          child: const Icon(LucideIcons.circleHelp, size: 16, color: WebPalette.neutral400),
         ),
       ],
     );
@@ -742,7 +743,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(count > 0 ? '$count người' : 'Chọn', style: const TextStyle(fontSize: 12.5, color: WebPalette.info500, fontWeight: FontWeight.w600)),
-          const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral500),
+          const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral500),
         ],
       ),
       onTap: onTap,

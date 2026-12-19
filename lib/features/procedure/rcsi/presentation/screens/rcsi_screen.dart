@@ -16,6 +16,7 @@ import '../widgets/sheets/rcsi_archived_sheet.dart';
 import '../widgets/sheets/rcsi_create_definition_sheet.dart';
 import '../widgets/sheets/rcsi_option_picker_sheet.dart';
 import 'rcsi_definition_screen.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ma trận RCSI — danh sách quy trình (nhóm, trạng thái, tìm kiếm, phân trang 10
 /// như web). Bấm một quy trình để xem luồng bước và phân vai.
@@ -123,7 +124,7 @@ class _RcsiScreenState extends State<RcsiScreen> with SingleTickerProviderStateM
                 icon: Badge(
                   isLabelVisible: _store.archivedDefinitions.isNotEmpty,
                   label: Text('${_store.archivedDefinitions.length}'),
-                  child: const Icon(Icons.inventory_2_outlined),
+                  child: const Icon(LucideIcons.package),
                 ),
               ),
           ],
@@ -214,7 +215,7 @@ class _RcsiScreenState extends State<RcsiScreen> with SingleTickerProviderStateM
             children: [
               if (_store.groups.isNotEmpty)
                 ActionChip(
-                  avatar: const Icon(Icons.filter_list_rounded, size: 16),
+                  avatar: const Icon(LucideIcons.listFilter, size: 16),
                   label: Text(
                     _store.groupFilter.isEmpty
                         ? 'procedure.rcsi.list.group_all'.tr()
@@ -246,7 +247,7 @@ class _RcsiScreenState extends State<RcsiScreen> with SingleTickerProviderStateM
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
           child: Column(
             children: [
-              const Icon(Icons.table_chart_outlined, size: 40, color: AppColors.slate300),
+              const Icon(LucideIcons.table2, size: 40, color: AppColors.slate300),
               const SizedBox(height: 10),
               Text(
                 _store.activeDefinitions.isEmpty
@@ -335,7 +336,7 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, size: 40, color: AppColors.slate400),
+            const Icon(LucideIcons.cloudOff, size: 40, color: AppColors.slate400),
             const SizedBox(height: 10),
             Text('procedure.rcsi.error.title'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
@@ -343,7 +344,7 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(LucideIcons.refreshCw),
               label: Text('procedure.rcsi.common.retry'.tr()),
             ),
           ],

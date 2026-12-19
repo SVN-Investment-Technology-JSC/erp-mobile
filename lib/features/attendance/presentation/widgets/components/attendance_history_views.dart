@@ -5,6 +5,7 @@ import '../../../../hrm/absence/domain/absence_logic.dart';
 import '../tabs/attendance_monthly_requests_tab.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part 'attendance_history_matrix.dart';
 
@@ -200,7 +201,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         color: WebPalette.neutral100Xeef2ff,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.grid_view_rounded, size: 20, color: WebPalette.info500X4f46e5),
+                      child: const Icon(LucideIcons.layoutGrid, size: 20, color: WebPalette.info500X4f46e5),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -232,7 +233,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                         ),
                         child: widget.isLoadingTimesheet
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.refresh_rounded, size: 16, color: WebPalette.info500X4f46e5),
+                            : const Icon(LucideIcons.refreshCw, size: 16, color: WebPalette.info500X4f46e5),
                       ),
                     ),
                   ],
@@ -282,7 +283,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Icon(
-                                        Icons.grid_view_rounded,
+                                        LucideIcons.layoutGrid,
                                         size: 13,
                                         color: _historyViewMode == 0
                                             ? WebPalette.info500X4f46e5
@@ -332,7 +333,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Icon(
-                                        Icons.history_rounded,
+                                        LucideIcons.history,
                                         size: 13.5,
                                         color: _historyViewMode == 1
                                             ? WebPalette.neutral900
@@ -382,14 +383,14 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                             isDense: true,
                             menuMaxHeight: 280,
                             borderRadius: BorderRadius.circular(10),
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: WebPalette.neutral500),
+                            icon: const Icon(LucideIcons.chevronDown, size: 17, color: WebPalette.neutral500),
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                             items: widget.availableMonths.map((m) {
                               return DropdownMenuItem(
                                 value: m,
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.calendar_today_outlined, size: 12, color: WebPalette.neutral500),
+                                    const Icon(LucideIcons.calendar, size: 12, color: WebPalette.neutral500),
                                     const SizedBox(width: 5),
                                     Expanded(
                                       child: Text(
@@ -498,7 +499,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.calendar_month_outlined,
+                          LucideIcons.calendarDays,
                           size: 15,
                           color: _matrixSubTab == 0 ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
@@ -531,7 +532,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.description_outlined,
+                          LucideIcons.fileText,
                           size: 15,
                           color: _matrixSubTab == 1 ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
@@ -564,7 +565,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.assignment_outlined,
+                          LucideIcons.clipboardList,
                           size: 15,
                           color: _matrixSubTab == 2 ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
@@ -716,7 +717,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.calendar, size: 14, color: WebPalette.neutral500),
                   const SizedBox(width: 6),
                   Text(
                     _formatDate(item.workDate),
@@ -801,7 +802,7 @@ class _AttendanceHistoryViewState extends State<AttendanceHistoryView> {
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 onPressed: () => widget.onExplainItem(item),
-                icon: const Icon(Icons.edit_note_rounded, size: 16, color: WebPalette.info500),
+                icon: const Icon(LucideIcons.notebookPen, size: 16, color: WebPalette.info500),
                 label: Text(
                   'attendance.log.explain'.tr(),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info500),

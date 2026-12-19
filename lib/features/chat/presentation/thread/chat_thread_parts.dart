@@ -16,6 +16,7 @@ import 'chat_composer_menu_logic.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phần giao diện thuần của khung chat (không giữ state): tách khỏi `chat_thread_screen.dart` cho gọn file.
 
@@ -225,7 +226,7 @@ class ChatSeenStatusLine extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: const [
-            Icon(Icons.done_all_rounded, size: 14, color: WebPalette.neutral400),
+            Icon(LucideIcons.checkCheck, size: 14, color: WebPalette.neutral400),
             SizedBox(width: 3),
             Text(
               'Đã nhận',
@@ -241,7 +242,7 @@ class ChatSeenStatusLine extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: const [
-          Icon(Icons.done_rounded, size: 13, color: WebPalette.neutral400),
+          Icon(LucideIcons.check, size: 13, color: WebPalette.neutral400),
           SizedBox(width: 3),
           Text(
             'Đã gửi',
@@ -723,7 +724,7 @@ void showChatMessageActionSheet(
                 children: [
                   if (showReply) ...[
                     _ActionMenuItem(
-                      icon: Icons.reply_rounded,
+                      icon: LucideIcons.reply,
                       title: 'Trả lời',
                       onTap: () {
                         Navigator.pop(ctx);
@@ -734,7 +735,7 @@ void showChatMessageActionSheet(
                   ],
                   if (msg.sticker == null) ...[
                     _ActionMenuItem(
-                      icon: Icons.copy_rounded,
+                      icon: LucideIcons.copy,
                       title: 'Sao chép',
                       onTap: () {
                         Navigator.pop(ctx);
@@ -745,7 +746,7 @@ void showChatMessageActionSheet(
                   ],
                   if (showPin) ...[
                     _ActionMenuItem(
-                      icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                      icon: isPinned ? LucideIcons.pin : LucideIcons.pin,
                       title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
                       onTap: () {
                         Navigator.pop(ctx);
@@ -756,7 +757,7 @@ void showChatMessageActionSheet(
                   ],
                   if (showForward)
                     _ActionMenuItem(
-                      icon: Icons.forward_rounded,
+                      icon: LucideIcons.forward,
                       title: 'Chuyển tiếp',
                       onTap: () {
                         Navigator.pop(ctx);
@@ -766,7 +767,7 @@ void showChatMessageActionSheet(
                   if (downloadLabel != null) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
-                      icon: Icons.download_rounded,
+                      icon: LucideIcons.download,
                       title: downloadLabel,
                       onTap: () {
                         Navigator.pop(ctx);
@@ -777,7 +778,7 @@ void showChatMessageActionSheet(
                   if (showForward && showShareAction(msg)) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
-                      icon: Icons.ios_share_rounded,
+                      icon: LucideIcons.share,
                       title: 'Chia sẻ tệp',
                       onTap: () {
                         Navigator.pop(ctx);
@@ -788,7 +789,7 @@ void showChatMessageActionSheet(
                   if (hasMessageReminder) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
-                      icon: Icons.alarm_add_rounded,
+                      icon: LucideIcons.alarmClockPlus,
                       title: 'Nhắc về tin này',
                       onTap: () {
                         Navigator.pop(ctx);
@@ -799,7 +800,7 @@ void showChatMessageActionSheet(
                   if (canEdit) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
-                      icon: Icons.edit_outlined,
+                      icon: LucideIcons.pencil,
                       title: 'Chỉnh sửa',
                       onTap: () {
                         Navigator.pop(ctx);
@@ -810,7 +811,7 @@ void showChatMessageActionSheet(
                   if (isMe && showRemove) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
-                      icon: Icons.delete_outline_rounded,
+                      icon: LucideIcons.trash2,
                       title: tombstoneOnRecall ? 'Xóa / Thu hồi' : 'Xóa tin nhắn',
                       color: Colors.redAccent,
                       onTap: () {
@@ -855,7 +856,7 @@ void _showShareChoices(
             ),
             if (routes.contains(ChatShareRoute.forwardInApp))
               _ActionMenuItem(
-                icon: Icons.forward_rounded,
+                icon: LucideIcons.forward,
                 title: 'Chuyển tiếp cho người / nhóm khác',
                 onTap: () {
                   Navigator.pop(ctx);
@@ -865,7 +866,7 @@ void _showShareChoices(
             if (routes.contains(ChatShareRoute.shareOut))
               for (final attachment in msg.attachments)
                 _ActionMenuItem(
-                  icon: Icons.apps_rounded,
+                  icon: LucideIcons.layoutGrid,
                   title: msg.attachments.length == 1
                       ? 'Chia sẻ ra ứng dụng khác'
                       : 'Ra ứng dụng khác: ${shareFileLabel(attachment.fileName)}',
@@ -1007,7 +1008,7 @@ class ChatComposerBanner extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral400),
+            icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
             onPressed: onClose,
           ),
         ],

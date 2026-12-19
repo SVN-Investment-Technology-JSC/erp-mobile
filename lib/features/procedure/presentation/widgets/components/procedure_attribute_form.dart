@@ -8,6 +8,7 @@ import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProcedureAttributeSlot {
   final String key;
@@ -571,7 +572,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
                             const SizedBox(width: 4),
                             Tooltip(
                               message: 'procedure.attribute.missing_bank_warning'.tr(),
-                              child: const Icon(Icons.info_outline, size: 13, color: WebPalette.warning600Xd97706),
+                              child: const Icon(LucideIcons.info, size: 13, color: WebPalette.warning600Xd97706),
                             ),
                           ],
                         ],
@@ -829,7 +830,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -843,7 +844,7 @@ class _ProcedureAttributeFormState extends State<ProcedureAttributeForm> {
             if (displayText.isNotEmpty && !widget.disabled)
               GestureDetector(
                 onTap: () => _updateDraft(key, 'date', null),
-                child: const Icon(Icons.close, size: 15, color: WebPalette.neutral400),
+                child: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
               ),
           ],
         ),

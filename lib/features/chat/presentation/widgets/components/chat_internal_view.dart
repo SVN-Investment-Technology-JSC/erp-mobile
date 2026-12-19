@@ -24,6 +24,7 @@ import '../../screens/chat_thread_screen.dart';
 import '../dialogs/create_group_dialog.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ChatInternalView extends StatefulWidget {
   const ChatInternalView({super.key});
@@ -188,7 +189,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 focusNode: _searchFocus,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 20, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral400),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,
@@ -213,7 +214,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(Icons.done_all_rounded, color: WebPalette.neutral900, size: 20),
+                icon: const Icon(LucideIcons.checkCheck, color: WebPalette.neutral900, size: 20),
                 tooltip: 'Đánh dấu đã đọc tất cả',
                 onPressed: () async {
                   final count = await chatProvider.markAllRead();
@@ -239,7 +240,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
             child: IconButton(
               key: const Key('chatSettingsButton'),
-              icon: const Icon(Icons.settings_outlined, color: WebPalette.neutral900, size: 20),
+              icon: const Icon(LucideIcons.settings, color: WebPalette.neutral900, size: 20),
               tooltip: 'Cài đặt chat',
               onPressed: () => showChatSettingsSheet(context),
             ),
@@ -252,7 +253,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: const Icon(Icons.group_add_outlined, color: AppColors.emerald, size: 20),
+              icon: const Icon(LucideIcons.userPlus, color: AppColors.emerald, size: 20),
               tooltip: 'Tạo nhóm',
               onPressed: () => _openCreateGroup(people),
             ),
@@ -423,7 +424,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 22),
+              child: const Icon(LucideIcons.sparkles, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -460,7 +461,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: WebPalette.info300X818cf8, size: 20),
+            const Icon(LucideIcons.chevronRight, color: WebPalette.info300X818cf8, size: 20),
           ],
         ),
       ),
@@ -488,7 +489,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: Colors.amber.shade600, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.apartment_rounded, color: Colors.white, size: 24),
+                child: const Icon(LucideIcons.building2, color: Colors.white, size: 24),
               ),
             const SizedBox(width: 12),
             Expanded(
@@ -802,12 +803,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               if (isPinned)
                 const Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.push_pin_rounded, size: 13.5, color: AppColors.emerald),
+                  child: Icon(LucideIcons.pin, size: 13.5, color: AppColors.emerald),
                 ),
               if (isMuted)
                 const Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.notifications_off_outlined, size: 13.5, color: WebPalette.neutral400),
+                  child: Icon(LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
                 ),
             ],
           ),
@@ -964,7 +965,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         trailing: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(8)),
-          child: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: WebPalette.neutral500),
+          child: const Icon(LucideIcons.messageCircle, size: 16, color: WebPalette.neutral500),
         ),
       ),
     );

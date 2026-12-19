@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thanh chuyển tab phụ cho Quỹ nghỉ bù: Số dư | Chuyển đổi tháng | Phân loại làm thêm
 class CompOffSubTabBar extends StatelessWidget {
@@ -98,7 +99,7 @@ class CompOffActionBar extends StatelessWidget {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.tune_rounded, size: 17, color: WebPalette.neutral900),
+                Icon(LucideIcons.slidersHorizontal, size: 17, color: WebPalette.neutral900),
                 SizedBox(width: 8),
                 Text(
                   'Điều chỉnh quỹ nghỉ bù',
@@ -117,7 +118,7 @@ class CompOffActionBar extends StatelessWidget {
         // 2. Chạy hết hạn lô (API thực tế POST /comp-off/expire)
         _buildSecondaryButton(
           label: isExpiringLots ? 'Đang chạy…' : 'Hết hạn lô',
-          icon: Icons.timer_outlined,
+          icon: LucideIcons.timer,
           isLoading: isExpiringLots,
           onTap: isExpiringLots ? null : onRunExpire,
         ),

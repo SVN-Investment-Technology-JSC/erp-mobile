@@ -12,6 +12,7 @@ import '../../domain/maintenance_plan.dart';
 import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../widgets/dialogs/maintenance_occurrence_dialogs.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một phiếu bảo trì / sự cố (web `OccurrenceDetail`): tình trạng và việc cần làm tiếp, hồ sơ Quy trình,
 /// thông tin, nhật ký, tệp đính kèm (xem trong app), và xử lý phiếu: hoàn thành (nội dung thực hiện + tệp), gửi lại
@@ -411,7 +412,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), tooltip: 'maintenance.occ.refresh'.tr(), onPressed: _load),
+          IconButton(icon: const Icon(LucideIcons.refreshCw), tooltip: 'maintenance.occ.refresh'.tr(), onPressed: _load),
         ],
       ),
       body: _loading && occ == null
@@ -563,7 +564,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
         FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: _red),
           onPressed: _resubmit,
-          icon: const Icon(Icons.send_outlined, size: 16),
+          icon: const Icon(LucideIcons.send, size: 16),
           label: Text('maintenance.occ.resubmit'.tr()),
         ),
       ],
@@ -587,7 +588,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _retrying ? null : _retryDispatch,
-            icon: const Icon(Icons.replay, size: 16),
+            icon: const Icon(LucideIcons.rotateCcw, size: 16),
             label: Text(_retrying ? 'maintenance.occ.redispatching'.tr() : 'maintenance.occ.redispatch'.tr()),
           ),
         ],
@@ -685,7 +686,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => ProcedureScreen(initialInstanceId: p.instanceId)),
             ),
-            icon: const Icon(Icons.open_in_new, size: 16),
+            icon: const Icon(LucideIcons.externalLink, size: 16),
             label: Text('maintenance.plan.proc_open'.tr(args: {'code': p.instanceCode})),
           ),
         ),
@@ -740,8 +741,8 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
                 border: step.status == 'pending' ? Border.all(color: WebPalette.neutral300, width: 2) : null,
               ),
               child: switch (step.status) {
-                'completed' => const Icon(Icons.check, size: 14, color: Colors.white),
-                'rejected' || 'cancelled' => const Icon(Icons.close, size: 14, color: Colors.white),
+                'completed' => const Icon(LucideIcons.check, size: 14, color: Colors.white),
+                'rejected' || 'cancelled' => const Icon(LucideIcons.x, size: 14, color: Colors.white),
                 'ready' || 'in_progress' => const Center(child: CircleAvatar(radius: 4, backgroundColor: Colors.white)),
                 _ => null,
               },
@@ -919,7 +920,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
                         style: const TextStyle(fontSize: 13.5, color: _blue, fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.edit_outlined, size: 15, color: _blue),
+                  const Icon(LucideIcons.pencil, size: 15, color: _blue),
                 ]),
               )
             : _text(assignee),
@@ -1012,7 +1013,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
               if (_perm.canDeleteAttachments && open)
                 IconButton(
                   tooltip: 'maintenance.occ.attach_remove'.tr(),
-                  icon: const Icon(Icons.delete_outline, size: 20, color: _red),
+                  icon: const Icon(LucideIcons.trash2, size: 20, color: _red),
                   onPressed: () => _removeAttachment(a),
                 ),
             ]),
@@ -1075,14 +1076,14 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           if (canResubmit)
             FilledButton.icon(
               onPressed: _resubmit,
-              icon: const Icon(Icons.send_outlined, size: 16),
+              icon: const Icon(LucideIcons.send, size: 16),
               label: Text('maintenance.occ.resubmit'.tr()),
             ),
           if (canOverride)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(foregroundColor: _red),
               onPressed: _override,
-              icon: const Icon(Icons.lock_outline, size: 16),
+              icon: const Icon(LucideIcons.lock, size: 16),
               label: Text('maintenance.occ.override'.tr()),
             ),
         ]),
@@ -1110,7 +1111,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       ),
       for (var i = 0; i < _files.length; i++)
         Row(children: [
-          const Icon(Icons.attach_file, size: 16, color: AppColors.slate500),
+          const Icon(LucideIcons.paperclip, size: 16, color: AppColors.slate500),
           const SizedBox(width: 4),
           Expanded(
             child: Text(_files[i].name,
@@ -1118,7 +1119,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close, size: 16),
+            icon: const Icon(LucideIcons.x, size: 16),
             onPressed: _busy
                 ? null
                 : () => setState(() {
@@ -1130,7 +1131,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: _busy ? null : _pickFiles,
-          icon: const Icon(Icons.attach_file, size: 16),
+          icon: const Icon(LucideIcons.paperclip, size: 16),
           label: Text('maintenance.occ.attach_add'.tr()),
         ),
       ),
@@ -1146,7 +1147,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           onPressed: _busy || _noteCtrl.text.trim().isEmpty ? null : _complete,
           icon: _busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.check_circle_outline, size: 18),
+              : const Icon(LucideIcons.circleCheck, size: 18),
           label: Text('maintenance.occ.complete'.tr()),
         ),
       ),

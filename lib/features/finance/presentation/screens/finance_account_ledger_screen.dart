@@ -9,6 +9,7 @@ import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Sổ tài khoản" (web `LedgerDrawer`): lọc từ/đến ngày, số dư đầu kỳ, bút toán kèm số dư sau, 20 dòng/trang.
 /// Cần quyền xem số dư (server `canSeeBalances`) — cùng điều kiện mở trang Tài khoản.
@@ -246,7 +247,7 @@ class _DateChip extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 15, color: FinanceColors.muted),
+            const Icon(LucideIcons.calendar, size: 15, color: FinanceColors.muted),
             const SizedBox(width: 6),
             Expanded(
               child: Text(has ? formatFinanceDate(value) : label,
@@ -259,7 +260,7 @@ class _DateChip extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 iconSize: 16,
-                icon: const Icon(Icons.close_rounded, color: FinanceColors.muted),
+                icon: const Icon(LucideIcons.x, color: FinanceColors.muted),
                 onPressed: onClear,
               )
             else

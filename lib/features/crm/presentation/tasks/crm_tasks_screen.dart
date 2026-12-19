@@ -16,6 +16,7 @@ import '../common/crm_ui.dart';
 import '../crm_nav.dart';
 import '../utils/crm_scope.dart';
 import 'crm_task_actions.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trang "Việc cần xử lý" (web `tasks/tasks-page.tsx`): "Chờ tôi duyệt", "Việc của tôi", "Đang chờ duyệt". Bấm thẻ:
 /// duyệt qua Quy trình thì mở hồ sơ bên Quy trình; còn lại mở báo giá kèm nút quay về. Đóng màn đã mở → tải lại.
@@ -226,7 +227,7 @@ class _CrmTasksScreenState extends State<CrmTasksScreen> with SingleTickerProvid
         actions: [
           IconButton(
             tooltip: 'crm.tasks.refresh'.tr(),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(LucideIcons.refreshCw),
             onPressed: _loading ? null : _load,
           ),
         ],

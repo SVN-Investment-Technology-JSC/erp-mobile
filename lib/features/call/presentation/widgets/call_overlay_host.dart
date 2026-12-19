@@ -14,6 +14,7 @@ import '../call_service.dart';
 import 'call_record_button.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lớp nổi của cuộc gọi, bọc quanh toàn bộ app (`MaterialApp.builder`): **màn cuộc gọi đến toàn màn hình** (Nghe / Từ chối /
 /// Xem trước rồi nghe) và **thanh nổi** khi cuộc gọi đang thu nhỏ. Cũng gắn [CallService] với phiên đăng nhập hiện tại.
@@ -129,7 +130,7 @@ class _IncomingCallCard extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(video ? Icons.videocam_rounded : Icons.call_rounded, color: WebPalette.success300X6ee7b7, size: 18),
+                                Icon(video ? LucideIcons.video : LucideIcons.phone, color: WebPalette.success300X6ee7b7, size: 18),
                                 const SizedBox(width: 6),
                                 Text(kindLabel, style: const TextStyle(color: WebPalette.success200Xa7f3d0, fontSize: 15, fontWeight: FontWeight.w600)),
                               ],
@@ -159,13 +160,13 @@ class _IncomingCallCard extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
                                 _RoundAction(
-                                  icon: Icons.call_end_rounded,
+                                  icon: LucideIcons.phoneOff,
                                   label: 'Từ chối',
                                   color: WebPalette.danger400Xef4444,
                                   onTap: () => unawaited(controller.decline()),
                                 ),
                                 _RoundAction(
-                                  icon: video ? Icons.videocam_rounded : Icons.call_rounded,
+                                  icon: video ? LucideIcons.video : LucideIcons.phone,
                                   label: 'Nghe',
                                   color: WebPalette.success500X10b981,
                                   onTap: () => unawaited(controller.beginAccept()),
@@ -175,7 +176,7 @@ class _IncomingCallCard extends StatelessWidget {
                             const SizedBox(height: 22),
                             TextButton.icon(
                               onPressed: () => unawaited(controller.beginAccept(withPreview: true)),
-                              icon: const Icon(Icons.tune_rounded, size: 18, color: WebPalette.info300X93c5fd),
+                              icon: const Icon(LucideIcons.slidersHorizontal, size: 18, color: WebPalette.info300X93c5fd),
                               label: const Text(
                                 'Xem trước micro/camera rồi nghe',
                                 style: TextStyle(color: WebPalette.info300X93c5fd, fontWeight: FontWeight.w600),
@@ -346,7 +347,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
             padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
             child: Row(
               children: [
-                const Icon(Icons.call_rounded, color: Colors.white, size: 20),
+                const Icon(LucideIcons.phone, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -370,7 +371,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                   label: c.micOn ? 'Tắt micro' : 'Bật micro',
                   child: IconButton(
                     onPressed: c.phase == CallPhase.inCall ? () => unawaited(c.toggleMic()) : null,
-                    icon: Icon(c.micOn ? Icons.mic_rounded : Icons.mic_off_rounded, color: Colors.white),
+                    icon: Icon(c.micOn ? LucideIcons.mic : LucideIcons.micOff, color: Colors.white),
                   ),
                 ),
                 Semantics(
@@ -379,7 +380,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                   child: IconButton(
                     style: IconButton.styleFrom(backgroundColor: WebPalette.danger400Xef4444),
                     onPressed: () => unawaited(c.hangup()),
-                    icon: const Icon(Icons.call_end_rounded, color: Colors.white),
+                    icon: const Icon(LucideIcons.phoneOff, color: Colors.white),
                   ),
                 ),
               ],

@@ -6,6 +6,7 @@ import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_flow_logic.dart';
 import '../../utils/correspondence_error.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô chọn một mục danh mục (loại văn bản, độ khẩn, độ mật) kèm nút "+" thêm nhanh mục mới ngay lúc nhập,
 /// như `CatalogField` của web. Nút "+" chỉ hiện với người được thêm (người cấu hình, văn thư); API kiểm lại quyền.
@@ -149,7 +150,7 @@ class _CatalogPickerFieldState extends State<CatalogPickerField> {
               const SizedBox(width: 6),
               IconButton.outlined(
                 tooltip: 'correspondence.catalog.add_tooltip'.tr(args: {'noun': _noun}),
-                icon: Icon(_adding ? Icons.close : Icons.add, size: 18),
+                icon: Icon(_adding ? LucideIcons.x : LucideIcons.plus, size: 18),
                 onPressed: widget.enabled && !_busy ? () => setState(() => _adding = !_adding) : null,
               ),
             ],

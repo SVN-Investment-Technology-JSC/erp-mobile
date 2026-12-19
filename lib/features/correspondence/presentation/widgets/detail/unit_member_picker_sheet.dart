@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Modal BottomSheet tìm kiếm và chọn nhân sự xử lý trong phòng ban (Rule 5.2)
 class UnitMemberPickerSheet extends StatefulWidget {
@@ -86,7 +87,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
             autofocus: false,
             style: const TextStyle(fontSize: 13),
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded, size: 18, color: WebPalette.neutral500),
+              prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
               hintText: 'correspondence.picker.member_search_hint'.tr(),
               hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -107,7 +108,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
                 color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(Icons.groups_rounded, size: 18, color: WebPalette.info500),
+              child: const Icon(LucideIcons.users, size: 18, color: WebPalette.info500),
             ),
             title: Text(
               'correspondence.picker.whole_unit_default'.tr(),
@@ -118,7 +119,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
               style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
             ),
             trailing: widget.currentHandlerUserId.isEmpty
-                ? const Icon(Icons.check_circle_rounded, color: WebPalette.info500, size: 18)
+                ? const Icon(LucideIcons.circleCheck, color: WebPalette.info500, size: 18)
                 : null,
             onTap: () => Navigator.pop(context, ''),
           ),
@@ -197,7 +198,7 @@ class _UnitMemberPickerSheetState extends State<UnitMemberPickerSheet> {
                         ? Text(m.positionName!, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500))
                         : null,
                     trailing: isCurrent
-                        ? const Icon(Icons.check_circle_rounded, color: WebPalette.info500, size: 18)
+                        ? const Icon(LucideIcons.circleCheck, color: WebPalette.info500, size: 18)
                         : null,
                     onTap: () => Navigator.pop(context, m.userId),
                   );

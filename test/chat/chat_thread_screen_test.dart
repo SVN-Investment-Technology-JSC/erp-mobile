@@ -13,6 +13,7 @@ import 'package:power_quality_analysis/features/auth/presentation/providers/auth
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _FakeAuth extends AuthProvider {
   @override
@@ -301,7 +302,7 @@ void main() {
     await tester.tap(find.text('Ghim tin'));
     await tester.pumpAndSettle();
     expect(backend.calls, contains('pin:m1:true'));
-    expect(find.byIcon(Icons.push_pin_rounded), findsWidgets);
+    expect(find.byIcon(LucideIcons.pin), findsWidgets);
   });
 
   testWidgets('delete in work chat removes the message completely (no "đã thu hồi" line)', (tester) async {
@@ -324,7 +325,7 @@ void main() {
     await tester.tap(find.text('Trả lời'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Đã nhận');
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byIcon(LucideIcons.send));
     await tester.pumpAndSettle();
     expect(backend.calls, contains('send:Đã nhận||reply=m1'));
     expect(find.text('Đã nhận'), findsOneWidget);
@@ -376,12 +377,14 @@ void main() {
   testWidgets('header: work chat has search + reminders but no info button; internal chat has info', (tester) async {
     final work = _FakeBackend(work: true, messages: _thread());
     await _pump(tester, work);
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.alarm_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.info_outline_rounded), findsNothing);
+    expect(find.byIcon(LucideIcons.search), findsOneWidget);
+    expect(find.byIcon(LucideIcons.alarmClock), findsOneWidget);
+    expect(find.byIcon(LucideIcons.info), findsNothing);
     // Ảnh / tệp / danh thiếp gom vào một nút ba chấm; mở menu: chat công việc không có mục Hình ảnh.
-    expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    // (Nút ba chấm của từng tin cũng là LucideIcons.ellipsis: chỉ tìm nút của ô soạn tin.)
+    final composerMore = find.widgetWithIcon(IconButton, LucideIcons.ellipsis);
+    expect(composerMore, findsOneWidget);
+    await tester.tap(composerMore);
     await tester.pumpAndSettle();
     expect(find.text('Tệp'), findsOneWidget);
     expect(find.text('Danh thiếp'), findsOneWidget);
@@ -391,8 +394,8 @@ void main() {
 
     final core = _FakeBackend(messages: _thread());
     await _pump(tester, core);
-    expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    expect(find.byIcon(LucideIcons.info), findsOneWidget);
+    await tester.tap(find.widgetWithIcon(IconButton, LucideIcons.ellipsis));
     await tester.pumpAndSettle();
     expect(find.text('Hình ảnh'), findsOneWidget);
     expect(find.text('Tệp'), findsOneWidget);
@@ -537,7 +540,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'gửi đi');
       await tester.pump(const Duration(milliseconds: 400));
       expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv')), isNotNull);
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byIcon(LucideIcons.send));
       await tester.pumpAndSettle();
       expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv')), isNull);
     });

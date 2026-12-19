@@ -6,6 +6,7 @@ import '../../../data/models/hrm_attendance_models.dart';
 import '../../../data/services/hrm_attendance_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // Display label for built-in leave/request types. The Vietnamese string stays the
 // stored identifier (used for kind inference and the "[type] reason" wire format).
@@ -175,7 +176,7 @@ void showAttendanceCorrectionDialog(
                                 color: WebPalette.neutral100Xeef2ff,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.description_outlined, size: 18, color: WebPalette.info500X4f46e5),
+                              child: const Icon(LucideIcons.fileText, size: 18, color: WebPalette.info500X4f46e5),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -189,7 +190,7 @@ void showAttendanceCorrectionDialog(
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                              icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                               onPressed: () => Navigator.pop(ctx),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
@@ -307,14 +308,14 @@ void showAttendanceCorrectionDialog(
                                 isExpanded: true,
                                 menuMaxHeight: 280,
                                 borderRadius: BorderRadius.circular(10),
-                                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: WebPalette.neutral500),
+                                icon: const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500),
                                 style: const TextStyle(fontSize: 13, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                                 items: leaveTypes.map((t) {
                                   return DropdownMenuItem(
                                     value: t,
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.search, size: 14, color: WebPalette.neutral400),
+                                        const Icon(LucideIcons.search, size: 14, color: WebPalette.neutral400),
                                         const SizedBox(width: 8),
                                         Expanded(child: Text(_leaveTypeLabel(t), overflow: TextOverflow.ellipsis)),
                                       ],
@@ -373,7 +374,7 @@ void showAttendanceCorrectionDialog(
                                               '${fromDate.day.toString().padLeft(2, '0')}/${fromDate.month.toString().padLeft(2, '0')}/${fromDate.year}',
                                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                                             ),
-                                            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+                                            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                                           ],
                                         ),
                                       ),
@@ -422,7 +423,7 @@ void showAttendanceCorrectionDialog(
                                               '${toDate.day.toString().padLeft(2, '0')}/${toDate.month.toString().padLeft(2, '0')}/${toDate.year}',
                                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                                             ),
-                                            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+                                            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                                           ],
                                         ),
                                       ),
@@ -609,7 +610,7 @@ void showAttendanceCorrectionDialog(
                                   ),
                                   if (selectedFileName != null)
                                     IconButton(
-                                      icon: const Icon(Icons.close, size: 16, color: WebPalette.danger500),
+                                      icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger500),
                                       onPressed: () => setModalState(() => selectedFileName = null),
                                     ),
                                 ],
@@ -694,7 +695,7 @@ void showAttendanceCorrectionDialog(
                         children: [
                           const Padding(
                             padding: EdgeInsets.only(top: 2),
-                            child: Icon(Icons.error_outline_rounded, color: WebPalette.danger500, size: 18),
+                            child: Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 18),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -712,7 +713,7 @@ void showAttendanceCorrectionDialog(
                             onTap: () => setModalState(() => modalErrorMessage = null),
                             child: const Padding(
                               padding: EdgeInsets.only(top: 2, left: 6),
-                              child: Icon(Icons.close, size: 16, color: WebPalette.danger700X991b1b),
+                              child: Icon(LucideIcons.x, size: 16, color: WebPalette.danger700X991b1b),
                             ),
                           ),
                         ],
@@ -971,7 +972,7 @@ void showAttendanceCorrectionDialog(
                                           SnackBar(
                                             content: Row(
                                               children: [
-                                                const Icon(Icons.check_circle_outline, color: Colors.white),
+                                                const Icon(LucideIcons.circleCheck, color: Colors.white),
                                                 const SizedBox(width: 8),
                                                 Expanded(child: Text('attendance.correction.submit_success'.tr(args: {'type': _leaveTypeLabel(selectedLeaveType)}))),
                                               ],
@@ -994,7 +995,7 @@ void showAttendanceCorrectionDialog(
                                     height: 14,
                                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                   )
-                                : const Icon(Icons.send_rounded, size: 16),
+                                : const Icon(LucideIcons.send, size: 16),
                             label: Text(
                               isSubmitting ? 'attendance.correction.submitting'.tr() : 'attendance.correction.submit'.tr(),
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),

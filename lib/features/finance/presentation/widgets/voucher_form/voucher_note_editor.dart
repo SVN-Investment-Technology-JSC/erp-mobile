@@ -6,6 +6,7 @@ import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const String _markerPrefix = 'voucher-note-image://';
 
@@ -148,21 +149,21 @@ class _VoucherNoteEditorState extends State<VoucherNoteEditor> {
             FleatherToolbar(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               children: [
-                ToggleStyleButton(attribute: ParchmentAttribute.bold, icon: Icons.format_bold, controller: _controller),
+                ToggleStyleButton(attribute: ParchmentAttribute.bold, icon: LucideIcons.bold, controller: _controller),
                 ToggleStyleButton(
-                    attribute: ParchmentAttribute.italic, icon: Icons.format_italic, controller: _controller),
+                    attribute: ParchmentAttribute.italic, icon: LucideIcons.italic, controller: _controller),
                 ToggleStyleButton(
                     attribute: ParchmentAttribute.strikethrough,
-                    icon: Icons.format_strikethrough,
+                    icon: LucideIcons.strikethrough,
                     controller: _controller),
                 const VerticalDivider(indent: 10, endIndent: 10, width: 12),
                 ToggleStyleButton(
                     attribute: ParchmentAttribute.block.bulletList,
-                    icon: Icons.format_list_bulleted,
+                    icon: LucideIcons.list,
                     controller: _controller),
                 ToggleStyleButton(
                     attribute: ParchmentAttribute.block.numberList,
-                    icon: Icons.format_list_numbered,
+                    icon: LucideIcons.listOrdered,
                     controller: _controller),
               ],
             ),

@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn của ô chọn trong màn Cấu hình.
 class ConfigOption {
@@ -81,7 +82,7 @@ class _MultiPickerBodyState extends State<_MultiPickerBody> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'correspondence.config.search'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -171,7 +172,7 @@ class _SinglePickerBodyState extends State<_SinglePickerBody> {
               child: Row(
                 children: [
                   Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -182,7 +183,7 @@ class _SinglePickerBodyState extends State<_SinglePickerBody> {
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
                     hintText: 'correspondence.config.search'.tr(),
-                    prefixIcon: const Icon(Icons.search, size: 18),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18),
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -194,7 +195,7 @@ class _SinglePickerBodyState extends State<_SinglePickerBody> {
                   if (widget.clearLabel != null)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.clear, size: 18),
+                      leading: const Icon(LucideIcons.x, size: 18),
                       title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
                       onTap: () => Navigator.pop(context, const ConfigPick(null)),
                     ),
@@ -255,7 +256,7 @@ class ConfigMultiField extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
             ActionChip(
-              avatar: const Icon(Icons.add, size: 16),
+              avatar: const Icon(LucideIcons.plus, size: 16),
               label: Text('correspondence.config.pick_more'.tr(), style: const TextStyle(fontSize: 12)),
               visualDensity: VisualDensity.compact,
               onPressed: !enabled
@@ -321,7 +322,7 @@ class ConfigSelectField extends StatelessWidget {
                   style: TextStyle(fontSize: 13, color: current == null ? WebPalette.neutral400 : WebPalette.neutral900),
                 ),
               ),
-              const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+              const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
             ],
           ),
         ),

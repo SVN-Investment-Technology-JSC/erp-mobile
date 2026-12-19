@@ -7,6 +7,7 @@ import '../../common/crm_ui.dart';
 import '../../crm_routes.dart';
 import '../../utils/crm_scope.dart';
 import 'crm_opportunity_labels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Báo giá của dự án (web `OpportunityQuotes`, mới nhất trước) và nút lập báo giá. Sang Thắng cần một báo giá Khách
 /// chấp nhận. Tải lại khi [refresh] (phiên bản dự án) đổi hoặc quay lại từ màn báo giá.
@@ -99,7 +100,7 @@ class _CrmOpportunityQuotesSectionState extends State<CrmOpportunityQuotesSectio
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _create,
-                icon: const Icon(Icons.request_quote_outlined, size: 18),
+                icon: const Icon(LucideIcons.fileText, size: 18),
                 label: Text('crm.opportunities.quotes.create'.tr()),
               ),
             ),

@@ -9,6 +9,7 @@ import '../../../data/repositories/correspondence_repository_impl.dart';
 import '../correspondence_letter_detail_bottom_sheet.dart';
 import '../../utils/correspondence_error.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// BottomSheet hiển thị chi tiết hồ sơ lưu trữ và danh sách tệp đính kèm (matching Web DossierView 1:1)
 class ArchiveDossierSheet extends StatelessWidget {
@@ -125,7 +126,7 @@ class ArchiveDossierSheet extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -139,7 +140,7 @@ class ArchiveDossierSheet extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () => _openLetterDetail(context),
-                icon: const Icon(Icons.open_in_new_rounded, size: 16, color: WebPalette.info700X0284c7),
+                icon: const Icon(LucideIcons.externalLink, size: 16, color: WebPalette.info700X0284c7),
                 label: Text(
                   'correspondence.archive.open_letter'.tr(),
                   style: const TextStyle(
@@ -207,8 +208,8 @@ class ArchiveDossierSheet extends StatelessWidget {
             children: [
               Icon(
                 isPdf
-                    ? Icons.picture_as_pdf_outlined
-                    : (isWord ? Icons.description_outlined : Icons.insert_drive_file_outlined),
+                    ? LucideIcons.fileText
+                    : (isWord ? LucideIcons.fileText : LucideIcons.file),
                 size: 24,
                 color: isPdf ? WebPalette.danger400Xef4444 : WebPalette.info700X0284c7,
               ),
@@ -255,7 +256,7 @@ class ArchiveDossierSheet extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: const [
-                      Icon(Icons.visibility_outlined, size: 14, color: WebPalette.neutral600),
+                      Icon(LucideIcons.eye, size: 14, color: WebPalette.neutral600),
                       SizedBox(width: 4),
                       Text(
                         'Xem',
@@ -285,7 +286,7 @@ class ArchiveDossierSheet extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.download_rounded, size: 14, color: WebPalette.neutral600),
+                      const Icon(LucideIcons.download, size: 14, color: WebPalette.neutral600),
                       const SizedBox(width: 4),
                       Text(
                         'correspondence.archive.download'.tr(),

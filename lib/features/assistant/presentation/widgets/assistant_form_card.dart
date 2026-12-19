@@ -5,6 +5,7 @@ import '../../data/models/assistant_models.dart';
 import '../forms/assistant_form_registry.dart';
 import 'assistant_message_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở form của phân hệ cho thẻ [card] và trả thẻ đã cập nhật theo kết quả (web: trang form nhúng gửi `result`).
 Future<AssistantFormCard> runAssistantForm(BuildContext context, AssistantFormCard card) async {
@@ -61,7 +62,7 @@ class AssistantFormCardView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            const Icon(Icons.description_outlined, size: 16, color: WebPalette.info500),
+            const Icon(LucideIcons.fileText, size: 16, color: WebPalette.info500),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -92,12 +93,12 @@ class AssistantFormCardView extends StatelessWidget {
                   : state == 'open'
                       ? FilledButton.icon(
                           onPressed: onOpen,
-                          icon: const Icon(Icons.edit_note, size: 18),
+                          icon: const Icon(LucideIcons.notebookPen, size: 18),
                           label: Text('assistant.form.open'.tr()),
                         )
                       : OutlinedButton.icon(
                           onPressed: onOpen,
-                          icon: const Icon(Icons.refresh, size: 16),
+                          icon: const Icon(LucideIcons.refreshCw, size: 16),
                           label: Text('assistant.form.reopen'.tr()),
                         ),
             ),

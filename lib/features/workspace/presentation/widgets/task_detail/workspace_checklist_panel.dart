@@ -10,6 +10,7 @@ import '../../../../../core/utils/user_resolver.dart';
 import 'workspace_checklist_access.dart';
 import 'workspace_checklist_manage_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card "Checklist tiến độ" (web `checklist-panel.tsx`): tích để hoàn thành, % theo đầu việc, "Hoàn thành bởi …";
 /// thêm / sửa tên / xoá nằm trong hộp "Quản lý checklist". Việc dự án dùng `/work-items/:id/checklist`, Công việc
@@ -265,7 +266,7 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
               if (state.canAdd && items != null)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
-                  icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                  icon: const Icon(LucideIcons.listPlus, size: 18),
                   label: Text((total > 0 ? 'workspace.checklist.manage' : 'workspace.checklist.add_first').tr()),
                   onPressed: _openManage,
                 ),
@@ -339,7 +340,7 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.info_outline_rounded, size: 14, color: WebPalette.neutral500),
+            child: Icon(LucideIcons.info, size: 14, color: WebPalette.neutral500),
           ),
           const SizedBox(width: 6),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4))),

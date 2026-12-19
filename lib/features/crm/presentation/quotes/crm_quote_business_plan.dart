@@ -12,6 +12,7 @@ import '../utils/crm_scope.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_logic.dart';
 import 'crm_quote_panels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String crmPlanStatusLabel(String status) => 'crm.quotes.plan.status.${status.toLowerCase()}'.tr();
 CrmTone crmPlanStatusTone(String status) => switch (status) {
@@ -319,7 +320,7 @@ class _CrmQuoteBusinessPlanPanelState extends State<CrmQuoteBusinessPlanPanel> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, color: CrmColors.danger),
+                              icon: const Icon(LucideIcons.trash2, color: CrmColors.danger),
                               onPressed: () => setState(() => _drafts.removeAt(i)),
                             ),
                           ],
@@ -356,7 +357,7 @@ class _CrmQuoteBusinessPlanPanelState extends State<CrmQuoteBusinessPlanPanel> {
                 onPressed: _busy || _drafts.length >= kCrmBusinessPlanLinesMax
                     ? null
                     : () => setState(() => _drafts.add(CrmPlanLineDraft())),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text('crm.quotes.plan.add_line'.tr()),
               ),
             ),

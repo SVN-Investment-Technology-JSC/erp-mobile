@@ -14,6 +14,7 @@ import '../widgets/calendar_event_form_sheet.dart';
 import '../widgets/calendar_fleet_tab.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CalendarScreen extends StatefulWidget {
   final String? initialEventId;
@@ -333,7 +334,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     onChanged: (_) => setModalState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Tìm tên nhân sự hoặc đơn vị...',
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       isDense: true,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     ),
@@ -445,7 +446,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             child: const Text('Hôm nay', style: TextStyle(color: WebPalette.info400X38bdf8, fontWeight: FontWeight.w600)),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             onPressed: () {
               _loadItems();
               if (_tabController.index == 1) _loadRoomBookings();
@@ -469,7 +470,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
               onPressed: () => _openEventForm(),
               backgroundColor: WebPalette.info500,
               foregroundColor: Colors.white,
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(LucideIcons.plus),
               label: const Text('Tạo lịch', style: TextStyle(fontWeight: FontWeight.w700)),
             )
           : null,
@@ -511,7 +512,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 42, color: WebPalette.danger500),
+              const Icon(LucideIcons.circleAlert, size: 42, color: WebPalette.danger500),
               const SizedBox(height: 10),
               Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.neutral700)),
               const SizedBox(height: 12),
@@ -534,7 +535,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
               children: [
                 if ((_scope?.people.length ?? 0) > 1) ...[
                   ActionChip(
-                    avatar: const Icon(Icons.people_outline, size: 16),
+                    avatar: const Icon(LucideIcons.users, size: 16),
                     label: Text(
                       _selectedUserIds.isEmpty ? 'Tất cả (${_scope!.people.length})' : 'Đã chọn ${_selectedUserIds.length}',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -697,7 +698,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(LucideIcons.chevronLeft),
                 onPressed: () {
                   setState(() => _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1));
                   _loadItems();
@@ -711,7 +712,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(LucideIcons.chevronRight),
                 onPressed: () {
                   setState(() => _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1));
                   _loadItems();
@@ -859,7 +860,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral400),
+            const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
           ],
         ),
       ),
@@ -935,7 +936,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(Icons.meeting_room_outlined, size: 13, color: WebPalette.neutral500),
+                        const Icon(LucideIcons.doorOpen, size: 13, color: WebPalette.neutral500),
                         const SizedBox(width: 4),
                         Text(item.roomName!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
                       ],
@@ -944,7 +945,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                 ],
               ),
             ),
-            if (!item.masked) const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral400),
+            if (!item.masked) const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
           ],
         ),
       ),
@@ -974,7 +975,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             children: [
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(LucideIcons.chevronLeft),
                 onPressed: () {
                   setState(() => _selectedDate = _selectedDate.subtract(const Duration(days: 7)));
                   _loadRoomBookings();
@@ -989,7 +990,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(LucideIcons.chevronRight),
                 onPressed: () {
                   setState(() => _selectedDate = _selectedDate.add(const Duration(days: 7)));
                   _loadRoomBookings();
@@ -1070,7 +1071,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                                           if (canBook)
                                             OutlinedButton.icon(
                                               onPressed: () => _openEventForm(initialRoomId: room.id),
-                                              icon: const Icon(Icons.add, size: 15),
+                                              icon: const Icon(LucideIcons.plus, size: 15),
                                               label: const Text('Đặt phòng', style: TextStyle(fontSize: 12)),
                                               style: OutlinedButton.styleFrom(
                                                 visualDensity: VisualDensity.compact,
@@ -1112,7 +1113,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                                                       ],
                                                     ),
                                                   ),
-                                                  if (!b.masked) const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral400),
+                                                  if (!b.masked) const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
                                                 ],
                                               ),
                                             ),

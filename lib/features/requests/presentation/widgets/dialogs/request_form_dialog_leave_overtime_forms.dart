@@ -65,7 +65,7 @@ Widget _buildLeaveForm({
                     padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Row(
                       children: [
-                        Icon(Icons.delete_outline_rounded, size: 16, color: WebPalette.danger500),
+                        Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger500),
                         SizedBox(width: 3),
                         Text(
                           'Xoá',
@@ -130,7 +130,7 @@ Widget _buildLeaveForm({
             );
           });
         },
-        icon: const Icon(Icons.add_rounded, size: 16, color: WebPalette.neutral800),
+        icon: const Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral800),
         label: const Text('Thêm khoảng nghỉ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
         style: OutlinedButton.styleFrom(
           side: const BorderSide(color: WebPalette.neutral300),
@@ -145,7 +145,7 @@ Widget _buildLeaveForm({
           children: [
             const Padding(
               padding: EdgeInsets.only(top: 2),
-              child: Icon(Icons.info_outline_rounded, size: 14, color: WebPalette.neutral500),
+              child: Icon(LucideIcons.info, size: 14, color: WebPalette.neutral500),
             ),
             const SizedBox(width: 6),
             Expanded(
@@ -360,7 +360,7 @@ Widget _buildOvertimeForm({
                 onTap: () => setModalState(() => intervals.removeAt(i)),
                 child: const Row(
                   children: [
-                    Icon(Icons.delete_outline_rounded, size: 16, color: WebPalette.danger500),
+                    Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger500),
                     SizedBox(width: 3),
                     Text('Xoá', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.danger500)),
                   ],
@@ -502,7 +502,7 @@ Widget _buildOvertimeForm({
             );
           });
         },
-        icon: const Icon(Icons.add_rounded, size: 16, color: WebPalette.neutral800),
+        icon: const Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral800),
         label: const Text('Thêm khoảng làm thêm', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
         style: OutlinedButton.styleFrom(
           side: const BorderSide(color: WebPalette.neutral300),

@@ -7,6 +7,7 @@ import '../../domain/repositories/i_correspondence_repository.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceIntakeDialog extends StatefulWidget {
   final VoidCallback? onCreated;
@@ -387,7 +388,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                     ),
                   ),
                 ),
-                const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
               ],
             ),
           ),
@@ -422,7 +423,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.add, size: 14, color: WebPalette.info700X0284c7),
+                      const Icon(LucideIcons.plus, size: 14, color: WebPalette.info700X0284c7),
                       const SizedBox(width: 2),
                       Text('correspondence.intake_dialog.add'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.info700X0284c7, fontWeight: FontWeight.bold)),
                     ],
@@ -438,7 +439,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
           onChanged: (item) => onChanged(item.code),
           itemLabel: (item) => item.name,
           hintText: 'correspondence.intake_dialog.select_hint'.tr(args: {'label': label}),
-          icon: Icons.search,
+          icon: LucideIcons.search,
           showClear: true,
           onClear: () => onChanged(null),
         ),
@@ -560,7 +561,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -592,7 +593,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline, size: 18, color: WebPalette.danger500),
+                                const Icon(LucideIcons.circleAlert, size: 18, color: WebPalette.danger500),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -994,7 +995,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                   return [code, dept].where((s) => s.isNotEmpty).join(' · ');
                                 },
                                 hintText: 'correspondence.intake_dialog.addressed_user_hint'.tr(),
-                                icon: Icons.person_search_rounded,
+                                icon: LucideIcons.userSearch,
                                 showClear: true,
                                 onClear: () {
                                   setState(() {
@@ -1086,7 +1087,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                   const SizedBox(height: 5),
                                   OutlinedButton.icon(
                                     onPressed: _pickFile,
-                                    icon: const Icon(Icons.attach_file, size: 16, color: WebPalette.info700X0284c7),
+                                    icon: const Icon(LucideIcons.paperclip, size: 16, color: WebPalette.info700X0284c7),
                                     label: Text(
                                       _selectedFile != null ? _selectedFile!.name : 'correspondence.intake_dialog.pick_file'.tr(),
                                       maxLines: 1,
@@ -1121,7 +1122,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                             onChanged: (w) => setState(() => _selectedWorkflowId = w.id),
                             itemLabel: (w) => 'correspondence.intake_dialog.workflow_item'.tr(args: {'name': w.name}),
                             hintText: 'correspondence.intake_dialog.workflow_hint'.tr(),
-                            icon: Icons.search,
+                            icon: LucideIcons.search,
                             showClear: true,
                             onClear: () => setState(() => _selectedWorkflowId = null),
                           ),

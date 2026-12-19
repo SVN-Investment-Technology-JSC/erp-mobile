@@ -377,7 +377,7 @@ Widget _buildDateCapsule({
               ),
             ),
           ),
-          const Icon(Icons.calendar_month_outlined, size: 18, color: WebPalette.neutral500),
+          const Icon(LucideIcons.calendarDays, size: 18, color: WebPalette.neutral500),
         ],
       ),
     ),
@@ -422,7 +422,7 @@ Widget _buildTimeCapsule({
               ),
             ),
           ),
-          const Icon(Icons.access_time_rounded, size: 18, color: WebPalette.neutral500),
+          const Icon(LucideIcons.clock, size: 18, color: WebPalette.neutral500),
         ],
       ),
     ),
@@ -496,7 +496,7 @@ Widget _buildDateTimeCapsule({
           ),
           const SizedBox(width: 10),
           // Icon lịch
-          const Icon(Icons.calendar_month_outlined, size: 18, color: WebPalette.neutral500),
+          const Icon(LucideIcons.calendarDays, size: 18, color: WebPalette.neutral500),
         ],
       ),
     ),
@@ -597,7 +597,7 @@ Widget _buildAttachmentSection({
           child: selectedFileName != null
               ? Row(
                   children: [
-                    const Icon(Icons.attach_file, color: WebPalette.info500, size: 20),
+                    const Icon(LucideIcons.paperclip, color: WebPalette.info500, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -606,14 +606,14 @@ Widget _buildAttachmentSection({
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 16, color: WebPalette.danger500),
+                      icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger500),
                       onPressed: onRemoveFile,
                     ),
                   ],
                 )
               : const Column(
                   children: [
-                    Icon(Icons.upload_file_outlined, color: WebPalette.neutral500, size: 24),
+                    Icon(LucideIcons.fileUp, color: WebPalette.neutral500, size: 24),
                     SizedBox(height: 4),
                     Text(
                       'Kéo tệp vào đây hoặc chọn tệp',

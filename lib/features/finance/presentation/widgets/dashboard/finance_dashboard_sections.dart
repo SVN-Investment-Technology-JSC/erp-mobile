@@ -4,6 +4,7 @@ import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút "Tạo phiếu thu / Tạo phiếu chi / Tạo phiếu chuyển tiền" (chỉ các loại được phép lập).
 class FinanceQuickCreateBar extends StatelessWidget {
@@ -27,7 +28,7 @@ class FinanceQuickCreateBar extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => onCreate(kind),
-            icon: const Icon(Icons.add_rounded, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: Text('finance.dashboard.create_${kind.api.toLowerCase()}'.tr()),
           ),
       ],

@@ -4,6 +4,7 @@ import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../data/models/procedure_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng đang soạn của bảng phân bổ theo dự án (form tạo đơn, mẫu "Tách phiếu theo dự án").
 class ProcedureAllocationDraft {
@@ -157,7 +158,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
                 Tooltip(
                   message: 'Người nhận, số tài khoản, ngân hàng, nội dung dùng chung cho mọi phiếu. Bỏ tick để nhập riêng từng dự án.',
                   triggerMode: TooltipTriggerMode.tap,
-                  child: Icon(Icons.help_outline, size: 16, color: _muted),
+                  child: Icon(LucideIcons.circleHelp, size: 16, color: _muted),
                 ),
               ],
             ),
@@ -176,7 +177,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
                   rows.add(ProcedureAllocationDraft());
                   _changed();
                 },
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Thêm dự án'),
               ),
               Text('Tổng: ${formatMoney(total)} đ', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
@@ -224,7 +225,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
               IconButton(
                 tooltip: 'Xoá dòng ${index + 1}',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger500),
+                icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500),
                 onPressed: widget.rows.length <= 1
                     ? null
                     : () {

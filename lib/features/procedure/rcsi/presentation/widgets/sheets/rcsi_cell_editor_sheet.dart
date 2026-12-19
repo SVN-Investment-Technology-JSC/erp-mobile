@@ -10,6 +10,7 @@ import '../../rcsi_editor_hooks.dart';
 import '../components/rcsi_common.dart';
 import 'rcsi_option_picker_sheet.dart';
 import '../../../../../../core/theme/text_scale.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hook `cellEditor` — sửa vai một ô (bước × cột), port `RolePopover` của `rcsi-board.tsx`.
 ///
@@ -185,7 +186,7 @@ class _RolePopoverSheetState extends State<_RolePopoverSheet> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.warningFg),
+                  const Icon(LucideIcons.lock, size: 16, color: AppColors.warningFg),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(_hint!, style: const TextStyle(fontSize: 12.5, color: AppColors.warningFg)),
@@ -202,7 +203,7 @@ class _RolePopoverSheetState extends State<_RolePopoverSheet> {
                 side: const BorderSide(color: AppColors.errorBorder),
               ),
               onPressed: widget.busy || _current == null ? null : _clear,
-              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              icon: const Icon(LucideIcons.trash2, size: 18),
               label: Text('procedure.rcsi.cell.clear'.tr()),
             ),
           ],
@@ -344,7 +345,7 @@ class _SelectField extends StatelessWidget {
           enabled: onTap != null,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          suffixIcon: const Icon(Icons.expand_more_rounded, color: AppColors.slate500),
+          suffixIcon: const Icon(LucideIcons.chevronDown, color: AppColors.slate500),
         ),
         child: Text(text, style: const TextStyle(fontSize: 14, color: AppColors.slate800)),
       ),

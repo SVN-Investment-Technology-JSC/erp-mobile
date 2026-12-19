@@ -9,6 +9,7 @@ import '../../domain/call_models.dart';
 import '../call_service.dart';
 import 'call_header_buttons.dart' show callConversationTitle;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Gắn thẻ cuộc gọi vào khung chat và danh sách hội thoại (gọi một lần ở `main.dart`).
 void installCallChatHooks() {
@@ -56,11 +57,11 @@ class CallMessageCard extends StatelessWidget {
         ? formatCallCardDuration(view.durationSeconds!, (key, args) => AppI18n.instance.translate(key, args: args))
         : trCallCard(view.subtitle);
     final directionIcon = view.missed
-        ? Icons.call_missed_rounded
+        ? LucideIcons.phoneMissed
         : view.outgoing
-            ? Icons.call_made_rounded
-            : Icons.call_received_rounded;
-    final mediaIcon = view.media == CallMedia.video ? Icons.videocam_outlined : Icons.call_outlined;
+            ? LucideIcons.phoneOutgoing
+            : LucideIcons.phoneIncoming;
+    final mediaIcon = view.media == CallMedia.video ? LucideIcons.video : LucideIcons.phone;
     final width = (MediaQuery.of(context).size.width * 0.74).clamp(200.0, 300.0);
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,

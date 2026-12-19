@@ -14,6 +14,7 @@ import '../shell/customer_shell.dart';
 import 'customer_login_controller.dart';
 import 'otp_input_field.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Đăng nhập bằng SỐ ĐIỆN THOẠI (TUỲ CHỌN, chỉ hiện khi OA Zalo đã cấu hình): số -> mã 6 số gửi qua Zalo -> gom các doanh nghiệp của số này vào ví.
 /// Dành cho khách đã từng xác minh số, đổi máy hoặc mất ví. Cách vào chính vẫn là link/QR mời (không OTP). KHÔNG có email.
@@ -118,7 +119,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: ConnectStyle.ink),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: ConnectStyle.ink),
           onPressed: () {
             if (step == CustomerLoginStep.phone) {
               Navigator.of(context).maybePop();
@@ -155,7 +156,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.error_outline, size: 18, color: ConnectStyle.danger),
+                          const Icon(LucideIcons.circleAlert, size: 18, color: ConnectStyle.danger),
                           const SizedBox(width: 8),
                           Expanded(child: Text(_errorText()!, style: const TextStyle(color: ConnectStyle.danger, fontSize: 13))),
                         ],
@@ -198,7 +199,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         keyboardType: TextInputType.phone,
         autofillHints: const [AutofillHints.telephoneNumber],
         textInputAction: TextInputAction.done,
-        decoration: ConnectStyle.field('connect.login.phone.label'.tr(), hint: '09xx xxx xxx', prefix: const Icon(Icons.phone_outlined)),
+        decoration: ConnectStyle.field('connect.login.phone.label'.tr(), hint: '09xx xxx xxx', prefix: const Icon(LucideIcons.phone)),
         onChanged: (_) => _c.clearError(),
         onSubmitted: (v) => _c.submitPhone(v),
       ),

@@ -5,13 +5,14 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các widget CHỈ dành cho NHÂN VIÊN: người phụ trách, mức chia sẻ, khả năng liên lạc của khách. Không dùng ở bất kỳ màn nào của khách.
 
 IconData shareLevelIcon(ConnectShareLevel l) => switch (l) {
-  ConnectShareLevel.private => Icons.lock_outline_rounded,
-  ConnectShareLevel.unit => Icons.groups_2_outlined,
-  ConnectShareLevel.company => Icons.apartment_rounded,
+  ConnectShareLevel.private => LucideIcons.lock,
+  ConnectShareLevel.unit => LucideIcons.users,
+  ConnectShareLevel.company => LucideIcons.building2,
 };
 
 String shareLevelLabel(ConnectShareLevel l) => switch (l) {
@@ -71,10 +72,10 @@ class ConnectReachRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(spacing: 6, runSpacing: 4, children: [
-          if (pending) chip(Icons.hourglass_empty_rounded, 'connect.reach.pending'.tr(), false),
-          chip(Icons.smartphone_rounded, 'connect.reach.app'.tr(), reach.app),
-          chip(Icons.notifications_none_rounded, 'connect.reach.browser'.tr(), reach.browser),
-          chip(Icons.chat_rounded, 'connect.reach.zalo'.tr(), reach.zalo),
+          if (pending) chip(LucideIcons.hourglass, 'connect.reach.pending'.tr(), false),
+          chip(LucideIcons.smartphone, 'connect.reach.app'.tr(), reach.app),
+          chip(LucideIcons.bell, 'connect.reach.browser'.tr(), reach.browser),
+          chip(LucideIcons.messageCircle, 'connect.reach.zalo'.tr(), reach.zalo),
           if (reach.lastSeenAt != null) Text(connectShortTime(reach.lastSeenAt), key: const Key('reachLastSeen'), style: const TextStyle(fontSize: 11.5, color: ConnectStyle.muted)),
         ]),
         if (warn)
@@ -86,7 +87,7 @@ class ConnectReachRow extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.warning_amber_rounded, size: 16, color: WebPalette.warning600Xd97706)),
+                    const Padding(padding: EdgeInsets.only(top: 1), child: Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.warning600Xd97706)),
                     const SizedBox(width: 6),
                     Expanded(child: Text('connect.reach.warn'.tr(), key: const Key('reachWarn'), style: const TextStyle(fontSize: 12.5, color: WebPalette.warning700Xb45309))),
                   ],

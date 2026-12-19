@@ -3,6 +3,7 @@ import '../../../../../core/utils/app_toast.dart';
 import '../../utils/finance_format.dart';
 import '../../utils/finance_scope.dart';
 import 'finance_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút "Xuất Excel" / "Export" của web (biểu tượng tải xuống). Chạy [onExport]; lỗi thì báo [errorKey].
 /// [compact] = nút biểu tượng cho AppBar.
@@ -46,7 +47,7 @@ class _FinanceExportButtonState extends State<FinanceExportButton> {
     final enabled = widget.onExport != null && !_busy;
     final icon = _busy
         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-        : const Icon(Icons.download_rounded, size: 18);
+        : const Icon(LucideIcons.download, size: 18);
     if (widget.compact) {
       return IconButton(tooltip: widget.label, onPressed: enabled ? _run : null, icon: icon);
     }

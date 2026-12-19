@@ -4,6 +4,7 @@ import '../../../../../core/theme/colors.dart';
 import '../dialogs/maintenance_incident_dialog.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MaintenanceOccurrencesTabView extends StatefulWidget {
   final List<MaintenanceIncident> incidents;
@@ -117,7 +118,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
             decoration: InputDecoration(
               hintText: 'Tìm mã sự cố, thiết bị, tiêu đề, quy trình',
               hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-              prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
+              prefixIcon: const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
@@ -163,7 +164,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
             const SizedBox(width: 10),
             ElevatedButton.icon(
               onPressed: _openCreateIncidentDialog,
-              icon: const Icon(Icons.add_alert_rounded, size: 16),
+              icon: const Icon(LucideIcons.bellPlus, size: 16),
               label: const Text('Tạo sự cố', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: WebPalette.danger500,
@@ -238,7 +239,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
             alignment: Alignment.center,
             child: Column(
               children: [
-                Icon(Icons.assignment_late_outlined, size: 40, color: WebPalette.neutral300),
+                Icon(LucideIcons.clipboardX, size: 40, color: WebPalette.neutral300),
                 const SizedBox(height: 12),
                 const Text(
                   'Chưa có phiếu công việc phát sinh.',
@@ -306,7 +307,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
           isExpanded: true,
           value: value,
           hint: Text(hint, style: const TextStyle(fontSize: 12, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis),
-          icon: const Icon(Icons.arrow_drop_down, size: 20, color: WebPalette.neutral500),
+          icon: const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
           items: items,
           onChanged: onChanged,
         ),
@@ -372,12 +373,12 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.person_outline, size: 13, color: WebPalette.neutral400),
+              const Icon(LucideIcons.user, size: 13, color: WebPalette.neutral400),
               const SizedBox(width: 4),
               Text(inc.reportedBy ?? 'Kỹ thuật viên', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
               if (inc.reportedAt.isNotEmpty) ...[
                 const SizedBox(width: 16),
-                const Icon(Icons.access_time, size: 13, color: WebPalette.neutral400),
+                const Icon(LucideIcons.clock, size: 13, color: WebPalette.neutral400),
                 const SizedBox(width: 4),
                 Text(inc.reportedAt, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
               ],

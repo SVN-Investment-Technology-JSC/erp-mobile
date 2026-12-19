@@ -10,6 +10,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'chat_timeline_model.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình đính kèm của ô soạn (chỉ chat chung của dự án có).
 class ChatAttachConfig {
@@ -293,7 +294,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                               for (final d in available)
                                 ListTile(
                                   dense: true,
-                                  leading: const Icon(Icons.description_outlined, size: 18),
+                                  leading: const Icon(LucideIcons.fileText, size: 18),
                                   title: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                                   onTap: () => Navigator.pop(ctx, d.id),
                                 ),
@@ -305,7 +306,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.attach_file, size: 16),
+                      icon: const Icon(LucideIcons.paperclip, size: 16),
                       label: Text('workspace.chat_timeline.upload_new'.tr()),
                       onPressed: () => Navigator.pop(ctx, '__upload__'),
                     ),
@@ -342,7 +343,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
               children: [
                 for (final id in _attachmentIds)
                   InputChip(
-                    avatar: const Icon(Icons.attach_file, size: 14),
+                    avatar: const Icon(LucideIcons.paperclip, size: 14),
                     label: Text(_docName(id), style: const TextStyle(fontSize: 12)),
                     visualDensity: VisualDensity.compact,
                     onDeleted: _busy ? null : () => setState(() => _attachmentIds.remove(id)),
@@ -391,7 +392,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                 tooltip: _attachmentIds.isNotEmpty
                     ? 'workspace.chat_timeline.attach_count'.tr(args: {'count': _attachmentIds.length})
                     : 'workspace.chat_timeline.attach'.tr(),
-                icon: Icon(Icons.attach_file,
+                icon: Icon(LucideIcons.paperclip,
                     size: 20, color: _attachmentIds.isNotEmpty ? WebPalette.info500 : WebPalette.neutral500),
                 onPressed: _busy ? null : _openAttachSheet,
               ),

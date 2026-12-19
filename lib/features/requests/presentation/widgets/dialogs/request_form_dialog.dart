@@ -16,6 +16,7 @@ import '../../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../domain/request_group_logic.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part 'request_form_dialog_models.dart';
 part 'request_form_dialog_leave_overtime_forms.dart';
@@ -337,7 +338,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                   child: Row(
                     children: [
                       Icon(
-                        formModeTab == 1 ? Icons.person_add_alt_1_outlined : currentCategory.icon,
+                        formModeTab == 1 ? LucideIcons.userPlus : currentCategory.icon,
                         size: 20,
                         color: WebPalette.neutral800,
                       ),
@@ -353,7 +354,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: WebPalette.neutral500, size: 22),
+                        icon: const Icon(LucideIcons.x, color: WebPalette.neutral500, size: 22),
                         onPressed: () => Navigator.pop(ctx),
                         splashRadius: 20,
                       ),
@@ -476,7 +477,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Icons.person_add_alt_1_outlined, size: 18, color: WebPalette.warning700Xb45309),
+                                const Icon(LucideIcons.userPlus, size: 18, color: WebPalette.warning700Xb45309),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
@@ -516,7 +517,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline, color: WebPalette.danger500, size: 20),
+                                const Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 20),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -527,7 +528,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                 const SizedBox(width: 6),
                                 InkWell(
                                   onTap: () => setModalState(() => modalErrorMessage = null),
-                                  child: const Icon(Icons.close, color: WebPalette.danger700X991b1b, size: 16),
+                                  child: const Icon(LucideIcons.x, color: WebPalette.danger700X991b1b, size: 16),
                                 ),
                               ],
                             ),
@@ -585,7 +586,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                     value: 'absence',
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.person_off_outlined, size: 17, color: WebPalette.info500),
+                                        const Icon(LucideIcons.userX, size: 17, color: WebPalette.info500),
                                         const SizedBox(width: 8),
                                         Flexible(
                                           child: Text(
@@ -612,7 +613,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                       child: Row(
                                         children: [
                                           Icon(
-                                            isRemote ? Icons.home_work_outlined : Icons.description_outlined,
+                                            isRemote ? LucideIcons.house : LucideIcons.fileText,
                                             size: 17,
                                             color: WebPalette.info700X0284c7,
                                           ),
@@ -796,7 +797,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.error_outline_rounded, color: WebPalette.danger500, size: 18),
+                        const Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -812,7 +813,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                         const SizedBox(width: 6),
                         InkWell(
                           onTap: () => setModalState(() => modalErrorMessage = null),
-                          child: const Icon(Icons.close, color: WebPalette.danger700X991b1b, size: 16),
+                          child: const Icon(LucideIcons.x, color: WebPalette.danger700X991b1b, size: 16),
                         ),
                       ],
                     ),
@@ -1134,7 +1135,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                       SnackBar(
                                         content: Row(
                                           children: [
-                                            const Icon(Icons.check_circle, color: Colors.white, size: 20),
+                                            const Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                                             const SizedBox(width: 8),
                                             Text('Đã gửi ${currentCategory.label} thành công!'),
                                           ],
@@ -1159,7 +1160,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                         content: Row(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                                            const Icon(LucideIcons.circleAlert, color: Colors.white, size: 20),
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: Text(
@@ -1183,7 +1184,7 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                 height: 16,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900),
                               )
-                            : const Icon(Icons.send_rounded, size: 16, color: WebPalette.neutral900),
+                            : const Icon(LucideIcons.send, size: 16, color: WebPalette.neutral900),
                         label: Text(
                           isSubmitting ? 'Đang gửi...' : 'Gửi duyệt đơn',
                           style: const TextStyle(

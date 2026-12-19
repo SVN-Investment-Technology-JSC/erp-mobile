@@ -4,6 +4,7 @@ import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _TaskRow {
   final TextEditingController key;
@@ -251,7 +252,7 @@ class _AssetMaintenancePlanTabViewState extends State<AssetMaintenancePlanTabVie
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 18, color: WebPalette.danger500),
+                        icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                         onPressed: () {
                           final removed = _rows[i];
                           setState(() => _rows.removeAt(i));
@@ -269,7 +270,7 @@ class _AssetMaintenancePlanTabViewState extends State<AssetMaintenancePlanTabVie
               ),
             ),
           TextButton.icon(
-            icon: const Icon(Icons.add, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('inventory.assets.task_add'.tr()),
             onPressed: () => setState(() => _rows.add(_TaskRow('T${_rows.length + 1}', '', 30))),
           ),

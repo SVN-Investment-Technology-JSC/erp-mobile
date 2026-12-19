@@ -5,6 +5,7 @@ import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../widgets/hrm_unit_filter.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Sub-tab "Dữ liệu chấm công" đồng bộ Web (`/timekeeping?tab=data`):
 /// lọc theo tháng/từ khóa/trạng thái, xem lượt quẹt gốc (`getAttendanceEvents`).
@@ -120,9 +121,9 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
                 onSubmitted: (_) => _loadData(),
                 decoration: InputDecoration(
                   hintText: 'Tìm theo tên, mã NV...',
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   suffixIcon: IconButton(
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    icon: const Icon(LucideIcons.arrowRight, size: 18),
                     onPressed: _loadData,
                   ),
                   isDense: true,
@@ -412,7 +413,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
-                icon: const Icon(Icons.access_time_rounded, size: 18),
+                icon: const Icon(LucideIcons.clock, size: 18),
                 label: Text(
                   'Giờ chấm: ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')} (giờ VN)',
                 ),
@@ -509,7 +510,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
                 if (widget.canAdjust)
                   OutlinedButton.icon(
                     onPressed: _submitting ? null : _promptAddPunch,
-                    icon: const Icon(Icons.add_rounded, size: 16),
+                    icon: const Icon(LucideIcons.plus, size: 16),
                     label: const Text('Thêm giờ chấm', style: TextStyle(fontSize: 12)),
                   ),
               ],
@@ -546,7 +547,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
-                        Icons.fingerprint_rounded,
+                        LucideIcons.fingerprint,
                         color: voided ? WebPalette.neutral400 : WebPalette.info500,
                         size: 20,
                       ),

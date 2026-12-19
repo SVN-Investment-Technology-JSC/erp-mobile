@@ -17,6 +17,7 @@ import '../../../../../core/theme/colors.dart';
 import '../../utils/inventory_number.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phiếu nhập / xuất / chuyển kho đa vật tư — web movement-form.tsx (MovementForm, isDialog)
 /// + cách ghi sổ của inventory-screen.tsx (`runMovement`).
@@ -628,7 +629,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
           backgroundColor: Colors.white,
           foregroundColor: AppColors.slate900,
           elevation: 0.5,
-          leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
+          leading: IconButton(icon: const Icon(LucideIcons.x), onPressed: _close),
           titleSpacing: 0,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
@@ -654,7 +655,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.error_outline, size: 40, color: Colors.red),
+            const Icon(LucideIcons.circleAlert, size: 40, color: Colors.red),
             const SizedBox(height: 8),
             Text(_loadError!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -918,20 +919,20 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
             ),
             child: _file != null
                 ? Row(children: [
-                    const Icon(Icons.attach_file, size: 16, color: WebPalette.info500),
+                    const Icon(LucideIcons.paperclip, size: 16, color: WebPalette.info500),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text('${_file!.name} (${(_fileSize / 1024).round()} KB)',
                           overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 16),
+                      icon: const Icon(LucideIcons.x, size: 16),
                       tooltip: 'inventory.ledger.form_attachment_remove'.tr(),
                       onPressed: () => setState(() => _file = null),
                     ),
                   ])
                 : Column(children: [
-                    const Icon(Icons.upload_outlined, size: 18, color: AppColors.slate500),
+                    const Icon(LucideIcons.upload, size: 18, color: AppColors.slate500),
                     const SizedBox(height: 4),
                     Text('inventory.ledger.form_attachment_pick'.tr(),
                         style: const TextStyle(fontSize: 13, color: WebPalette.info500, fontWeight: FontWeight.w600)),
@@ -1000,7 +1001,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
       Wrap(spacing: 8, runSpacing: 6, children: [
         OutlinedButton.icon(
           onPressed: _openExcelImport,
-          icon: const Icon(Icons.table_view_outlined, size: 16),
+          icon: const Icon(LucideIcons.sheet, size: 16),
           label: Text('inventory.stock_import.open_direct'.tr()),
           style: OutlinedButton.styleFrom(
             foregroundColor: WebPalette.success600X15803d,
@@ -1010,7 +1011,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
         ),
         OutlinedButton.icon(
           onPressed: _openNewMaterial,
-          icon: const Icon(Icons.add, size: 16),
+          icon: const Icon(LucideIcons.plus, size: 16),
           label: Text('inventory.ledger.form_new_material'.tr()),
         ),
       ]),
@@ -1046,7 +1047,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
           decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.slate200)),
           child: Column(children: [
-            const Icon(Icons.layers_outlined, size: 28, color: AppColors.slate400),
+            const Icon(LucideIcons.layers, size: 28, color: AppColors.slate400),
             const SizedBox(height: 6),
             Text('inventory.ledger.form_lines_empty'.tr(), style: const TextStyle(fontSize: 13.5, color: AppColors.slate500)),
             const SizedBox(height: 2),
@@ -1160,7 +1161,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
             ]),
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+            icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
             tooltip: 'inventory.ledger.form_remove_line'.tr(),
             onPressed: () => _removeLine(index),
           ),
@@ -1226,7 +1227,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
           if (mode == 'LOT')
             OutlinedButton.icon(
               onPressed: () => _openLots(l),
-              icon: const Icon(Icons.layers_outlined, size: 14),
+              icon: const Icon(LucideIcons.layers, size: 14),
               label: Text(lotCount > 0
                   ? 'inventory.ledger.form_lot_count'.tr(args: {'n': lotCount})
                   : 'inventory.ledger.form_lot'.tr()),
@@ -1239,7 +1240,7 @@ class _InventoryMovementDialogState extends State<InventoryMovementDialog> {
           else if (mode == 'SERIAL')
             OutlinedButton.icon(
               onPressed: () => _openSerials(l),
-              icon: const Icon(Icons.qr_code_2, size: 14),
+              icon: const Icon(LucideIcons.qrCode, size: 14),
               label: Text(l.serialNumbers.isNotEmpty
                   ? 'inventory.ledger.form_serial_count'.tr(args: {'n': l.serialNumbers.length})
                   : 'inventory.ledger.form_serial'.tr()),

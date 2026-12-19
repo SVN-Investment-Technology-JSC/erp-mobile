@@ -7,6 +7,7 @@ import '../connect_style.dart';
 import 'customer_entry_screen.dart';
 import 'device_login_screen.dart';
 import 'invite_start_screen.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn đầu khi CHƯA đăng nhập (chỉ hiện khi kênh khách bật): hai thẻ lớn "Nhân viên" (đăng nhập ERP như cũ, không đổi gì)
 /// và "Khách hàng" (quét QR / dán link mời). Link mời mở app sẽ vào thẳng màn "Trò chuyện với (Doanh nghiệp)".
@@ -74,7 +75,7 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
                           height: 76,
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: p.line)),
-                          child: Image.asset('assets/images/svn_logo.png', fit: BoxFit.contain, errorBuilder: (_, _, _) => Icon(Icons.chat_bubble_outline, color: p.brand)),
+                          child: Image.asset('assets/images/svn_logo.png', fit: BoxFit.contain, errorBuilder: (_, _, _) => Icon(LucideIcons.messageCircle, color: p.brand)),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -82,7 +83,7 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
                       const SizedBox(height: 28),
                       ConnectChoiceCard(
                         key: const Key('choiceStaff'),
-                        icon: Icons.badge_outlined,
+                        icon: LucideIcons.idCard,
                         title: 'connect.choice.staff'.tr(),
                         subtitle: 'connect.choice.staff_desc'.tr(),
                         onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const LoginScreen())),
@@ -90,7 +91,7 @@ class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
                       const SizedBox(height: 14),
                       ConnectChoiceCard(
                         key: const Key('choiceCustomer'),
-                        icon: Icons.forum_outlined,
+                        icon: LucideIcons.messagesSquare,
                         title: 'connect.choice.customer'.tr(),
                         subtitle: 'connect.choice.customer_desc'.tr(),
                         onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerEntryScreen())),
@@ -148,7 +149,7 @@ class ConnectChoiceCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: p.muted),
+              Icon(LucideIcons.chevronRight, color: p.muted),
             ],
           ),
         ),

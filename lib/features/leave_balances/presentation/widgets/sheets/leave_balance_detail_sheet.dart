@@ -5,6 +5,7 @@ import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void showLeaveBalanceDetailSheet(
   BuildContext context, {
@@ -109,7 +110,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: const Icon(LucideIcons.x, size: 20),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -140,7 +141,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Row(
               children: [
-                const Icon(Icons.receipt_long_outlined, size: 16, color: WebPalette.neutral900),
+                const Icon(LucideIcons.receiptText, size: 16, color: WebPalette.neutral900),
                 const SizedBox(width: 6),
                 Text(
                   'leave.detail.history_title'.tr(),
@@ -179,7 +180,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                                   radius: 14,
                                   backgroundColor: isPositive ? WebPalette.success50Xecfdf5 : WebPalette.danger50Xfef2f2,
                                   child: Icon(
-                                    isPositive ? Icons.add : Icons.remove,
+                                    isPositive ? LucideIcons.plus : LucideIcons.minus,
                                     size: 14,
                                     color: isPositive ? WebPalette.success600X059669 : WebPalette.danger500,
                                   ),
@@ -237,7 +238,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _openAnnualLeaveAdjustDialog,
-                  icon: const Icon(Icons.tune_rounded, size: 17),
+                  icon: const Icon(LucideIcons.slidersHorizontal, size: 17),
                   label: const Text('Điều chỉnh quỹ phép năm', style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.info500,

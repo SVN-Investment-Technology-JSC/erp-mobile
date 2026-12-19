@@ -8,6 +8,7 @@ import '../../domain/report_models.dart';
 import '../report_scope.dart';
 import '../widgets/report_block_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Xem một báo cáo (chỉ xem): thanh lọc Kỳ + Đơn vị, nhãn phạm vi dữ liệu, các khối thẻ số / bảng / cột / tròn.
 /// Số liệu mỗi khối hỏi thẳng phân hệ nguồn bằng phiên người xem, kèm bộ lọc trang mà nguồn nhận.
@@ -178,7 +179,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
                     color: p == _preset ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
                   ),
                 ),
-                trailing: p == _preset ? const Icon(Icons.check_rounded, size: 18, color: WebPalette.info600X1d4ed8) : null,
+                trailing: p == _preset ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info600X1d4ed8) : null,
                 onTap: () => Navigator.pop(ctx, p),
               ),
             const SizedBox(height: 8),
@@ -232,7 +233,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
               tooltip: _pinned ? 'Bỏ ghim' : 'Ghim lên đầu',
               onPressed: _pinBusy ? null : _togglePin,
               icon: Icon(
-                _pinned ? Icons.star_rounded : Icons.star_border_rounded,
+                _pinned ? Icons.star_rounded : LucideIcons.star,
                 color: _pinned ? WebPalette.warning500 : WebPalette.neutral600,
               ),
             ),
@@ -321,7 +322,7 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
               ),
             ),
             Icon(
-              Icons.arrow_drop_down_rounded,
+              LucideIcons.chevronDown,
               size: 18,
               color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
             ),
@@ -348,13 +349,13 @@ class _ReportViewScreenState extends State<ReportViewScreen> {
       children: [
         if (showPeriod)
           _chip(
-            icon: Icons.calendar_today_outlined,
+            icon: LucideIcons.calendar,
             label: reportPeriodLabel(_preset, from: _detail?.from, to: _detail?.to),
             active: _preset != 'none',
             onTap: _pickPeriod,
           ),
         if (showUnit)
-          _chip(icon: Icons.account_tree_outlined, label: unitLabel, active: _unitId != null, onTap: _pickUnit),
+          _chip(icon: LucideIcons.network, label: unitLabel, active: _unitId != null, onTap: _pickUnit),
         if (scope != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

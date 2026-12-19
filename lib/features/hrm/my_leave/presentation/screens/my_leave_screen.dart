@@ -3,6 +3,7 @@ import '../../../requests/presentation/widgets/hrm_request_formatters.dart';
 import '../../data/my_leave_service.dart';
 import '../../domain/my_leave_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mục 3.10: Màn hình "Phép của tôi" — xem phép năm và quỹ nghỉ bù của chính mình (`hrm.self.leave`).
 class MyLeaveScreen extends StatefulWidget {
@@ -126,7 +127,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
         title: const Text('Phép của tôi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             onPressed: () {
               _loadLeave();
               _loadCompOff();
@@ -174,7 +175,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
               const Text('Năm tính phép', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
               const Spacer(),
               IconButton(
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(LucideIcons.chevronLeft),
                 onPressed: _selectedYear > 2000
                     ? () {
                         setState(() => _selectedYear--);
@@ -192,7 +193,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
                 child: Text('$_selectedYear', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(LucideIcons.chevronRight),
                 onPressed: _selectedYear < 2100
                     ? () {
                         setState(() => _selectedYear++);
@@ -380,7 +381,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
         child: ListView(
           children: const [
             SizedBox(height: 120),
-            Icon(Icons.hourglass_disabled_outlined, size: 44, color: WebPalette.neutral400),
+            Icon(LucideIcons.timerOff, size: 44, color: WebPalette.neutral400),
             SizedBox(height: 10),
             Center(
               child: Text(
@@ -622,7 +623,7 @@ class _MyLeaveScreenState extends State<MyLeaveScreen> with SingleTickerProvider
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.info_outline_rounded, size: 40, color: WebPalette.neutral500),
+            const Icon(LucideIcons.info, size: 40, color: WebPalette.neutral500),
             const SizedBox(height: 10),
             Text(message, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.neutral700)),
             const SizedBox(height: 12),

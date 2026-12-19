@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_progress_api.dart';
 import '../../../data/models/workspace_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Giới hạn từ contract `PROGRESS_REPORT_DESCRIPTION_MAX_LENGTH`.
 const int progressReportDescriptionMaxLength = 2000;
@@ -141,7 +142,7 @@ class _WorkspaceReportProgressDialogState extends State<WorkspaceReportProgressD
             InkWell(
               onTap: _submitting ? null : _pickDate,
               child: InputDecorator(
-                decoration: _decoration().copyWith(suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18)),
+                decoration: _decoration().copyWith(suffixIcon: const Icon(LucideIcons.calendar, size: 18)),
                 child: Text(DateFormat('dd/MM/yyyy').format(_reportedOn)),
               ),
             ),

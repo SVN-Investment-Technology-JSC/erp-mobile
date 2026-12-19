@@ -15,6 +15,7 @@ import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_activity_form_sheets.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách hoạt động gắn khách hàng hoặc dự án bán hàng (web `ActivityPanel`): thêm, sửa, ghi kết quả, hoàn tất.
 /// Dùng ở tab Hoạt động của khách, chi tiết dự án bán hàng và trang "Hoạt động".
@@ -177,7 +178,7 @@ class CrmActivityPanelState extends State<CrmActivityPanel> {
                   height: scaledExtent(context, 36),
                   child: CrmButton(
                     label: 'crm.activities.add'.tr(),
-                    icon: Icons.add_rounded,
+                    icon: LucideIcons.plus,
                     onPressed: () => _edit(null),
                   ),
                 ),
@@ -198,7 +199,7 @@ class CrmActivityPanelState extends State<CrmActivityPanel> {
         if (_list.loading && _list.items.isEmpty)
           const CrmStateView(loading: true)
         else if (_list.items.isEmpty)
-          CrmStateView(emptyIcon: Icons.event_note_outlined, emptyText: 'crm.activities.empty'.tr())
+          CrmStateView(emptyIcon: LucideIcons.calendarClock, emptyText: 'crm.activities.empty'.tr())
         else
           ValueListenableBuilder<List<CrmPerson>>(
             valueListenable: CrmScope.instance.people,
@@ -311,12 +312,12 @@ class _ActivityCard extends StatelessWidget {
                 if (activity.status == 'OPEN')
                   TextButton.icon(
                     onPressed: onComplete,
-                    icon: const Icon(Icons.task_alt_rounded, size: 18),
+                    icon: const Icon(LucideIcons.circleCheckBig, size: 18),
                     label: Text('crm.activities.complete'.tr()),
                   ),
                 TextButton.icon(
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  icon: const Icon(LucideIcons.pencil, size: 18),
                   label: Text('crm.activities.edit'.tr()),
                 ),
               ],

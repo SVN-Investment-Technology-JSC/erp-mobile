@@ -12,6 +12,7 @@ import '../../../utils/correspondence_flow_logic.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Phân loại và chuyển bước" của văn thư với công văn đến (web `DispatchForm`): chọn loại văn bản, độ khẩn,
 /// độ mật, quy trình; bước kế tiếp theo quy trình áp dụng quyết định có phải chọn phòng ban (cả phòng hay một người
@@ -364,7 +365,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
                     _dueDate != null ? CorrespondenceDateUtils.formatDay(_dueDate) : 'correspondence.panel.dispatch.pick_due_date'.tr(),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: WebPalette.neutral800),
                   ),
-                  const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -376,7 +377,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             cancelButton: widget.letter.actions.cancel
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleCancel,
-                    icon: const Icon(Icons.block_outlined, size: 15, color: WebPalette.danger500),
+                    icon: const Icon(LucideIcons.ban, size: 15, color: WebPalette.danger500),
                     label: Text('correspondence.panel.cancel_letter'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: WebPalette.danger200Xfca5a5),
@@ -388,7 +389,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
             returnButton: widget.letter.actions.returnTargets.isNotEmpty
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleReturn,
-                    icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                    icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
                     label: Text('correspondence.panel.return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706)),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: WebPalette.warning500),
@@ -401,7 +402,7 @@ class _DispatchLetterPanelState extends State<DispatchLetterPanel> {
               onPressed: _isSubmitting || _choice.blocks ? null : _submitDispatch,
               icon: _isSubmitting
                   ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.check_circle_outline, size: 16),
+                  : const Icon(LucideIcons.circleCheck, size: 16),
               label: Text(
                 _needsUnits
                     ? 'correspondence.panel.dispatch_submit'.tr()

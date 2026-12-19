@@ -3,6 +3,7 @@ import '../../../../data/models/hrm_models.dart';
 import 'decision_dialog_helpers.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class DecisionEmployeePicker extends StatefulWidget {
   final List<HrmEmployeeItem> employees;
@@ -128,7 +129,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
             children: [
               const Padding(
                 padding: EdgeInsets.only(left: 10, right: 6),
-                child: Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+                child: Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
               ),
               Expanded(
                 child: TextField(
@@ -172,7 +173,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                   },
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: Icon(Icons.cancel, size: 16, color: WebPalette.neutral400),
+                    child: Icon(LucideIcons.circleX, size: 16, color: WebPalette.neutral400),
                   ),
                 ),
               InkWell(
@@ -190,7 +191,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   child: Icon(
-                    _isOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                     size: 20,
                     color: WebPalette.neutral500,
                   ),
@@ -291,7 +292,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                                   ),
                                 ),
                                 if (isChosen)
-                                  const Icon(Icons.check, size: 16, color: WebPalette.info600X1d4ed8),
+                                  const Icon(LucideIcons.check, size: 16, color: WebPalette.info600X1d4ed8),
                               ],
                             ),
                           ),

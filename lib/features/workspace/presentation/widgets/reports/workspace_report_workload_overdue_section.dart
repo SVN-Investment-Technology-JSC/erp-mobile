@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng Tải công việc (Workload) và Danh sách Công việc quá hạn (Overdue)
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -209,7 +210,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(LucideIcons.chevronLeft, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _workloadPage > 1 ? () => setState(() => _workloadPage--) : null,
@@ -219,7 +220,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, size: 18),
+                icon: const Icon(LucideIcons.chevronRight, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _workloadPage < totalPages ? () => setState(() => _workloadPage++) : null,
@@ -260,7 +261,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
         children: [
           Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: WebPalette.danger500, size: 18),
+              const Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 18),
               const SizedBox(width: 6),
               const Text(
                 'Công việc quá hạn',
@@ -346,7 +347,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(LucideIcons.chevronLeft, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _overduePage > 1 ? () => setState(() => _overduePage--) : null,
@@ -356,7 +357,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, size: 18),
+                icon: const Icon(LucideIcons.chevronRight, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _overduePage < totalPages ? () => setState(() => _overduePage++) : null,

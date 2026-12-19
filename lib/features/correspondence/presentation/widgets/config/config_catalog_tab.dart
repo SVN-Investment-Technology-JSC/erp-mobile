@@ -8,6 +8,7 @@ import '../../../utils/correspondence_config_logic.dart';
 import '../../utils/correspondence_error.dart';
 import 'config_fields.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh mục: loại văn bản (gắn quy trình, phòng ban gợi ý), độ khẩn, độ mật (web `CatalogManager`).
 class ConfigCatalogTab extends StatelessWidget {
@@ -88,7 +89,7 @@ class ConfigCatalogTab extends StatelessWidget {
                 if (canConfigure)
                   TextButton.icon(
                     onPressed: () => _edit(context, kind, null),
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 18),
                     label: Text('common.add'.tr()),
                   ),
               ],
@@ -134,8 +135,8 @@ class ConfigCatalogTab extends StatelessWidget {
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(context, kind, item)),
-                      if (!item.inUse) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, item)),
+                      IconButton(icon: const Icon(LucideIcons.pencil, size: 18), onPressed: () => _edit(context, kind, item)),
+                      if (!item.inUse) IconButton(icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, item)),
                     ],
                   )
                 : null,

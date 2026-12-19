@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một mục chọn "Công việc cha" — đã theo thứ tự cây và kèm cấp để thụt lề.
 class ParentCandidate {
@@ -127,7 +128,7 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -139,7 +140,7 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
               controller: _searchCtrl,
               onChanged: (val) => setState(() => _query = val.trim()),
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 hintText: 'workspace.create_item.pick_parent_search'.tr(),
                 hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -164,10 +165,10 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
                     children: [
                       // Option 1: Gốc dự án
                       ListTile(
-                        leading: const Icon(Icons.account_tree_outlined, size: 20, color: WebPalette.info500),
+                        leading: const Icon(LucideIcons.network, size: 20, color: WebPalette.info500),
                         title: Text(rootLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
                         trailing: widget.initialSelectedId.isEmpty
-                            ? const Icon(Icons.check, size: 18, color: WebPalette.info500)
+                            ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                             : null,
                         onTap: () {
                           widget.onSelected('', rootLabel);
@@ -193,7 +194,7 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
                             ),
                           ),
                           trailing: isSelected
-                              ? const Icon(Icons.check, size: 18, color: WebPalette.info500)
+                              ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                               : null,
                           onTap: () {
                             widget.onSelected(t.id, t.label);

@@ -15,6 +15,7 @@ import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
 import '../widgets/sheets/inventory_asset_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hai mục "Tài sản" (tab 0, web NAV `custody`) và "Cây tài sản" (tab 1, web NAV `assets`) của module Kho.
 class InventoryAssetsScreen extends StatefulWidget {
@@ -317,7 +318,7 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'inventory.assets.refresh'.tr(),
             onPressed: () {
               _reload();
@@ -364,7 +365,7 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 44, color: WebPalette.danger500),
+              const Icon(LucideIcons.circleAlert, size: 44, color: WebPalette.danger500),
               const SizedBox(height: 10),
               Text(_loadError ?? 'inventory.common.error_generic'.tr(),
                   textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.slate500)),
@@ -375,7 +376,7 @@ class _InventoryAssetsScreenState extends State<InventoryAssetsScreen> with Sing
                   setState(() => _loading = true);
                   _reload();
                 },
-                icon: const Icon(Icons.refresh, size: 18),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
                 label: Text('inventory.assets.retry'.tr()),
               ),
             ],

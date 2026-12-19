@@ -9,6 +9,7 @@ import '../../../utils/correspondence_register_exporter.dart';
 import '../../utils/correspondence_error.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab hiển thị "Sổ công văn đến" hoặc "Sổ công văn đi" theo năm (matching LedgerView 1:1)
 class ReportLedgerTabView extends StatefulWidget {
@@ -178,7 +179,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 40, color: WebPalette.danger400Xef4444),
+              const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 10),
               Text(
                 _errorMessage!,
@@ -188,7 +189,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
               const SizedBox(height: 12),
               ElevatedButton.icon(
                 onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.info700X0284c7,
@@ -221,7 +222,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: _selectedMonth,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                  icon: const Icon(LucideIcons.chevronDown, size: 16),
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -259,7 +260,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.assignment_outlined, size: 15, color: WebPalette.neutral600),
+                    const Icon(LucideIcons.clipboardList, size: 15, color: WebPalette.neutral600),
                     const SizedBox(width: 5),
                     Text(
                       'correspondence.report.ledger.export_excel'.tr(),
@@ -297,7 +298,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
               isDense: true,
               hintText: 'correspondence.report.ledger.search_hint'.tr(),
               hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-              prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
+              prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
               suffixIcon: _searchController.text.isNotEmpty
                   ? InkWell(
                       onTap: () {
@@ -306,7 +307,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
                           _searchQuery = '';
                         });
                       },
-                      child: const Icon(Icons.clear, size: 15, color: WebPalette.neutral400),
+                      child: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                     )
                   : null,
               border: InputBorder.none,

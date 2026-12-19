@@ -6,6 +6,7 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
 import 'stocktake_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kết quả kiểm đếm Lô / Sê-ri của một dòng.
 class StocktakeLotSerialResult {
@@ -308,7 +309,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.layers_outlined, size: 14, color: AppColors.slate500),
+                const Icon(LucideIcons.layers, size: 14, color: AppColors.slate500),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(lot.lotNumber,
@@ -357,7 +358,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
             IconButton(
               tooltip: 'inventory.stocktake.ls_remove_lot'.tr(),
               onPressed: () => _removeLot(idx),
-              icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+              icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
             ),
         ],
       ),
@@ -422,7 +423,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
               style: FilledButton.styleFrom(
                   backgroundColor: WebPalette.success500, padding: const EdgeInsets.symmetric(horizontal: 12)),
               onPressed: _addSerial,
-              icon: const Icon(Icons.qr_code, size: 16),
+              icon: const Icon(LucideIcons.qrCode, size: 16),
               label: Text('inventory.stocktake.ls_scan_add'.tr(), style: const TextStyle(fontSize: 13)),
             ),
           ]),
@@ -483,7 +484,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
           ),
           IconButton(
             onPressed: () => setState(() => _serials.removeAt(idx)),
-            icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+            icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
           ),
         ],
       ]),

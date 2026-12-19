@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Lịch làm / OFF / Lễ (Work Calendar & Holidays) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmWorkCalendarConfigView extends StatefulWidget {
@@ -81,7 +82,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.info_outline_rounded, size: 16, color: WebPalette.info700X0284c7),
+                child: Icon(LucideIcons.info, size: 16, color: WebPalette.info700X0284c7),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -172,10 +173,10 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                               decoration: InputDecoration(
                                 hintText: 'hrm_config.calendar.search_hint'.tr(),
                                 hintStyle: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
-                                prefixIcon: const Icon(Icons.search, size: 16, color: WebPalette.neutral400),
+                                prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                                 suffixIcon: _searchQuery.isNotEmpty
                                     ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 14, color: WebPalette.neutral400),
+                                        icon: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                                         onPressed: () {
                                           _searchCtrl.clear();
                                           setState(() => _searchQuery = '');
@@ -221,7 +222,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                                   style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: WebPalette.neutral500),
+                                const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                               ],
                             ),
                           ),

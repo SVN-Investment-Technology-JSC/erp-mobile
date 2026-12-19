@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../domain/crm_capabilities.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trang của phân hệ (web `CrmView`). [id] cũng là đoạn hash trên URL web (`/modules/crm#<id>/<sub>`) nên ổn định.
 enum CrmView {
@@ -107,7 +108,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.customers,
     group: 'care',
-    icon: Icons.groups_2_outlined,
+    icon: LucideIcons.users,
     imageAsset: 'assets/images/icons/nav_users.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -115,7 +116,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.leads,
     group: 'care',
-    icon: Icons.person_add_alt_1_outlined,
+    icon: LucideIcons.userPlus,
     imageAsset: 'assets/images/icons/sidebar_crm_leads.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -123,7 +124,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.activities,
     group: 'care',
-    icon: Icons.event_note_outlined,
+    icon: LucideIcons.calendarClock,
     imageAsset: 'assets/images/icons/sidebar_crm_activities.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -131,7 +132,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.overview,
     group: 'sales',
-    icon: Icons.space_dashboard_outlined,
+    icon: LucideIcons.layoutDashboard,
     imageAsset: 'assets/images/icons/nav_dashboard.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -139,7 +140,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.tasks,
     group: 'sales',
-    icon: Icons.fact_check_outlined,
+    icon: LucideIcons.clipboardCheck,
     imageAsset: 'assets/images/icons/dashboard_work_todo.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -147,7 +148,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.opportunities,
     group: 'sales',
-    icon: Icons.track_changes_rounded,
+    icon: LucideIcons.target,
     imageAsset: 'assets/images/icons/sidebar_workspace_projects.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -155,7 +156,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.quotes,
     group: 'sales',
-    icon: Icons.request_quote_outlined,
+    icon: LucideIcons.fileText,
     imageAsset: 'assets/images/icons/sidebar_inventory_documents.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -163,7 +164,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.contracts,
     group: 'transactions',
-    icon: Icons.history_edu_outlined,
+    icon: LucideIcons.fileSignature,
     imageAsset: 'assets/images/icons/sidebar_correspondence_archive.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -171,7 +172,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.orders,
     group: 'transactions',
-    icon: Icons.shopping_cart_outlined,
+    icon: LucideIcons.shoppingCart,
     imageAsset: 'assets/images/icons/sidebar_inventory_issue_requests.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -179,7 +180,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.receivables,
     group: 'transactions',
-    icon: Icons.account_balance_wallet_outlined,
+    icon: LucideIcons.wallet,
     imageAsset: 'assets/images/icons/sidebar_finance_receipts.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -187,7 +188,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.warranty,
     group: 'after_sales',
-    icon: Icons.verified_user_outlined,
+    icon: LucideIcons.shieldCheck,
     imageAsset: 'assets/images/icons/sidebar_maintenance_history.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -195,7 +196,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.reports,
     group: 'after_sales',
-    icon: Icons.bar_chart_rounded,
+    icon: LucideIcons.chartColumn,
     imageAsset: 'assets/images/icons/nav_reports.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -204,7 +205,7 @@ const List<CrmPage> kCrmPages = [
   CrmPage(
     view: CrmView.settings,
     group: 'admin',
-    icon: Icons.tune_rounded,
+    icon: LucideIcons.slidersHorizontal,
     imageAsset: 'assets/images/icons/nav_settings.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,

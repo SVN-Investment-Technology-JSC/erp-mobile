@@ -16,6 +16,7 @@ import '../tabs/asset_history_tab_view.dart';
 import '../tabs/asset_maintenance_plan_tab_view.dart';
 import '../tabs/asset_overview_tab_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hồ sơ một thiết bị trên cây (web `AssetDetail`): đầu trang + 5 tab con.
 /// Đọc thiết bị từ [workspace] (nạp lại sau mỗi lần lưu); thiết bị biến mất (đã tháo về kho) thì tự đóng.
@@ -270,7 +271,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
             child: Row(
               children: [
                 Expanded(child: _profileTitle()),
-                IconButton(icon: const Icon(Icons.close, color: AppColors.slate500), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(LucideIcons.x, color: AppColors.slate500), onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),
@@ -365,7 +366,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                         ],
                       ),
                     ),
-                    IconButton(icon: const Icon(Icons.close, color: AppColors.slate500), onPressed: () => Navigator.pop(context)),
+                    IconButton(icon: const Icon(LucideIcons.x, color: AppColors.slate500), onPressed: () => Navigator.pop(context)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -376,7 +377,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                       if (canManage) ...[
                         OutlinedButton.icon(
                           style: invOutlineStyle(),
-                          icon: const Icon(Icons.edit_outlined, size: 16),
+                          icon: const Icon(LucideIcons.pencil, size: 16),
                           label: Text('inventory.assets.edit'.tr()),
                           onPressed: () => _editBasic(asset),
                         ),
@@ -385,7 +386,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                       if (widget.onAddChild != null) ...[
                         ElevatedButton.icon(
                           style: invPrimaryStyle(),
-                          icon: const Icon(Icons.add, size: 16),
+                          icon: const Icon(LucideIcons.plus, size: 16),
                           label: Text('inventory.assets.add_child'.tr()),
                           onPressed: () => widget.onAddChild!(asset),
                         ),
@@ -393,7 +394,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                       ],
                       OutlinedButton.icon(
                         style: invOutlineStyle(),
-                        icon: const Icon(Icons.qr_code_2, size: 16),
+                        icon: const Icon(LucideIcons.qrCode, size: 16),
                         label: Text('inventory.assets.print_qr'.tr()),
                         onPressed: () => showInvAssetQrLabel(context, asset),
                       ),
@@ -401,7 +402,7 @@ class _InventoryAssetDetailSheetState extends State<InventoryAssetDetailSheet> w
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
                           style: invOutlineStyle(color: WebPalette.danger500),
-                          icon: const Icon(Icons.remove_circle_outline, size: 16),
+                          icon: const Icon(LucideIcons.circleMinus, size: 16),
                           label: Text('inventory.assets.retire'.tr()),
                           onPressed: () async {
                             final cluster = childMaterials.isNotEmpty;

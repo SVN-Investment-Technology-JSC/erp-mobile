@@ -7,6 +7,7 @@ import '../../domain/repositories/i_correspondence_repository.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceOutgoingDialog extends StatefulWidget {
   final VoidCallback? onCreated;
@@ -315,7 +316,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -347,7 +348,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline_rounded, size: 16, color: WebPalette.danger400Xef4444),
+                                const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger400Xef4444),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -521,7 +522,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                                             CorrespondenceDateUtils.formatDay(_dueOn),
                                             style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                                           ),
-                                          const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                                          const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                         ],
                                       ),
                                     ),
@@ -539,7 +540,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                                   const SizedBox(height: 5),
                                   OutlinedButton.icon(
                                     onPressed: _pickFile,
-                                    icon: const Icon(Icons.attach_file, size: 16, color: WebPalette.info700X0284c7),
+                                    icon: const Icon(LucideIcons.paperclip, size: 16, color: WebPalette.info700X0284c7),
                                     label: Text(
                                       _selectedFile != null ? _selectedFile!.name : 'correspondence.outgoing_dialog.pick_file'.tr(),
                                       maxLines: 1,
@@ -568,7 +569,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                           onChanged: (w) => setState(() => _selectedWorkflowId = w.id),
                           itemLabel: (w) => 'correspondence.outgoing_dialog.workflow_item'.tr(args: {'name': w.name}),
                           hintText: 'correspondence.outgoing_dialog.workflow_hint'.tr(),
-                          icon: Icons.search,
+                          icon: LucideIcons.search,
                           showClear: true,
                           onClear: () => setState(() => _selectedWorkflowId = null),
                         ),
@@ -672,7 +673,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
           onChanged: (u) => setState(() => _selectedAuthorUnitId = u.id),
           itemLabel: (u) => u.name,
           hintText: 'correspondence.outgoing_dialog.author_unit_hint'.tr(),
-          icon: Icons.search,
+          icon: LucideIcons.search,
           showClear: true,
           onClear: () => setState(() => _selectedAuthorUnitId = null),
         ),
@@ -725,7 +726,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                 onChanged: (it) => onChanged(it.code),
                 itemLabel: (it) => it.name,
                 hintText: 'correspondence.outgoing_dialog.select_label'.tr(args: {'label': label}),
-                icon: showSearchIcon ? Icons.search : null,
+                icon: showSearchIcon ? LucideIcons.search : null,
                 showClear: true,
                 onClear: () => onChanged(null),
               ),
@@ -741,7 +742,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: WebPalette.neutral300),
                 ),
-                child: const Icon(Icons.add, size: 16, color: WebPalette.info700X0284c7),
+                child: const Icon(LucideIcons.plus, size: 16, color: WebPalette.info700X0284c7),
               ),
             ),
           ],

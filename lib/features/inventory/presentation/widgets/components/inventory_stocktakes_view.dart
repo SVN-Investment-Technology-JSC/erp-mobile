@@ -10,6 +10,7 @@ import '../../../data/models/inventory_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../sheets/stocktake_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Lịch sử kiểm đếm" của trang Kho hàng (danh sách đợt của web `stocktake-hub.tsx`).
 ///
@@ -220,7 +221,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
             onPressed: caps.canCreateStocktake ? _create : null,
-            icon: const Icon(Icons.add, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: Text('inventory.stocktake.create_button'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 10),
@@ -230,7 +231,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
               style: const TextStyle(fontSize: 13),
               decoration: StocktakeUi.input(
                 hint: 'inventory.stocktake.list_search'.tr(),
-                prefix: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
               ),
             ),
           ),
@@ -281,7 +282,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
                   ),
                   StocktakeUi.statusBadge(s.status),
                   const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.slate400),
+                  const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.slate400),
                 ]),
                 const SizedBox(height: 6),
                 Text(s.title,
@@ -295,7 +296,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
                 if (s.differenceItems > 0) ...[
                   const SizedBox(height: 6),
                   Row(children: [
-                    const Icon(Icons.warning_amber_rounded, size: 14, color: StocktakeUi.red600),
+                    const Icon(LucideIcons.triangleAlert, size: 14, color: StocktakeUi.red600),
                     const SizedBox(width: 4),
                     Text('inventory.stocktake.card_diff'.tr(args: {'n': s.differenceItems}),
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: StocktakeUi.red600)),
@@ -312,7 +313,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
   Widget _buildEmpty() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 36),
         child: Column(children: [
-          const Icon(Icons.fact_check_outlined, size: 44, color: AppColors.slate400),
+          const Icon(LucideIcons.clipboardCheck, size: 44, color: AppColors.slate400),
           const SizedBox(height: 10),
           Text('inventory.stocktake.list_empty'.tr(),
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: AppColors.slate400)),
@@ -322,7 +323,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
   Widget _buildError() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 36),
         child: Column(children: [
-          const Icon(Icons.error_outline, size: 40, color: StocktakeUi.red600),
+          const Icon(LucideIcons.circleAlert, size: 40, color: StocktakeUi.red600),
           const SizedBox(height: 10),
           Text(_error ?? '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.slate600)),
           const SizedBox(height: 10),

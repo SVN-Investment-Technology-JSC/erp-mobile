@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _LangOption {
   final Locale locale;
@@ -50,7 +51,7 @@ class LanguageSelectorTile extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(sheetContext),
-                        icon: const Icon(Icons.close_rounded, color: AppColors.slate500),
+                        icon: const Icon(LucideIcons.x, color: AppColors.slate500),
                       ),
                     ],
                   ),
@@ -99,7 +100,7 @@ class LanguageSelectorTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(3),
                   decoration: const BoxDecoration(color: WebPalette.warning500Xf97316, shape: BoxShape.circle),
-                  child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                  child: const Icon(LucideIcons.check, size: 16, color: Colors.white),
                 ),
             ],
           ),
@@ -136,7 +137,7 @@ class LanguageSelectorTile extends StatelessWidget {
                     color: _cyan.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.language_rounded, color: _cyan, size: 22),
+                  child: const Icon(LucideIcons.globe, color: _cyan, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

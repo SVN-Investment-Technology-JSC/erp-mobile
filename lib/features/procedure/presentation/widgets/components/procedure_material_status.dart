@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/procedure_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Vật tư cần cho bước này" của bước đang làm, như `MaterialStatus` trên web: danh sách vật tư,
 /// thiếu/còn theo lần kiểm tồn gần nhất, cảnh báo bị chặn hoàn tất khi thiếu, mã phiếu giữ hàng
@@ -55,7 +56,7 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  icon: const Icon(Icons.inventory_2_outlined, size: 15),
+                  icon: const Icon(LucideIcons.package, size: 15),
                   label: Text(
                     busy ? 'procedure.material.rechecking'.tr() : 'procedure.material.recheck'.tr(),
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),

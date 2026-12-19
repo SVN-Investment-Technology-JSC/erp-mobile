@@ -6,6 +6,7 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'connect_staff_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cài đặt Khách hàng của công ty (`GET|PUT settings`, chỉ quản trị): mức chia sẻ mặc định của khách mới và vài công tắc.
 /// Mặc định đã chạy được; mỗi lần đổi lưu ngay, lỗi thì trả về giá trị cũ.
@@ -67,7 +68,7 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
         foregroundColor: ConnectStyle.ink,
         elevation: 0.5,
         title: Text('connect.settings.title'.tr(), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
-        actions: [IconButton(key: const Key('settingsHelp'), tooltip: '?', constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.help_outline_rounded), onPressed: _help)],
+        actions: [IconButton(key: const Key('settingsHelp'), tooltip: '?', constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.circleHelp), onPressed: _help)],
       ),
       body: v == null
           ? Center(

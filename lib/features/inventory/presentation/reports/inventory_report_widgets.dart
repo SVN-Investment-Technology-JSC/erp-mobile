@@ -6,6 +6,7 @@ import '../../../../core/theme/colors.dart';
 import 'inventory_report_labels.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thành phần giao diện dùng chung của các bảng báo cáo kho trên mobile
 /// (web: hàng bộ lọc, dải tổng, bảng antd có phân trang).
@@ -72,7 +73,7 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.slate900),
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -83,7 +84,7 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
                   onChanged: (v) => setState(() => _query = v),
                   decoration: reportInputDecoration(
                     hint: 'inventory.reports.common.search_option'.tr(),
-                    icon: Icons.search,
+                    icon: LucideIcons.search,
                   ),
                 ),
               ),
@@ -104,7 +105,7 @@ class _OptionPickerSheetState extends State<_OptionPickerSheet> {
                         color: active ? WebPalette.info900X021e73 : AppColors.slate800,
                       ),
                     ),
-                    trailing: active ? const Icon(Icons.check, size: 18, color: WebPalette.info900X021e73) : null,
+                    trailing: active ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info900X021e73) : null,
                     onTap: () => Navigator.pop(context, o.value),
                   );
                 },
@@ -147,7 +148,7 @@ class ReportFilterField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
-    this.icon = Icons.expand_more,
+    this.icon = LucideIcons.chevronDown,
   });
 
   @override
@@ -244,7 +245,7 @@ class ReportDateField extends StatelessWidget {
     return ReportFilterField(
       label: label,
       value: value.isEmpty ? '—' : ReportFormat.date(value),
-      icon: Icons.calendar_today_outlined,
+      icon: LucideIcons.calendar,
       onTap: () async {
         final first = DateTime.tryParse(min ?? '') ?? DateTime(2000);
         final last = DateTime.tryParse(max ?? '') ?? DateTime(2100);
@@ -300,7 +301,7 @@ class ReportActions extends StatelessWidget {
         Expanded(
           child: OutlinedButton.icon(
             onPressed: loading ? null : onReload,
-            icon: const Icon(Icons.refresh, size: 15),
+            icon: const Icon(LucideIcons.refreshCw, size: 15),
             label: Text('inventory.reports.common.reload'.tr(), style: const TextStyle(fontSize: 12)),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: AppColors.slate300),
@@ -312,7 +313,7 @@ class ReportActions extends StatelessWidget {
         Expanded(
           child: OutlinedButton.icon(
             onPressed: exporting ? null : onExport,
-            icon: const Icon(Icons.table_view_outlined, size: 15, color: AppColors.emerald700),
+            icon: const Icon(LucideIcons.sheet, size: 15, color: AppColors.emerald700),
             label: Text(
               exporting ? 'inventory.reports.common.exporting'.tr() : 'inventory.reports.common.export'.tr(),
               style: const TextStyle(fontSize: 12),
@@ -547,7 +548,7 @@ class ReportEmpty extends StatelessWidget {
     ),
     child: Column(
       children: [
-        const Icon(Icons.inbox_outlined, size: 32, color: AppColors.slate300),
+        const Icon(LucideIcons.inbox, size: 32, color: AppColors.slate300),
         const SizedBox(height: 8),
         Text(
           text,
@@ -622,13 +623,13 @@ class ReportPager extends StatelessWidget {
             ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(LucideIcons.chevronLeft),
             onPressed: page > 1 ? () => onChange(page - 1, pageSize) : null,
           ),
           Text('$page/$pages', style: const TextStyle(fontSize: 12.5, color: AppColors.slate700)),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(LucideIcons.chevronRight),
             onPressed: page < pages ? () => onChange(page + 1, pageSize) : null,
           ),
         ],

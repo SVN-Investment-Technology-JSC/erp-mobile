@@ -8,6 +8,7 @@ import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../data/services/hrm_service.dart';
 import 'hrm_request_formatters.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mục 3.9: Form tạo đơn tuỳ chỉnh (`engine = GENERIC`), đồng bộ 1:1 với Web `Làm việc từ xa`:
 /// 1. Lý do * (searchable picker)
@@ -146,7 +147,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                   child: Row(
                     children: [
                       const Expanded(child: Text('Chọn lý do', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                 ),
@@ -157,10 +158,10 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                     onChanged: (_) => setModalState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Tìm lý do...',
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       suffixIcon: searchCtrl.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16),
+                              icon: const Icon(LucideIcons.x, size: 16),
                               onPressed: () {
                                 searchCtrl.clear();
                                 setModalState(() {});
@@ -206,7 +207,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                                   ),
                                 )
                               : null,
-                          trailing: active ? const Icon(Icons.check, color: WebPalette.info500, size: 18) : null,
+                          trailing: active ? const Icon(LucideIcons.check, color: WebPalette.info500, size: 18) : null,
                           onTap: () {
                             setState(() {
                               _selectedReasonId = id;
@@ -507,10 +508,10 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
               child: Row(
                 children: [
-                  Icon(_isRemote ? Icons.note_add_outlined : Icons.description_outlined, size: 20, color: WebPalette.neutral900),
+                  Icon(_isRemote ? LucideIcons.filePlus : LucideIcons.fileText, size: 20, color: WebPalette.neutral900),
                   const SizedBox(width: 8),
                   Expanded(child: Text(name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900))),
-                  IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -550,7 +551,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.search, size: 17, color: WebPalette.neutral400),
+                              const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral400),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -562,7 +563,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                                   ),
                                 ),
                               ),
-                              const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
+                              const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
                             ],
                           ),
                         ),
@@ -579,7 +580,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                           Expanded(
                             flex: 3,
                             child: _dateOrTimeBox(
-                              icon: Icons.calendar_today_outlined,
+                              icon: LucideIcons.calendar,
                               text: dFmt.format(_fromAt),
                               onTap: _submitting ? null : () => _pickDate(true),
                             ),
@@ -589,7 +590,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                             Expanded(
                               flex: 2,
                               child: _dateOrTimeBox(
-                                icon: Icons.access_time_rounded,
+                                icon: LucideIcons.clock,
                                 text: tFmt.format(_fromAt),
                                 onTap: _submitting ? null : () => _pickTime(true),
                               ),
@@ -606,7 +607,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                             Expanded(
                               flex: 3,
                               child: _dateOrTimeBox(
-                                icon: Icons.calendar_today_outlined,
+                                icon: LucideIcons.calendar,
                                 text: dFmt.format(_toAt),
                                 onTap: _submitting ? null : () => _pickDate(false),
                               ),
@@ -616,7 +617,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                               Expanded(
                                 flex: 2,
                                 child: _dateOrTimeBox(
-                                  icon: Icons.access_time_rounded,
+                                  icon: LucideIcons.clock,
                                   text: tFmt.format(_toAt),
                                   onTap: _submitting ? null : () => _pickTime(false),
                                 ),
@@ -695,7 +696,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.attach_file_rounded, size: 17, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.paperclip, size: 17, color: WebPalette.neutral500),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -717,7 +718,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                                   _attachedFileName = null;
                                   _attachedFilePath = null;
                                 }),
-                                child: const Icon(Icons.close, size: 16, color: WebPalette.neutral500),
+                                child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                               ),
                           ],
                         ),
@@ -769,7 +770,7 @@ class _HrmCustomRequestSheetState extends State<HrmCustomRequestSheet> {
                       onPressed: _submitting ? null : _submit,
                       icon: _submitting
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900))
-                          : const Icon(Icons.send_rounded, size: 16),
+                          : const Icon(LucideIcons.send, size: 16),
                       label: const Text('Gửi duyệt đơn', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: WebPalette.primary600Xeab308,

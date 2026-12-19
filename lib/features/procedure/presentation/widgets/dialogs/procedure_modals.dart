@@ -14,6 +14,7 @@ export '../components/procedure_attribute_form.dart';
 export 'procedure_create_instance_dialog.dart';
 export '../sheets/procedure_instance_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String formatProcedureDateTime(String? raw) {
   if (raw == null || raw.isEmpty) return '-';
@@ -265,7 +266,7 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: borderColor),
           ),
-          child: Icon(Icons.account_balance_outlined, size: 18, color: iconColor),
+          child: Icon(LucideIcons.landmark, size: 18, color: iconColor),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -320,7 +321,7 @@ Widget buildFinanceVoucherCard(BuildContext context, ProcedureInstanceStep step)
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.open_in_new_rounded, size: 13, color: WebPalette.info500),
+                Icon(LucideIcons.externalLink, size: 13, color: WebPalette.info500),
                 SizedBox(width: 4),
                 Text(
                   'Mở phiếu',
@@ -479,7 +480,7 @@ void showProcedureSelectorBottomSheet({
                       ),
                       const Spacer(),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: AppColors.slate500),
+                        icon: const Icon(LucideIcons.x, size: 20, color: AppColors.slate500),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
                         onPressed: () => Navigator.pop(context),
@@ -495,7 +496,7 @@ void showProcedureSelectorBottomSheet({
                     decoration: InputDecoration(
                       hintText: 'Tìm kiếm quy trình...',
                       hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       filled: true,
                       fillColor: WebPalette.neutral50,
@@ -546,7 +547,7 @@ void showProcedureSelectorBottomSheet({
                                   child: Row(
                                     children: [
                                       Icon(
-                                        Icons.alt_route,
+                                        LucideIcons.workflow,
                                         size: 18,
                                         color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
                                       ),
@@ -597,7 +598,7 @@ void showProcedureSelectorBottomSheet({
                                         ),
                                       ),
                                       if (isSelected)
-                                        const Icon(Icons.check_circle_rounded, size: 20, color: WebPalette.info500),
+                                        const Icon(LucideIcons.circleCheck, size: 20, color: WebPalette.info500),
                                     ],
                                   ),
                                 ),
@@ -675,7 +676,7 @@ Widget buildSplitFinanceVoucherList(BuildContext context, ProcedureStepFinanceVo
                     (item.amount ?? item.requestedAmount) == null ? '—' : money.format(item.amount ?? item.requestedAmount),
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
-                  if (item.voucherId != null && item.isLive) const Icon(Icons.chevron_right, size: 18, color: WebPalette.info500),
+                  if (item.voucherId != null && item.isLive) const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.info500),
                 ],
               ),
             ),

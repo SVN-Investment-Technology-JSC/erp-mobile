@@ -10,6 +10,7 @@ import '../auth/otp_input_field.dart';
 import '../connect_style.dart';
 import 'connect_device_approval.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Tài khoản" của khách: tên, doanh nghiệp, xác minh số điện thoại (TUỲ CHỌN, ẩn khi OA Zalo chưa cấu hình), kênh nhận thông báo
 /// (app / Zalo, không có email), thiết bị đang đăng nhập (đăng xuất từ xa), duyệt thiết bị mới bằng QR, ngôn ngữ, đăng xuất.
@@ -228,7 +229,7 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
               constraints: const BoxConstraints(minHeight: 48),
               child: Row(
                 children: [
-                  const Icon(Icons.smartphone_rounded, size: 20, color: ConnectStyle.muted),
+                  const Icon(LucideIcons.smartphone, size: 20, color: ConnectStyle.muted),
                   const SizedBox(width: 10),
                   Expanded(child: Text(d.current ? '${d.name} · ${'connect.account.this_device'.tr()}' : d.name, maxLines: 2, overflow: TextOverflow.ellipsis)),
                   if (!d.current)
@@ -245,7 +246,7 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
           OutlinedButton.icon(
             key: const Key('approveDeviceButton'),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(ConnectStyle.touch), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+            icon: const Icon(LucideIcons.scanQrCode, size: 20),
             label: Text('connect.account.approve_device'.tr(), textAlign: TextAlign.center),
             onPressed: () async {
               final auth = context.read<AuthProvider>();
@@ -274,7 +275,7 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
             side: const BorderSide(color: WebPalette.danger100Xfecaca),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          icon: const Icon(Icons.logout_rounded, size: 20),
+          icon: const Icon(LucideIcons.logOut, size: 20),
           label: Text('connect.account.logout'.tr()),
           onPressed: _confirmLogout,
         ),
@@ -350,7 +351,7 @@ class _VerifyPhoneSheetState extends State<_VerifyPhoneSheet> {
                 key: const Key('verifyPhoneField'),
                 controller: _phoneCtl,
                 keyboardType: TextInputType.phone,
-                decoration: ConnectStyle.field('connect.login.phone.label'.tr(), prefix: const Icon(Icons.phone_outlined)),
+                decoration: ConnectStyle.field('connect.login.phone.label'.tr(), prefix: const Icon(LucideIcons.phone)),
                 onSubmitted: (_) => _send(),
               ),
               const SizedBox(height: 12),

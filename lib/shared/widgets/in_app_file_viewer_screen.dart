@@ -20,6 +20,7 @@ import 'in_app_media_player.dart';
 import 'zoomable_image.dart';
 import '../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// `officeLegacy`: Word/Excel/PowerPoint đời cũ và OpenDocument (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`), xem qua bản PDF
 /// máy chủ chuyển; `archive`: tệp nén không đọc được trong app (`.rar .7z .tar .gz`...) nên bấm là tải về.
@@ -862,7 +863,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             IconButton(
               tooltip: _csvAsTable ? 'Xem dạng chữ' : 'Xem dạng bảng',
               onPressed: () => setState(() => _csvAsTable = !_csvAsTable),
-              icon: Icon(_csvAsTable ? Icons.notes_rounded : Icons.table_chart_outlined, color: WebPalette.neutral600),
+              icon: Icon(_csvAsTable ? LucideIcons.alignLeft : LucideIcons.table2, color: WebPalette.neutral600),
             ),
           if ((widget.url ?? '').isNotEmpty &&
               _kind != InAppFileKind.image &&
@@ -873,7 +874,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             IconButton(
               tooltip: 'Mở bằng trình xem hệ thống',
               onPressed: _openInAppBrowser,
-              icon: const Icon(Icons.open_in_new_rounded, color: WebPalette.neutral600, size: 21),
+              icon: const Icon(LucideIcons.externalLink, color: WebPalette.neutral600, size: 21),
             ),
           IconButton(
             key: const Key('viewerDownloadTop'),
@@ -881,7 +882,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             onPressed: _downloading ? null : _handleSave,
             icon: _downloading
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.download_rounded, color: WebPalette.info500),
+                : const Icon(LucideIcons.download, color: WebPalette.info500),
           ),
           if (widget.canDelete && widget.onDelete != null)
             IconButton(
@@ -889,7 +890,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               onPressed: _deleting ? null : _handleDelete,
               icon: _deleting
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.delete_outline_rounded, color: WebPalette.danger500),
+                  : const Icon(LucideIcons.trash2, color: WebPalette.danger500),
             ),
         ],
       ),
@@ -918,12 +919,12 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       ),
                     _ViewerAction(
                       key: const Key('viewerDownload'),
-                      icon: Icons.download_rounded,
+                      icon: LucideIcons.download,
                       label: 'Tải xuống',
                       onTap: _downloading ? null : _handleSave,
                     ),
                     _ViewerAction(
-                      icon: Icons.ios_share_rounded,
+                      icon: LucideIcons.share,
                       label: 'Chia sẻ',
                       onTap: _downloading ? null : _handleDownload,
                     ),
@@ -1122,7 +1123,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             return Row(
               children: [
                 Icon(
-                  e.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+                  e.isDir ? LucideIcons.folder : LucideIcons.file,
                   size: 18,
                   color: e.isDir ? WebPalette.warning600Xd97706 : WebPalette.info500,
                 ),
@@ -1198,7 +1199,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(Icons.remove_rounded, size: 16, color: WebPalette.neutral700),
+              child: Icon(LucideIcons.minus, size: 16, color: WebPalette.neutral700),
             ),
           ),
           InkWell(
@@ -1216,7 +1217,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(Icons.add_rounded, size: 16, color: WebPalette.neutral700),
+              child: Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral700),
             ),
           ),
         ],
@@ -1323,7 +1324,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.insert_drive_file_outlined, size: 44, color: WebPalette.info500),
+              const Icon(LucideIcons.file, size: 44, color: WebPalette.info500),
               const SizedBox(height: 12),
               Text(
                 widget.fileName,
@@ -1347,17 +1348,17 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       _kind != InAppFileKind.archive)
                     OutlinedButton.icon(
                       onPressed: _openInAppBrowser,
-                      icon: const Icon(Icons.open_in_browser_rounded, size: 17),
+                      icon: const Icon(LucideIcons.externalLink, size: 17),
                       label: const Text('Mở lại trình xem'),
                     ),
                   FilledButton.icon(
                     onPressed: _downloading ? null : _handleSave,
-                    icon: const Icon(Icons.download_rounded, size: 17),
+                    icon: const Icon(LucideIcons.download, size: 17),
                     label: const Text('Tải xuống'),
                   ),
                   OutlinedButton.icon(
                     onPressed: _downloading ? null : _handleDownload,
-                    icon: const Icon(Icons.ios_share_rounded, size: 17),
+                    icon: const Icon(LucideIcons.share, size: 17),
                     label: const Text('Chia sẻ'),
                   ),
                 ],

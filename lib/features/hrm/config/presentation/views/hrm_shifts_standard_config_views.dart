@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// 1. Cấu hình Chấm công tự động
 class HrmAutoAttendanceConfigView extends StatefulWidget {
@@ -103,7 +104,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
+              const Icon(LucideIcons.info, size: 16, color: WebPalette.neutral500),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -257,7 +258,7 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-            child: Icon(Icons.schedule, size: 18, color: color),
+            child: Icon(LucideIcons.clock, size: 18, color: color),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -294,13 +295,13 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.format_list_bulleted_rounded, size: 20, color: Color(0xFF7C3AED)),
+                const Icon(LucideIcons.list, size: 20, color: Color(0xFF7C3AED)),
                 const SizedBox(width: 8),
                 Text('hrm_config.shifts.catalog.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               ],
             ),
             TextButton.icon(
-              icon: const Icon(Icons.open_in_new_rounded, size: 14),
+              icon: const Icon(LucideIcons.externalLink, size: 14),
               label: Text('hrm_config.shifts.open_modal'.tr(), style: const TextStyle(fontSize: 11.5)),
               onPressed: onOpenModal,
             ),
@@ -348,7 +349,7 @@ class HrmShiftsCatalogConfigView extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            icon: const Icon(Icons.add, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('hrm_config.shifts.catalog.create'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF7C3AED),
@@ -398,13 +399,13 @@ class HrmStandardWorkdaysConfigView extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.event_available_outlined, size: 20, color: WebPalette.success600X059669),
+                const Icon(LucideIcons.calendarCheck, size: 20, color: WebPalette.success600X059669),
                 const SizedBox(width: 8),
                 Text('hrm_config.shifts.std.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               ],
             ),
             TextButton.icon(
-              icon: const Icon(Icons.open_in_new_rounded, size: 14),
+              icon: const Icon(LucideIcons.externalLink, size: 14),
               label: Text('hrm_config.shifts.open_modal'.tr(), style: const TextStyle(fontSize: 11.5)),
               onPressed: onOpenModal,
             ),

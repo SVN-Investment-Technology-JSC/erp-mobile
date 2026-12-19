@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'task_detail_format.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khung "Vướng mắc" (web `BlockedReasonNotice`): lý do hoặc "Chưa ghi lý do";
 /// nút "Ghi lý do"/"Sửa lý do" chỉ khi có [onEdit].
@@ -24,7 +25,7 @@ class TaskBlockedNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded, size: 18, color: kTaskDanger),
+          const Icon(LucideIcons.triangleAlert, size: 18, color: kTaskDanger),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

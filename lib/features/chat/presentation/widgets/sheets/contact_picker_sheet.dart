@@ -3,6 +3,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 
 import '../../thread/chat_contact_card.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Xin quyền danh bạ rồi cho chọn một người + một số điện thoại để gửi danh thiếp.
 /// Trả null nếu huỷ hoặc chưa được cấp quyền.
@@ -123,7 +124,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
               ),
               for (final p in phones)
                 ListTile(
-                  leading: const Icon(Icons.phone_outlined),
+                  leading: const Icon(LucideIcons.phone),
                   title: Text(p.number),
                   onTap: () => Navigator.pop(ctx, p),
                 ),
@@ -148,7 +149,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
               const Expanded(
                 child: Text('Gửi danh thiếp', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
-              IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(context)),
+              IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
             ],
           ),
         ),
@@ -187,7 +188,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'Tìm theo tên hoặc số điện thoại',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const Icon(LucideIcons.search),
                   isDense: true,
                   filled: true,
                   fillColor: WebPalette.neutral100,
@@ -235,7 +236,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.contacts_outlined, size: 40, color: WebPalette.neutral400),
+            const Icon(LucideIcons.bookUser, size: 40, color: WebPalette.neutral400),
             const SizedBox(height: 12),
             Text(text, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.neutral600)),
             const SizedBox(height: 16),

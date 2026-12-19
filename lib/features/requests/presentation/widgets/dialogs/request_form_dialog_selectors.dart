@@ -136,7 +136,7 @@ Widget _buildReasonSelectorField({
                   ],
                 ),
               ),
-              const Icon(Icons.keyboard_arrow_down_rounded, color: WebPalette.neutral500, size: 20),
+              const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500, size: 20),
             ],
           ),
         ),
@@ -202,7 +202,7 @@ void _openReasonSearchSheet({
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         onPressed: () => Navigator.pop(sheetCtx),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -219,7 +219,7 @@ void _openReasonSearchSheet({
                     decoration: InputDecoration(
                       hintText: 'Chọn lý do...',
                       hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       isDense: true,
                       filled: true,
                       fillColor: WebPalette.neutral50,
@@ -335,7 +335,7 @@ void _openReasonSearchSheet({
                                       ),
                                     ),
                                     if (isSelected)
-                                      const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18),
+                                      const Icon(LucideIcons.check, color: WebPalette.info500, size: 18),
                                   ],
                                 ),
                               ),
@@ -448,11 +448,11 @@ Widget _buildProjectSelectorField({
                   borderRadius: BorderRadius.circular(12),
                   child: const Padding(
                     padding: EdgeInsets.all(2),
-                    child: Icon(Icons.close, size: 16, color: WebPalette.neutral500),
+                    child: Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                   ),
                 )
               else
-                const Icon(Icons.keyboard_arrow_down_rounded, color: WebPalette.neutral500, size: 20),
+                const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500, size: 20),
             ],
           ),
         ),
@@ -537,7 +537,7 @@ void _openProjectSearchSheet({
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         onPressed: () => Navigator.pop(sheetCtx),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -554,7 +554,7 @@ void _openProjectSearchSheet({
                     decoration: InputDecoration(
                       hintText: 'Chọn dự án liên quan nếu có (không bắt buộc)...',
                       hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       isDense: true,
                       filled: true,
                       fillColor: WebPalette.neutral50,
@@ -580,7 +580,7 @@ void _openProjectSearchSheet({
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.do_not_disturb_on_outlined, size: 16, color: WebPalette.neutral500),
+                        const Icon(LucideIcons.circleMinus, size: 16, color: WebPalette.neutral500),
                         const SizedBox(width: 8),
                         Text(
                           'Không gắn dự án',
@@ -592,7 +592,7 @@ void _openProjectSearchSheet({
                         ),
                         if (selectedProject == null) ...[
                           const Spacer(),
-                          const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18),
+                          const Icon(LucideIcons.check, color: WebPalette.info500, size: 18),
                         ],
                       ],
                     ),
@@ -675,7 +675,7 @@ void _openProjectSearchSheet({
                                       ),
                                     ),
                                     if (isSelected)
-                                      const Icon(Icons.check_rounded, color: WebPalette.info500, size: 18),
+                                      const Icon(LucideIcons.check, color: WebPalette.info500, size: 18),
                                   ],
                                 ),
                               ),

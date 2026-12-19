@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Người có thể mời vào sự kiện dự án (thành viên dự án, tên lấy từ danh bạ).
 class CalendarPerson {
@@ -67,7 +68,7 @@ class CalendarPeoplePicker extends StatelessWidget {
           enabled: enabled,
           border: const OutlineInputBorder(),
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          suffixIcon: enabled ? const Icon(Icons.person_add_alt, size: 18) : null,
+          suffixIcon: enabled ? const Icon(LucideIcons.userPlus, size: 18) : null,
         ),
         child: selected.isEmpty
             ? Text('workspace.calendar.people_none'.tr(), style: const TextStyle(color: WebPalette.neutral400))
@@ -128,7 +129,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   hintText: 'workspace.calendar.people_search'.tr(),
                   border: const OutlineInputBorder(),
                 ),

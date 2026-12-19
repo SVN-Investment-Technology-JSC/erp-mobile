@@ -12,6 +12,7 @@ import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'sheets/crm_tender_sheets.dart';
 import 'widgets/crm_opportunity_labels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màu trạng thái phương án (web `TENDER_PLAN_STATUS_TONE`).
 CrmTone _planTone(String status) => switch (status) {
@@ -328,7 +329,7 @@ class _CrmTenderPanelState extends State<CrmTenderPanel> {
     if (canEdit)
       CrmButton(
         label: 'crm.opportunities.tender.partner_add'.tr(),
-        icon: Icons.add_rounded,
+        icon: LucideIcons.plus,
         outlined: true,
         onPressed: _busy ? null : () => _openPartner(),
       ),

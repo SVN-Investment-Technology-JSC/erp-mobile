@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hiển thị cây thư mục Kho lưu trữ (Năm › Công văn đến/đi › Hồ sơ) đồng bộ 1:1 với Web
 class ArchiveTreeView extends StatelessWidget {
@@ -75,7 +76,7 @@ class ArchiveTreeView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.folder_off_outlined, size: 40, color: WebPalette.neutral400),
+              const Icon(LucideIcons.folderX, size: 40, color: WebPalette.neutral400),
               const SizedBox(height: 12),
               Text(
                 searching
@@ -101,7 +102,7 @@ class ArchiveTreeView extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.folder_open_rounded, size: 18, color: WebPalette.info700X0284c7),
+              const Icon(LucideIcons.folderOpen, size: 18, color: WebPalette.info700X0284c7),
               const SizedBox(width: 8),
               Text(
                 tree.rootName,
@@ -145,7 +146,7 @@ class ArchiveTreeView extends StatelessWidget {
               children: [
                 // Year Row
                 _buildTreeNodeRow(
-                  icon: isYearOpen ? Icons.folder_open_rounded : Icons.folder_rounded,
+                  icon: isYearOpen ? LucideIcons.folderOpen : LucideIcons.folder,
                   iconColor: WebPalette.warning500,
                   label: '${year.year}',
                   isOpen: isYearOpen,
@@ -169,8 +170,8 @@ class ArchiveTreeView extends StatelessWidget {
                             // Group Row
                             _buildTreeNodeRow(
                               icon: isGroupOpen
-                                  ? Icons.folder_open_rounded
-                                  : Icons.folder_rounded,
+                                  ? LucideIcons.folderOpen
+                                  : LucideIcons.folder,
                               iconColor: group.direction == 'incoming'
                                   ? WebPalette.info700X0284c7
                                   : WebPalette.success600X059669,
@@ -227,7 +228,7 @@ class ArchiveTreeView extends StatelessWidget {
           children: [
             if (isExpandable)
               Icon(
-                isOpen ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_right_rounded,
+                isOpen ? LucideIcons.chevronDown : LucideIcons.chevronRight,
                 size: 16,
                 color: WebPalette.neutral500,
               )
@@ -287,7 +288,7 @@ class ArchiveTreeView extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              Icons.folder_rounded,
+              LucideIcons.folder,
               size: 18,
               color: isArchived ? WebPalette.success500X10b981 : WebPalette.neutral400,
             ),
@@ -315,7 +316,7 @@ class ArchiveTreeView extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.attach_file_rounded, size: 10, color: WebPalette.info700X0284c7),
+                    const Icon(LucideIcons.paperclip, size: 10, color: WebPalette.info700X0284c7),
                     Text(
                       '${dossier.files.length}',
                       style: const TextStyle(
@@ -329,7 +330,7 @@ class ArchiveTreeView extends StatelessWidget {
               ),
             ],
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, size: 16, color: WebPalette.neutral400),
+            const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
           ],
         ),
       ),

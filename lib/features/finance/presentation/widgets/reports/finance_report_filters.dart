@@ -6,6 +6,7 @@ import '../common/finance_ui.dart';
 import 'finance_select_sheet.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kiểu báo cáo (web `ReportTab`): sổ thu chi hoặc phân tích.
 enum FinanceReportTab { ledger, analysis }
@@ -117,7 +118,7 @@ class FinanceReportFilters extends StatelessWidget {
                 child: FinancePickerField(
                   value: formatFinanceDate(from),
                   placeholder: 'common.from_date'.tr(),
-                  icon: Icons.calendar_today_outlined,
+                  icon: LucideIcons.calendar,
                   onTap: () async {
                     final v = await pickFinanceApiDate(context, from);
                     if (v != null) onPeriodChanged(v, to);
@@ -132,7 +133,7 @@ class FinanceReportFilters extends StatelessWidget {
                 child: FinancePickerField(
                   value: formatFinanceDate(to),
                   placeholder: 'common.to_date'.tr(),
-                  icon: Icons.calendar_today_outlined,
+                  icon: LucideIcons.calendar,
                   onTap: () async {
                     final v = await pickFinanceApiDate(context, to);
                     if (v != null) onPeriodChanged(from, v);

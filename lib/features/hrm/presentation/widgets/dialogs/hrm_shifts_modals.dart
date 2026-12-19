@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmShiftsModals {
   static const _shiftColors = [WebPalette.info500, WebPalette.success600X059669, WebPalette.warning600Xd97706, Color(0xFF7C3AED), Color(0xFFDB2777)];
@@ -28,7 +29,7 @@ class HrmShiftsModals {
                   ],
                 ),
               ),
-              IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+              IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
             ],
           ),
           Text(subtitle, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
@@ -85,7 +86,7 @@ class HrmShiftsModals {
       builder: (ctx) => _sheet(
         context,
         ctx,
-        icon: Icons.format_list_bulleted_rounded,
+        icon: LucideIcons.list,
         iconColor: const Color(0xFF7C3AED),
         title: 'hrm_screens.shifts.catalog_title'.tr(),
         subtitle: 'hrm_screens.shifts.catalog_subtitle'.tr(),
@@ -131,7 +132,7 @@ class HrmShiftsModals {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-            child: Icon(Icons.schedule, size: 18, color: color),
+            child: Icon(LucideIcons.clock, size: 18, color: color),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -167,7 +168,7 @@ class HrmShiftsModals {
       builder: (ctx) => _sheet(
         context,
         ctx,
-        icon: Icons.event_available_outlined,
+        icon: LucideIcons.calendarCheck,
         iconColor: WebPalette.success600X059669,
         title: 'hrm_screens.shifts.std_title_generic'.tr(),
         subtitle: 'hrm_screens.shifts.std_subtitle'.tr(),

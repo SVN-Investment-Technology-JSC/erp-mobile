@@ -10,6 +10,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_document_dialogs.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khối "Tài liệu" dùng chung cho mọi đối tượng CRM (web `DocumentsPanel`): danh sách + lọc thư mục/loại/đối tượng
 /// xem, tải lên thẳng URL ký, thư mục, chi tiết (sửa, đối tượng xem, khoá, phiên bản), tải xuống, xoá.
@@ -215,13 +216,13 @@ class CrmDocumentsPanelState extends State<CrmDocumentsPanel> {
             child: Row(
               children: [
                 Expanded(
-                  child: CrmButton(label: 'crm.documents.upload'.tr(), icon: Icons.add_rounded, onPressed: _upload),
+                  child: CrmButton(label: 'crm.documents.upload'.tr(), icon: LucideIcons.plus, onPressed: _upload),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: CrmButton(
                     label: 'crm.documents.new_folder'.tr(),
-                    icon: Icons.create_new_folder_outlined,
+                    icon: LucideIcons.folderPlus,
                     outlined: true,
                     onPressed: _newFolder,
                   ),
@@ -287,7 +288,7 @@ class CrmDocumentsPanelState extends State<CrmDocumentsPanel> {
                     }).toList();
               if (filtered.isEmpty) {
                 return CrmStateView(
-                  emptyIcon: Icons.folder_open_outlined,
+                  emptyIcon: LucideIcons.folderOpen,
                   emptyText: canWrite ? 'crm.documents.empty_writable'.tr() : 'crm.documents.empty'.tr(),
                 );
               }
@@ -326,7 +327,7 @@ class CrmDocumentsPanelState extends State<CrmDocumentsPanel> {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.description_outlined, size: 22, color: CrmColors.primary),
+            child: Icon(LucideIcons.fileText, size: 22, color: CrmColors.primary),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -376,7 +377,7 @@ class CrmDocumentsPanelState extends State<CrmDocumentsPanel> {
           ),
           if (menu.isNotEmpty)
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert_rounded, color: CrmColors.muted),
+              icon: const Icon(LucideIcons.ellipsisVertical, color: CrmColors.muted),
               itemBuilder: (_) => menu,
               onSelected: (value) {
                 switch (value) {
@@ -585,19 +586,19 @@ class _DocumentDetailSheetState extends State<_DocumentDetailSheet> {
                       if (actions.newVersion)
                         OutlinedButton.icon(
                           onPressed: busy ? null : () => _newVersion(detail),
-                          icon: const Icon(Icons.upload_file_rounded, size: 18),
+                          icon: const Icon(LucideIcons.fileUp, size: 18),
                           label: Text('crm.documents.new_version'.tr()),
                         ),
                       if (actions.lock)
                         OutlinedButton.icon(
                           onPressed: busy ? null : () => _run(() => _repo.lock(widget.id), 'crm.documents.locked'),
-                          icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                          icon: const Icon(LucideIcons.lock, size: 18),
                           label: Text('crm.documents.lock_document'.tr()),
                         ),
                       if (actions.unlock)
                         OutlinedButton.icon(
                           onPressed: busy ? null : () => _run(() => _repo.unlock(widget.id), 'crm.documents.unlocked'),
-                          icon: const Icon(Icons.lock_open_rounded, size: 18),
+                          icon: const Icon(LucideIcons.lockOpen, size: 18),
                           label: Text('crm.documents.unlock'.tr()),
                         ),
                     ],

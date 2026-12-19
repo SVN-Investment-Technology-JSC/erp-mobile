@@ -5,6 +5,7 @@ import '../../../../../core/theme/colors.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _TabDef {
   final String label;
@@ -117,7 +118,7 @@ class ProcedureSearchFilterControls extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'procedure.filter.search_hint'.tr(),
               hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-              prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+              prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
               filled: true,
               fillColor: WebPalette.neutral50,
               isDense: true,
@@ -253,13 +254,13 @@ class ProcedureSearchFilterControls extends StatelessWidget {
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral500),
+          icon: const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
           items: items,
           onChanged: onChanged,
           selectedItemBuilder: (ctx) => items.map((item) {
             return Row(
               children: [
-                const Icon(Icons.search, size: 14, color: WebPalette.neutral400),
+                const Icon(LucideIcons.search, size: 14, color: WebPalette.neutral400),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -410,7 +411,7 @@ class ProcedureInstanceCard extends StatelessWidget {
               children: [
                 if (isBulkMode) ...[
                   Icon(
-                    isSelected ? Icons.check_box : Icons.check_box_outline_blank,
+                    isSelected ? LucideIcons.squareCheckBig : LucideIcons.square,
                     size: 18,
                     color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
                   ),
@@ -498,7 +499,7 @@ class ProcedureInstanceCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.linear_scale_rounded, size: 14, color: WebPalette.info500),
+                  const Icon(LucideIcons.gitCommitHorizontal, size: 14, color: WebPalette.info500),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -516,7 +517,7 @@ class ProcedureInstanceCard extends StatelessWidget {
             // Definition & Creator
             Row(
               children: [
-                const Icon(Icons.account_tree_outlined, size: 13, color: AppColors.slate400),
+                const Icon(LucideIcons.network, size: 13, color: AppColors.slate400),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -527,7 +528,7 @@ class ProcedureInstanceCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.person_outline, size: 13, color: AppColors.slate400),
+                const Icon(LucideIcons.user, size: 13, color: AppColors.slate400),
                 const SizedBox(width: 4),
                 Text(
                   item.submitterDisplayName,
@@ -552,7 +553,7 @@ class ProcedureInstanceCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.flash_on, size: 12, color: WebPalette.warning600Xd97706),
+                        const Icon(LucideIcons.zap, size: 12, color: WebPalette.warning600Xd97706),
                         const SizedBox(width: 3),
                         Text(
                           'procedure.card.awaiting_you'.tr(),
@@ -582,7 +583,7 @@ class ProcedureInstanceCard extends StatelessWidget {
                   else
                     TextButton.icon(
                       onPressed: onTap,
-                      icon: const Icon(Icons.touch_app_outlined, size: 14),
+                      icon: const Icon(LucideIcons.pointer, size: 14),
                       label: Text('procedure.card.process_now'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       style: TextButton.styleFrom(
                         foregroundColor: WebPalette.info500,
@@ -599,7 +600,7 @@ class ProcedureInstanceCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.schedule, size: 13, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.clock, size: 13, color: WebPalette.neutral500),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
@@ -658,7 +659,7 @@ class ProcedureEmptyState extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.inbox_outlined, size: 48, color: AppColors.slate300),
+          const Icon(LucideIcons.inbox, size: 48, color: AppColors.slate300),
           const SizedBox(height: 12),
           Text(
             title ?? 'procedure.empty.title'.tr(),

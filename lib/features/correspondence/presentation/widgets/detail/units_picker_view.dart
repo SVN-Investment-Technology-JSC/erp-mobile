@@ -4,6 +4,7 @@ import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dar
 import '../../../domain/models/correspondence_models.dart';
 import 'unit_member_picker_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Widget chọn danh sách nhiều phòng ban cho bước "Phòng ban xử lý" (khớp 1:1 với Savina Web)
 class UnitsPickerView extends StatelessWidget {
@@ -58,7 +59,7 @@ class UnitsPickerView extends StatelessWidget {
           },
           itemLabel: (u) => u.name,
           hintText: 'correspondence.picker.units_hint'.tr(),
-          icon: Icons.search_rounded,
+          icon: LucideIcons.search,
           showClear: false,
         ),
 
@@ -172,7 +173,7 @@ class UnitsPickerView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 16, color: WebPalette.neutral400),
+                  child: Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                 ),
               ),
             ],
@@ -212,7 +213,7 @@ class UnitsPickerView extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search_rounded, size: 15, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.search, size: 15, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -242,11 +243,11 @@ class UnitsPickerView extends StatelessWidget {
                         }).toList();
                         onUnitsChanged(updated);
                       },
-                      child: const Icon(Icons.clear_rounded, size: 14, color: WebPalette.neutral400),
+                      child: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                     ),
                     const SizedBox(width: 4),
                   ],
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                 ],
               ),
             ),

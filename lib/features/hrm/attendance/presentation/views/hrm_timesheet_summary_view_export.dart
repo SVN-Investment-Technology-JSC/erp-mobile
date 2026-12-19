@@ -206,7 +206,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(color: WebPalette.success50Xdcfce7, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.check_circle_rounded, color: WebPalette.success500, size: 24),
+                  child: const Icon(LucideIcons.circleCheck, color: WebPalette.success500, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -271,7 +271,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    icon: const Icon(LucideIcons.copy, size: 16),
                     label: Text(
                       'hrm_ops.timesheet.csv.copy'.tr(),
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -291,7 +291,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                     onPressed: () async {
                       await Printing.sharePdf(bytes: bytes, filename: fileName);
                     },
-                    icon: const Icon(Icons.share_rounded, size: 16),
+                    icon: const Icon(LucideIcons.share2, size: 16),
                     label: Text(
                       'hrm_ops.timesheet.csv.save_share'.tr(),
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -396,7 +396,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
@@ -529,7 +529,7 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
                     Navigator.pop(ctx);
                     _openManualDayAdjustDialog(emp, dayNumber, dayObj);
                   },
-                  icon: const Icon(Icons.edit_calendar_outlined, size: 16),
+                  icon: const Icon(LucideIcons.calendarCog, size: 16),
                   label: const Text('Điều chỉnh công thủ công', style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.info500,

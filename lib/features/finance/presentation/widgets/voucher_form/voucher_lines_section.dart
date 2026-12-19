@@ -7,6 +7,7 @@ import '../common/finance_ui.dart';
 import 'voucher_form_data.dart';
 import 'voucher_form_fields.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _smallLabel = TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: FinanceColors.muted);
 
@@ -108,7 +109,7 @@ class VoucherLinesSection extends StatelessWidget {
           if (locked)
             Row(
               children: [
-                const Icon(Icons.lock_outline_rounded, size: 13, color: FinanceColors.muted),
+                const Icon(LucideIcons.lock, size: 13, color: FinanceColors.muted),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text('finance.voucher_form.lines_locked'.tr(),
@@ -121,7 +122,7 @@ class VoucherLinesSection extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
                 onPressed: () => _set(() => form.lines.add(VoucherLineState())),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text('finance.voucher_form.add_line'.tr()),
               ),
             ),
@@ -197,7 +198,7 @@ class _LineCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'finance.voucher_form.remove_line'.tr(args: {'n': index + 1}),
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                  icon: const Icon(LucideIcons.trash2, size: 20),
                   color: WebPalette.danger500,
                   onPressed: canRemove ? onRemove : null,
                 ),
@@ -316,7 +317,7 @@ class VoucherInvoicesSection extends StatelessWidget {
                 form.invoices.add(VoucherInvoiceState());
                 onChanged();
               },
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text('finance.voucher_form.add_invoice'.tr()),
             ),
           ),
@@ -385,7 +386,7 @@ class _InvoiceCard extends StatelessWidget {
           IconButton(
             tooltip: 'finance.voucher_form.remove_invoice'.tr(args: {'n': index + 1}),
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            icon: const Icon(LucideIcons.trash2, size: 20),
             color: WebPalette.danger500,
             onPressed: onRemove,
           ),

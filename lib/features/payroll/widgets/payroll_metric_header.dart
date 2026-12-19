@@ -3,6 +3,7 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Top Summary Metric Banner for Income and Total Net Earnings
 class PayrollMetricHeader extends StatelessWidget {
@@ -78,7 +79,7 @@ class PayrollMetricHeader extends StatelessWidget {
                   child: DropdownButton<int>(
                     value: selectedYear,
                     dropdownColor: AppColors.slate800,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 18),
+                    icon: const Icon(LucideIcons.chevronDown, color: Colors.white, size: 18),
                     style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
                     items: [2024, 2025, 2026].map((y) => DropdownMenuItem(value: y, child: Text('$y'))).toList(),
                     onChanged: (val) {

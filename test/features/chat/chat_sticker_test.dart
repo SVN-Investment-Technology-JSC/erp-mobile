@@ -12,6 +12,7 @@ import 'package:power_quality_analysis/features/chat/domain/chat_sticker_logic.d
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_emoji_picker.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_sticker_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hoạt ảnh Lottie nhỏ nhất hợp lệ (một lớp trống, 1 giây) cho kiểm thử.
 final Uint8List _tinyLottie = Uint8List.fromList(
@@ -448,7 +449,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Không có kết quả'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byIcon(LucideIcons.x));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byKey(const Key('pickerTab0')));
       await tester.pump(const Duration(milliseconds: 200));

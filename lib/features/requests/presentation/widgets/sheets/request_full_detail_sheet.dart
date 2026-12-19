@@ -8,6 +8,7 @@ import '../../../../hrm/requests/presentation/widgets/hrm_post_approval_history_
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Drawer / BottomSheet "Xem đầy đủ chi tiết đơn" đồng bộ 1:1 với Web `requests-screen.tsx`:
 /// Khối 1: Thông tin nghiệp vụ | Khối 2: Thông tin hỗ trợ & Điều kiện áp dụng |
@@ -134,7 +135,7 @@ void showFullCorrectionDetailSheet({
                         targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(c.id))],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                         onPressed: () => Navigator.pop(ctx),
@@ -168,7 +169,7 @@ void showFullCorrectionDetailSheet({
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // KHỐI 1: THÔNG TIN NGHIỆP VỤ
-                    _sectionHeader(Icons.description_outlined, 'THÔNG TIN NGHIỆP VỤ'),
+                    _sectionHeader(LucideIcons.fileText, 'THÔNG TIN NGHIỆP VỤ'),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
@@ -232,7 +233,7 @@ void showFullCorrectionDetailSheet({
                     const SizedBox(height: 18),
 
                     // KHỐI 2: THÔNG TIN HỖ TRỢ & ĐIỀU KIỆN ÁP DỤNG
-                    _sectionHeader(Icons.info_outline_rounded, 'THÔNG TIN HỖ TRỢ & ĐIỀU KIỆN ÁP DỤNG'),
+                    _sectionHeader(LucideIcons.info, 'THÔNG TIN HỖ TRỢ & ĐIỀU KIỆN ÁP DỤNG'),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
@@ -322,7 +323,7 @@ void showFullCorrectionDetailSheet({
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
-                                child: const Icon(Icons.check, size: 14, color: WebPalette.success600X059669),
+                                child: const Icon(LucideIcons.check, size: 14, color: WebPalette.success600X059669),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -360,9 +361,9 @@ void showFullCorrectionDetailSheet({
                                 ),
                                 alignment: Alignment.center,
                                 child: c.status == 'APPROVED'
-                                    ? const Icon(Icons.check, size: 14, color: WebPalette.success600X059669)
+                                    ? const Icon(LucideIcons.check, size: 14, color: WebPalette.success600X059669)
                                     : c.status == 'REJECTED'
-                                        ? const Icon(Icons.close, size: 14, color: WebPalette.danger500)
+                                        ? const Icon(LucideIcons.x, size: 14, color: WebPalette.danger500)
                                         : Container(
                                             width: 7,
                                             height: 7,
@@ -417,7 +418,7 @@ void showFullCorrectionDetailSheet({
                     const SizedBox(height: 18),
 
                     // KHỐI 4: KẾT QUẢ XỬ LÝ & ĐỒNG BỘ DỮ LIỆU
-                    _sectionHeader(Icons.task_alt_rounded, 'KẾT QUẢ XỬ LÝ & ĐỒNG BỘ DỮ LIỆU'),
+                    _sectionHeader(LucideIcons.circleCheckBig, 'KẾT QUẢ XỬ LÝ & ĐỒNG BỘ DỮ LIỆU'),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
@@ -527,7 +528,7 @@ void showFullCorrectionDetailSheet({
                           Navigator.pop(ctx);
                           await onCancelRequest(c);
                         },
-                        icon: const Icon(Icons.cancel_outlined, size: 15, color: WebPalette.danger500),
+                        icon: const Icon(LucideIcons.circleX, size: 15, color: WebPalette.danger500),
                         label: const Text(
                           'Rút / Huỷ đơn',
                           style: TextStyle(

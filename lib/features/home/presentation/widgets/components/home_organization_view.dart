@@ -9,6 +9,7 @@ import '../../../../organization/presentation/screens/org_chart_workspace_screen
 import '../dialogs/home_org_appointment_dialog.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeOrganizationView extends StatefulWidget {
   final OrganizationSnapshot? snapshot;
@@ -64,12 +65,12 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
             Text('Tenant Portal', style: TextStyle(fontSize: 11.5, color: AppColors.slate500)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Icon(Icons.chevron_right, size: 14, color: AppColors.slate400),
+              child: Icon(LucideIcons.chevronRight, size: 14, color: AppColors.slate400),
             ),
             Text('home.org.breadcrumb_admin'.tr(), style: TextStyle(fontSize: 11.5, color: AppColors.slate500)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Icon(Icons.chevron_right, size: 14, color: AppColors.slate400),
+              child: Icon(LucideIcons.chevronRight, size: 14, color: AppColors.slate400),
             ),
             Text('home.org.org_chart'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.slate700)),
           ],
@@ -103,13 +104,13 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               _buildOrgSubTabButton(
                 index: 0,
                 title: 'home.org.tab_trees'.tr(),
-                icon: Icons.account_tree_outlined,
+                icon: LucideIcons.network,
               ),
               const SizedBox(width: 8),
               _buildOrgSubTabButton(
                 index: 1,
                 title: 'home.org.tab_assignments'.tr(),
-                icon: Icons.person_add_alt_1_outlined,
+                icon: LucideIcons.userPlus,
               ),
             ],
           ),
@@ -229,7 +230,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           decoration: InputDecoration(
                             hintText: 'home.org.search_tree_hint'.tr(),
                             hintStyle: TextStyle(fontSize: 12, color: AppColors.slate400),
-                            prefixIcon: Icon(Icons.search, size: 18, color: AppColors.slate400),
+                            prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(vertical: 10),
                           ),
@@ -243,7 +244,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           SnackBar(content: Text('home.org.add_tree_wip'.tr())),
                         );
                       },
-                      icon: const Icon(Icons.add, size: 16),
+                      icon: const Icon(LucideIcons.plus, size: 16),
                       label: Text('home.org.add_tree'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: WebPalette.info500,
@@ -430,7 +431,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                               ),
                             );
                           },
-                          icon: const Icon(Icons.remove_red_eye_outlined, size: 14),
+                          icon: const Icon(LucideIcons.eye, size: 14),
                           label: Text('common.view_detail'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: WebPalette.info500,
@@ -443,14 +444,14 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         const SizedBox(width: 8),
                         IconButton(
                           onPressed: () {},
-                          icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.slate500),
+                          icon: const Icon(LucideIcons.pencil, size: 18, color: AppColors.slate500),
                           tooltip: 'common.edit'.tr(),
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                           padding: EdgeInsets.zero,
                         ),
                         IconButton(
                           onPressed: () {},
-                          icon: const Icon(Icons.delete_outline, size: 18, color: WebPalette.danger400Xef4444),
+                          icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger400Xef4444),
                           tooltip: 'common.delete'.tr(),
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                           padding: EdgeInsets.zero,
@@ -583,10 +584,10 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           decoration: InputDecoration(
                             hintText: 'home.org.search_assign_hint'.tr(),
                             hintStyle: const TextStyle(fontSize: 12, color: AppColors.slate400),
-                            prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                            prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                             suffixIcon: _assignmentSearchQuery.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 16, color: AppColors.slate400),
+                                    icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
                                     onPressed: () {
                                       _assignmentSearchController.clear();
                                       setState(() => _assignmentSearchQuery = '');
@@ -603,7 +604,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
                       onPressed: () => _showCreateAppointmentDialog(snapshot),
-                      icon: const Icon(Icons.add, size: 16),
+                      icon: const Icon(LucideIcons.plus, size: 16),
                       label: Text(
                         'home.org.assign_user'.tr(),
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
@@ -688,7 +689,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(Icons.person_search_outlined, size: 40, color: AppColors.slate300),
+                    Icon(LucideIcons.userSearch, size: 40, color: AppColors.slate300),
                     SizedBox(height: 8),
                     Text(
                       'home.org.no_assignments'.tr(),
@@ -954,7 +955,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           // Edit & Delete actions
                           if (context.watch<AuthProvider>().canUpdateOrganization)
                           IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 17, color: WebPalette.neutral500),
+                            icon: const Icon(LucideIcons.pencil, size: 17, color: WebPalette.neutral500),
                             tooltip: 'home.org.edit_assignment'.tr(),
                             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                             padding: EdgeInsets.zero,
@@ -962,7 +963,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           ),
                           if (context.watch<AuthProvider>().canDeleteOrganization)
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 17, color: WebPalette.danger400Xef4444),
+                            icon: const Icon(LucideIcons.trash2, size: 17, color: WebPalette.danger400Xef4444),
                             tooltip: 'home.org.delete_assignment'.tr(),
                             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                             padding: EdgeInsets.zero,

@@ -13,6 +13,7 @@ import '../domain/shared_nas_models.dart';
 import 'shared_widgets.dart';
 import '../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kho NAS (web `NasView`): thư mục chia sẻ của NAS công ty hiện trong ERP. Quyền do máy chủ trả theo cấu hình NAS
 /// (tài khoản NAS ghép với người dùng, nhóm, luật từng thư mục); app không tự suy quyền.
@@ -541,7 +542,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
             Text(overview?.label ?? 'Kho NAS', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             Text(inShare ? _share!.label : 'Thư mục chia sẻ của NAS công ty', style: const TextStyle(fontSize: 11, color: AppColors.slate400), overflow: TextOverflow.ellipsis),
           ]),
-          actions: [IconButton(icon: const Icon(Icons.refresh), tooltip: 'Làm mới', onPressed: _booting ? null : _refresh)],
+          actions: [IconButton(icon: const Icon(LucideIcons.refreshCw), tooltip: 'Làm mới', onPressed: _booting ? null : _refresh)],
         ),
         floatingActionButton: inShare && (_listing?.canWrite ?? false) && !_busy ? _addButton() : null,
         body: _body(),
@@ -552,13 +553,13 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
   Widget _addButton() => PopupMenuButton<String>(
         onSelected: (v) => v == 'folder' ? _createFolder() : _upload(),
         itemBuilder: (_) => const [
-          PopupMenuItem(value: 'folder', child: ListTile(dense: true, leading: Icon(Icons.create_new_folder_outlined), title: Text('Thư mục mới'))),
-          PopupMenuItem(value: 'upload', child: ListTile(dense: true, leading: Icon(Icons.upload_file), title: Text('Tải tệp lên'))),
+          PopupMenuItem(value: 'folder', child: ListTile(dense: true, leading: Icon(LucideIcons.folderPlus), title: Text('Thư mục mới'))),
+          PopupMenuItem(value: 'upload', child: ListTile(dense: true, leading: Icon(LucideIcons.fileUp), title: Text('Tải tệp lên'))),
         ],
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(color: WebPalette.primary500Xfbbf24, borderRadius: BorderRadius.circular(28), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))]),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add, color: WebPalette.neutral800), SizedBox(width: 6), Text('Thêm', style: TextStyle(fontWeight: FontWeight.w800, color: WebPalette.neutral800))]),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(LucideIcons.plus, color: WebPalette.neutral800), SizedBox(width: 6), Text('Thêm', style: TextStyle(fontWeight: FontWeight.w800, color: WebPalette.neutral800))]),
         ),
       );
 
@@ -566,7 +567,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
         onRefresh: _boot,
         child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(24), children: [
           const SizedBox(height: 60),
-          Icon(error ? Icons.error_outline : Icons.folder_off_outlined, size: 42, color: error ? WebPalette.danger600Xb91c1c : AppColors.slate400),
+          Icon(error ? LucideIcons.circleAlert : LucideIcons.folderX, size: 42, color: error ? WebPalette.danger600Xb91c1c : AppColors.slate400),
           const SizedBox(height: 12),
           Text(text, textAlign: TextAlign.center, style: TextStyle(color: error ? WebPalette.danger600Xb91c1c : AppColors.slate600, fontSize: 14, fontWeight: detail == null ? FontWeight.w400 : FontWeight.w700)),
           if (detail != null) ...[
@@ -601,10 +602,10 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.slate200)),
               child: ListTile(
                 key: Key('nasShare_${s.name}'),
-                leading: Icon(s.personal ? Icons.home_rounded : Icons.dns_rounded, color: s.personal ? WebPalette.info800X0d9488 : WebPalette.info500, size: 30),
+                leading: Icon(s.personal ? LucideIcons.house : LucideIcons.server, color: s.personal ? WebPalette.info800X0d9488 : WebPalette.info500, size: 30),
                 title: Text(s.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 subtitle: Text(s.access == 'write' ? 'Được ghi' : 'Chỉ đọc', style: const TextStyle(fontSize: 12)),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => _openShare(s),
               ),
             ),
@@ -626,8 +627,8 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
           controller: _search,
           decoration: InputDecoration(
             hintText: 'Tìm theo tên (từ 2 ký tự)',
-            prefixIcon: const Icon(Icons.search, size: 20),
-            suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Xoá tìm kiếm', onPressed: _clearSearch),
+            prefixIcon: const Icon(LucideIcons.search, size: 20),
+            suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(LucideIcons.x, size: 18), tooltip: 'Xoá tìm kiếm', onPressed: _clearSearch),
             isDense: true,
             filled: true,
             fillColor: Colors.white,
@@ -647,7 +648,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
         height: scaledExtent(context, 38),
         child: Row(children: [
           IconButton(
-            icon: const Icon(Icons.arrow_upward, size: 20),
+            icon: const Icon(LucideIcons.arrowUp, size: 20),
             tooltip: _path.isEmpty ? 'Về danh sách thư mục chia sẻ' : 'Lên một cấp',
             onPressed: _up,
           ),
@@ -658,13 +659,13 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
               children: [
                 _crumb(share.label, _path.isEmpty ? null : () => _goTo('')),
                 for (var i = 0; i < crumbs.length; i++) ...[
-                  const Icon(Icons.chevron_right, size: 18, color: AppColors.slate400),
+                  const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.slate400),
                   _crumb(crumbs[i].name, i == crumbs.length - 1 ? null : () => _goTo(crumbs[i].path)),
                 ],
               ],
             ),
           ),
-          IconButton(icon: const Icon(Icons.link, size: 20), tooltip: 'Sao chép liên kết thư mục này', onPressed: () => _copyLink(_path)),
+          IconButton(icon: const Icon(LucideIcons.link2, size: 20), tooltip: 'Sao chép liên kết thư mục này', onPressed: () => _copyLink(_path)),
         ]),
       ),
       if (_linkNotice != null) _linkBar(_linkNotice!),
@@ -693,7 +694,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 50, horizontal: 12),
                   child: Column(children: [
-                    const Icon(Icons.home_outlined, size: 40, color: AppColors.slate400),
+                    const Icon(LucideIcons.house, size: 40, color: AppColors.slate400),
                     const SizedBox(height: 10),
                     Text(_listNotice!, key: const Key('nasListNotice'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.slate600, fontSize: 14)),
                   ]),
@@ -742,7 +743,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
                 TextButton(style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30), alignment: Alignment.centerLeft), onPressed: () => _download(n.entry!), child: const Text('Tải về')),
             ]),
           ),
-          IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Đóng thông báo', onPressed: () => setState(() => _linkNotice = null)),
+          IconButton(icon: const Icon(LucideIcons.x, size: 18), tooltip: 'Đóng thông báo', onPressed: () => setState(() => _linkNotice = null)),
         ]),
       );
 
@@ -782,7 +783,7 @@ class _SharedNasScreenState extends State<SharedNasScreen> {
       color: linked ? WebPalette.primary100Xfef3c7 : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: linked ? WebPalette.warning500 : AppColors.slate200, width: linked ? 1.5 : 1)),
       child: ListTile(
-        leading: e.isDir ? const SizedBox(width: 40, height: 40, child: Icon(Icons.folder_rounded, color: WebPalette.warning500, size: 32)) : FileBadgeBox(label: nasTypeLabel(e)),
+        leading: e.isDir ? const SizedBox(width: 40, height: 40, child: Icon(LucideIcons.folder, color: WebPalette.warning500, size: 32)) : FileBadgeBox(label: nasTypeLabel(e)),
         title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (meta.isNotEmpty) Text(meta, style: const TextStyle(fontSize: 12)),

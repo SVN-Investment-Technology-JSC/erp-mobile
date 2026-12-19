@@ -15,6 +15,7 @@ import '../../stocktake/create_stocktake_sheet.dart';
 import '../../stock_import/stock_import_warehouse_flow.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../dialogs/inventory_movement_dialog.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng tồn của tab Nhà kho: một mặt hàng ở một kho.
 class GoodsWarehouseRow {
@@ -339,7 +340,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
               firstWarehouseCode: ws.warehouses.isNotEmpty ? ws.warehouses.first.code : '',
               onImported: widget.onMovementSubmitted,
             ),
-            icon: const Icon(Icons.upload_file_outlined, size: 17),
+            icon: const Icon(LucideIcons.fileUp, size: 17),
             label: Text('inventory.stock_import.open_bulk'.tr()),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.slate700,
@@ -352,7 +353,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => _openStocktake(ws),
-            icon: const Icon(Icons.fact_check_outlined, size: 17),
+            icon: const Icon(LucideIcons.clipboardCheck, size: 17),
             label: Text('inventory.goods.create_stocktake'.tr()),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.slate700,
@@ -367,7 +368,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => _openMovement('issue'),
-                icon: const Icon(Icons.upload_outlined, size: 17),
+                icon: const Icon(LucideIcons.upload, size: 17),
                 label: Text('inventory.goods.issue'.tr()),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.slate700,
@@ -380,7 +381,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
             Expanded(
               child: ElevatedButton.icon(
                 onPressed: () => _openMovement('receipt'),
-                icon: const Icon(Icons.download_outlined, size: 17),
+                icon: const Icon(LucideIcons.download, size: 17),
                 label: Text('inventory.goods.receipt'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: goodsPrimary,
@@ -422,7 +423,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.slate900)),
                   const SizedBox(height: 4),
                   Row(children: [
-                    const Icon(Icons.warehouse_outlined, size: 13, color: AppColors.slate500),
+                    const Icon(LucideIcons.warehouse, size: 13, color: AppColors.slate500),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(r.warehouse?.name ?? '—',

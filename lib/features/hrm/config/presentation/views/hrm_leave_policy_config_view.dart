@@ -4,6 +4,7 @@ import '../../../data/services/hrm_service.dart';
 import '../../../../leave_balances/presentation/screens/leave_balances_screen.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Chính sách phép năm (Annual Leave Policy) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmLeavePolicyConfigView extends StatefulWidget {
@@ -225,7 +226,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(
           children: [
-            Icon(Icons.access_time_rounded, size: 20, color: WebPalette.info500),
+            Icon(LucideIcons.clock, size: 20, color: WebPalette.info500),
             SizedBox(width: 8),
             Text('hrm_config.leave.accrual.title'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
           ],
@@ -270,7 +271,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, size: 20, color: WebPalette.danger500),
+            Icon(LucideIcons.triangleAlert, size: 20, color: WebPalette.danger500),
             SizedBox(width: 8),
             Text('hrm_config.leave.yearend.title'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
           ],
@@ -419,7 +420,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.primary300Xfde68a),
                     ),
-                    child: const Icon(Icons.menu_book_outlined, size: 18, color: WebPalette.warning600Xd97706),
+                    child: const Icon(LucideIcons.bookOpen, size: 18, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -451,7 +452,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 child: Column(
                   children: [
                     _buildLeaveSummaryRow(
-                      icon: Icons.calendar_month_outlined,
+                      icon: LucideIcons.calendarDays,
                       iconColor: WebPalette.info500,
                       iconBg: WebPalette.neutral100Xeff6ff,
                       label: 'hrm_config.leave.summary.base'.tr(),
@@ -459,7 +460,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     ),
                     const Divider(height: 1, color: WebPalette.neutral200, indent: 46),
                     _buildLeaveSummaryRow(
-                      icon: Icons.access_time_rounded,
+                      icon: LucideIcons.clock,
                       iconColor: WebPalette.success600X059669,
                       iconBg: WebPalette.success50Xecfdf5,
                       label: 'hrm_config.leave.summary.accrual_start'.tr(),
@@ -467,7 +468,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     ),
                     const Divider(height: 1, color: WebPalette.neutral200, indent: 46),
                     _buildLeaveSummaryRow(
-                      icon: Icons.people_alt_outlined,
+                      icon: LucideIcons.users,
                       iconColor: const Color(0xFF7C3AED),
                       iconBg: WebPalette.neutral100Xf5f3ff,
                       label: 'hrm_config.leave.summary.seniority'.tr(),
@@ -475,7 +476,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     ),
                     const Divider(height: 1, color: WebPalette.neutral200, indent: 46),
                     _buildLeaveSummaryRow(
-                      icon: Icons.swap_horiz_rounded,
+                      icon: LucideIcons.arrowLeftRight,
                       iconColor: WebPalette.warning500Xea580c,
                       iconBg: WebPalette.warning50Xfff7ed,
                       label: 'hrm_config.leave.summary.carry_over'.tr(),
@@ -497,7 +498,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline, size: 16, color: WebPalette.info500),
+                    Icon(LucideIcons.info, size: 16, color: WebPalette.info500),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -542,7 +543,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.info200Xbfdbfe),
                     ),
-                    child: const Icon(Icons.calculate_outlined, size: 18, color: WebPalette.info500),
+                    child: const Icon(LucideIcons.calculator, size: 18, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -581,7 +582,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     isExpanded: true,
                     menuMaxHeight: 280,
                     borderRadius: BorderRadius.circular(10),
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
                     style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                     items: [
                       DropdownMenuItem(value: 'Ngày ký HĐLĐ', child: Text('hrm_config.leave.basis.contract'.tr())),
@@ -724,7 +725,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.primary300Xfde68a),
                     ),
-                    child: const Icon(Icons.layers_outlined, size: 18, color: WebPalette.warning600Xd97706),
+                    child: const Icon(LucideIcons.layers, size: 18, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -820,7 +821,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline, size: 16, color: WebPalette.neutral500),
+                    Icon(LucideIcons.info, size: 16, color: WebPalette.neutral500),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -865,7 +866,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.info100Xddd6fe),
                     ),
-                    child: const Icon(Icons.description_outlined, size: 18, color: Color(0xFF7C3AED)),
+                    child: const Icon(LucideIcons.fileText, size: 18, color: Color(0xFF7C3AED)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -904,7 +905,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                     isExpanded: true,
                     menuMaxHeight: 280,
                     borderRadius: BorderRadius.circular(10),
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
                     style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                     items: [
                       DropdownMenuItem(value: 'Tự động', child: Text('hrm_config.leave.basis.auto'.tr())),
@@ -961,7 +962,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                   onPressed: _isSavingLeavePolicy ? null : _handleSaveLeavePolicy,
                   icon: _isSavingLeavePolicy
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.save_rounded, size: 16),
+                      : const Icon(LucideIcons.save, size: 16),
                   label: Text(
                     _isSavingLeavePolicy ? 'hrm_config.leave.saving'.tr() : 'hrm_config.leave.save_policy'.tr(),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -1008,7 +1009,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.success200Xa7f3d0),
                     ),
-                    child: const Icon(Icons.event_repeat_rounded, size: 18, color: WebPalette.success600X059669),
+                    child: const Icon(LucideIcons.calendarSync, size: 18, color: WebPalette.success600X059669),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1047,7 +1048,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: WebPalette.neutral300),
                       ),
-                      child: const Icon(Icons.access_time_rounded, size: 18, color: WebPalette.neutral900),
+                      child: const Icon(LucideIcons.clock, size: 18, color: WebPalette.neutral900),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1100,7 +1101,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: WebPalette.neutral300),
                       ),
-                      child: const Icon(Icons.restart_alt_rounded, size: 18, color: WebPalette.neutral900),
+                      child: const Icon(LucideIcons.rotateCcw, size: 18, color: WebPalette.neutral900),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1152,7 +1153,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.warning_amber_rounded, size: 20, color: WebPalette.warning600Xd97706),
+              Icon(LucideIcons.triangleAlert, size: 20, color: WebPalette.warning600Xd97706),
               SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1182,7 +1183,7 @@ class HrmLeavePolicyConfigViewState extends State<HrmLeavePolicyConfigView> {
           width: double.infinity,
           child: ElevatedButton.icon(
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveBalancesScreen())),
-            icon: const Icon(Icons.account_balance_wallet_outlined, size: 16),
+            icon: const Icon(LucideIcons.wallet, size: 16),
             label: Text('hrm_config.leave.view_ledger'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
               backgroundColor: WebPalette.info500,

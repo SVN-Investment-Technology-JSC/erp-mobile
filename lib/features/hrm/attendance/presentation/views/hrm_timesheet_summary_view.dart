@@ -19,6 +19,7 @@ import '../../../widgets/hrm_unit_filter.dart';
 import 'hrm_attendance_data_tab.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 part 'hrm_timesheet_summary_view_board.dart';
 part 'hrm_timesheet_summary_view_modals.dart';
 part 'hrm_timesheet_summary_view_export.dart';

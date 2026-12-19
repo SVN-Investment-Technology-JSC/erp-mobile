@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_status_badge.dart';
 import '../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
 import '../../hrm/presentation/widgets/dialogs/payslip_feedback_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card item displaying individual monthly payslip
 class PayslipItemCard extends StatelessWidget {
@@ -71,7 +72,7 @@ class PayslipItemCard extends StatelessWidget {
                       color: AppColors.primaryLight,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.primary),
+                    child: const Icon(LucideIcons.receiptText, size: 18, color: AppColors.primary),
                   ),
                   const SizedBox(width: 10),
                   Column(
@@ -175,7 +176,7 @@ class PayslipItemCard extends StatelessWidget {
                       },
                     );
                   },
-                  icon: const Icon(Icons.visibility_outlined, size: 15),
+                  icon: const Icon(LucideIcons.eye, size: 15),
                   label: Text('payroll_widgets.payslip.view_breakdown'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.slate700,
@@ -196,7 +197,7 @@ class PayslipItemCard extends StatelessWidget {
                     position: position,
                   );
                 },
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 15, color: AppColors.primary),
+                icon: const Icon(LucideIcons.fileText, size: 15, color: AppColors.primary),
                 label: Text('payroll_widgets.payslip.print_pdf'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.primaryBorder),

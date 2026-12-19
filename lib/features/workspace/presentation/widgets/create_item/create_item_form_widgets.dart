@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các mảnh giao diện nhỏ dùng chung trong form tạo công việc (nhãn ô, ô chọn, ô "không áp dụng").
 const Color kCreateItemBorder = WebPalette.neutral300;
@@ -53,7 +54,7 @@ class CreateItemBox extends StatelessWidget {
     super.key,
     required this.text,
     this.placeholder = false,
-    this.trailing = Icons.keyboard_arrow_down,
+    this.trailing = LucideIcons.chevronDown,
     this.leading,
   });
 
@@ -79,7 +80,7 @@ class CreateItemBox extends StatelessWidget {
                 style: TextStyle(fontSize: 13, color: placeholder ? WebPalette.neutral400 : kCreateItemText),
               ),
             ),
-            Icon(trailing, size: trailing == Icons.keyboard_arrow_down ? 18 : 16, color: kCreateItemMuted),
+            Icon(trailing, size: trailing == LucideIcons.chevronDown ? 18 : 16, color: kCreateItemMuted),
           ],
         ),
       );

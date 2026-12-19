@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Quy định chấm công (Attendance Policy Sub-view) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmAttendancePolicyConfigView extends StatefulWidget {
@@ -104,7 +105,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add, size: 14, color: WebPalette.neutral900),
+                        Icon(LucideIcons.plus, size: 14, color: WebPalette.neutral900),
                         SizedBox(width: 3),
                         Text(
                           'hrm_config.attendance.create_new_version'.tr(),
@@ -149,7 +150,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.info200Xbfdbfe),
                     ),
-                    child: const Icon(Icons.history_rounded, size: 17, color: WebPalette.info500),
+                    child: const Icon(LucideIcons.history, size: 17, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -311,7 +312,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.primary300Xfde68a),
                     ),
-                    child: const Icon(Icons.verified_user_outlined, size: 17, color: WebPalette.warning600Xd97706),
+                    child: const Icon(LucideIcons.shieldCheck, size: 17, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -335,17 +336,17 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
               const SizedBox(height: 14),
 
               // 6 Summary Rows
-              _buildPolicySummaryRow(Icons.calendar_month_outlined, WebPalette.info500, 'hrm_config.attendance.summary.scope_validity'.tr(), '${activeVersion['scope']} · ${activeVersion['validity']}'),
+              _buildPolicySummaryRow(LucideIcons.calendarDays, WebPalette.info500, 'hrm_config.attendance.summary.scope_validity'.tr(), '${activeVersion['scope']} · ${activeVersion['validity']}'),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.hub_outlined, WebPalette.warning500Xea580c, 'hrm_config.attendance.summary.ip_control'.tr(), reqIp ? 'hrm_config.attendance.required'.tr() : 'hrm_config.attendance.not_required'.tr()),
+              _buildPolicySummaryRow(LucideIcons.network, WebPalette.warning500Xea580c, 'hrm_config.attendance.summary.ip_control'.tr(), reqIp ? 'hrm_config.attendance.required'.tr() : 'hrm_config.attendance.not_required'.tr()),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.location_on_outlined, WebPalette.success600X059669, 'hrm_config.attendance.summary.gps_control'.tr(), 'hrm_config.attendance.summary.gps_required'.tr(args: {'radius': gpsRadius.toInt()})),
+              _buildPolicySummaryRow(LucideIcons.mapPin, WebPalette.success600X059669, 'hrm_config.attendance.summary.gps_control'.tr(), 'hrm_config.attendance.summary.gps_required'.tr(args: {'radius': gpsRadius.toInt()})),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.phone_iphone_outlined, const Color(0xFF7C3AED), 'hrm_config.attendance.summary.device'.tr(), reqDevice ? 'hrm_config.attendance.required'.tr() : 'hrm_config.attendance.not_required'.tr()),
+              _buildPolicySummaryRow(LucideIcons.smartphone, const Color(0xFF7C3AED), 'hrm_config.attendance.summary.device'.tr(), reqDevice ? 'hrm_config.attendance.required'.tr() : 'hrm_config.attendance.not_required'.tr()),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.language_outlined, WebPalette.info700X0284c7, 'hrm_config.attendance.timezone'.tr(), activeVersion['timezone']?.toString() ?? 'Asia/Ho_Chi_Minh'),
+              _buildPolicySummaryRow(LucideIcons.globe, WebPalette.info700X0284c7, 'hrm_config.attendance.timezone'.tr(), activeVersion['timezone']?.toString() ?? 'Asia/Ho_Chi_Minh'),
               const SizedBox(height: 8),
-              _buildPolicySummaryRow(Icons.calendar_today_outlined, WebPalette.danger500, 'hrm_config.attendance.summary.weekly_off'.tr(), activeVersion['weeklyOff']?.toString() ?? 'hrm_config.attendance.not_configured'.tr()),
+              _buildPolicySummaryRow(LucideIcons.calendar, WebPalette.danger500, 'hrm_config.attendance.summary.weekly_off'.tr(), activeVersion['weeklyOff']?.toString() ?? 'hrm_config.attendance.not_configured'.tr()),
             ],
           ),
         ),
@@ -362,7 +363,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.warning_amber_rounded, size: 18, color: WebPalette.warning600Xd97706),
+              Icon(LucideIcons.triangleAlert, size: 18, color: WebPalette.warning600Xd97706),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -431,12 +432,12 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.history_rounded, size: 20, color: WebPalette.info500),
+                    const Icon(LucideIcons.history, size: 20, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Text(v['title'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   ],
                 ),
-                IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+                IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
               ],
             ),
             const SizedBox(height: 12),
@@ -519,7 +520,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(dialogCtx),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
@@ -549,7 +550,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.calendar_month_outlined, size: 17, color: Color(0xFF7C3AED)),
+                                Icon(LucideIcons.calendarDays, size: 17, color: Color(0xFF7C3AED)),
                                 SizedBox(width: 10),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,7 +603,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
                                               Text(startDate, style: const TextStyle(fontSize: 12, color: WebPalette.neutral900)),
-                                              const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
+                                              const Icon(LucideIcons.calendar, size: 14, color: WebPalette.neutral500),
                                             ],
                                           ),
                                         ),
@@ -658,10 +659,10 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                                       endDate = '';
                                                     });
                                                   },
-                                                  child: const Icon(Icons.clear, size: 14, color: WebPalette.neutral500),
+                                                  child: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral500),
                                                 )
                                               else
-                                                const Icon(Icons.calendar_today_outlined, size: 14, color: WebPalette.neutral500),
+                                                const Icon(LucideIcons.calendar, size: 14, color: WebPalette.neutral500),
                                             ],
                                           ),
                                         ),
@@ -690,7 +691,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                   isExpanded: true,
                                   menuMaxHeight: 280,
                                   borderRadius: BorderRadius.circular(10),
-                                  icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                                  icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                                   style: const TextStyle(fontSize: 12, color: WebPalette.neutral900),
                                   items: [
                                     DropdownMenuItem(value: 'ALL', child: Text('hrm_config.attendance.scope.company'.tr())),
@@ -720,7 +721,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.fact_check_outlined, size: 17, color: WebPalette.success600X059669),
+                                Icon(LucideIcons.clipboardCheck, size: 17, color: WebPalette.success600X059669),
                                 SizedBox(width: 10),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -823,7 +824,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.schedule_outlined, size: 17, color: WebPalette.warning600Xd97706),
+                                Icon(LucideIcons.clock, size: 17, color: WebPalette.warning600Xd97706),
                                 SizedBox(width: 10),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -890,7 +891,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.edit_note_outlined, size: 18, color: WebPalette.neutral600),
+                                Icon(LucideIcons.notebookPen, size: 18, color: WebPalette.neutral600),
                                 SizedBox(width: 10),
                                 Text('hrm_config.attendance.modal.reason'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                               ],

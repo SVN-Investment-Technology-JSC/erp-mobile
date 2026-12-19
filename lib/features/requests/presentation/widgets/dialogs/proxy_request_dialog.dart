@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dữ liệu Bước 1 của luồng "Tạo đơn hộ nhân viên" (đồng bộ 1:1 với Web):
 /// Chọn Loại đơn -> Chọn Nhân viên (theo `/request-proxy/candidates?kind=`) -> Nhập Lý do tạo hộ -> Tiếp tục sang form chi tiết.
@@ -164,7 +165,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.person_add_alt_1_outlined, color: WebPalette.neutral900, size: 22),
+                const Icon(LucideIcons.userPlus, color: WebPalette.neutral900, size: 22),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Column(
@@ -179,7 +180,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                     ],
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),
@@ -241,10 +242,10 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                     decoration: InputDecoration(
                       hintText: 'Tìm nhân viên theo tên hoặc mã...',
                       hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       suffixIcon: _searchCtrl.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16),
+                              icon: const Icon(LucideIcons.x, size: 16),
                               onPressed: () {
                                 _searchCtrl.clear();
                                 setState(() {});
@@ -267,7 +268,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle, size: 16, color: WebPalette.info500),
+                          const Icon(LucideIcons.circleCheck, size: 16, color: WebPalette.info500),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -281,7 +282,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                               _selectedEmployeeName = '';
                               _selectedEmployeeCode = '';
                             }),
-                            child: const Icon(Icons.close, size: 16, color: WebPalette.neutral500),
+                            child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -319,7 +320,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                                       subtitle: subParts.isNotEmpty
                                           ? Text(subParts.join(' · '), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500))
                                           : null,
-                                      trailing: isSelected ? const Icon(Icons.check_circle, size: 18, color: WebPalette.info500) : null,
+                                      trailing: isSelected ? const Icon(LucideIcons.circleCheck, size: 18, color: WebPalette.info500) : null,
                                       onTap: () => setState(() {
                                         _selectedEmployeeId = emp['id'];
                                         _selectedEmployeeName = emp['name'] ?? '';

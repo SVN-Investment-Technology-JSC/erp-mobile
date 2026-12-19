@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Top Header Card for Letter Detail: Badges, Subject, Sender, Quick Action Buttons
 class LetterDetailHeaderCard extends StatelessWidget {
@@ -131,7 +132,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
                 if (letter.actions.reply && onReply != null) ...[
                   OutlinedButton.icon(
                     onPressed: onReply,
-                    icon: const Icon(Icons.reply_rounded, size: 15, color: WebPalette.neutral700),
+                    icon: const Icon(LucideIcons.reply, size: 15, color: WebPalette.neutral700),
                     label: Text(
                       'correspondence.detail_view.reply'.tr(),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
@@ -147,7 +148,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
                 if (letter.actions.remind && onRemind != null) ...[
                   OutlinedButton.icon(
                     onPressed: onRemind,
-                    icon: const Icon(Icons.notifications_active_outlined, size: 15, color: WebPalette.neutral700),
+                    icon: const Icon(LucideIcons.bellRing, size: 15, color: WebPalette.neutral700),
                     label: Text(
                       'correspondence.detail_view.remind'.tr(),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
@@ -163,7 +164,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
                 if (letter.actions.edit && onEdit != null) ...[
                   OutlinedButton.icon(
                     onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined, size: 15, color: WebPalette.neutral700),
+                    icon: const Icon(LucideIcons.pencil, size: 15, color: WebPalette.neutral700),
                     label: Text(
                       'correspondence.detail_view.edit_info'.tr(),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),

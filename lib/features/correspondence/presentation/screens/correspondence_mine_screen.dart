@@ -8,6 +8,7 @@ import '../widgets/correspondence_letter_detail_bottom_sheet.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceMineScreen extends StatefulWidget {
   const CorrespondenceMineScreen({super.key});
@@ -106,7 +107,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -122,7 +123,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: WebPalette.neutral500),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.list.mine_breadcrumb'.tr(),
@@ -134,7 +135,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -188,7 +189,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           if (canCreateOutgoing) ...[
             OutlinedButton.icon(
               onPressed: () => _onActionTap('Soạn công văn đi'),
-              icon: const Icon(Icons.edit_document, size: 16, color: WebPalette.info700X0284c7),
+              icon: const Icon(LucideIcons.filePen, size: 16, color: WebPalette.info700X0284c7),
               label: Text(
                 'correspondence.list.compose_outgoing'.tr(),
                 style: const TextStyle(
@@ -211,7 +212,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           if (canRegister)
             ElevatedButton.icon(
               onPressed: () => _onActionTap('Tiếp nhận công văn đến'),
-              icon: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
+              icon: const Icon(LucideIcons.plus, size: 18, color: Colors.white),
               label: Text(
                 'correspondence.list.register_incoming'.tr(),
                 style: const TextStyle(
@@ -253,10 +254,10 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
         decoration: InputDecoration(
           hintText: 'correspondence.list.mine_search_hint'.tr(),
           hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: WebPalette.neutral500),
+          prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral500),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 18, color: WebPalette.neutral400),
+                  icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                   onPressed: () {
                     _searchController.clear();
                     _onSearchChanged('');
@@ -302,7 +303,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 40, color: WebPalette.danger400Xef4444),
+              const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 10),
               Text(
                 _errorMessage!,
@@ -312,7 +313,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
               const SizedBox(height: 14),
               ElevatedButton.icon(
                 onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.info700X0284c7,
@@ -526,7 +527,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.schedule_rounded,
+                          LucideIcons.clock,
                           size: 13,
                           color: due.color,
                         ),

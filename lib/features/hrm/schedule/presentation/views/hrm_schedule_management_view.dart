@@ -7,6 +7,7 @@ import '../../../data/models/hrm_work_schedule_models.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part 'hrm_schedule_management_view_assign.dart';
 part 'hrm_schedule_management_view_release.dart';
@@ -204,7 +205,7 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.tune_rounded, size: 13),
+                  icon: const Icon(LucideIcons.slidersHorizontal, size: 13),
                   label: Text('hrm_schedule.cong_cu'.tr(), style: TextStyle(fontSize: 11)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: WebPalette.neutral700,
@@ -218,7 +219,7 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
                 const SizedBox(width: 6),
                 OutlinedButton.icon(
                   onPressed: _showScheduleHistoryBottomSheet,
-                  icon: const Icon(Icons.history_rounded, size: 13),
+                  icon: const Icon(LucideIcons.history, size: 13),
                   label: Text('hrm_schedule.lich_su'.tr(), style: TextStyle(fontSize: 11)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: WebPalette.neutral700,
@@ -243,19 +244,19 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
               _buildScheduleTabPill(
                 id: 'ASSIGN',
                 label: 'hrm_schedule.phan_ca'.tr(),
-                icon: Icons.person_add_alt_1_outlined,
+                icon: LucideIcons.userPlus,
               ),
               const SizedBox(width: 8),
               _buildScheduleTabPill(
                 id: 'RELEASE',
                 label: 'hrm_schedule.nha_ca'.tr(),
-                icon: Icons.person_remove_alt_1_outlined,
+                icon: LucideIcons.userMinus,
               ),
               const SizedBox(width: 8),
               _buildScheduleTabPill(
                 id: 'CALENDAR',
                 label: 'hrm_schedule.lich_lam_viec'.tr(),
-                icon: Icons.calendar_month_outlined,
+                icon: LucideIcons.calendarDays,
               ),
             ],
           ),

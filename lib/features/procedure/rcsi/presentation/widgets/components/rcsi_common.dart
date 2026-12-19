@@ -5,6 +5,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/logic/rcsi_board_helpers.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng màu vai trò, khớp `.roleS…roleI` của `rcsi-board.module.scss`.
 class RcsiRolePalette {
@@ -141,7 +142,7 @@ class RcsiBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(isError ? Icons.error_outline_rounded : Icons.info_outline_rounded, size: 18, color: fg),
+          Icon(isError ? LucideIcons.circleAlert : LucideIcons.info, size: 18, color: fg),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -160,7 +161,7 @@ class RcsiBanner extends StatelessWidget {
             TextButton(onPressed: onRetry, child: Text('procedure.rcsi.common.retry'.tr())),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.close_rounded, size: 18, color: fg),
+            icon: Icon(LucideIcons.x, size: 18, color: fg),
             onPressed: onClose,
           ),
         ],
@@ -227,7 +228,7 @@ class RcsiSheetFrame extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.slate500),
+                    icon: const Icon(LucideIcons.x, color: AppColors.slate500),
                     tooltip: 'procedure.rcsi.common.close'.tr(),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
@@ -287,11 +288,11 @@ class RcsiSearchField extends StatelessWidget {
         isDense: true,
         hintText: hint,
         hintStyle: const TextStyle(color: AppColors.slate400, fontSize: 13.5),
-        prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.slate400),
+        prefixIcon: const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.slate400),
+                icon: const Icon(LucideIcons.x, size: 18, color: AppColors.slate400),
                 tooltip: 'procedure.rcsi.common.clear_search'.tr(),
                 onPressed: () {
                   controller.clear();

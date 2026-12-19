@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màu và kích thước dùng chung của giao diện kênh khách (gọn, tối thiểu, vùng chạm >= 44).
 class ConnectStyle {
@@ -172,7 +173,7 @@ class ConnectPalette {
   InputDecoration search(String hint) => InputDecoration(
     hintText: hint,
     hintStyle: TextStyle(color: muted, fontSize: 15),
-    prefixIcon: Icon(Icons.search_rounded, color: muted, size: 22),
+    prefixIcon: Icon(LucideIcons.search, color: muted, size: 22),
     filled: true,
     fillColor: field,
     isDense: true,
@@ -267,7 +268,7 @@ class ConnectAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: group ? ConnectStyle.brandDark : ConnectStyle.brand, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: group
-          ? Icon(Icons.groups_rounded, color: Colors.white, size: size * 0.5)
+          ? Icon(LucideIcons.users, color: Colors.white, size: size * 0.5)
           : Text(
               connectInitials(name),
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * 0.34),
@@ -317,7 +318,7 @@ class ConnectHelpButton extends StatelessWidget {
       key: const Key('helpButton'),
       tooltip: '?',
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: const Icon(Icons.help_outline_rounded, size: 22, color: ConnectStyle.muted),
+      icon: const Icon(LucideIcons.circleHelp, size: 22, color: ConnectStyle.muted),
       onPressed: () => showModalBottomSheet<void>(
         context: context,
         useSafeArea: true,

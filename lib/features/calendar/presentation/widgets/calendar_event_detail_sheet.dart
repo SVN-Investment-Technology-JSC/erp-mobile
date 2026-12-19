@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CalendarEventDetailSheet extends StatefulWidget {
   final CalendarEvent event;
@@ -202,13 +203,13 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                   ),
                   if (widget.canEdit || _event.canEdit)
                     IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 20, color: WebPalette.info500),
+                      icon: const Icon(LucideIcons.pencil, size: 20, color: WebPalette.info500),
                       tooltip: 'Chỉnh sửa',
                       onPressed: _submitting ? null : widget.onEdit,
                     ),
                   if (widget.canDelete || _event.canDelete)
                     IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20, color: WebPalette.danger500),
+                      icon: const Icon(LucideIcons.trash2, size: 20, color: WebPalette.danger500),
                       tooltip: 'Xoá',
                       onPressed: _submitting ? null : _confirmDelete,
                     ),
@@ -221,18 +222,18 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                 controller: scrollCtrl,
                 padding: const EdgeInsets.all(16),
                 children: [
-                  _infoRow(Icons.schedule_rounded, 'Thời gian', _formatDateRange()),
+                  _infoRow(LucideIcons.clock, 'Thời gian', _formatDateRange()),
                   if (_event.eventTypeName != null && _event.eventTypeName!.isNotEmpty)
-                    _infoRow(Icons.label_outline_rounded, 'Loại lịch', _event.eventTypeName!),
+                    _infoRow(LucideIcons.tag, 'Loại lịch', _event.eventTypeName!),
                   if (_event.roomName != null && _event.roomName!.isNotEmpty)
-                    _infoRow(Icons.meeting_room_outlined, 'Phòng họp', _event.roomName!),
+                    _infoRow(LucideIcons.doorOpen, 'Phòng họp', _event.roomName!),
                   if (_event.location != null && _event.location!.isNotEmpty)
-                    _infoRow(Icons.place_outlined, 'Địa điểm', _event.location!),
+                    _infoRow(LucideIcons.mapPin, 'Địa điểm', _event.location!),
                   if (_event.recurrence.isRecurring)
-                    _infoRow(Icons.repeat_rounded, 'Lặp lại', _event.recurrence.summaryVietnamese),
+                    _infoRow(LucideIcons.repeat, 'Lặp lại', _event.recurrence.summaryVietnamese),
                   if (_event.isPrivate || _event.isAnonymous)
                     _infoRow(
-                      Icons.lock_outline_rounded,
+                      LucideIcons.lock,
                       'Hiển thị',
                       [if (_event.isPrivate) 'Riêng tư', if (_event.isAnonymous) 'Ẩn danh'].join(' • '),
                     ),

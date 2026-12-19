@@ -16,6 +16,7 @@ import 'chat_image_gallery_source.dart';
 
 export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
@@ -68,8 +69,8 @@ Future<void> previewChatAttachment(
     contentType: attachment.contentType,
     officePdfLoader: loadPdf == null ? null : () => loadPdf(attachment),
     actions: [
-      if (onReply != null) InAppFileAction(label: 'Trả lời', icon: Icons.reply_rounded, onSelected: onReply),
-      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', icon: Icons.forward_rounded, onSelected: onForward),
+      if (onReply != null) InAppFileAction(label: 'Trả lời', icon: LucideIcons.reply, onSelected: onReply),
+      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', icon: LucideIcons.forward, onSelected: onForward),
     ],
   );
 }
@@ -237,25 +238,25 @@ Future<bool> saveChatImageToGallery(
 IconData chatAttachmentIcon(ChatAttachment attachment) {
   switch (chatAttachmentKind(attachment)) {
     case InAppFileKind.image:
-      return Icons.image_outlined;
+      return LucideIcons.image;
     case InAppFileKind.video:
-      return Icons.movie_outlined;
+      return LucideIcons.film;
     case InAppFileKind.audio:
-      return Icons.audiotrack_outlined;
+      return LucideIcons.music;
     case InAppFileKind.pdf:
-      return Icons.picture_as_pdf_outlined;
+      return LucideIcons.fileText;
     case InAppFileKind.excel:
-      return Icons.table_chart_outlined;
+      return LucideIcons.table2;
     case InAppFileKind.docx:
     case InAppFileKind.text:
-      return Icons.description_outlined;
+      return LucideIcons.fileText;
     case InAppFileKind.officeLegacy:
-      return Icons.article_outlined;
+      return LucideIcons.fileText;
     case InAppFileKind.zip:
     case InAppFileKind.archive:
-      return Icons.folder_zip_outlined;
+      return LucideIcons.folderArchive;
     case InAppFileKind.other:
-      return Icons.insert_drive_file_outlined;
+      return LucideIcons.file;
   }
 }
 
@@ -352,7 +353,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
           borderRadius: BorderRadius.circular(widget.size * 0.28),
         ),
         alignment: Alignment.center,
-        child: Icon(Icons.apartment_rounded, color: Colors.white, size: widget.size * 0.52),
+        child: Icon(LucideIcons.building2, color: Colors.white, size: widget.size * 0.52),
       );
     }
 
@@ -380,7 +381,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
           borderRadius: BorderRadius.circular(widget.size * 0.28),
         ),
         alignment: Alignment.center,
-        child: Icon(Icons.assignment_outlined, color: Colors.white, size: widget.size * 0.52),
+        child: Icon(LucideIcons.clipboardList, color: Colors.white, size: widget.size * 0.52),
       );
     }
 
@@ -413,7 +414,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       height: widget.size,
       decoration: const BoxDecoration(color: WebPalette.info400X6366f1, shape: BoxShape.circle),
       alignment: Alignment.center,
-      child: Icon(Icons.groups_rounded, color: Colors.white, size: widget.size * 0.5),
+      child: Icon(LucideIcons.users, color: Colors.white, size: widget.size * 0.5),
     );
   }
 }
@@ -625,9 +626,9 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
                       image: provider,
                       fit: widget.single ? BoxFit.contain : BoxFit.cover,
                       errorBuilder: (_, _, _) =>
-                          const Center(child: Icon(Icons.broken_image_outlined, color: WebPalette.neutral400)),
+                          const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
                     )
-                  : const Center(child: Icon(Icons.image_not_supported_outlined, color: WebPalette.neutral400)),
+                  : const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
             ),
           ),
         ),
@@ -735,7 +736,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _opening
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(Icons.visibility_outlined, size: 16, color: fg),
+                    : Icon(LucideIcons.eye, size: 16, color: fg),
               ),
             ),
             const SizedBox(width: 5),
@@ -747,7 +748,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _downloading
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(Icons.download_rounded, size: 16, color: widget.isMe ? Colors.white : WebPalette.info500),
+                    : Icon(LucideIcons.download, size: 16, color: widget.isMe ? Colors.white : WebPalette.info500),
               ),
             ),
           ],
@@ -881,7 +882,7 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
                   (it) => ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                    leading: const Icon(Icons.link_rounded, size: 18, color: WebPalette.info500),
+                    leading: const Icon(LucideIcons.link2, size: 18, color: WebPalette.info500),
                     title: Text(
                       it.url!,
                       maxLines: 1,

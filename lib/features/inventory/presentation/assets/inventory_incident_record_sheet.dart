@@ -9,6 +9,7 @@ import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ghi nhận sự cố thiết bị (web `IncidentRecordDialog`). Trả bản ghi nhật ký (chỉ giữ trong phiên như web).
 class InventoryIncidentRecordSheet extends StatefulWidget {
@@ -218,7 +219,7 @@ Future<void> showInvAssetQrLabel(BuildContext context, InvAsset asset) => showDi
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppColors.slate300),
                 ),
-                child: const Icon(Icons.qr_code_2, size: 60, color: AppColors.slate900),
+                child: const Icon(LucideIcons.qrCode, size: 60, color: AppColors.slate900),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -249,7 +250,7 @@ Future<void> showInvAssetQrLabel(BuildContext context, InvAsset asset) => showDi
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('inventory.assets.close'.tr())),
           ElevatedButton.icon(
             style: invPrimaryStyle(),
-            icon: const Icon(Icons.print_outlined, size: 16),
+            icon: const Icon(LucideIcons.printer, size: 16),
             label: Text('inventory.assets.qr_print'.tr()),
             onPressed: () async {
               Navigator.pop(ctx);

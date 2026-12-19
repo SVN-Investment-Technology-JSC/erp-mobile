@@ -3,6 +3,7 @@ import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'letter_file_actions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Section 6: Tệp của hồ sơ (Attachments) matching Savina Web 1:1
 /// Như web: chỉ hiện tệp của hồ sơ (kết quả từng phòng ban nằm ở mục Phòng ban xử lý)
@@ -28,10 +29,10 @@ class LetterAttachmentsView extends StatelessWidget {
   };
 
   static const Map<String, IconData> _uploadIcons = {
-    'incoming': Icons.upload_file_outlined,
-    'draft': Icons.edit_document,
-    'outgoing': Icons.verified_outlined,
-    'reference': Icons.note_add_outlined,
+    'incoming': LucideIcons.fileUp,
+    'draft': LucideIcons.filePen,
+    'outgoing': LucideIcons.badgeCheck,
+    'reference': LucideIcons.filePlus,
   };
 
   @override
@@ -130,7 +131,7 @@ class LetterAttachmentsView extends StatelessWidget {
   Widget _buildUploadButton(String kind) {
     return OutlinedButton.icon(
       onPressed: () => onUpload?.call(kind),
-      icon: Icon(_uploadIcons[kind] ?? Icons.upload_file_outlined, size: 16, color: WebPalette.neutral600),
+      icon: Icon(_uploadIcons[kind] ?? LucideIcons.fileUp, size: 16, color: WebPalette.neutral600),
       label: Text(
         (_uploadLabelKeys[kind] ?? 'correspondence.attachments.upload_generic').tr(),
         maxLines: 1,

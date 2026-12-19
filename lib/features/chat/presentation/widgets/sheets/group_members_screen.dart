@@ -12,6 +12,7 @@ import '../../thread/chat_names.dart';
 import '../../thread/chat_search_rank.dart';
 import '../components/chat_search_clear_button.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn "Thành viên nhóm" (như Zalo): tìm thành viên, nhãn Trưởng nhóm/Phó nhóm, thêm, mời ra theo cấp bậc,
 /// bổ nhiệm/gỡ phó nhóm và nhường trưởng nhóm (trưởng nhóm), mở chat 1-1.
@@ -201,7 +202,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                 focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _query.isNotEmpty
                       ? ChatSearchClearButton(controller: _search, focusNode: _searchFocus, onCleared: () => setState(() => _query = ''))
                       : null,
@@ -258,7 +259,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                             ? null
                             : PopupMenuButton<String>(
                                 key: Key('groupMemberMenu-${member.userId}'),
-                                icon: const Icon(Icons.more_horiz_rounded, color: WebPalette.neutral500),
+                                icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
                                 onSelected: (value) => _onMenu(value, member, name),
                                 itemBuilder: (_) => [
                                   for (final (id, text, danger) in actions)

@@ -6,6 +6,7 @@ import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart'
 import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 part 'hrm_payroll_sheets_views.dart';
 part 'hrm_payroll_standalone_views.dart';
 
@@ -127,7 +128,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _showPayrollConfigBottomSheet,
-                          icon: const Icon(Icons.settings_outlined, size: 15, color: WebPalette.neutral700),
+                          icon: const Icon(LucideIcons.settings, size: 15, color: WebPalette.neutral700),
                           label: Text(
                             'hrm_ops.payroll.config_btn'.tr(),
                             style: const TextStyle(
@@ -148,7 +149,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     if (canCreate)
                       ElevatedButton.icon(
                         onPressed: _showCreatePayrollPeriodDialog,
-                        icon: const Icon(Icons.add, size: 16, color: WebPalette.neutral900),
+                        icon: const Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral900),
                         label: Text(
                           'hrm_ops.payroll.create_period'.tr(),
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
@@ -208,7 +209,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     child: _buildPayrollStatCard(
                       title: 'hrm_ops.payroll.status.open'.tr(),
                       count: openCount,
-                      icon: Icons.calendar_today_outlined,
+                      icon: LucideIcons.calendar,
                       iconColor: WebPalette.info500,
                       iconBg: WebPalette.neutral100Xeff6ff,
                     ),
@@ -218,7 +219,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     child: _buildPayrollStatCard(
                       title: 'hrm_ops.payroll.status.pending_calc'.tr(),
                       count: pendingCalcCount,
-                      icon: Icons.description_outlined,
+                      icon: LucideIcons.fileText,
                       iconColor: WebPalette.warning600Xd97706,
                       iconBg: WebPalette.primary100Xfef3c7,
                     ),
@@ -232,7 +233,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     child: _buildPayrollStatCard(
                       title: 'hrm_ops.payroll.status.pending_lock'.tr(),
                       count: pendingLockCount,
-                      icon: Icons.access_time_rounded,
+                      icon: LucideIcons.clock,
                       iconColor: const Color(0xFF7C3AED),
                       iconBg: const Color(0xFFF3E8FF),
                     ),
@@ -242,7 +243,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                     child: _buildPayrollStatCard(
                       title: 'hrm_ops.payroll.status.published'.tr(),
                       count: publishedCount,
-                      icon: Icons.check_circle_outline_rounded,
+                      icon: LucideIcons.circleCheck,
                       iconColor: WebPalette.success600X059669,
                       iconBg: WebPalette.success50Xecfdf5,
                     ),
@@ -280,7 +281,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                 isExpanded: true,
                                 menuMaxHeight: 280,
                                 borderRadius: BorderRadius.circular(10),
-                                icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                                icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   color: WebPalette.neutral900,
@@ -326,7 +327,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                                 isExpanded: true,
                                 menuMaxHeight: 280,
                                 borderRadius: BorderRadius.circular(10),
-                                icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: WebPalette.neutral500),
+                                icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   color: WebPalette.neutral900,
@@ -371,10 +372,10 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                         decoration: InputDecoration(
                           hintText: 'hrm_ops.payroll.search.hint'.tr(),
                           hintStyle: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
-                          prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                          prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                           suffixIcon: _payrollSearchQuery.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(Icons.clear, size: 16),
+                                  icon: const Icon(LucideIcons.x, size: 16),
                                   onPressed: () {
                                     _payrollSearchCtrl.clear();
                                     setState(() => _payrollSearchQuery = '');
@@ -425,7 +426,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                               color: WebPalette.primary100Xfef3c7,
                               borderRadius: BorderRadius.circular(18),
                             ),
-                            child: const Icon(Icons.description_outlined, size: 38, color: WebPalette.warning600Xd97706),
+                            child: const Icon(LucideIcons.fileText, size: 38, color: WebPalette.warning600Xd97706),
                           ),
                           Container(
                             padding: const EdgeInsets.all(5),
@@ -434,7 +435,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 2),
                             ),
-                            child: const Icon(Icons.calculate_rounded, size: 14, color: Colors.white),
+                            child: const Icon(LucideIcons.calculator, size: 14, color: Colors.white),
                           ),
                         ],
                       ),
@@ -456,7 +457,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                         const SizedBox(height: 18),
                         ElevatedButton.icon(
                           onPressed: _showCreatePayrollPeriodDialog,
-                          icon: const Icon(Icons.add, size: 16, color: WebPalette.neutral900),
+                          icon: const Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral900),
                           label: Text(
                             'hrm_ops.payroll.empty.create_first'.tr(),
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
@@ -509,7 +510,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: WebPalette.neutral300),
                           ),
-                          child: const Icon(Icons.menu_book_rounded, size: 17, color: WebPalette.neutral600),
+                          child: const Icon(LucideIcons.bookOpen, size: 17, color: WebPalette.neutral600),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -715,7 +716,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
                   context,
                 ).showSnackBar(SnackBar(content: Text('hrm_ops.payroll.advances.create_hint'.tr())));
               },
-              icon: const Icon(Icons.add, size: 15),
+              icon: const Icon(LucideIcons.plus, size: 15),
               label: Text('hrm_ops.payroll.advances.create_btn'.tr(), style: TextStyle(fontSize: 11.5)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: WebPalette.neutral900,
@@ -739,7 +740,7 @@ class _HrmPayrollViewState extends State<HrmPayrollView> {
             ),
             child: Column(
               children: [
-                Icon(Icons.price_check_outlined, size: 40, color: WebPalette.neutral400),
+                Icon(LucideIcons.receiptText, size: 40, color: WebPalette.neutral400),
                 SizedBox(height: 10),
                 Text(
                   'hrm_ops.payroll.advances.empty_title'.tr(),

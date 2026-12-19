@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget buildWebInputDisplayField(String label, String? value, {IconData? icon}) {
   final displayVal = (value != null && value.trim().isNotEmpty && value != '----') ? value.trim() : '';
@@ -92,7 +93,7 @@ Widget buildWebDataRow(
                   },
                   child: const Padding(
                     padding: EdgeInsets.only(left: 6),
-                    child: Icon(Icons.copy_rounded, size: 13, color: WebPalette.neutral400),
+                    child: Icon(LucideIcons.copy, size: 13, color: WebPalette.neutral400),
                   ),
                 ),
               ?trailing,
@@ -187,7 +188,7 @@ Widget buildProfileRelationshipDropdown({
         decoration: InputDecoration(
           hintText: 'profile.common.relationship_hint'.tr(),
           hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-          prefixIcon: const Icon(Icons.people_outline_rounded, size: 16, color: WebPalette.neutral400),
+          prefixIcon: const Icon(LucideIcons.users, size: 16, color: WebPalette.neutral400),
           prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           filled: true,
@@ -197,7 +198,7 @@ Widget buildProfileRelationshipDropdown({
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info500X4f46e5)),
         ),
         style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
-        icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: WebPalette.neutral500),
+        icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
         items: itemsList.map((rel) {
           return DropdownMenuItem<String>(
             value: rel,
@@ -257,7 +258,7 @@ Widget buildWebDocumentCard({
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.check_circle_rounded, size: 18, color: WebPalette.info500),
+                    const Icon(LucideIcons.circleCheck, size: 18, color: WebPalette.info500),
                     const SizedBox(height: 4),
                     Text(
                       ((uploadedDoc is Map) ? uploadedDoc['name'] : null)?.toString() ?? 'profile.common.uploaded'.tr(),

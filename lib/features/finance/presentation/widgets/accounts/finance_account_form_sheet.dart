@@ -8,6 +8,7 @@ import '../common/finance_ui.dart';
 import 'finance_bank_picker_sheet.dart';
 import 'finance_money_field.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lưu tài khoản: [account] null = thêm mới. Ném lỗi để form hiện lời nhắn của server.
 typedef FinanceAccountSaver = Future<void> Function(String? id, Map<String, dynamic> body);
@@ -189,7 +190,7 @@ class _AccountFormSheetState extends State<_AccountFormSheet> {
                         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: FinanceColors.text)),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(LucideIcons.x),
                     onPressed: _saving ? null : () => Navigator.of(context).pop(false),
                   ),
                 ],
@@ -262,7 +263,7 @@ class _AccountFormSheetState extends State<_AccountFormSheet> {
                     hint: _locked ? lockedHint : 'finance.accounts.opening_date_hint'.tr(),
                     child: _PickerBox(
                       text: formatFinanceDate(_openingDate),
-                      icon: Icons.calendar_today_outlined,
+                      icon: LucideIcons.calendar,
                       onTap: _locked ? null : _pickDate,
                     ),
                   ),
@@ -385,7 +386,7 @@ class _PickerBox extends StatelessWidget {
   final String? error;
   final IconData icon;
   final VoidCallback? onTap;
-  const _PickerBox({this.text, this.placeholder, this.error, this.onTap, this.icon = Icons.expand_more_rounded});
+  const _PickerBox({this.text, this.placeholder, this.error, this.onTap, this.icon = LucideIcons.chevronDown});
 
   @override
   Widget build(BuildContext context) {

@@ -11,6 +11,7 @@ import 'connect_qr_scanner.dart';
 import 'customer_login_screen.dart';
 import 'device_login_screen.dart';
 import 'invite_start_screen.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn "Kết nối doanh nghiệp" của KHÁCH: quét QR bằng camera ngay trên màn (quyền camera chỉ xin khi màn này mở) hoặc dán link mời,
 /// rồi "Tiếp tục". Có link trong bộ nhớ tạm thì HỎI trước ("Dán link đã sao chép?"), chỉ đọc khi khách bấm.
@@ -132,7 +133,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: Icon(Icons.arrow_back_ios_new, size: 18, color: p.ink),
+          icon: Icon(LucideIcons.chevronLeft, size: 18, color: p.ink),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text('connect.entry.title'.tr(), style: TextStyle(color: p.ink, fontSize: 17, fontWeight: FontWeight.w800)),
@@ -187,7 +188,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               child: Row(
                                 children: [
-                                  Icon(Icons.content_paste_rounded, color: p.brand, size: 22),
+                                  Icon(LucideIcons.clipboardPaste, color: p.brand, size: 22),
                                   const SizedBox(width: 10),
                                   Expanded(child: Text('connect.entry.clipboard'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.ink))),
                                   Text('connect.scan.paste'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.brand)),
@@ -208,12 +209,12 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                       style: TextStyle(color: p.ink, fontSize: 15),
                       decoration: p.input(
                         'connect.entry.scan_hint'.tr(),
-                        prefix: Icon(Icons.link_rounded, color: p.muted),
+                        prefix: Icon(LucideIcons.link2, color: p.muted),
                         suffix: IconButton(
                           key: const Key('entryPaste'),
                           tooltip: 'connect.scan.paste'.tr(),
                           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                          icon: Icon(Icons.content_paste_rounded, color: p.brand),
+                          icon: Icon(LucideIcons.clipboardPaste, color: p.brand),
                           onPressed: _pasteFromClipboard,
                         ),
                       ),

@@ -11,6 +11,7 @@ import '../../../domain/maintenance_plan.dart';
 import '../maintenance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ngừng gõ chừng này thì gửi ô tìm lên máy chủ (Enter gửi ngay), như web `SEARCH_DEBOUNCE_MS`.
 const Duration maintenanceSearchDebounce = Duration(milliseconds: 400);
@@ -243,7 +244,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.danger100Xfecaca)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.filter_alt_off_outlined, size: 14, color: maintRed),
+                    const Icon(LucideIcons.funnelX, size: 14, color: maintRed),
                     const SizedBox(width: 4),
                     Text('maintenance.plan.hist_clear'.tr(), style: const TextStyle(fontSize: 12, color: maintRed, fontWeight: FontWeight.w600)),
                   ]),
@@ -256,7 +257,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
           else if (_error != null && page == null)
             MaintEmpty(
-              icon: Icons.error_outline,
+              icon: LucideIcons.circleAlert,
               text: _error!,
               action: OutlinedButton(onPressed: _load, child: Text('maintenance.occ.retry'.tr())),
             )
@@ -264,7 +265,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
             if (_loading) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator(minHeight: 2)),
             if (items.isEmpty)
               MaintEmpty(
-                icon: Icons.history_outlined,
+                icon: LucideIcons.history,
                 text: f.isFiltering ? 'maintenance.plan.hist_no_match'.tr() : 'maintenance.plan.hist_empty'.tr(),
               )
             else
@@ -306,7 +307,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
           border: Border.all(color: has ? maintBlue : WebPalette.neutral300),
         ),
         child: Row(children: [
-          Icon(Icons.calendar_today_outlined, size: 13, color: has ? maintBlue : AppColors.slate500),
+          Icon(LucideIcons.calendar, size: 13, color: has ? maintBlue : AppColors.slate500),
           const SizedBox(width: 5),
           Expanded(
             child: Text(text,
@@ -315,7 +316,7 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
                 style: TextStyle(fontSize: 11.5, fontWeight: has ? FontWeight.w600 : FontWeight.normal, color: has ? WebPalette.neutral800 : AppColors.slate500)),
           ),
           if (has)
-            InkWell(onTap: onClear, child: const Padding(padding: EdgeInsets.only(left: 2), child: Icon(Icons.close, size: 14, color: AppColors.slate400))),
+            InkWell(onTap: onClear, child: const Padding(padding: EdgeInsets.only(left: 2), child: Icon(LucideIcons.x, size: 14, color: AppColors.slate400))),
         ]),
       ),
     );
@@ -344,10 +345,10 @@ class _MaintenanceHistoryTabViewState extends State<MaintenanceHistoryTabView> {
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
         const SizedBox(height: 6),
         Wrap(spacing: 14, runSpacing: 4, children: [
-          _meta(Icons.event, 'maintenance.plan.mx_due_on'.tr(args: {'date': formatMaintenanceDate(o.dueAt, withTime: false)})),
+          _meta(LucideIcons.calendar, 'maintenance.plan.mx_due_on'.tr(args: {'date': formatMaintenanceDate(o.dueAt, withTime: false)})),
           if (o.completedAt != null)
-            _meta(Icons.check_circle_outline, 'maintenance.plan.mx_done_on'.tr(args: {'date': formatMaintenanceDate(o.completedAt, withTime: false)}), color: maintGreen),
-          if (people.isNotEmpty) _meta(Icons.person_outline, people.join(', ')),
+            _meta(LucideIcons.circleCheck, 'maintenance.plan.mx_done_on'.tr(args: {'date': formatMaintenanceDate(o.completedAt, withTime: false)}), color: maintGreen),
+          if (people.isNotEmpty) _meta(LucideIcons.user, people.join(', ')),
         ]),
         if (due != null && due.late || done != null && done.late)
           Padding(

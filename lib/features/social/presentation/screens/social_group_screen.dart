@@ -15,6 +15,7 @@ import '../widgets/sheets/social_comments_sheet.dart';
 import '../widgets/sheets/social_create_post_sheet.dart';
 import '../widgets/sheets/social_report_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _kPrimary = WebPalette.info500;
 const _kMuted = WebPalette.neutral500;
@@ -274,7 +275,7 @@ class _SocialGroupScreenState extends State<SocialGroupScreen> with TickerProvid
             else
               FilledButton.icon(
                 onPressed: _busy ? null : _join,
-                icon: Icon(caps.canJoin ? Icons.group_add_outlined : Icons.how_to_reg_outlined, size: 18),
+                icon: Icon(caps.canJoin ? LucideIcons.userPlus : LucideIcons.userCheck, size: 18),
                 label: Text(caps.canJoin ? 'Tham gia nhóm' : 'Gửi yêu cầu tham gia'),
               ),
           ],
@@ -369,7 +370,7 @@ class _SocialGroupScreenState extends State<SocialGroupScreen> with TickerProvid
                 if (tab == 'announcements' ? !caps.canManage : tab != 'feed') return const SizedBox.shrink();
                 return FloatingActionButton.extended(
                   onPressed: _createPost,
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(LucideIcons.pencil),
                   label: Text(tab == 'announcements' ? 'Đăng thông báo' : 'Viết bài'),
                 );
               },
@@ -655,7 +656,7 @@ class _GroupMembersTabState extends State<_GroupMembersTab> with AutomaticKeepAl
                   onSubmitted: (_) => _load(),
                   decoration: InputDecoration(
                     hintText: 'Tìm thành viên',
-                    prefixIcon: const Icon(Icons.search, size: 18),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18),
                     isDense: true,
                     filled: true,
                     fillColor: Colors.white,
@@ -667,7 +668,7 @@ class _GroupMembersTabState extends State<_GroupMembersTab> with AutomaticKeepAl
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: _add,
-                  icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                  icon: const Icon(LucideIcons.userPlus, size: 18),
                   label: const Text('Thêm'),
                 ),
               ],
@@ -804,7 +805,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
               onChanged: _search,
               decoration: const InputDecoration(
                 hintText: 'Tìm theo tên',
-                prefixIcon: Icon(Icons.search, size: 18),
+                prefixIcon: Icon(LucideIcons.search, size: 18),
                 isDense: true,
                 border: OutlineInputBorder(),
               ),

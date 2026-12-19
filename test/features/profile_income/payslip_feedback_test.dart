@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/hrm/presentation/widgets/dialogs/payslip_feedback_sheet.dart';
 import 'package:power_quality_analysis/features/payroll/widgets/payslip_item_card.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void main() {
   group('payslipFeedbackAvailable / payslipFeedbackStatusText', () {
@@ -74,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('payslip_feedback.empty_hint'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Thiếu 2 ngày làm thêm');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.byIcon(LucideIcons.send));
     await tester.pumpAndSettle();
     expect(sent, ['p1:Thiếu 2 ngày làm thêm']);
     expect(find.text('Thiếu 2 ngày làm thêm'), findsOneWidget);

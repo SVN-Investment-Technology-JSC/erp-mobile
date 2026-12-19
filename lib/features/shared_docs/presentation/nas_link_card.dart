@@ -5,6 +5,7 @@ import '../domain/shared_nas_link.dart';
 import '../domain/shared_nas_models.dart' show nasNameOf;
 import 'shared_nas_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thẻ liên kết Kho NAS trong tin chat, trao đổi công việc: biểu tượng thư mục/tệp, tên và đường dẫn rút gọn ("SAVINA › 01. HỢP ĐỒNG 2025");
 /// bấm mở đúng tệp/thư mục trong màn Kho NAS của app. Người XEM không có quyền thì thẻ chỉ báo "(không có quyền xem)", không lộ tên.
@@ -59,7 +60,7 @@ class _NasLinkCardState extends State<NasLinkCard> {
     final p = _preview;
     var title = 'Liên kết Kho NAS';
     String? detail = _loaded ? null : 'Đang kiểm tra…';
-    var icon = Icons.folder_rounded;
+    var icon = LucideIcons.folder;
     var dim = !_loaded;
     var warn = false;
     final last = widget.target.path.isEmpty ? '' : nasNameOf(widget.target.path);
@@ -68,10 +69,10 @@ class _NasLinkCardState extends State<NasLinkCard> {
       // Thư mục: các thư mục cha của chính nó; tệp: thư mục chứa nó.
       final folder = p.isDir ? nasLinkParent(p.folderPath ?? '') : (p.folderPath ?? '');
       detail = nasLinkTrail(p.shareLabel ?? widget.target.share, folder);
-      icon = p.isDir ? Icons.folder_rounded : Icons.insert_drive_file_outlined;
+      icon = p.isDir ? LucideIcons.folder : LucideIcons.file;
     } else if (p != null && p.status == 'no_access') {
       title = 'Liên kết Kho NAS (không có quyền xem)';
-      icon = Icons.lock_outline;
+      icon = LucideIcons.lock;
       dim = true;
     } else if (p != null && p.status == 'missing') {
       title = last.isEmpty ? 'Liên kết Kho NAS' : last;
@@ -99,7 +100,7 @@ class _NasLinkCardState extends State<NasLinkCard> {
             border: Border.all(color: warn ? WebPalette.primary400Xf0c36d : (widget.isMe ? Colors.white.withValues(alpha: 0.4) : AppColors.slate200)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 20, color: dim ? sub : (icon == Icons.folder_rounded ? WebPalette.warning500 : fg)),
+            Icon(icon, size: 20, color: dim ? sub : (icon == LucideIcons.folder ? WebPalette.warning500 : fg)),
             const SizedBox(width: 8),
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

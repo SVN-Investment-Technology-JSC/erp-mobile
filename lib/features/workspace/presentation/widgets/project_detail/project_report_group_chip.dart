@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../data/datasources/workspace_project_api.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chip "Nhóm báo cáo: …" trong khối đầu dự án (web `ProjectReportGroupChip`). Nhóm báo cáo chỉ dùng khi xuất báo cáo doanh thu
 /// theo lĩnh vực. Người được sửa bấm vào chip để chọn nhóm khác (hoặc bỏ nhóm); id không còn trong danh mục (nhóm đã xoá)
@@ -116,14 +117,14 @@ class _ProjectReportGroupChipState extends State<ProjectReportGroupChip> {
               border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.pie_chart_outline, size: 13, color: WebPalette.neutral500),
+              const Icon(LucideIcons.chartPie, size: 13, color: WebPalette.neutral500),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(label,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600, fontWeight: FontWeight.w500)),
               ),
-              if (editable) const Icon(Icons.arrow_drop_down, size: 16, color: WebPalette.neutral500),
+              if (editable) const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
             ]),
           ),
         ),

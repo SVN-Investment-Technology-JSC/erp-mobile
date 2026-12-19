@@ -6,6 +6,7 @@ import '../../data/dev_toolkit_controller.dart';
 import '../tabs/dev_gps_testing_tab.dart';
 import '../tabs/dev_inspector_tab.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình chính Developer Toolkit.
 /// Kiểm tra lại quyền ở tầng Screen (`initState` + `build`): nếu không hợp lệ sẽ từ chối truy cập
@@ -73,8 +74,8 @@ class _DevToolkitScreenState extends State<DevToolkitScreen> with SingleTickerPr
           labelColor: Colors.white,
           unselectedLabelColor: WebPalette.neutral400,
           tabs: const [
-            Tab(icon: Icon(Icons.gps_fixed_rounded, size: 18), text: 'GPS & Chấm công'),
-            Tab(icon: Icon(Icons.bug_report_outlined, size: 18), text: 'API & Logs'),
+            Tab(icon: Icon(LucideIcons.crosshair, size: 18), text: 'GPS & Chấm công'),
+            Tab(icon: Icon(LucideIcons.bug, size: 18), text: 'API & Logs'),
           ],
         ),
       ),

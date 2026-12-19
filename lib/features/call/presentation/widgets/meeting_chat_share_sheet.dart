@@ -10,6 +10,7 @@ import '../../domain/meeting_chat_share.dart';
 import '../../domain/meeting_logic.dart';
 import '../../domain/meeting_people.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng "Chia sẻ vào chat" của một phòng họp (cùng luật với web): chọn NHIỀU nơi nhận (nhóm/hội thoại sẵn có và từng người, tìm không dấu;
 /// người chưa có hội thoại thì mở 1-1 rồi gửi), ghi chú tuỳ chọn; chủ phòng ([mine]) có "Kèm link cho khách" khi phòng đang bật khách (mặc định
@@ -189,7 +190,7 @@ class _MeetingChatShareSheetState extends State<MeetingChatShareSheet> {
                 IconButton(
                   tooltip: 'meeting.people.cancel'.tr(),
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(LucideIcons.x),
                   onPressed: _busy ? null : () => Navigator.pop(context),
                 ),
               ],
@@ -244,7 +245,7 @@ class _MeetingChatShareSheetState extends State<MeetingChatShareSheet> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 18),
+                prefixIcon: const Icon(LucideIcons.search, size: 18),
                 hintText: 'meeting.share.search'.tr(),
                 border: const OutlineInputBorder(),
               ),
@@ -347,7 +348,7 @@ class _MeetingChatShareSheetState extends State<MeetingChatShareSheet> {
                 ],
               ),
             ),
-            if (on) const Icon(Icons.check_circle_rounded, color: AppColors.emerald600, size: 20),
+            if (on) const Icon(LucideIcons.circleCheck, color: AppColors.emerald600, size: 20),
           ],
         ),
       ),
@@ -394,7 +395,7 @@ class _MeetingChatShareSheetState extends State<MeetingChatShareSheet> {
               tooltip: 'meeting.setup.participant_remove'.tr(),
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               padding: EdgeInsets.zero,
-              icon: Icon(Icons.close_rounded, size: 16, color: color),
+              icon: Icon(LucideIcons.x, size: 16, color: color),
               onPressed: _busy ? null : () => _toggle(t),
             ),
         ],

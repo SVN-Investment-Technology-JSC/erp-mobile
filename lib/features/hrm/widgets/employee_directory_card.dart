@@ -7,6 +7,7 @@ import '../data/models/hrm_models.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
 import '../../../shared/widgets/user_avatar.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Rich Employee Card used in HRM Directory
 class EmployeeDirectoryCard extends StatelessWidget {
@@ -89,7 +90,7 @@ class EmployeeDirectoryCard extends StatelessWidget {
                     customLabel: isProbation ? 'hrm_widgets.employee_card.probation'.tr() : 'hrm_widgets.employee_card.official'.tr(),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.more_vert, size: 18, color: AppColors.slate400),
+                    icon: const Icon(LucideIcons.ellipsisVertical, size: 18, color: AppColors.slate400),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     onPressed: onActionTap,
@@ -108,7 +109,7 @@ class EmployeeDirectoryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 13, color: AppColors.slate400),
+                  const Icon(LucideIcons.calendar, size: 13, color: AppColors.slate400),
                   const SizedBox(width: 5),
                   Text(
                     'hrm_widgets.employee_card.hire_date'.tr(args: {'date': Formatters.formatDate(employee.hireDate)}),

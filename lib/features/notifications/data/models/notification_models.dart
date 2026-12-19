@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum NotificationPriority {
   required,
@@ -130,29 +131,29 @@ enum NotificationModule {
   IconData get icon {
     switch (this) {
       case NotificationModule.hrm:
-        return Icons.people_alt_outlined;
+        return LucideIcons.users;
       case NotificationModule.procedure:
-        return Icons.account_tree_outlined;
+        return LucideIcons.network;
       case NotificationModule.workspace:
-        return Icons.dashboard_outlined;
+        return LucideIcons.layoutDashboard;
       case NotificationModule.maintenance:
-        return Icons.build_circle_outlined;
+        return LucideIcons.wrench;
       case NotificationModule.inventory:
-        return Icons.inventory_2_outlined;
+        return LucideIcons.package;
       case NotificationModule.identity:
-        return Icons.security_outlined;
+        return LucideIcons.shield;
       case NotificationModule.correspondence:
-        return Icons.mark_email_read_outlined;
+        return LucideIcons.mailOpen;
       case NotificationModule.finance:
-        return Icons.account_balance_wallet_outlined;
+        return LucideIcons.wallet;
       case NotificationModule.calendar:
-        return Icons.calendar_month_outlined;
+        return LucideIcons.calendarDays;
       case NotificationModule.mail:
-        return Icons.mail_outline_rounded;
+        return LucideIcons.mail;
       case NotificationModule.social:
-        return Icons.forum_outlined;
+        return LucideIcons.messagesSquare;
       case NotificationModule.chat:
-        return Icons.chat_bubble_outline_rounded;
+        return LucideIcons.messageCircle;
     }
   }
 

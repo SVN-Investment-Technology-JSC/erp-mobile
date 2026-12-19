@@ -5,6 +5,7 @@ import '../../../data/models/workspace_models.dart';
 import 'chat_timeline_model.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _PickOption {
   final String id;
@@ -154,11 +155,11 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
           onPressed: onPick,
           style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10)),
           child: Row(children: [
-            const Icon(Icons.event, size: 16),
+            const Icon(LucideIcons.calendar, size: 16),
             const SizedBox(width: 6),
             Expanded(child: Text(value == null ? 'dd/mm/yyyy' : formatTimelineDate(value))),
             if (value != null)
-              InkWell(onTap: onClear, child: const Icon(Icons.close, size: 16)),
+              InkWell(onTap: onClear, child: const Icon(LucideIcons.x, size: 16)),
           ]),
         ),
       ],
@@ -188,7 +189,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
                 decoration: InputDecoration(
                   hintText: 'workspace.chat_timeline.search'.tr(),
                   hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                  prefixIcon: const Icon(Icons.search, size: 17),
+                  prefixIcon: const Icon(LucideIcons.search, size: 17),
                   counterText: '',
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 8),
@@ -211,7 +212,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
             message: 'workspace.chat_timeline.mentions_me_hint'.tr(),
             child: _toggle(
               on: draft.mentionsMe,
-              icon: Icons.alternate_email,
+              icon: LucideIcons.atSign,
               label: 'workspace.chat_timeline.mentions_me'.tr(),
               onTap: () => _set(draft.copyWith(mentionsMe: !draft.mentionsMe)),
             ),
@@ -219,7 +220,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
           const SizedBox(width: 6),
           _toggle(
             on: facets > 0,
-            icon: Icons.filter_list,
+            icon: LucideIcons.listFilter,
             label: 'workspace.chat_timeline.filters'.tr(),
             badge: facets > 0 ? facets : null,
             onTap: _openPanel,
@@ -227,7 +228,7 @@ class _ChatTimelineFilterBarState extends State<ChatTimelineFilterBar> {
           IconButton(
             tooltip: 'workspace.chat_timeline.clear_filters'.tr(),
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close, size: 18),
+            icon: const Icon(LucideIcons.x, size: 18),
             onPressed: draft.anything ? () => _set(TimelineFilterDraft.empty) : null,
           ),
         ],

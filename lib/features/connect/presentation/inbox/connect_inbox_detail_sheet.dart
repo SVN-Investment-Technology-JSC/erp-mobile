@@ -7,6 +7,7 @@ import '../connect_style.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
 import 'connect_staff_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng thông tin hội thoại khách cho NHÂN VIÊN: thông tin khách, trạng thái, người phụ trách, nhãn, ghi chú nội bộ.
 /// Ghi chú nội bộ CHỈ có ở màn này (không bao giờ nằm trong DTO tin nhắn của khách).
@@ -104,14 +105,14 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     final caps = dir.caps;
     final canShare = caps.share && (customer?.canShare ?? false);
     final buttons = <Widget>[
-      if (canShare) _chipButton('actShare', Icons.share_outlined, 'connect.customers.share'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.share'.tr(), run: (ids) => dir.share(customer!.id, userIds: ids))),
-      if (caps.share && widget.canManage) _chipButton('actInvite', Icons.group_add_outlined, 'connect.customers.invite'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.invite'.tr(), run: (ids) => dir.inviteColleagues(_id, userIds: ids))),
-      if (caps.transfer && (customer?.canShare ?? false)) _chipButton('actTransfer', Icons.swap_horiz_rounded, 'connect.customers.transfer'.tr(), () => _pickAndRun(multi: false, title: 'connect.customers.transfer'.tr(), run: (ids) => dir.transferOwner(customer!.id, ids.first))),
+      if (canShare) _chipButton('actShare', LucideIcons.share2, 'connect.customers.share'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.share'.tr(), run: (ids) => dir.share(customer!.id, userIds: ids))),
+      if (caps.share && widget.canManage) _chipButton('actInvite', LucideIcons.userPlus, 'connect.customers.invite'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.invite'.tr(), run: (ids) => dir.inviteColleagues(_id, userIds: ids))),
+      if (caps.transfer && (customer?.canShare ?? false)) _chipButton('actTransfer', LucideIcons.arrowLeftRight, 'connect.customers.transfer'.tr(), () => _pickAndRun(multi: false, title: 'connect.customers.transfer'.tr(), run: (ids) => dir.transferOwner(customer!.id, ids.first))),
     ];
     final privateDm = <Widget>[
       if (caps.message && _item.conversation.isGroup)
         for (final p in _item.conversation.participants.where((p) => !p.isStaff))
-          _chipButton('dm_${p.id}', Icons.chat_bubble_outline_rounded, 'connect.customers.dm'.tr(args: {'name': p.displayName}), () async {
+          _chipButton('dm_${p.id}', LucideIcons.messageCircle, 'connect.customers.dm'.tr(args: {'name': p.displayName}), () async {
             try {
               final id = await dir.messagePrivately(p.id);
               if (!mounted) return;
@@ -258,7 +259,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           const Divider(height: 28),
           Row(
             children: [
-              const Icon(Icons.lock_outline_rounded, size: 16, color: ConnectStyle.muted),
+              const Icon(LucideIcons.lock, size: 16, color: ConnectStyle.muted),
               const SizedBox(width: 6),
               Expanded(child: Text('connect.inbox.notes'.tr(), style: _label)),
               const ConnectHelpButton('connect.inbox.notes_hint'),
@@ -297,7 +298,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                   style: IconButton.styleFrom(backgroundColor: ConnectStyle.brand, minimumSize: const Size(52, 52)),
                   tooltip: 'connect.inbox.note_add'.tr(),
                   onPressed: _busy ? null : _addNote,
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const Icon(LucideIcons.plus),
                 ),
               ],
             ),

@@ -280,7 +280,7 @@ part of 'attendance_day_modals.dart';
                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info500),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(Icons.open_in_new_rounded, size: 12, color: WebPalette.info500),
+                    const Icon(LucideIcons.externalLink, size: 12, color: WebPalette.info500),
                   ],
                 ),
               ),
@@ -466,7 +466,7 @@ part of 'attendance_day_modals.dart';
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const Icon(LucideIcons.x, size: 20),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -515,7 +515,7 @@ part of 'attendance_day_modals.dart';
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
-                                isCheckIn ? Icons.login_rounded : Icons.logout_rounded,
+                                isCheckIn ? LucideIcons.logIn : LucideIcons.logOut,
                                 size: 18,
                                 color: isCheckIn ? WebPalette.success600X059669 : WebPalette.info500,
                               ),

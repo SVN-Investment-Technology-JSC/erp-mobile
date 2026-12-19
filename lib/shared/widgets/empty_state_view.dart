@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Standard Empty State Placeholder View
 class EmptyStateView extends StatelessWidget {
@@ -12,7 +13,7 @@ class EmptyStateView extends StatelessWidget {
 
   const EmptyStateView({
     super.key,
-    this.icon = Icons.inbox_outlined,
+    this.icon = LucideIcons.inbox,
     required this.title,
     this.subtitle,
     this.actionLabel,

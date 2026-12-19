@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hàng chọn nhanh kỳ báo cáo (Tuần này | Tháng này | Quý này | Năm nay | Tuỳ chọn)
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -120,7 +121,7 @@ class WorkspaceReportFilterBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.calendar_month_outlined,
+                        LucideIcons.calendarDays,
                         size: 14,
                         color: selectedPreset == ReportPeriodPreset.custom
                             ? WebPalette.info500
@@ -139,7 +140,7 @@ class WorkspaceReportFilterBar extends StatelessWidget {
                       ),
                       if (selectedPreset == ReportPeriodPreset.custom) ...[
                         const SizedBox(width: 4),
-                        const Icon(Icons.edit_calendar_outlined, size: 13, color: WebPalette.info500),
+                        const Icon(LucideIcons.calendarCog, size: 13, color: WebPalette.info500),
                       ],
                     ],
                   ),
@@ -154,7 +155,7 @@ class WorkspaceReportFilterBar extends StatelessWidget {
                 ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.refresh, size: 20, color: WebPalette.neutral600),
+                icon: const Icon(LucideIcons.refreshCw, size: 20, color: WebPalette.neutral600),
                 tooltip: 'Tải lại',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),

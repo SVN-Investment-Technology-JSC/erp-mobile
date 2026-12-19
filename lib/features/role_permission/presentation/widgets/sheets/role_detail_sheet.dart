@@ -44,7 +44,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(ctx),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -85,7 +85,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                         Navigator.pop(ctx);
                         _showEditRoleSheet(context, role);
                       },
-                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      icon: const Icon(LucideIcons.pencil, size: 16),
                       label: Text('common.edit'.tr()),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: WebPalette.info500,
@@ -101,7 +101,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                       Navigator.pop(ctx);
                       _confirmDeleteRole(role);
                     },
-                    icon: const Icon(Icons.delete_outline, color: WebPalette.danger500),
+                    icon: const Icon(LucideIcons.trash2, color: WebPalette.danger500),
                     tooltip: 'roles.delete_role'.tr(),
                     style: IconButton.styleFrom(
                       backgroundColor: WebPalette.danger50Xfee2e2,
@@ -287,7 +287,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                   color: WebPalette.neutral100Xeff6ff,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.shield_outlined, color: WebPalette.info500, size: 24),
+                child: const Icon(LucideIcons.shield, color: WebPalette.info500, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -325,7 +325,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          Icon(Icons.copy_outlined, size: 12, color: Colors.grey.shade400),
+                          Icon(LucideIcons.copy, size: 12, color: Colors.grey.shade400),
                         ],
                       ),
                     ),
@@ -480,7 +480,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                               children: [
                                 const Padding(
                                   padding: EdgeInsets.only(top: 2),
-                                  child: Icon(Icons.check, size: 14, color: WebPalette.success500),
+                                  child: Icon(LucideIcons.check, size: 14, color: WebPalette.success500),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -609,7 +609,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
       children: [
         Row(
           children: [
-            const Icon(Icons.people_alt_outlined, size: 18, color: WebPalette.info500),
+            const Icon(LucideIcons.users, size: 18, color: WebPalette.info500),
             const SizedBox(width: 8),
             Text(
               'Người đang giữ vai trò (${role.userIds.length})',
@@ -655,7 +655,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                         : () => _handleAssignRoleToUser(role, _selectedMemberUserIdToAdd!),
                     icon: _isAssigningMember
                         ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.person_add_alt_1_outlined, size: 14),
+                        : const Icon(LucideIcons.userPlus, size: 14),
                     label: const Text('Gán vai trò', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: WebPalette.neutral900,
@@ -724,7 +724,7 @@ extension _RoleDetailSheetExtension on _RolePermissionScreenState {
                   ),
                   if (canManage)
                     IconButton(
-                      icon: const Icon(Icons.person_remove_outlined, size: 18, color: WebPalette.danger500),
+                      icon: const Icon(LucideIcons.userMinus, size: 18, color: WebPalette.danger500),
                       tooltip: 'Gỡ vai trò',
                       onPressed: () => _handleRemoveRoleFromUser(role, u),
                       visualDensity: VisualDensity.compact,

@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../data/models/self_service_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Mức lương" (web `my-salary-screen.tsx`): mức đang áp dụng hôm nay, thay đổi sắp tới và lịch sử lương của mình.
 /// Chỉ xem; dữ liệu từ `GET /hrm/v1/my-salary` (quyền `hrm.self.salary`).
@@ -69,7 +70,7 @@ class ProfileSalaryTabContent extends StatelessWidget {
 
             // 1. Mức lương đang áp dụng
             _SummaryCard(
-              icon: Icons.account_balance_wallet_outlined,
+              icon: LucideIcons.wallet,
               iconColor: WebPalette.info500,
               label: 'profile.salary.current_title'.tr(),
               background: WebPalette.neutral100Xeff6ff,
@@ -85,7 +86,7 @@ class ProfileSalaryTabContent extends StatelessWidget {
 
             // 2. Thay đổi sắp tới
             _SummaryCard(
-              icon: Icons.event_repeat_rounded,
+              icon: LucideIcons.calendarSync,
               iconColor: WebPalette.warning600Xd97706,
               label: 'profile.salary.upcoming_title'.tr(),
               background: upcoming != null ? WebPalette.primary50 : Colors.white,

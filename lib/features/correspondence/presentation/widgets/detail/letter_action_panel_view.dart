@@ -15,6 +15,7 @@ import 'next_step_units_section.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bộ điều phối hiển thị ô thao tác cho bước hiện tại đồng bộ 1:1 với Savina Web LetterActionPanel
 class LetterActionPanelView extends StatefulWidget {
@@ -314,7 +315,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
           cancelButton: widget.letter.actions.cancel
               ? OutlinedButton.icon(
                   onPressed: _isSubmitting ? null : _handleCancel,
-                  icon: const Icon(Icons.block_outlined, size: 15, color: WebPalette.danger500),
+                  icon: const Icon(LucideIcons.ban, size: 15, color: WebPalette.danger500),
                   label: Text('correspondence.panel.cancel_letter'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
                   style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.danger200Xfca5a5), backgroundColor: Colors.white),
                 )
@@ -322,7 +323,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
           returnButton: widget.letter.actions.returnTargets.isNotEmpty
               ? OutlinedButton.icon(
                   onPressed: _isSubmitting ? null : _handleReturn,
-                  icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                  icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
                   label: Text('correspondence.panel.return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706)),
                   style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.warning500), backgroundColor: Colors.white),
                 )
@@ -384,7 +385,7 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
           returnButton: widget.letter.actions.returnTargets.isNotEmpty
               ? OutlinedButton.icon(
                   onPressed: _isSubmitting ? null : _handleReturn,
-                  icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                  icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
                   label: Text('correspondence.panel.return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706)),
                   style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.warning500), backgroundColor: Colors.white),
                 )
@@ -464,14 +465,14 @@ class _LetterActionPanelViewState extends State<LetterActionPanelView> {
               if (widget.letter.actions.cancel)
                 OutlinedButton.icon(
                   onPressed: _isSubmitting ? null : _handleCancel,
-                  icon: const Icon(Icons.block_outlined, size: 15, color: WebPalette.danger500),
+                  icon: const Icon(LucideIcons.ban, size: 15, color: WebPalette.danger500),
                   label: Text('correspondence.panel.cancel_letter'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
                   style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.danger200Xfca5a5), backgroundColor: Colors.white),
                 ),
               if (widget.letter.actions.returnTargets.isNotEmpty)
                 OutlinedButton.icon(
                   onPressed: _isSubmitting ? null : _handleReturn,
-                  icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                  icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
                   label: Text('correspondence.panel.return_to_clerk'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706)),
                   style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.warning500), backgroundColor: Colors.white),
                 ),

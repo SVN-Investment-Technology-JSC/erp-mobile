@@ -9,6 +9,7 @@ import '../../domain/documents/stock_document_models.dart';
 import '../utils/inventory_scope.dart';
 import 'document_widgets.dart';
 import 'lot_serial_pickers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thủ kho xử lý một yêu cầu xuất từ đơn bán (web `IssueRequestWorkbench`): xem giữ hàng còn bao nhiêu chưa
 /// xuất, chọn lô FEFO, quét serial, lưu lựa chọn hoặc ghi sổ thẳng từ Nháp; huỷ chứng từ.
@@ -279,7 +280,7 @@ class _WorkbenchState extends State<_Workbench> {
                 ElevatedButton.icon(
                   style: docButtonStyle(primary: true),
                   onPressed: _busy ? null : () => _post(problems.isEmpty && validation.valid),
-                  icon: const Icon(Icons.inventory_outlined, size: 16),
+                  icon: const Icon(LucideIcons.package, size: 16),
                   label: Text('inventory.documents.action.post'.tr()),
                 ),
               ])

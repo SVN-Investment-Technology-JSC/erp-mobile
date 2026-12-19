@@ -9,6 +9,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../data/approval_hidden_store.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mục 3.1: Sheet sửa đơn đang chờ duyệt (đồng bộ 1:1 với Web `Chỉnh sửa nghỉ phép / OT / công tác / giải trình`).
 /// Hỗ trợ cả Người duyệt (`POST /revise`) và Người nộp (`POST /edit`).
@@ -197,7 +198,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                   child: Row(
                     children: [
                       Expanded(child: Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                 ),
@@ -208,7 +209,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                     onChanged: (_) => setModalState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Tìm kiếm...',
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       isDense: true,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     ),
@@ -225,7 +226,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                         return ListTile(
                           dense: true,
                           title: Text(opt.label, style: TextStyle(fontSize: 13.5, fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
-                          trailing: active ? const Icon(Icons.check, color: WebPalette.info500, size: 18) : null,
+                          trailing: active ? const Icon(LucideIcons.check, color: WebPalette.info500, size: 18) : null,
                           onTap: () {
                             onSelected(opt.id, opt.label);
                             Navigator.pop(ctx);
@@ -513,7 +514,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -536,7 +537,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
       children: [
         const Row(
           children: [
-            Icon(Icons.check_circle_rounded, color: WebPalette.success600X059669, size: 20),
+            Icon(LucideIcons.circleCheck, color: WebPalette.success600X059669, size: 20),
             SizedBox(width: 8),
             Text('Đã áp dụng thay đổi', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.success600X059669)),
           ],
@@ -617,7 +618,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search, size: 17, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -627,7 +628,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                       style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                     ),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -656,7 +657,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search, size: 17, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -664,7 +665,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                       style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                     ),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: WebPalette.neutral500),
+                  const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -681,7 +682,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               Expanded(
                 flex: 3,
                 child: _dateOrTimeBox(
-                  icon: Icons.calendar_today_outlined,
+                  icon: LucideIcons.calendar,
                   text: _fromAt != null ? dFmt.format(_fromAt!) : 'Chọn ngày',
                   onTap: _submitting ? null : () => _pickDate(true),
                 ),
@@ -691,7 +692,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                 Expanded(
                   flex: 2,
                   child: _dateOrTimeBox(
-                    icon: Icons.access_time_rounded,
+                    icon: LucideIcons.clock,
                     text: _fromAt != null ? tFmt.format(_fromAt!) : 'Chọn giờ',
                     onTap: _submitting ? null : () => _pickTime(true),
                   ),
@@ -707,7 +708,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               Expanded(
                 flex: 3,
                 child: _dateOrTimeBox(
-                  icon: Icons.calendar_today_outlined,
+                  icon: LucideIcons.calendar,
                   text: _toAt != null ? dFmt.format(_toAt!) : 'Chọn ngày',
                   onTap: _submitting ? null : () => _pickDate(false),
                 ),
@@ -717,7 +718,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                 Expanded(
                   flex: 2,
                   child: _dateOrTimeBox(
-                    icon: Icons.access_time_rounded,
+                    icon: LucideIcons.clock,
                     text: _toAt != null ? tFmt.format(_toAt!) : 'Chọn giờ',
                     onTap: _submitting ? null : () => _pickTime(false),
                   ),
@@ -784,7 +785,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: _submitting ? null : () => _submit(approveAfterSave: false),
-                icon: const Icon(Icons.save_outlined, size: 16),
+                icon: const Icon(LucideIcons.save, size: 16),
                 label: const Text('Lưu', style: TextStyle(fontWeight: FontWeight.w700)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -795,7 +796,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: _submitting ? null : () => _submit(approveAfterSave: true),
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
+                  icon: const Icon(LucideIcons.circleCheck, size: 17),
                   label: const Text('Lưu và phê duyệt', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.success600X059669,
@@ -828,7 +829,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
                   onPressed: _submitting ? null : () => _submit(approveAfterSave: false),
                   icon: _submitting
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.save_outlined, size: 17),
+                      : const Icon(LucideIcons.save, size: 17),
                   label: const Text('Lưu chỉnh sửa', style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.info500,

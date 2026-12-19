@@ -4,6 +4,7 @@ import '../../../../../core/services/module_business_service.dart';
 import '../../../data/models/procedure_models.dart';
 import '../../../utils/procedure_wbs_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khối "Hồ sơ liên quan" như `LinkedPanel` của web: hồ sơ mẹ đã mở ra hồ sơ này, nhánh rẽ (đơn vật tư mượn/xuất,
 /// mua sắm chạy song song) và hồ sơ nối tiếp (quy trình gắn vào bước). Không có hồ sơ liên quan thì không chiếm chỗ.
@@ -140,7 +141,7 @@ class _ProcedureLinkedPanelState extends State<ProcedureLinkedPanel> {
                     ),
                     const SizedBox(width: 8),
                     Text(_statusLabel(items[i].status), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _statusColor(items[i].status))),
-                    const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400),
+                    const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
                   ],
                 ),
               ),

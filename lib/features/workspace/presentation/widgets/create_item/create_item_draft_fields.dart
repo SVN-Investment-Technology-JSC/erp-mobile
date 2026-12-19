@@ -6,6 +6,7 @@ import 'create_item_draft.dart';
 import 'create_item_draft_editor.dart';
 import 'create_item_form_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Cách tính tiến độ" và các trường đi kèm của một việc (web `ProgressMethodFields`, `creating`).
 class CreateItemProgressFields extends StatelessWidget {
@@ -155,7 +156,7 @@ class CreateItemParticipantsField extends StatelessWidget {
                         d.participantUserIds.remove(uId);
                         onChanged();
                       },
-                      child: const Icon(Icons.close, size: 14, color: kCreateItemMuted),
+                      child: const Icon(LucideIcons.x, size: 14, color: kCreateItemMuted),
                     ),
                   ],
                 ),
@@ -223,7 +224,7 @@ class CreateItemParticipantsField extends StatelessWidget {
                   Text('workspace.create_item.participants_add'.tr(),
                       style: const TextStyle(fontSize: 12, color: kCreateItemMuted)),
                   const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down, size: 14, color: kCreateItemMuted),
+                  const Icon(LucideIcons.chevronDown, size: 14, color: kCreateItemMuted),
                 ],
               ),
             ),

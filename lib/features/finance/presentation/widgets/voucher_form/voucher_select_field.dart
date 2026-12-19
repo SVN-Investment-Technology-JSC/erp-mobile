@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import 'voucher_form_fields.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn của ô chọn có tìm kiếm (web `SearchableSelect` option).
 class VoucherSelectOption {
@@ -72,10 +73,10 @@ class VoucherSelectField extends StatelessWidget {
           suffix: clearable && text != null && enabled
               ? IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: FinanceColors.muted),
+                  icon: const Icon(LucideIcons.x, size: 18, color: FinanceColors.muted),
                   onPressed: () => onChanged(''),
                 )
-              : const Icon(Icons.expand_more_rounded, size: 20, color: FinanceColors.muted),
+              : const Icon(LucideIcons.chevronDown, size: 20, color: FinanceColors.muted),
         ),
         child: text == null
             ? const SizedBox.shrink()
@@ -171,7 +172,7 @@ class _SelectSheetState extends State<_SelectSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: FinanceColors.text)),
                   ),
-                  IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -180,7 +181,7 @@ class _SelectSheetState extends State<_SelectSheet> {
               child: TextField(
                 autofocus: widget.options.length > 8,
                 decoration: voucherInputDecoration(hint: widget.searchPlaceholder ?? 'common.search'.tr())
-                    .copyWith(prefixIcon: const Icon(Icons.search_rounded, size: 20)),
+                    .copyWith(prefixIcon: const Icon(LucideIcons.search, size: 20)),
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),
@@ -209,7 +210,7 @@ class _SelectSheetState extends State<_SelectSheet> {
                           subtitle: o.description == null || o.description!.isEmpty
                               ? null
                               : Text(o.description!, style: const TextStyle(fontSize: 12, color: FinanceColors.muted)),
-                          trailing: sel ? const Icon(Icons.check_rounded, color: FinanceColors.primary, size: 20) : null,
+                          trailing: sel ? const Icon(LucideIcons.check, color: FinanceColors.primary, size: 20) : null,
                           onTap: () => Navigator.pop(context, o.value),
                         );
                       },

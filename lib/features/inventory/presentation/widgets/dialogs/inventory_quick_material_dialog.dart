@@ -5,6 +5,7 @@ import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/goods/goods_repository.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Sub-dialog: Khai báo vật tư mới vào danh mục (Khớp 1:1 với Web MovementForm)
 class InventoryQuickMaterialDialog extends StatefulWidget {
@@ -175,7 +176,7 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                   ),
                   IconButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 18, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                   ),

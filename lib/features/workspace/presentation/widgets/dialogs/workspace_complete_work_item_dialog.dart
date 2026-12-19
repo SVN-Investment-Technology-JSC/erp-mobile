@@ -4,6 +4,7 @@ import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại xác nhận hoàn thành công việc kèm kiểm tra điều kiện
 /// Đồng bộ 1:1 với Web React complete-work-item-dialog.tsx
@@ -139,7 +140,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
           children: [
             Row(
               children: [
-                const Icon(Icons.check_circle_outline, size: 22, color: WebPalette.success500X10b981),
+                const Icon(LucideIcons.circleCheck, size: 22, color: WebPalette.success500X10b981),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -154,7 +155,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context, false),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),

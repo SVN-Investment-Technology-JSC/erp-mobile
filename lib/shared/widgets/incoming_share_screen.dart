@@ -21,6 +21,7 @@ import '../../features/workspace/data/datasources/workspace_chat_inbox_api.dart'
 import '../../features/workspace/data/datasources/workspace_chat_thread_api.dart';
 import 'user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình chọn nơi nhận tệp / văn bản được chia sẻ từ ứng dụng khác vào SVN ERP:
 /// - **Chat nội bộ** (chọn một hoặc nhiều người/nhóm như Zalo, gửi kèm lời nhắn)
@@ -355,10 +356,10 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: 'incoming_share.search_hint'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.close, size: 18),
+                          icon: const Icon(LucideIcons.x, size: 18),
                           onPressed: _searchController.clear,
                         )
                       : null,
@@ -415,10 +416,10 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
             ),
             child: Icon(
               files.isEmpty
-                  ? Icons.notes_rounded
+                  ? LucideIcons.alignLeft
                   : files.every((f) => f.isImage)
-                  ? Icons.image_outlined
-                  : Icons.description_outlined,
+                  ? LucideIcons.image
+                  : LucideIcons.fileText,
               color: Colors.white,
               size: 20,
             ),
@@ -573,7 +574,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: _loadWorkChannels,
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const Icon(LucideIcons.refreshCw, size: 18),
               label: Text('incoming_share.retry'.tr()),
             ),
           ],
@@ -625,7 +626,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                 ? WebPalette.info500
                 : WebPalette.neutral200,
             child: Icon(
-              isProject ? Icons.folder_outlined : Icons.assignment_outlined,
+              isProject ? LucideIcons.folder : LucideIcons.clipboardList,
               color: selected ? Colors.white : AppColors.slate700,
               size: 20,
             ),
@@ -643,7 +644,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
             style: const TextStyle(fontSize: 12, color: AppColors.slate500),
           ),
           trailing: selected
-              ? const Icon(Icons.check_circle, color: WebPalette.info500)
+              ? const Icon(LucideIcons.circleCheck, color: WebPalette.info500)
               : null,
         );
       },
@@ -663,7 +664,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.mail_outline_rounded,
+              LucideIcons.mail,
               size: 40,
               color: WebPalette.info500,
             ),
@@ -760,7 +761,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                       ),
                     )
                   : Icon(
-                      tabIndex == 2 ? Icons.mail_outline : Icons.send_rounded,
+                      tabIndex == 2 ? LucideIcons.mail : LucideIcons.send,
                       size: 18,
                     ),
               label: Text(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/procedure_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tiến độ từng pha/người trong một bước (đồng bộ Web `StepPeopleProgress`).
 class ProcedureStepPeopleProgress extends StatelessWidget {
@@ -77,15 +78,15 @@ class ProcedureStepPeopleProgress extends StatelessWidget {
           if (status == 'done') {
             dotColor = WebPalette.success500X10b981;
             bgColor = WebPalette.success50Xecfdf5;
-            icon = Icons.check;
+            icon = LucideIcons.check;
           } else if (status == 'waiting') {
             dotColor = WebPalette.warning500;
             bgColor = WebPalette.primary50;
-            icon = Icons.schedule;
+            icon = LucideIcons.clock;
           } else if (status == 'rejected') {
             dotColor = WebPalette.danger400Xef4444;
             bgColor = WebPalette.danger50Xfef2f2;
-            icon = Icons.close;
+            icon = LucideIcons.x;
           }
 
           return Container(
@@ -139,7 +140,7 @@ class ProcedureDecisionCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.alt_route_rounded, size: 16, color: WebPalette.info500),
+          const Icon(LucideIcons.workflow, size: 16, color: WebPalette.info500),
           const SizedBox(width: 8),
           Expanded(
             child: Column(

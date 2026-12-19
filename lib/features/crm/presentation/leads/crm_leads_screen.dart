@@ -17,6 +17,7 @@ import '../crm_nav.dart';
 import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'sheets/crm_lead_sheets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lead (web `leads/leads-page.tsx`): danh sách, tìm theo tên/MST, lọc trạng thái + người phụ trách; thêm, sửa,
 /// tài liệu, "Chuyển thành khách hàng và dự án bán hàng" (xong mở dự án); lead đã chuyển đổi mở khách / dự án.
@@ -143,7 +144,7 @@ class _CrmLeadsScreenState extends State<CrmLeadsScreen> {
                 if (_list.loading && _list.items.isEmpty)
                   const CrmStateView(loading: true)
                 else if (_list.items.isEmpty)
-                  CrmStateView(emptyIcon: Icons.person_add_alt_outlined, emptyText: 'crm.leads.empty'.tr())
+                  CrmStateView(emptyIcon: LucideIcons.userPlus, emptyText: 'crm.leads.empty'.tr())
                 else
                   ValueListenableBuilder<List<CrmPerson>>(
                     valueListenable: _scope.people,

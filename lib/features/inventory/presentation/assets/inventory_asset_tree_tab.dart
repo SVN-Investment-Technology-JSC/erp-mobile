@@ -5,6 +5,7 @@ import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cây cấu trúc thiết bị (web `AssetTree`): tìm kiếm, sổ/thu nhánh, kéo thả đổi cha (nhấn giữ để kéo),
 /// nút "+" lắp vật tư, "−" tháo dỡ / gỡ khỏi cây, mở bảng liệt kê, "+ Gốc".
@@ -123,9 +124,9 @@ class _InventoryAssetTreeTabState extends State<InventoryAssetTreeTab> with Auto
                   controller: _search,
                   decoration: invInputDecoration(
                     hint: 'inventory.assets.tree_search'.tr(),
-                    prefix: const Icon(Icons.search, size: 18, color: AppColors.slate500),
+                    prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate500),
                     suffix: _search.text.isNotEmpty
-                        ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () => setState(_search.clear))
+                        ? IconButton(icon: const Icon(LucideIcons.x, size: 18), onPressed: () => setState(_search.clear))
                         : null,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -257,7 +258,7 @@ class _InventoryAssetTreeTabState extends State<InventoryAssetTreeTab> with Auto
                     onTap: () => setState(() {
                       if (!_collapsed.remove(asset.id)) _collapsed.add(asset.id);
                     }),
-                    child: Icon(open ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
+                    child: Icon(open ? LucideIcons.chevronDown : LucideIcons.chevronRight,
                         size: 20, color: open ? WebPalette.info500 : AppColors.slate500),
                   )
                 : null,
@@ -265,16 +266,16 @@ class _InventoryAssetTreeTabState extends State<InventoryAssetTreeTab> with Auto
           Expanded(child: target),
           if (widget.onInstall != null) ...[
             const SizedBox(width: 6),
-            _actionBox(Icons.add, WebPalette.success700X166534, WebPalette.success50Xdcfce7, WebPalette.success100Xbbf7d0,
+            _actionBox(LucideIcons.plus, WebPalette.success700X166534, WebPalette.success50Xdcfce7, WebPalette.success100Xbbf7d0,
                 widget.busy ? null : () => widget.onInstall!(asset)),
           ],
           if (line != null && widget.onUninstall != null) ...[
             const SizedBox(width: 6),
-            _actionBox(Icons.remove, WebPalette.danger600Xb91c1c, WebPalette.danger50Xfee2e2, WebPalette.danger100Xfecaca,
+            _actionBox(LucideIcons.minus, WebPalette.danger600Xb91c1c, WebPalette.danger50Xfee2e2, WebPalette.danger100Xfecaca,
                 widget.busy ? null : () => _confirmUninstall(asset, line)),
           ] else if (line == null && widget.onReturn != null) ...[
             const SizedBox(width: 6),
-            _actionBox(Icons.remove, WebPalette.danger600Xb91c1c, WebPalette.danger50Xfee2e2, WebPalette.danger100Xfecaca,
+            _actionBox(LucideIcons.minus, WebPalette.danger600Xb91c1c, WebPalette.danger50Xfee2e2, WebPalette.danger100Xfecaca,
                 widget.busy ? null : () => _confirmReturn(asset, node.hasChildren)),
           ],
         ],

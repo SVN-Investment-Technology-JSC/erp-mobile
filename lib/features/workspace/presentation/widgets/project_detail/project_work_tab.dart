@@ -10,6 +10,7 @@ import 'project_work_filters.dart';
 import 'project_work_model.dart';
 import 'project_work_tree.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab Công việc của dự án (web tab-work.tsx): thanh công cụ (Bảng | Kanban | Gantt, Bộ lọc,
 /// Hiện việc con, "N / M việc", Thêm công việc) và nội dung theo kiểu xem.
@@ -104,14 +105,14 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
                 tooltip: 'workspace.work_tab.landscape'.tr(),
                 onPressed: widget.onOpenLandscape,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.screen_rotation, size: 18, color: WebPalette.neutral700),
+                icon: const Icon(LucideIcons.rotateCwSquare, size: 18, color: WebPalette.neutral700),
               ),
               const Spacer(),
               // Không có quyền ghi (người xem, dự án lưu trữ) thì ẩn hẳn nút.
               if (access.canWrite)
                 ElevatedButton.icon(
                   onPressed: widget.onAddRoot,
-                  icon: const Icon(Icons.add, size: 15, color: WebPalette.neutral900),
+                  icon: const Icon(LucideIcons.plus, size: 15, color: WebPalette.neutral900),
                   label: Text('workspace.work_tab.add_item'.tr(),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   style: ElevatedButton.styleFrom(
@@ -137,7 +138,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
                   currentUserId: widget.currentUserId,
                   onChanged: widget.onFilterChanged,
                 ),
-                icon: const Icon(Icons.filter_list, size: 15),
+                icon: const Icon(LucideIcons.listFilter, size: 15),
                 label: Text(
                   filter.facets > 0 ? '${'common.filter'.tr()} (${filter.facets})' : 'common.filter'.tr(),
                   style: const TextStyle(fontSize: 12),
@@ -204,7 +205,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
       return const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xeab308));
     }
     if (widget.loadFailed && widget.items.isEmpty) {
-      return _message('workspace.project_detail.load_failed'.tr(), Icons.cloud_off_outlined, retry: true);
+      return _message('workspace.project_detail.load_failed'.tr(), LucideIcons.cloudOff, retry: true);
     }
     switch (widget.view) {
       case 'kanban':
@@ -232,7 +233,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
             widget.filter.filtering
                 ? 'workspace.project_detail.no_items_filtered'.tr()
                 : 'workspace.project_detail.no_items'.tr(),
-            Icons.assignment_outlined,
+            LucideIcons.clipboardList,
           );
         }
         return Column(
@@ -251,7 +252,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: widget.onAddRoot,
-                  icon: const Icon(Icons.add, size: 15),
+                  icon: const Icon(LucideIcons.plus, size: 15),
                   label: Text('workspace.work_tab.add_group'.tr(), style: const TextStyle(fontSize: 12.5)),
                 ),
               ),
@@ -272,7 +273,7 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
           if (!retry && widget.project.access.canWrite && widget.view == 'table')
             TextButton.icon(
               onPressed: widget.onAddRoot,
-              icon: const Icon(Icons.add, size: 15),
+              icon: const Icon(LucideIcons.plus, size: 15),
               label: Text('workspace.work_tab.add_group'.tr()),
             ),
         ],

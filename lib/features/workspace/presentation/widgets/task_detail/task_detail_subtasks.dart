@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'task_detail_format.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _assigneeOf(StandaloneTaskItem item) => item.assigneeUserId.isEmpty
     ? 'workspace.task_detail.unassigned'.tr()
@@ -80,7 +81,7 @@ class TaskChildItems extends StatelessWidget {
           if (canAdd)
             TextButton.icon(
               onPressed: onAdd,
-              icon: const Icon(Icons.add, size: 14),
+              icon: const Icon(LucideIcons.plus, size: 14),
               label: Text('workspace.task_detail.children.add'.tr(), style: const TextStyle(fontSize: 12.5)),
             ),
         ],
@@ -112,7 +113,7 @@ class StandaloneChildItems extends StatelessWidget {
     return TaskPanel(
       title: Row(
         children: [
-          const Icon(Icons.account_tree_outlined, size: 15, color: kTaskMuted),
+          const Icon(LucideIcons.network, size: 15, color: kTaskMuted),
           const SizedBox(width: 6),
           Text('workspace.task_detail.children.standalone_title'.tr()),
           if (parent.childCount > 0) ...[
@@ -124,7 +125,7 @@ class StandaloneChildItems extends StatelessWidget {
           if (canAdd)
             OutlinedButton.icon(
               onPressed: onAdd,
-              icon: const Icon(Icons.add, size: 13),
+              icon: const Icon(LucideIcons.plus, size: 13),
               label: Text('workspace.task_detail.children.add'.tr(), style: const TextStyle(fontSize: 12)),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

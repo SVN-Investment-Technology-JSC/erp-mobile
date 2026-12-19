@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Đề nghị huỷ công văn" đồng bộ 1:1 với Savina Web RevokingPanel
 class RevokingLetterPanel extends StatefulWidget {
@@ -159,7 +160,7 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: _isSubmitting ? null : () => _handleDecide(true),
-                    icon: const Icon(Icons.block_outlined, size: 16),
+                    icon: const Icon(LucideIcons.ban, size: 16),
                     label: Text('correspondence.revoke.approve'.tr()),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: WebPalette.danger500,
@@ -181,7 +182,7 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
                 alignment: Alignment.centerRight,
                 child: OutlinedButton.icon(
                   onPressed: _isSubmitting ? null : _handleWithdraw,
-                  icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                  icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
                   label: Text('correspondence.revoke.withdraw'.tr(), style: const TextStyle(color: WebPalette.warning600Xd97706, fontSize: 12.5)),
                   style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.warning500)),
                 ),

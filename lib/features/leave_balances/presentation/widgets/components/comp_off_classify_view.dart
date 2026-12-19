@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình/Tab Phân loại làm thêm quỹ nghỉ bù (đồng bộ 1:1 với Web OvertimeClassifyPanel)
 class CompOffClassifyView extends StatefulWidget {
@@ -91,7 +92,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronLeft, size: 22),
                   onPressed: () => _shiftMonth(-1),
                 ),
                 Text(
@@ -99,7 +100,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronRight, size: 22),
                   onPressed: () => _shiftMonth(1),
                 ),
               ],
@@ -144,7 +145,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.nights_stay_outlined, size: 36, color: WebPalette.neutral400),
+                  Icon(LucideIcons.moon, size: 36, color: WebPalette.neutral400),
                   SizedBox(height: 8),
                   Text(
                     'Chưa có dữ liệu làm thêm của tháng.',

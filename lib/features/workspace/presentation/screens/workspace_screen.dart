@@ -17,6 +17,7 @@ import '../widgets/sheets/workspace_sheets.dart';
 import '../widgets/dialogs/workspace_standalone_task_dialog.dart';
 import '../widgets/sheets/workspace_standalone_task_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình chính phân hệ Workspace
 /// Refactor theo Senior Flutter Developer Standard: SRP, Clean Architecture, < 250 lines
@@ -163,7 +164,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             foregroundColor: Colors.white,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+              icon: const Icon(LucideIcons.chevronLeft, size: 20),
               tooltip: 'common.back'.tr(),
               onPressed: () => Navigator.pop(context),
             ),
@@ -182,7 +183,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             ),
             actions: [
               IconButton(
-                icon: const Icon(Icons.refresh, size: 20),
+                icon: const Icon(LucideIcons.refreshCw, size: 20),
                 tooltip: 'common.refresh'.tr(),
                 onPressed: _controller.reloadTab,
               ),
@@ -206,7 +207,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return FloatingActionButton.extended(
         backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add, size: 20),
+        icon: const Icon(LucideIcons.plus, size: 20),
         label: Text(
           'workspace.action.assign_task'.tr(),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -217,7 +218,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return FloatingActionButton.extended(
         backgroundColor: WebPalette.primary600Xeab308,
         foregroundColor: Colors.black,
-        icon: const Icon(Icons.add, size: 20),
+        icon: const Icon(LucideIcons.plus, size: 20),
         label: const Text(
           'Giao việc',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -228,7 +229,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return FloatingActionButton.extended(
         backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add, size: 20),
+        icon: const Icon(LucideIcons.plus, size: 20),
         label: Text('workspace.action.assign_task'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         onPressed: _showCreateProjectDialog,
       );
@@ -236,7 +237,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       return FloatingActionButton.extended(
         backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add, size: 20),
+        icon: const Icon(LucideIcons.plus, size: 20),
         label: Text('workspace.action.add_customer'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         onPressed: _showCreateCustomerDialog,
       );

@@ -24,6 +24,7 @@ import '../components/workspace_task_actions_menu.dart';
 import 'workspace_task_chat_sheet.dart';
 import 'workspace_sheet_registry.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp chi tiết công việc (bottom sheet), điều phối các khối con trong `task_detail/`.
 /// Việc dự án: web `projects-view.tsx` (WorkItemDialog + NodeHeader + ChildItems + Checklist + TabOverview,
@@ -261,13 +262,13 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
 
   Widget get _chatButton => TaskActionButton(
         label: 'workspace.task_detail.chat'.tr(),
-        icon: Icons.chat_bubble_outline_rounded,
+        icon: LucideIcons.messageCircle,
         badge: _unread,
         onPressed: openTaskChat,
       );
 
   Widget get _editButton =>
-      TaskActionButton(label: 'common.edit'.tr(), icon: Icons.edit_outlined, onPressed: openEditTask);
+      TaskActionButton(label: 'common.edit'.tr(), icon: LucideIcons.pencil, onPressed: openEditTask);
 
   Widget get _busy => const SizedBox(
         width: 22,
@@ -328,7 +329,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
           if (taskCanAddChild)
             TaskActionButton(
               label: 'workspace.task_detail.add_child'.tr(),
-              icon: Icons.add,
+              icon: LucideIcons.plus,
               filled: quick == null,
               onPressed: openCreateChildTask,
             ),

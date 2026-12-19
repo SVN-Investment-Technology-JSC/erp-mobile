@@ -4,6 +4,7 @@ import '../components/career_event_timeline_item.dart';
 import '../../../data/models/self_service_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfileWorkHistoryTabContent extends StatelessWidget {
   final Map<String, dynamic>? profile;
@@ -82,7 +83,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.info_outline_rounded, size: 16, color: WebPalette.info500),
+                child: Icon(LucideIcons.info, size: 16, color: WebPalette.info500),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -102,7 +103,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.verified_rounded, size: 11, color: WebPalette.info500),
+                    Icon(LucideIcons.badgeCheck, size: 11, color: WebPalette.info500),
                     SizedBox(width: 3),
                     Text('profile.work.verified'.tr(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
                   ],
@@ -135,7 +136,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: WebPalette.info100Xdbeafe),
                     ),
-                    child: const Icon(Icons.apartment_rounded, size: 20, color: WebPalette.info900X021e73),
+                    child: const Icon(LucideIcons.building2, size: 20, color: WebPalette.info900X021e73),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -303,7 +304,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Column(
                       children: [
-                        Icon(Icons.description_outlined, size: 28, color: WebPalette.neutral300),
+                        Icon(LucideIcons.fileText, size: 28, color: WebPalette.neutral300),
                         SizedBox(height: 6),
                         Text('profile.work.contracts_empty'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                       ],
@@ -405,7 +406,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              const Icon(Icons.calendar_today_outlined, size: 12, color: WebPalette.neutral500),
+                              const Icon(LucideIcons.calendar, size: 12, color: WebPalette.neutral500),
                               const SizedBox(width: 4),
                               Text(range, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                             ],

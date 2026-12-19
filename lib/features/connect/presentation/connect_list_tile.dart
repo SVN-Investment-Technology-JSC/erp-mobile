@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../domain/connect_models.dart';
 import 'connect_style.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dòng danh sách kiểu Zalo: avatar, tên + giờ, xem trước + số chưa đọc. Dùng cho "Tin nhắn" của khách và "Khách hàng" của nhân viên.
 /// Chữ to (1.3-1.6x) vẫn không tràn: tên/xem trước một dòng, cắt "…"; giờ và huy hiệu co theo nội dung.
@@ -67,8 +68,8 @@ class ConnectThreadTile extends StatelessWidget {
                             style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: p.ink),
                           ),
                         ),
-                        if (pinned) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.push_pin_rounded, size: 14, color: p.muted)),
-                        if (muted) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.notifications_off_outlined, size: 14, color: p.muted)),
+                        if (pinned) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(LucideIcons.pin, size: 14, color: p.muted)),
+                        if (muted) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(LucideIcons.bellOff, size: 14, color: p.muted)),
                         if (time != null) ...[
                           const SizedBox(width: 8),
                           Text(connectListTime(time), style: TextStyle(fontSize: 12.5, color: bold ? p.brand : p.muted, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),

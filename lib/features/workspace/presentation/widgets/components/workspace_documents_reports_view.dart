@@ -13,6 +13,7 @@ import '../dialogs/workspace_upload_document_dialog.dart';
 import '../sheets/workspace_folder_lazy_tree_sheet.dart';
 import '../task_detail/linked_docs_shared.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn Tài liệu của Workspace: duyệt theo cấp (kho đơn vị + nhóm "MÃ · Tên dự án" → thư mục → tài liệu), phân quyền xem
 /// và cắt trang ở máy chủ (`documents/browse`), cuộn vô hạn, tìm kiếm debounce 300ms, lọc loại/của tôi, sắp Tên/Cập nhật.
@@ -518,12 +519,12 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
           child: Row(children: [
             _crumb(
               (_isScoped ? 'workspace.docs.root_project' : 'workspace.docs.root').tr(),
-              icon: Icons.home_outlined,
+              icon: LucideIcons.house,
               active: atRoot,
               onTap: () => _go(DocLocation.root),
             ),
             for (var i = 0; i < steps.length; i++) ...[
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 2), child: Icon(Icons.chevron_right, size: 14, color: WebPalette.neutral400)),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 2), child: Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400)),
               _crumb(steps[i].name, active: i == steps.length - 1, onTap: () => _go(steps[i].target)),
             ],
           ]),
@@ -532,7 +533,7 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
       const SizedBox(width: 6),
       if (!_legacyMode)
         IconButton(
-          icon: const Icon(Icons.account_tree_outlined, size: 18, color: WebPalette.neutral600),
+          icon: const Icon(LucideIcons.network, size: 18, color: WebPalette.neutral600),
           tooltip: 'workspace.docs.tree_title'.tr(),
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           padding: EdgeInsets.zero,
@@ -554,7 +555,7 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
       if (_canWrite) ...[
         OutlinedButton.icon(
           key: const ValueKey('docs-new-folder'),
-          icon: const Icon(Icons.create_new_folder_outlined, size: 15),
+          icon: const Icon(LucideIcons.folderPlus, size: 15),
           label: Text('workspace.docs.new_folder'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
           style: OutlinedButton.styleFrom(
             foregroundColor: WebPalette.neutral700,
@@ -567,7 +568,7 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
         ),
         ElevatedButton.icon(
           key: const ValueKey('docs-upload'),
-          icon: const Icon(Icons.upload_file_outlined, size: 15),
+          icon: const Icon(LucideIcons.fileUp, size: 15),
           label: Text('workspace.docs.upload'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
           style: ElevatedButton.styleFrom(
             backgroundColor: WebPalette.warning500,
@@ -584,7 +585,7 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
       if (!_loading && _error == null)
         Flexible(child: Text(summary, key: const ValueKey('docs-summary'), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500))),
       IconButton(
-        icon: const Icon(Icons.refresh, size: 18, color: WebPalette.neutral500),
+        icon: const Icon(LucideIcons.refreshCw, size: 18, color: WebPalette.neutral500),
         tooltip: 'workspace.docs.reload'.tr(),
         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
         padding: EdgeInsets.zero,
@@ -603,10 +604,10 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
           decoration: InputDecoration(
             hintText: 'workspace.docs.search_hint'.tr(),
             hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-            prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+            prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
             suffixIcon: _searchCtrl.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear, size: 16),
+                    icon: const Icon(LucideIcons.x, size: 16),
                     onPressed: () {
                       _debounce?.cancel();
                       _searchCtrl.clear();
@@ -687,7 +688,7 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
     return KeyedSubtree(
       key: const ValueKey('docs-error'),
       child: _messageBox(
-        blocked ? Icons.lock_outline : Icons.cloud_off_outlined,
+        blocked ? LucideIcons.lock : LucideIcons.cloudOff,
         _errorText(kind),
         actions: [
           // Không tự thử lại: lỗi quyền chỉ thoát bằng việc về gốc; lỗi mạng thì thử lại thủ công.
@@ -701,7 +702,7 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
   Widget _emptyBox() {
     final filtering = _search.isNotEmpty || _kind.isNotEmpty || _mine;
     return _messageBox(
-      filtering ? Icons.search_off : Icons.folder_open_outlined,
+      filtering ? LucideIcons.searchX : LucideIcons.folderOpen,
       (filtering ? 'workspace.docs.empty_search' : (_location.isRoot ? 'workspace.docs.empty_root' : 'workspace.docs.empty_folder')).tr(),
     );
   }
@@ -750,20 +751,20 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
           width: 36,
           height: 36,
           decoration: BoxDecoration(color: f.isProject ? WebPalette.neutral100Xeff6ff : WebPalette.primary100Xfef3c7, borderRadius: BorderRadius.circular(8)),
-          child: Icon(f.isProject ? Icons.work_outline : Icons.folder, color: f.isProject ? WebPalette.info500 : WebPalette.warning500, size: 22),
+          child: Icon(f.isProject ? LucideIcons.briefcase : LucideIcons.folder, color: f.isProject ? WebPalette.info500 : WebPalette.warning500, size: 22),
         ),
         title: Text(f.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
         subtitle: Text(sub, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (_canWrite && !f.isProject)
             IconButton(
-              icon: const Icon(Icons.delete_outline, size: 16, color: WebPalette.neutral400),
+              icon: const Icon(LucideIcons.trash2, size: 16, color: WebPalette.neutral400),
               tooltip: 'workspace.docs.delete_title'.tr(),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               onPressed: () => _deleteFolder(f),
             ),
-          const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400),
+          const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
         ]),
       ),
     );
@@ -783,28 +784,28 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
   Widget _documentTile(WorkspaceDocumentItem doc) {
     Color typeBg = WebPalette.neutral100;
     Color typeColor = WebPalette.neutral600;
-    IconData typeIcon = Icons.insert_drive_file_outlined;
+    IconData typeIcon = LucideIcons.file;
     switch (doc.kind) {
       case 'PDF':
         typeBg = WebPalette.danger50Xfef2f2;
         typeColor = WebPalette.danger500;
-        typeIcon = Icons.picture_as_pdf_outlined;
+        typeIcon = LucideIcons.fileText;
       case 'WORD':
         typeBg = WebPalette.neutral100Xeff6ff;
         typeColor = WebPalette.info600X1d4ed8;
-        typeIcon = Icons.description_outlined;
+        typeIcon = LucideIcons.fileText;
       case 'EXCEL':
         typeBg = WebPalette.success50Xecfdf5;
         typeColor = WebPalette.success600X059669;
-        typeIcon = Icons.table_chart_outlined;
+        typeIcon = LucideIcons.table2;
       case 'IMAGE':
         typeBg = WebPalette.neutral50Xfaf5ff;
         typeColor = const Color(0xFF7C3AED);
-        typeIcon = Icons.image_outlined;
+        typeIcon = LucideIcons.image;
       case 'ARCHIVE':
         typeBg = WebPalette.primary50;
         typeColor = WebPalette.warning600Xd97706;
-        typeIcon = Icons.folder_zip_outlined;
+        typeIcon = LucideIcons.folderArchive;
     }
     final meta = [doc.versionName, if (doc.sizeLabel.isNotEmpty) doc.sizeLabel, if (doc.updatedAt != null) _formatDate(doc.updatedAt)].join(' · ');
     final flat = _search.isNotEmpty || _kind.isNotEmpty || _mine;
@@ -837,14 +838,14 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
                 Expanded(child: Text(meta, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400))),
                 if (canPreview)
                   IconButton(
-                    icon: const Icon(Icons.visibility_outlined, size: 16, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.eye, size: 16, color: WebPalette.neutral500),
                     tooltip: 'workspace.docs.preview'.tr(),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     onPressed: () => _preview(doc),
                   ),
                 IconButton(
-                  icon: const Icon(Icons.download_rounded, size: 16, color: WebPalette.info500),
+                  icon: const Icon(LucideIcons.download, size: 16, color: WebPalette.info500),
                   tooltip: 'workspace.docs.download'.tr(),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 28, minHeight: 28),

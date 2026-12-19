@@ -15,6 +15,7 @@ import '../widgets/assistant_insight_widgets.dart';
 import '../widgets/assistant_message_view.dart';
 import '../widgets/assistant_shortcut_bar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ảnh gửi kèm tối đa 5MB (web `rj`).
 const int _maxImageBytes = 5 * 1024 * 1024;
@@ -422,12 +423,12 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
             backgroundColor: _deepThinking ? WebPalette.primary100Xfef3c7 : null,
             foregroundColor: _deepThinking ? WebPalette.warning700Xb45309 : WebPalette.neutral500X6b7280,
           ),
-          icon: const Icon(Icons.psychology_outlined, size: 20),
+          icon: const Icon(LucideIcons.brain, size: 20),
         ),
         IconButton(
           tooltip: 'assistant.new_conversation'.tr(),
           onPressed: _newConversation,
-          icon: const Icon(Icons.add_comment_outlined, size: 20, color: WebPalette.neutral500X6b7280),
+          icon: const Icon(LucideIcons.messageSquarePlus, size: 20, color: WebPalette.neutral500X6b7280),
         ),
       ]);
 
@@ -544,7 +545,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                         child: const CircleAvatar(
                           radius: 10,
                           backgroundColor: WebPalette.danger400Xef4444,
-                          child: Icon(Icons.close, size: 12, color: Colors.white),
+                          child: Icon(LucideIcons.x, size: 12, color: Colors.white),
                         ),
                       ),
                     ),
@@ -566,7 +567,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                 IconButton(
                   tooltip: 'assistant.upload_image'.tr(),
                   onPressed: _sending ? null : _pickImage,
-                  icon: const Icon(Icons.image_outlined, color: WebPalette.neutral500X6b7280),
+                  icon: const Icon(LucideIcons.image, color: WebPalette.neutral500X6b7280),
                 ),
                 Expanded(
                   child: TextField(
@@ -597,7 +598,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                       disabledBackgroundColor: WebPalette.neutral200Xe5e7eb,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    icon: Icon(_sending ? Icons.stop_rounded : Icons.send_rounded, size: 20),
+                    icon: Icon(_sending ? LucideIcons.square : LucideIcons.send, size: 20),
                   ),
                 ),
               ],

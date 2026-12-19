@@ -5,6 +5,7 @@ import '../../../../../core/utils/money_input_formatter.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô nhập dùng chung của form phiếu (web `ui/form-parts.tsx`: Field, FormSection, MoneyInput).
 
@@ -57,7 +58,7 @@ class _VoucherFormSectionState extends State<VoucherFormSection> {
                 AnimatedRotation(
                   turns: _open ? 0 : -0.25,
                   duration: const Duration(milliseconds: 150),
-                  child: const Icon(Icons.expand_more_rounded, size: 20, color: FinanceColors.text),
+                  child: const Icon(LucideIcons.chevronDown, size: 20, color: FinanceColors.text),
                 ),
                 const SizedBox(width: 4),
                 Expanded(
@@ -109,7 +110,7 @@ class VoucherField extends StatelessWidget {
                     triggerMode: TooltipTriggerMode.tap,
                     child: const Padding(
                       padding: EdgeInsets.only(left: 4),
-                      child: Icon(Icons.lock_outline_rounded, size: 13, color: FinanceColors.faint),
+                      child: Icon(LucideIcons.lock, size: 13, color: FinanceColors.faint),
                     ),
                   ),
                 ),
@@ -337,10 +338,10 @@ class VoucherDateInput extends StatelessWidget {
           suffix: clearable && !empty && enabled
               ? IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: FinanceColors.muted),
+                  icon: const Icon(LucideIcons.x, size: 18, color: FinanceColors.muted),
                   onPressed: () => onChanged(''),
                 )
-              : const Icon(Icons.calendar_today_outlined, size: 17, color: FinanceColors.muted),
+              : const Icon(LucideIcons.calendar, size: 17, color: FinanceColors.muted),
         ),
         child: Text(
           empty ? '' : formatFinanceDate(value),

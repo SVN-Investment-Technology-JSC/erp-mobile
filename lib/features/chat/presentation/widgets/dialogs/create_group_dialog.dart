@@ -8,6 +8,7 @@ import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CreateGroupDialog extends StatefulWidget {
   final List<ChatPerson> people;
@@ -186,7 +187,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                 focusNode: _searchFocus,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,

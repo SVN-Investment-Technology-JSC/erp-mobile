@@ -19,6 +19,7 @@ import '../../utils/correspondence_letter_logic.dart';
 import '../utils/correspondence_error.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Full-detail screen for an Incoming or Outgoing Letter with 3 sub-tabs matching Savina Web
 class CorrespondenceLetterDetailScreen extends StatefulWidget {
@@ -576,7 +577,7 @@ class _CorrespondenceLetterDetailScreenState
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.x, color: WebPalette.neutral800),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -589,7 +590,7 @@ class _CorrespondenceLetterDetailScreenState
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: WebPalette.neutral500),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -619,7 +620,7 @@ class _CorrespondenceLetterDetailScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: WebPalette.danger400Xef4444),
+              const Icon(LucideIcons.circleAlert, size: 48, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 12),
               Text(
                 _errorMessage ?? 'correspondence.detail_screen.not_found'.tr(),
@@ -629,7 +630,7 @@ class _CorrespondenceLetterDetailScreenState
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.info700X0284c7,

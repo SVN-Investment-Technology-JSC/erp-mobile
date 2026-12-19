@@ -15,6 +15,7 @@ import '../mail_scope.dart';
 import '../widgets/mail_html_view.dart';
 import 'mail_compose_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Đọc thư: tiêu đề, người gửi/nhận, tệp đính kèm (chạm để tải và mở/chia sẻ), nội dung HTML đã làm sạch dựng bằng widget gốc.
 /// Ảnh từ bên ngoài bị chặn mặc định (nút "Hiện ảnh").
@@ -152,7 +153,7 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
                     children: [
                       for (final f in m.files)
                         ActionChip(
-                          avatar: const Icon(Icons.attach_file, size: 16),
+                          avatar: const Icon(LucideIcons.paperclip, size: 16),
                           label: Text('${f.filename} · ${sizeLabel(f.size)}', overflow: TextOverflow.ellipsis),
                           onPressed: () => _preview(f),
                           tooltip: 'mail.preview_hint'.tr(),
@@ -183,9 +184,9 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
               child: Wrap(
                 alignment: WrapAlignment.spaceAround,
                 children: [
-                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email)), icon: const Icon(Icons.reply), label: Text('mail.reply'.tr())),
-                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email, all: true)), icon: const Icon(Icons.reply_all), label: Text('mail.reply_all'.tr())),
-                  TextButton.icon(onPressed: () => _compose(forwardSeed(m)), icon: const Icon(Icons.forward), label: Text('mail.forward'.tr())),
+                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email)), icon: const Icon(LucideIcons.reply), label: Text('mail.reply'.tr())),
+                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email, all: true)), icon: const Icon(LucideIcons.replyAll), label: Text('mail.reply_all'.tr())),
+                  TextButton.icon(onPressed: () => _compose(forwardSeed(m)), icon: const Icon(LucideIcons.forward), label: Text('mail.forward'.tr())),
                 ],
               ),
             ),

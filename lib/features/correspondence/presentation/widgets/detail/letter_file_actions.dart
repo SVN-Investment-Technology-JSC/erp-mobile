@@ -8,6 +8,7 @@ import '../../../domain/models/correspondence_models.dart';
 import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../utils/correspondence_error.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thao tác trên một tệp của hồ sơ công văn như `FileRows` của web: xem trước ngay trong app
 /// (trình xem chung), tải về, tải phiên bản mới (`canVersion`) và gỡ tệp (`canDelete`).
@@ -201,24 +202,24 @@ class _LetterFileRowState extends State<LetterFileRow> {
       alignment: WrapAlignment.end,
       children: [
         _smallButton(
-          icon: Icons.visibility_outlined,
+          icon: LucideIcons.eye,
           label: 'correspondence.detail_view.attachment_view'.tr(),
           onTap: () => LetterFileActions.preview(context, widget.letterId, file),
         ),
         _smallButton(
-          icon: Icons.download_rounded,
+          icon: LucideIcons.download,
           tooltip: 'correspondence.file.download'.tr(),
           onTap: () => LetterFileActions.download(context, widget.letterId, file),
         ),
         if (file.canVersion)
           _smallButton(
-            icon: Icons.history_rounded,
+            icon: LucideIcons.history,
             label: _busy ? 'correspondence.file.uploading'.tr() : 'correspondence.file.new_version'.tr(),
             onTap: () => _run(() => LetterFileActions.uploadVersion(context, widget.letterId, file)),
           ),
         if (file.canDelete)
           _smallButton(
-            icon: Icons.delete_outline_rounded,
+            icon: LucideIcons.trash2,
             color: WebPalette.danger500,
             tooltip: 'correspondence.file.remove_submit'.tr(),
             onTap: () => _run(() => LetterFileActions.remove(context, widget.letterId, file)),
@@ -240,7 +241,7 @@ class _LetterFileRowState extends State<LetterFileRow> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                isPdf ? Icons.picture_as_pdf_outlined : (isWord ? Icons.description_outlined : Icons.insert_drive_file_outlined),
+                isPdf ? LucideIcons.fileText : (isWord ? LucideIcons.fileText : LucideIcons.file),
                 size: widget.compact ? 18 : 22,
                 color: isPdf ? WebPalette.danger400Xef4444 : WebPalette.info700X0284c7,
               ),

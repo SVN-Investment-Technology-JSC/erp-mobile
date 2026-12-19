@@ -13,6 +13,7 @@ import '../../../user_management/domain/user_security_models.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part '../widgets/sheets/role_detail_sheet.dart';
 part '../widgets/sheets/permission_detail_sheet.dart';
@@ -66,7 +67,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
         'key': m.key,
         'name': m.name.isNotEmpty ? m.name : (k?['name'] ?? m.key),
         'desc': m.description.isNotEmpty ? m.description : (k?['desc'] ?? ''),
-        'icon': k?['icon'] ?? Icons.apps_outlined,
+        'icon': k?['icon'] ?? LucideIcons.layoutGrid,
         'color': k?['color'] ?? WebPalette.info500,
       };
     }).toList();
@@ -77,35 +78,35 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
       'key': 'hrm',
       'name': 'roles.module_hrm_name'.tr(),
       'desc': 'roles.module_hrm_desc'.tr(),
-      'icon': Icons.layers_outlined,
+      'icon': LucideIcons.layers,
       'color': WebPalette.info500,
     },
     {
       'key': 'inventory',
       'name': 'Inventory',
       'desc': 'roles.module_inventory_desc'.tr(),
-      'icon': Icons.inventory_2_outlined,
+      'icon': LucideIcons.package,
       'color': WebPalette.info500X4f46e5,
     },
     {
       'key': 'maintenance',
       'name': 'Maintenance',
       'desc': 'roles.module_maintenance_desc'.tr(),
-      'icon': Icons.build_outlined,
+      'icon': LucideIcons.wrench,
       'color': WebPalette.info500,
     },
     {
       'key': 'procedure-engine',
       'name': 'Procedure Engine',
       'desc': 'roles.module_procedure_desc'.tr(),
-      'icon': Icons.account_tree_outlined,
+      'icon': LucideIcons.network,
       'color': WebPalette.info500X4f46e5,
     },
     {
       'key': 'workspace',
       'name': 'Workspace',
       'desc': 'roles.module_workspace_desc'.tr(),
-      'icon': Icons.dashboard_outlined,
+      'icon': LucideIcons.layoutDashboard,
       'color': WebPalette.info500,
     },
   ];
@@ -195,7 +196,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
         backgroundColor: Colors.white,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: WebPalette.neutral800),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral800),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -218,7 +219,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: WebPalette.neutral600),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral600),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -286,7 +287,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
           // Tab 1: Vai trò
           Expanded(
             child: _buildLargeTabItem(
-              icon: Icons.shield_outlined,
+              icon: LucideIcons.shield,
               label: 'Vai trò',
               count: _roles.length,
               isSelected: selectedIndex == 0,
@@ -302,7 +303,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
           // Tab 2: Permission
           Expanded(
             child: _buildLargeTabItem(
-              icon: Icons.vpn_key_outlined,
+              icon: LucideIcons.keyRound,
               label: 'Permission',
               count: _permissions.length,
               isSelected: selectedIndex == 1,
@@ -400,7 +401,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
               children: [
                 Expanded(
                   child: _buildSummaryCard(
-                    icon: Icons.shield_outlined,
+                    icon: LucideIcons.shield,
                     iconColor: WebPalette.info500,
                     iconBg: WebPalette.neutral100Xeff6ff,
                     title: 'roles.stat_total_roles'.tr(),
@@ -411,7 +412,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildSummaryCard(
-                    icon: Icons.vpn_key_outlined,
+                    icon: LucideIcons.keyRound,
                     iconColor: const Color(0xFF9333EA),
                     iconBg: WebPalette.neutral50Xfaf5ff,
                     title: 'roles.stat_permission'.tr(),
@@ -426,7 +427,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
               children: [
                 Expanded(
                   child: _buildSummaryCard(
-                    icon: Icons.layers_outlined,
+                    icon: LucideIcons.layers,
                     iconColor: WebPalette.success600X059669,
                     iconBg: WebPalette.success50Xecfdf5,
                     title: 'roles.stat_modules'.tr(),
@@ -437,7 +438,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                 const SizedBox(width: 8),
                 Expanded(
                   child: _buildSummaryCard(
-                    icon: Icons.people_outline,
+                    icon: LucideIcons.users,
                     iconColor: const Color(0xFF7C3AED),
                     iconBg: WebPalette.neutral100Xf5f3ff,
                     title: 'roles.stat_users'.tr(),
@@ -550,7 +551,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                   decoration: InputDecoration(
                     hintText: 'roles.search_hint'.tr(),
                     hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
-                    prefixIcon: Icon(Icons.search, size: 20, color: Colors.grey.shade400),
+                    prefixIcon: Icon(LucideIcons.search, size: 20, color: Colors.grey.shade400),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     isDense: true,
                     filled: true,
@@ -611,7 +612,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  Icons.verified_user_outlined,
+                                  LucideIcons.shieldCheck,
                                   size: 15,
                                   color: _roleFilter == 'system' ? WebPalette.info500 : WebPalette.neutral500,
                                 ),
@@ -679,7 +680,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  Icons.tune_rounded,
+                                  LucideIcons.slidersHorizontal,
                                   size: 15,
                                   color: _roleFilter == 'custom' ? WebPalette.warning600Xd97706 : WebPalette.neutral500,
                                 ),
@@ -748,7 +749,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                           color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.verified_user_outlined, color: WebPalette.info500, size: 20),
+                        child: const Icon(LucideIcons.shieldCheck, color: WebPalette.info500, size: 20),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -778,7 +779,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
               ),
               child: Column(
                 children: [
-                  Icon(Icons.shield_outlined, size: 40, color: Colors.grey.shade300),
+                  Icon(LucideIcons.shield, size: 40, color: Colors.grey.shade300),
                   const SizedBox(height: 8),
                   Text('roles.not_found'.tr(), style: TextStyle(color: Colors.grey.shade600, fontSize: 13.5)),
                 ],
@@ -835,7 +836,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                 Row(
                   children: [
                     Icon(
-                      role.isSystem ? Icons.verified_user_outlined : Icons.shield_outlined,
+                      role.isSystem ? LucideIcons.shieldCheck : LucideIcons.shield,
                       size: 16,
                       color: isSelected
                           ? WebPalette.info500
@@ -873,12 +874,12 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                 Row(
                   children: [
                     _buildTagChip(
-                      icon: Icons.person_outline,
+                      icon: LucideIcons.user,
                       text: 'roles.users_count'.tr(args: {'count': role.userIds.length}),
                     ),
                     const SizedBox(width: 6),
                     _buildTagChip(
-                      icon: Icons.widgets_outlined,
+                      icon: LucideIcons.blocks,
                       text: role.moduleKeys.contains('*')
                           ? 'roles.all_modules'.tr()
                           : 'roles.modules_count'.tr(args: {'count': role.moduleKeys.length}),
@@ -894,7 +895,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                     ),
                     const SizedBox(width: 1),
                     Icon(
-                      Icons.chevron_right_rounded,
+                      LucideIcons.chevronRight,
                       size: 15,
                       color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
                     ),
@@ -936,7 +937,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
               decoration: InputDecoration(
                 hintText: 'Tìm theo tên quyền, mã permission, hành động...',
                 hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
-                prefixIcon: Icon(Icons.search, size: 20, color: Colors.grey.shade400),
+                prefixIcon: Icon(LucideIcons.search, size: 20, color: Colors.grey.shade400),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 isDense: true,
                 filled: true,
@@ -982,7 +983,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                           color: WebPalette.neutral50Xfaf5ff,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.vpn_key_outlined, color: Color(0xFF9333EA), size: 20),
+                        child: const Icon(LucideIcons.keyRound, color: Color(0xFF9333EA), size: 20),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -1019,7 +1020,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
               ),
               child: Column(
                 children: [
-                  Icon(Icons.vpn_key_outlined, size: 40, color: Colors.grey.shade300),
+                  Icon(LucideIcons.keyRound, size: 40, color: Colors.grey.shade300),
                   const SizedBox(height: 8),
                   const Text('Không tìm thấy permission phù hợp', style: TextStyle(color: WebPalette.neutral500, fontSize: 13.5)),
                 ],
@@ -1069,7 +1070,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                                   color: WebPalette.neutral50Xfaf5ff,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(Icons.vpn_key_outlined, color: Color(0xFF9333EA), size: 18),
+                                child: const Icon(LucideIcons.keyRound, color: Color(0xFF9333EA), size: 18),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -1093,7 +1094,7 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> with Single
                                 children: [
                                   _buildSystemBadge(perm.isSystem),
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.chevron_right, size: 18, color: WebPalette.neutral400),
+                                  const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
                                 ],
                               ),
                             ],

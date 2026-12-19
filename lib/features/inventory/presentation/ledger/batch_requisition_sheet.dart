@@ -11,6 +11,7 @@ import '../utils/inventory_scope.dart';
 import 'ledger_format.dart';
 import '../utils/inventory_number.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tách ô serial thành danh sách (web `parseSerialText`).
 List<String> parseSerialText(String value) =>
@@ -261,10 +262,10 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 children: [
-                  if (_error != null) _banner(_error!, WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c, Icons.error_outline),
+                  if (_error != null) _banner(_error!, WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c, LucideIcons.circleAlert),
                   if (!_req.isApproved)
                     _banner('inventory.ledger.batch_not_approved'.tr(args: {'code': _req.code}),
-                        WebPalette.primary50, WebPalette.warning800X92400e, Icons.warning_amber_rounded),
+                        WebPalette.primary50, WebPalette.warning800X92400e, LucideIcons.triangleAlert),
                   _label('inventory.ledger.batch_warehouse'.tr()),
                   SearchableDropdownField<LedgerWarehouse>(
                     value: _ws.warehouseByCode(_warehouseCode),
@@ -310,7 +311,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
             Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(8)),
-              child: const Icon(Icons.layers_outlined, size: 18, color: WebPalette.info500),
+              child: const Icon(LucideIcons.layers, size: 18, color: WebPalette.info500),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -327,7 +328,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
                 ),
               ]),
             ),
-            IconButton(onPressed: _submitting ? null : _close, icon: const Icon(Icons.close)),
+            IconButton(onPressed: _submitting ? null : _close, icon: const Icon(LucideIcons.x)),
           ],
         ),
       );
@@ -375,7 +376,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(Icons.inventory_outlined, size: 20, color: allReady ? WebPalette.success500 : WebPalette.info500),
+            Icon(LucideIcons.package, size: 20, color: allReady ? WebPalette.success500 : WebPalette.info500),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -569,7 +570,7 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
       decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.slate200))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.check_circle_outline, size: 15, color: WebPalette.success500),
+          const Icon(LucideIcons.circleCheck, size: 15, color: WebPalette.success500),
           const SizedBox(width: 6),
           Expanded(
             child: Text(

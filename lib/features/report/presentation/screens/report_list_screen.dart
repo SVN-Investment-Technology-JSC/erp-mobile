@@ -6,6 +6,7 @@ import '../../domain/report_models.dart';
 import '../report_scope.dart';
 import 'report_view_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách báo cáo (chỉ xem): ô tìm không dấu, các nhóm (Đã ghim, Mẫu hệ thống, Tôi tạo, Được chia sẻ, theo phân hệ),
 /// chạm để mở. Không có trình tạo báo cáo trên mobile.
@@ -94,12 +95,12 @@ class _ReportListScreenState extends State<ReportListScreen> {
                   onChanged: (v) => setState(() => _search = v),
                   decoration: InputDecoration(
                     hintText: 'Tìm báo cáo...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                     suffixIcon: _search.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Xoá',
-                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 18),
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _search = '');
@@ -246,7 +247,7 @@ class _ReportCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    Icons.insert_chart_outlined_rounded,
+                    LucideIcons.chartColumn,
                     size: 20,
                     color: report.isTemplate ? const Color(0xFF7C3AED) : WebPalette.info500,
                   ),

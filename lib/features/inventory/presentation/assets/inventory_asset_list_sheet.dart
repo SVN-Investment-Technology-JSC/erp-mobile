@@ -5,6 +5,7 @@ import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
 import 'inventory_bulk_return_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh mục thiết bị dạng bảng liệt kê đồng cấp (web `AssetListModal`): tìm, lọc loại/tình trạng/mức độ,
 /// sắp xếp, phân trang, chọn nhiều để gỡ hàng loạt. Trả id thiết bị được chọn xem (hoặc `null`).
@@ -123,7 +124,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
       child: ActionChip(
         label: Text(current,
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: active ? Colors.white : AppColors.slate700)),
-        avatar: Icon(Icons.filter_list, size: 14, color: active ? Colors.white : AppColors.slate500),
+        avatar: Icon(LucideIcons.listFilter, size: 14, color: active ? Colors.white : AppColors.slate500),
         backgroundColor: active ? WebPalette.info600X1d4ed8 : Colors.white,
         side: BorderSide(color: active ? WebPalette.info600X1d4ed8 : AppColors.slate300),
         onPressed: () async {
@@ -190,7 +191,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                     ],
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close, color: AppColors.slate500), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(LucideIcons.x, color: AppColors.slate500), onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),
@@ -203,10 +204,10 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                   controller: _search,
                   decoration: invInputDecoration(
                     hint: 'inventory.assets.list_search'.tr(),
-                    prefix: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                    prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                     suffix: _search.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 18),
                             onPressed: () => setState(() {
                               _search.clear();
                               _page = 1;
@@ -280,7 +281,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.sort, size: 16, color: WebPalette.info500),
+                            const Icon(LucideIcons.arrowUpDown, size: 16, color: WebPalette.info500),
                             const SizedBox(width: 4),
                             Text('${_sortLabel(_sortField)} ${_sortAsc ? '▲' : '▼'}',
                                 style: const TextStyle(fontSize: 12.5, color: WebPalette.info500, fontWeight: FontWeight.w600)),
@@ -310,7 +311,7 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                   if (widget.onBulkReturn != null)
                     ElevatedButton.icon(
                       style: invPrimaryStyle(color: WebPalette.danger500),
-                      icon: const Icon(Icons.delete_outline, size: 16),
+                      icon: const Icon(LucideIcons.trash2, size: 16),
                       label: Text('inventory.assets.bulk_remove'.tr(args: {'n': _checked.length})),
                       onPressed: _openBulk,
                     ),
@@ -366,12 +367,12 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
                       style: const TextStyle(fontSize: 12, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(LucideIcons.chevronLeft),
                   onPressed: page <= 1 ? null : () => setState(() => _page = page - 1),
                 ),
                 Text('$page / $totalPages', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(LucideIcons.chevronRight),
                   onPressed: page >= totalPages ? null : () => setState(() => _page = page + 1),
                 ),
               ],
@@ -464,8 +465,8 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
             Padding(
               padding: const EdgeInsets.only(left: 6, top: 2),
               child: isSel
-                  ? const Icon(Icons.check_circle, size: 18, color: WebPalette.success500)
-                  : const Icon(Icons.chevron_right, size: 20, color: AppColors.slate400),
+                  ? const Icon(LucideIcons.circleCheck, size: 18, color: WebPalette.success500)
+                  : const Icon(LucideIcons.chevronRight, size: 20, color: AppColors.slate400),
             ),
           ],
         ),

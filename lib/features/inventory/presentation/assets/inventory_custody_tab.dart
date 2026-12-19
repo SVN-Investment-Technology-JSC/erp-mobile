@@ -9,6 +9,7 @@ import '../../domain/inventory_capabilities.dart';
 import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Sổ tài sản — tab "Tài sản" (web `CustodyPanel`): mọi tài sản kèm tình trạng đang sử dụng / bảo trì / tồn kho,
 /// khai báo tài sản mới và cấp phát cho nhân viên.
@@ -168,7 +169,7 @@ class InventoryCustodyTabState extends State<InventoryCustodyTab> with Automatic
                           child: OutlinedButton.icon(
                             style: invOutlineStyle(),
                             onPressed: _openDeclare,
-                            icon: const Icon(Icons.add, size: 16),
+                            icon: const Icon(LucideIcons.plus, size: 16),
                             label: Text('inventory.assets.declare_title'.tr()),
                           ),
                         ),
@@ -177,7 +178,7 @@ class InventoryCustodyTabState extends State<InventoryCustodyTab> with Automatic
                           child: ElevatedButton.icon(
                             style: invPrimaryStyle(),
                             onPressed: () => _openAssign(),
-                            icon: const Icon(Icons.assignment_ind_outlined, size: 16),
+                            icon: const Icon(LucideIcons.squareUser, size: 16),
                             label: Text('inventory.assets.assign'.tr()),
                           ),
                         ),
@@ -189,9 +190,9 @@ class InventoryCustodyTabState extends State<InventoryCustodyTab> with Automatic
                     controller: _search,
                     decoration: invInputDecoration(
                       hint: 'inventory.assets.custody_search'.tr(),
-                      prefix: const Icon(Icons.search, size: 18, color: AppColors.slate500),
+                      prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate500),
                       suffix: _search.text.isNotEmpty
-                          ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () => setState(_search.clear))
+                          ? IconButton(icon: const Icon(LucideIcons.x, size: 18), onPressed: () => setState(_search.clear))
                           : null,
                     ),
                     onChanged: (_) => setState(() {}),
@@ -299,7 +300,7 @@ class InventoryCustodyTabState extends State<InventoryCustodyTab> with Automatic
               if (canManage && state == InvCustodyState.inStock)
                 OutlinedButton.icon(
                   style: invOutlineStyle(color: WebPalette.info600X1d4ed8),
-                  icon: const Icon(Icons.assignment_ind_outlined, size: 15),
+                  icon: const Icon(LucideIcons.squareUser, size: 15),
                   label: Text('inventory.assets.assign'.tr()),
                   onPressed: () => _openAssign(a.code),
                 ),

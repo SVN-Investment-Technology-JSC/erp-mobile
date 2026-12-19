@@ -6,6 +6,7 @@ import '../../assets/inventory_asset_ui.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _Draft {
   final String materialCode;
@@ -296,7 +297,7 @@ class _AssetBomTabViewState extends State<AssetBomTabView> {
           for (var i = 0; i < _drafts.length; i++) _draftRow(i, _drafts[i]),
           OutlinedButton.icon(
             style: invOutlineStyle(color: WebPalette.info500),
-            icon: const Icon(Icons.add, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text(widget.childMaterials.isEmpty
                 ? 'inventory.assets.bom_no_children_short'.tr()
                 : 'inventory.assets.bom_add_hint'.tr()),

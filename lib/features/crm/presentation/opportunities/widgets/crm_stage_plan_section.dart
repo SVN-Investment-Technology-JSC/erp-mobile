@@ -10,6 +10,7 @@ import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import 'crm_opportunity_labels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kế hoạch giai đoạn của dự án (web `StagePlanPanel`): người đảm nhận, trạng thái, hạn. Chủ dự án hoặc quản trị
 /// bán hàng đổi người; người đủ điều kiện rời giai đoạn hiện tại bỏ qua được giai đoạn cho phép bỏ qua.
@@ -93,7 +94,7 @@ class CrmStagePlanSection extends StatelessWidget {
       trailing: canEdit && open && assignableCount > 1
           ? TextButton.icon(
               onPressed: () => _bulkAssign(context, items),
-              icon: const Icon(Icons.group_add_outlined, size: 16),
+              icon: const Icon(LucideIcons.userPlus, size: 16),
               label: Text('crm.opportunities.plan.bulk_assign'.tr(), style: const TextStyle(fontSize: 12)),
             )
           : null,

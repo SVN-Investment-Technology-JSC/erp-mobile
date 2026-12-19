@@ -8,6 +8,7 @@ import '../../../data/models/chat_models.dart';
 import '../../providers/chat_provider.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// BottomSheet chuyển tiếp 1 tin nhắn sang tối đa 5 hội thoại khác (`POST /messages/:id/forward`).
 /// [forward] thực hiện việc chuyển tiếp (chat nội bộ gọi API chuyển tiếp, chat công việc gửi lại phần chữ).
@@ -128,7 +129,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -149,7 +150,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                           onCleared: () => setState(() => _query = ''),
                         )
                       : null,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   isDense: true,
                   filled: true,
                   fillColor: WebPalette.neutral100,
@@ -216,7 +217,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(Icons.forward_rounded, size: 18),
+                      : const Icon(LucideIcons.forward, size: 18),
                   label: Text(
                     _selectedIds.isEmpty ? 'Chọn hội thoại để chuyển tiếp' : 'Chuyển tiếp (${_selectedIds.length})',
                   ),

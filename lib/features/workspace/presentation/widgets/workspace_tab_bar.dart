@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorkspaceTabBar extends StatelessWidget {
   final int activeTab;
@@ -16,12 +17,12 @@ class WorkspaceTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      {'label': 'workspace.title.my_tasks'.tr(), 'icon': Icons.task_alt},
-      {'label': 'workspace.title.adhoc'.tr(), 'icon': Icons.assignment_outlined},
-      {'label': 'workspace.title.projects'.tr(), 'icon': Icons.folder_outlined},
-      {'label': 'workspace.title.customers'.tr(), 'icon': Icons.business_outlined},
-      {'label': 'workspace.title.documents'.tr(), 'icon': Icons.description_outlined},
-      {'label': 'workspace.title.reports'.tr(), 'icon': Icons.bar_chart_outlined},
+      {'label': 'workspace.title.my_tasks'.tr(), 'icon': LucideIcons.circleCheckBig},
+      {'label': 'workspace.title.adhoc'.tr(), 'icon': LucideIcons.clipboardList},
+      {'label': 'workspace.title.projects'.tr(), 'icon': LucideIcons.folder},
+      {'label': 'workspace.title.customers'.tr(), 'icon': LucideIcons.building2},
+      {'label': 'workspace.title.documents'.tr(), 'icon': LucideIcons.fileText},
+      {'label': 'workspace.title.reports'.tr(), 'icon': LucideIcons.chartColumn},
     ];
 
     return Container(

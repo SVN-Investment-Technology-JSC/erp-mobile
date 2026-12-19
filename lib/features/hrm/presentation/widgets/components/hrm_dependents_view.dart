@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmDependentsView extends StatelessWidget {
   final List<HrmDependentItem> dependents;
@@ -36,7 +37,7 @@ class HrmDependentsView extends StatelessWidget {
               ),
               ElevatedButton.icon(
                 onPressed: onAddDependent,
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text('hrm_screens.dependents.register_new'.tr(), style: TextStyle(fontSize: 12)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: WebPalette.neutral900,
@@ -60,7 +61,7 @@ class HrmDependentsView extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.shield_outlined, color: WebPalette.info500, size: 28),
+                const Icon(LucideIcons.shield, color: WebPalette.info500, size: 28),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

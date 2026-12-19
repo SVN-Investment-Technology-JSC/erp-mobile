@@ -3,6 +3,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_requests_api.dart';
 import '../../../../data/models/workspace_models.dart';
 import '../../../../../../core/utils/user_resolver.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// `1.5` → `1,5` (như `formatUnits` của web).
 String formatUnits(double value) =>
@@ -130,7 +131,7 @@ class _WorkdayPriorityDialogState extends State<WorkdayPriorityDialog> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       leading: _editable
-                          ? ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_indicator, size: 18))
+                          ? ReorderableDragStartListener(index: i, child: const Icon(LucideIcons.gripVertical, size: 18))
                           : null,
                       title: Text('${i + 1}. ${_ruleLabel(_order[i])}'),
                       trailing: _unitsCell(_units[_order[i].kind]!, _order[i].units),
@@ -288,12 +289,12 @@ class _WorkdayReportSheetState extends State<WorkdayReportSheet> {
                 Text('workspace.requests.report_month'.tr(), style: TextStyle(fontSize: 12, color: muted)),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(LucideIcons.chevronLeft),
                   onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
                 ),
                 Text('${_month.month.toString().padLeft(2, '0')}/${_month.year}', style: const TextStyle(fontWeight: FontWeight.w600)),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(LucideIcons.chevronRight),
                   onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
                 ),
               ],

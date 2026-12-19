@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../utils/search_match.dart';
 import 'app_bottom_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong [showSearchPickSheet].
 class SearchPickItem {
@@ -85,7 +86,7 @@ class _SearchPickSheetState extends State<_SearchPickSheet> {
                   ),
                   IconButton(
                     tooltip: 'Đóng',
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const Icon(LucideIcons.x, size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -98,7 +99,7 @@ class _SearchPickSheetState extends State<_SearchPickSheet> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: widget.searchHint,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   filled: true,
                   fillColor: WebPalette.neutral50,
@@ -150,7 +151,7 @@ class _SearchPickSheetState extends State<_SearchPickSheet> {
       subtitle: subtitle == null || subtitle.isEmpty || subtitle == label
           ? null
           : Text(subtitle, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
-      trailing: active ? const Icon(Icons.check_rounded, size: 18, color: WebPalette.info600X1d4ed8) : null,
+      trailing: active ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info600X1d4ed8) : null,
       onTap: () => Navigator.pop(context, SearchPickResult(value)),
     );
   }
@@ -243,7 +244,7 @@ class _SearchMultiPickSheetState extends State<_SearchMultiPickSheet> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: widget.searchHint,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   filled: true,
                   fillColor: WebPalette.neutral50,

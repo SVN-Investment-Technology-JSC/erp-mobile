@@ -6,6 +6,7 @@ import '../data/shared_repository.dart';
 import '../domain/shared_models.dart';
 import 'shared_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thùng rác tài liệu công ty (web `TrashPanel`): khôi phục (về chỗ cũ hoặc chọn thư mục khác khi chỗ cũ không còn),
 /// xoá vĩnh viễn và dọn sạch khi có quyền. Trả `true` khi có thay đổi.
@@ -140,7 +141,7 @@ class _SharedTrashScreenState extends State<SharedTrashScreen> {
                             padding: const EdgeInsets.all(12),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Icon(it.isFolder ? Icons.folder_rounded : Icons.description_outlined, color: it.isFolder ? WebPalette.warning500 : AppColors.slate500),
+                                Icon(it.isFolder ? LucideIcons.folder : LucideIcons.fileText, color: it.isFolder ? WebPalette.warning500 : AppColors.slate500),
                                 const SizedBox(width: 8),
                                 Expanded(child: Text(it.name, style: const TextStyle(fontWeight: FontWeight.w700))),
                               ]),

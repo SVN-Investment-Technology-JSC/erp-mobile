@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // ----------------------------------------------------------------------------- Nhãn (web inventory-labels)
 
@@ -341,10 +342,10 @@ class InvSelectField extends StatelessWidget {
                 onTap: () => onChanged(''),
                 child: const Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.close, size: 16, color: AppColors.slate400),
+                  child: Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
                 ),
               ),
-            const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: AppColors.slate500),
+            const Icon(LucideIcons.chevronDown, size: 20, color: AppColors.slate500),
           ],
         ),
       ),
@@ -417,7 +418,7 @@ class _InvOptionPickerState extends State<_InvOptionPicker> {
                     child: Text(widget.title,
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.slate900)),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -428,7 +429,7 @@ class _InvOptionPickerState extends State<_InvOptionPicker> {
                   autofocus: false,
                   decoration: invInputDecoration(
                     hint: widget.searchHint ?? 'inventory.assets.search'.tr(),
-                    prefix: const Icon(Icons.search, size: 18, color: AppColors.slate500),
+                    prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate500),
                   ),
                   onChanged: (v) => setState(() => _q = v),
                 ),
@@ -456,7 +457,7 @@ class _InvOptionPickerState extends State<_InvOptionPicker> {
                               ? Text(o.badge!,
                                   style: const TextStyle(
                                       fontSize: 12, fontFamily: 'monospace', color: WebPalette.info500, fontWeight: FontWeight.w600))
-                              : (isSel ? const Icon(Icons.check, size: 18, color: WebPalette.info500) : null),
+                              : (isSel ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null),
                           onTap: () => Navigator.pop(context, o.value),
                         );
                       },
@@ -524,7 +525,7 @@ class InvSheetFrame extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close, color: AppColors.slate500), onPressed: onClose),
+                  IconButton(icon: const Icon(LucideIcons.x, color: AppColors.slate500), onPressed: onClose),
                 ],
               ),
             ),

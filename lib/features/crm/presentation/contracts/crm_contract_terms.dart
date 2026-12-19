@@ -10,6 +10,7 @@ import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_fulfillment_ui.dart';
 import '../../../../core/utils/money_input_formatter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng lưới đợt thanh toán đang sửa (web `TermDraft`, chuỗi như người dùng gõ).
 class CrmTermDraft {
@@ -125,7 +126,7 @@ class CrmContractTermsCard extends StatelessWidget {
       trailing: editable
           ? TextButton.icon(
               onPressed: busy ? null : onAdd,
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text('crm.contracts.terms.add'.tr()),
             )
           : null,
@@ -196,7 +197,7 @@ class CrmContractTermsCard extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'crm.contracts.remove'.tr(),
-            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: CrmColors.danger),
+            icon: const Icon(LucideIcons.trash2, size: 20, color: CrmColors.danger),
             onPressed: busy ? null : () => onRemove(index),
           ),
       ],

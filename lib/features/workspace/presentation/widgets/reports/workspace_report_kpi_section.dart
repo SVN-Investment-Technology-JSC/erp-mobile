@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khối thẻ chỉ số KPI & Tóm tắt phạm vi
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -103,7 +104,7 @@ class WorkspaceReportKpiSection extends StatelessWidget {
                 ),
                 if (onTap != null) ...[
                   const Spacer(),
-                  const Icon(Icons.chevron_right, size: 16, color: WebPalette.neutral400),
+                  const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
                 ],
               ],
             ),

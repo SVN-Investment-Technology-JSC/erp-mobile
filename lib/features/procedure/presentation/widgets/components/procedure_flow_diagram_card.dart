@@ -3,6 +3,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProcedureFlowDiagramCard extends StatelessWidget {
   final List<ProcedureDefinition> definitions;
@@ -73,7 +74,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.alt_route, size: 16, color: WebPalette.info500),
+                    const Icon(LucideIcons.workflow, size: 16, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -86,7 +87,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.slate500),
+                    const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.slate500),
                   ],
                 ),
               ),
@@ -118,7 +119,7 @@ class ProcedureFlowDiagramCard extends StatelessWidget {
                     if (i < sortedSteps.length - 1)
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6),
-                        child: Icon(Icons.chevron_right, size: 18, color: AppColors.slate400),
+                        child: Icon(LucideIcons.chevronRight, size: 18, color: AppColors.slate400),
                       ),
                   ],
                 ],

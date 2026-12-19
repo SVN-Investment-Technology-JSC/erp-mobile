@@ -10,6 +10,7 @@ import '../voucher_form/voucher_form_data.dart';
 import 'voucher_detail_parts.dart';
 import 'voucher_note_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _k = 'finance.voucher_detail';
 const _body = TextStyle(fontSize: 13.5, color: WebPalette.neutral700, height: 1.4);
@@ -46,7 +47,7 @@ class VoucherAttachmentsCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
-            const Icon(Icons.attach_file_rounded, size: 18, color: FinanceColors.faint),
+            const Icon(LucideIcons.paperclip, size: 18, color: FinanceColors.faint),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -69,7 +70,7 @@ class VoucherAttachmentsCard extends StatelessWidget {
             busy
                 ? const SizedBox(
                     width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: FinanceColors.primary))
-                : const Icon(Icons.download_rounded, size: 20, color: FinanceColors.muted),
+                : const Icon(LucideIcons.download, size: 20, color: FinanceColors.muted),
           ],
         ),
       ),

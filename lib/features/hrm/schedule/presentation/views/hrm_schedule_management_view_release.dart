@@ -24,7 +24,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(color: WebPalette.primary100Xfef3c7, borderRadius: BorderRadius.circular(19)),
-                    child: const Icon(Icons.schedule_rounded, size: 20, color: WebPalette.warning600Xd97706),
+                    child: const Icon(LucideIcons.clock, size: 20, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 12),
                   Column(
@@ -69,7 +69,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
               child: Center(
                 child: Column(
                   children: [
-                    Icon(Icons.history_toggle_off_rounded, size: 32, color: WebPalette.neutral300),
+                    Icon(LucideIcons.history, size: 32, color: WebPalette.neutral300),
                     SizedBox(height: 6),
                     Text(
                       'hrm_schedule.chua_co_lich_su_phan_ca_nao'.tr(),
@@ -275,7 +275,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(19)),
-                child: const Icon(Icons.person_remove_alt_1_outlined, size: 20, color: WebPalette.danger500),
+                child: const Icon(LucideIcons.userMinus, size: 20, color: WebPalette.danger500),
               ),
               const SizedBox(width: 12),
               Column(
@@ -309,7 +309,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                   keyId: 'ONE_EMPLOYEE',
                   title: 'hrm_schedule.mot_nhan_vien'.tr(),
                   desc: 'hrm_schedule.nha_ca_cho_mot_nhan_vien'.tr(),
-                  icon: Icons.person_outline,
+                  icon: LucideIcons.user,
                 ),
               ),
               const SizedBox(width: 10),
@@ -318,7 +318,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                   keyId: 'MULTI_EMPLOYEES',
                   title: 'hrm_schedule.nhieu_nhan_vien'.tr(),
                   desc: 'hrm_schedule.chon_danh_sach_nhan_vien'.tr(),
-                  icon: Icons.group_outlined,
+                  icon: LucideIcons.users,
                 ),
               ),
             ],
@@ -331,7 +331,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                   keyId: 'BY_DEPARTMENT',
                   title: 'hrm_schedule.theo_don_vi'.tr(),
                   desc: 'hrm_schedule.nha_ca_theo_phong_ban'.tr(),
-                  icon: Icons.apartment_outlined,
+                  icon: LucideIcons.building2,
                 ),
               ),
               const SizedBox(width: 10),
@@ -340,7 +340,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                   keyId: 'ALL_EMPLOYEES',
                   title: 'hrm_schedule.toan_bo_nhan_vien'.tr(),
                   desc: 'hrm_schedule.nha_ca_toan_cong_ty'.tr(),
-                  icon: Icons.badge_outlined,
+                  icon: LucideIcons.idCard,
                 ),
               ),
             ],
@@ -367,7 +367,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.search, size: 16, color: WebPalette.neutral400),
+                    const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -379,7 +379,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                         ),
                       ),
                     ),
-                    const Icon(Icons.arrow_drop_down, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -433,7 +433,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                     label: Text(name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500)),
                     backgroundColor: WebPalette.danger50Xfef2f2,
                     side: const BorderSide(color: WebPalette.danger100Xfecaca),
-                    deleteIcon: const Icon(Icons.close, size: 13, color: WebPalette.danger500),
+                    deleteIcon: const Icon(LucideIcons.x, size: 13, color: WebPalette.danger500),
                     onDeleted: () => _setState(() => _releaseEmployeeIds.remove(id)),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -498,7 +498,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 16, color: WebPalette.danger500),
+                  Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.danger500),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -549,7 +549,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                               '${_releaseFromDate.day.toString().padLeft(2, '0')}/${_releaseFromDate.month.toString().padLeft(2, '0')}/${_releaseFromDate.year}',
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                             ),
-                            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -592,7 +592,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                               '${_releaseToDate.day.toString().padLeft(2, '0')}/${_releaseToDate.month.toString().padLeft(2, '0')}/${_releaseToDate.year}',
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                             ),
-                            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -756,7 +756,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(19)),
-                    child: const Icon(Icons.calendar_month_outlined, size: 20, color: WebPalette.info500),
+                    child: const Icon(LucideIcons.calendarDays, size: 20, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 12),
                   Column(
@@ -777,7 +777,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
               ),
               ElevatedButton.icon(
                 onPressed: _showCreateExceptionModal,
-                icon: const Icon(Icons.flash_on_outlined, size: 14),
+                icon: const Icon(LucideIcons.zap, size: 14),
                 label: Text(
                   'hrm_schedule.thiet_lap_ngoai_le'.tr(),
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),

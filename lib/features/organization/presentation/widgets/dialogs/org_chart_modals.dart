@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget buildOrgCategoryOption({
   required String label,
@@ -30,7 +31,7 @@ Widget buildOrgCategoryOption({
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+            isSelected ? LucideIcons.circleDot : LucideIcons.circle,
             size: 16,
             color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
           ),
@@ -145,7 +146,7 @@ void showOrgNodeDetailBottomSheet(
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.tune_rounded, size: 17, color: WebPalette.info500),
+                      Icon(LucideIcons.slidersHorizontal, size: 17, color: WebPalette.info500),
                       SizedBox(width: 8),
                       Text(
                         'org_chart.props_title'.tr(),
@@ -286,7 +287,7 @@ void showOrgNodeDetailBottomSheet(
                       Navigator.pop(ctx);
                       onConfirmDeleteNode(node);
                     },
-                    icon: const Icon(Icons.delete_outline, size: 16, color: WebPalette.danger400Xef4444),
+                    icon: const Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger400Xef4444),
                     label: Text('org_chart.delete_node'.tr(), style: TextStyle(color: WebPalette.danger400Xef4444, fontSize: 13, fontWeight: FontWeight.w600)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -325,7 +326,7 @@ void showOrgNodeDetailBottomSheet(
                           onRefreshSnapshot();
                         }
                       },
-                      icon: const Icon(Icons.save_outlined, size: 16),
+                      icon: const Icon(LucideIcons.save, size: 16),
                       label: Text('org_chart.save_changes'.tr(), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: WebPalette.info500,
@@ -350,7 +351,7 @@ void showOrgNodeDetailBottomSheet(
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.badge_outlined, size: 17, color: WebPalette.info500),
+                        Icon(LucideIcons.idCard, size: 17, color: WebPalette.info500),
                         SizedBox(width: 8),
                         Text(
                           'org_chart.sub_positions_caps'.tr(),
@@ -394,7 +395,7 @@ void showOrgNodeDetailBottomSheet(
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.badge_outlined, size: 28, color: WebPalette.neutral400),
+                        Icon(LucideIcons.idCard, size: 28, color: WebPalette.neutral400),
                         SizedBox(height: 6),
                         Text(
                           'org_chart.no_sub_positions'.tr(),
@@ -432,7 +433,7 @@ void showOrgNodeDetailBottomSheet(
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              isLead ? Icons.stars_rounded : Icons.person_outline,
+                              isLead ? LucideIcons.crown : LucideIcons.user,
                               size: 18,
                               color: isLead ? WebPalette.info500 : WebPalette.neutral500,
                             ),
@@ -484,7 +485,7 @@ void showOrgNodeDetailBottomSheet(
                           ),
                           if (canUpdateOrg)
                           IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 16, color: WebPalette.neutral500),
+                            icon: const Icon(LucideIcons.pencil, size: 16, color: WebPalette.neutral500),
                             onPressed: () {
                               Navigator.pop(ctx);
                               onSelectNode(pos);
@@ -514,7 +515,7 @@ void showOrgNodeDetailBottomSheet(
                       Navigator.pop(ctx);
                       onOpenAddOrEditDialog(parentNodeId: node.id, defaultCategory: 'position');
                     },
-                    icon: const Icon(Icons.add, size: 16, color: WebPalette.info500),
+                    icon: const Icon(LucideIcons.plus, size: 16, color: WebPalette.info500),
                     label: Text(
                       'org_chart.add_sub_position'.tr(),
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
@@ -539,7 +540,7 @@ void showOrgNodeDetailBottomSheet(
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.people_alt_outlined, size: 17, color: WebPalette.success600X059669),
+                        Icon(LucideIcons.users, size: 17, color: WebPalette.success600X059669),
                         SizedBox(width: 8),
                         Text(
                           'org_chart.assigned_personnel_caps'.tr(),
@@ -583,7 +584,7 @@ void showOrgNodeDetailBottomSheet(
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.person_outline, size: 28, color: WebPalette.neutral400),
+                        Icon(LucideIcons.user, size: 28, color: WebPalette.neutral400),
                         SizedBox(height: 6),
                         Text(
                           'org_chart.position_vacant'.tr(),

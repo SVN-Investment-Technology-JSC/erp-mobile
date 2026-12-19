@@ -13,6 +13,7 @@ import '../widgets/accounts/finance_account_form_sheet.dart';
 import '../widgets/common/finance_page_guard.dart';
 import '../widgets/common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Danh sách tài khoản" (web `AccountsScreen`): số dư, số phiếu, tổng thu/chi từng tài khoản;
 /// thêm/sửa khi có quyền quản lý tài khoản; mở "Sổ tài khoản".
@@ -107,7 +108,7 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
               ),
               IconButton(
                 tooltip: 'common.refresh'.tr(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(LucideIcons.refreshCw),
                 onPressed: _loading ? null : _load,
               ),
             ]);
@@ -151,12 +152,12 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
             decoration: InputDecoration(
               isDense: true,
               hintText: 'finance.accounts.search_hint'.tr(),
-              prefixIcon: const Icon(Icons.search_rounded, size: 20, color: FinanceColors.muted),
+              prefixIcon: const Icon(LucideIcons.search, size: 20, color: FinanceColors.muted),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
                       tooltip: 'common.clear'.tr(),
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: const Icon(LucideIcons.x, size: 18),
                       onPressed: () {
                         _searchCtrl.clear();
                         setState(() => _query = '');
@@ -219,9 +220,9 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
           ),
           if (_loading) const LinearProgressIndicator(minHeight: 2, color: FinanceColors.primary),
           if (_accounts.isEmpty)
-            FinanceStateView(emptyText: 'finance.accounts.empty'.tr(), emptyIcon: Icons.account_balance_outlined)
+            FinanceStateView(emptyText: 'finance.accounts.empty'.tr(), emptyIcon: LucideIcons.landmark)
           else if (visible.isEmpty)
-            FinanceStateView(emptyText: 'finance.accounts.search_empty'.tr(), emptyIcon: Icons.search_off_rounded)
+            FinanceStateView(emptyText: 'finance.accounts.search_empty'.tr(), emptyIcon: LucideIcons.searchX)
           else
             for (final a in visible)
               FinanceAccountCard(

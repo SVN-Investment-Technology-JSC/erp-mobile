@@ -9,6 +9,7 @@ import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_service.dart';
 import 'chat_attachment_widgets.dart';
 import 'chat_image_gallery_source.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trình xem ảnh toàn màn hình của chat: vuốt ngang hoặc bấm mũi tên để xem ảnh trước (cũ hơn) / sau (mới hơn) trong CẢ cuộc trò chuyện,
 /// "3 / 12", người gửi + giờ gửi, nạp thêm ảnh khi tới đầu/cuối, nạp trước ảnh kề; có đặt ảnh nhóm, tải xuống, chia sẻ.
@@ -276,7 +277,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
             foregroundColor: Colors.white,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
+              icon: const Icon(LucideIcons.x, color: Colors.white),
               onPressed: () => Navigator.of(context).pop(),
             ),
             title: (sender.isEmpty && subtitle.isEmpty)
@@ -311,7 +312,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                     widget.onSetGroupAvatar!(currentAtt.id);
                   },
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  icon: const Icon(Icons.account_circle_outlined, size: 18),
+                  icon: const Icon(LucideIcons.circleUser, size: 18),
                   label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
                 ),
               IconButton(
@@ -320,7 +321,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                 onPressed: _downloading ? null : _saveCurrentImage,
                 icon: _downloading
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.download_rounded, color: Colors.white),
+                    : const Icon(LucideIcons.download, color: Colors.white),
               ),
             ],
           ),
@@ -336,7 +337,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   if (widget.onReply != null && ownsMessage)
                     GalleryAction(
                       key: const Key('galleryReply'),
-                      icon: Icons.reply_rounded,
+                      icon: LucideIcons.reply,
                       label: 'Trả lời',
                       onTap: () {
                         Navigator.of(context).pop();
@@ -346,7 +347,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   if (widget.onForward != null && ownsMessage)
                     GalleryAction(
                       key: const Key('galleryForward'),
-                      icon: Icons.forward_rounded,
+                      icon: LucideIcons.forward,
                       label: 'Chuyển tiếp',
                       onTap: () {
                         Navigator.of(context).pop();
@@ -355,13 +356,13 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                     ),
                   GalleryAction(
                     key: const Key('galleryDownload'),
-                    icon: Icons.download_rounded,
+                    icon: LucideIcons.download,
                     label: 'Tải xuống',
                     onTap: _downloading ? null : _saveCurrentImage,
                   ),
                   GalleryAction(
                     key: const Key('galleryShare'),
-                    icon: Icons.ios_share_rounded,
+                    icon: LucideIcons.share,
                     label: 'Chia sẻ',
                     onTap: _downloading ? null : _shareCurrentImage,
                   ),
@@ -398,7 +399,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   child: Center(
                     child: _GalleryArrow(
                       key: const Key('galleryPrevious'),
-                      icon: Icons.chevron_left_rounded,
+                      icon: LucideIcons.chevronLeft,
                       tooltip: 'Ảnh trước',
                       loading: !hasPrevious && _source.loadingOlder,
                       onTap: hasPrevious ? () => _go(-1) : null,
@@ -413,7 +414,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   child: Center(
                     child: _GalleryArrow(
                       key: const Key('galleryNext'),
-                      icon: Icons.chevron_right_rounded,
+                      icon: LucideIcons.chevronRight,
                       tooltip: 'Ảnh sau',
                       loading: !hasNext && _source.loadingNewer,
                       onTap: hasNext ? () => _go(1) : null,
@@ -486,7 +487,7 @@ class _BrokenImage extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48),
+        const Icon(LucideIcons.imageOff, color: Colors.white54, size: 48),
         if (canRetry)
           TextButton(
             key: const Key('galleryRetry'),

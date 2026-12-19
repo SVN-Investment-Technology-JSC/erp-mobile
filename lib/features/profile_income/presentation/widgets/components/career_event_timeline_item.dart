@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../data/models/self_service_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một mốc trong "Lịch sử bổ nhiệm và công tác" (web `career-timeline.tsx` `EventCard`): quyết định, hợp đồng hoặc mốc
 /// thay đổi lương, kèm ngày ban hành, hiệu lực từ/đến và nhãn "Chờ hiệu lực" / "Đã hết hiệu lực" / "Đã áp dụng".
@@ -99,7 +100,7 @@ class CareerEventTimelineItem extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Icon(
-                        ev.isSalary ? Icons.payments_outlined : Icons.work_outline_rounded,
+                        ev.isSalary ? LucideIcons.banknote : LucideIcons.briefcase,
                         size: 14,
                         color: ev.isSalary ? const Color(0xFF6D28D9) : WebPalette.info900X021e73,
                       ),
@@ -130,7 +131,7 @@ class CareerEventTimelineItem extends StatelessWidget {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    const Icon(Icons.calendar_today_outlined, size: 11, color: WebPalette.neutral400),
+                    const Icon(LucideIcons.calendar, size: 11, color: WebPalette.neutral400),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
@@ -151,7 +152,7 @@ class CareerEventTimelineItem extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.apartment_rounded, size: 11, color: WebPalette.neutral400),
+                      const Icon(LucideIcons.building2, size: 11, color: WebPalette.neutral400),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(

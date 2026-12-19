@@ -9,6 +9,7 @@ import '../../data/user_security_service.dart';
 import '../../domain/user_security_models.dart';
 import '../widgets/user_grants_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một người dùng (web `users/[id]`): Tổng quan (tài khoản, chặn đăng nhập, đặt lại mật khẩu),
 /// Vai trò và quyền (vai trò, quyền bổ sung ngoài vai trò), Lịch sử quyền. Tab vai trò và lịch sử chỉ dành cho quản trị tenant;
@@ -260,7 +261,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
     if (!s.blocked) {
       return _card(title: 'users.sec.login_title'.tr(), children: [
         Row(children: [
-          const Icon(Icons.lock_open, size: 18, color: WebPalette.neutral500),
+          const Icon(LucideIcons.lockOpen, size: 18, color: WebPalette.neutral500),
           const SizedBox(width: 8),
           Expanded(child: Text('users.sec.login_clear'.tr(), style: const TextStyle(fontSize: 13))),
         ]),
@@ -271,7 +272,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
     final lastTime = s.lastFailureAt == null ? '' : ', ${'users.sec.last_failure'.tr(args: {'time': _dt(s.lastFailureAt)})}';
     return _card(title: 'users.sec.login_title'.tr(), border: WebPalette.danger100Xfecaca, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.shield_outlined, size: 18, color: WebPalette.danger600Xb91c1c),
+        const Icon(LucideIcons.shield, size: 18, color: WebPalette.danger600Xb91c1c),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -284,7 +285,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
       FilledButton.icon(
         onPressed: _unlocking ? null : _unlock,
         style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
-        icon: const Icon(Icons.lock_open, size: 18),
+        icon: const Icon(LucideIcons.lockOpen, size: 18),
         label: Text('users.sec.unlock_action'.tr()),
       ),
     ]);
@@ -318,7 +319,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
               helperText: 'users.sec.password_hint'.tr(),
               border: const OutlineInputBorder(),
               isDense: true,
-              suffixIcon: IconButton(icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility, size: 20), onPressed: () => setState(() => _showPassword = !_showPassword)),
+              suffixIcon: IconButton(icon: Icon(_showPassword ? LucideIcons.eyeOff : LucideIcons.eye, size: 20), onPressed: () => setState(() => _showPassword = !_showPassword)),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -352,7 +353,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
                 ),
             ]),
           const SizedBox(height: 10),
-          OutlinedButton.icon(onPressed: _assignRoles, icon: const Icon(Icons.shield_outlined, size: 18), label: Text('users.sec.roles_edit'.tr())),
+          OutlinedButton.icon(onPressed: _assignRoles, icon: const Icon(LucideIcons.shield, size: 18), label: Text('users.sec.roles_edit'.tr())),
         ]),
         _card(title: 'users.sec.grants_card'.tr(), children: [
           Text('users.sec.grants_card_hint'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
@@ -369,7 +370,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
                 ),
             ]),
           const SizedBox(height: 10),
-          OutlinedButton.icon(onPressed: _editGrants, icon: const Icon(Icons.add_moderator_outlined, size: 18), label: Text('users.sec.grants_edit'.tr())),
+          OutlinedButton.icon(onPressed: _editGrants, icon: const Icon(LucideIcons.shieldPlus, size: 18), label: Text('users.sec.grants_edit'.tr())),
         ]),
       ]),
     );
@@ -399,7 +400,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(c.added ? Icons.add_circle_outline : Icons.remove_circle_outline, size: 16, color: c.added ? WebPalette.success700X047857 : WebPalette.danger600Xb91c1c),
+                    Icon(c.added ? LucideIcons.circlePlus : LucideIcons.circleMinus, size: 16, color: c.added ? WebPalette.success700X047857 : WebPalette.danger600Xb91c1c),
                     const SizedBox(width: 6),
                     Expanded(child: Text(c.text, style: const TextStyle(fontSize: 13))),
                   ]),

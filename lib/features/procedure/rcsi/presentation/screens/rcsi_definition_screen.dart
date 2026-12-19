@@ -13,6 +13,7 @@ import '../widgets/components/rcsi_flow_rows.dart';
 import '../widgets/dialogs/rcsi_confirm_dialog.dart';
 import '../widgets/dialogs/rcsi_validation_report_dialog.dart';
 import '../widgets/sheets/rcsi_option_picker_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một quy trình trên Ma trận RCSI dạng điện thoại: thao tác cấp quy trình theo
 /// quyền, điều khiển cột, rồi luồng bước (trục chính + nhánh tô màu) với vai
@@ -149,19 +150,19 @@ class _Body extends StatelessWidget {
       if (store.canChangeGroup && store.groups.isNotEmpty)
         OutlinedButton.icon(
           onPressed: store.busy ? null : () => _changeGroup(context),
-          icon: const Icon(Icons.folder_outlined, size: 18),
+          icon: const Icon(LucideIcons.folder, size: 18),
           label: Text(groupLabel ?? 'procedure.rcsi.detail.group_none'.tr()),
         ),
       if (definition.isDraft && store.canPublish)
         FilledButton.icon(
           onPressed: store.busy ? null : () => _publish(context),
-          icon: const Icon(Icons.publish_rounded, size: 18),
+          icon: const Icon(LucideIcons.arrowUpToLine, size: 18),
           label: Text('procedure.rcsi.detail.publish'.tr()),
         ),
       if (definition.isPublished && store.canRevise)
         FilledButton.tonalIcon(
           onPressed: store.busy ? null : () => store.revise(definition.id),
-          icon: const Icon(Icons.edit_note_rounded, size: 18),
+          icon: const Icon(LucideIcons.notebookPen, size: 18),
           label: Text('procedure.rcsi.detail.revise'.tr()),
         ),
       if (definition.isArchived && store.canRevise)
@@ -173,7 +174,7 @@ class _Body extends StatelessWidget {
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(foregroundColor: AppColors.errorFg),
           onPressed: store.busy ? null : () => _archive(context),
-          icon: const Icon(Icons.archive_outlined, size: 18),
+          icon: const Icon(LucideIcons.archive, size: 18),
           label: Text('procedure.rcsi.detail.archive'.tr()),
         ),
     ];
@@ -207,7 +208,7 @@ class _Body extends StatelessWidget {
           ),
           if (groupLabel != null && !(store.canChangeGroup && store.groups.isNotEmpty)) ...[
             const SizedBox(height: 6),
-            RcsiTag(groupLabel, icon: Icons.folder_outlined),
+            RcsiTag(groupLabel, icon: LucideIcons.folder),
           ],
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -229,7 +230,7 @@ class _Body extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.primaryDark),
+            const Icon(LucideIcons.lock, size: 16, color: AppColors.primaryDark),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

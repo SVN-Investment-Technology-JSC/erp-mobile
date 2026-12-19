@@ -21,6 +21,7 @@ import '../../screens/social_group_screen.dart';
 import '../../screens/social_pending_screen.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialFeedView extends StatefulWidget {
   /// Từ thông báo: mở sẵn bảng tin của nhóm này (web `/modules/social/groups/<id>`).
@@ -196,22 +197,22 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
   }
 
   IconData get _sectionIcon {
-    if (_activeGroupId != null) return Icons.groups_rounded;
+    if (_activeGroupId != null) return LucideIcons.users;
     switch (_activeSection) {
       case 'wall':
-        return Icons.apartment_rounded;
+        return LucideIcons.building2;
       case 'pending':
-        return Icons.hourglass_top_rounded;
+        return LucideIcons.hourglass;
       case 'groups':
-        return Icons.groups_rounded;
+        return LucideIcons.users;
       case 'scheduled':
-        return Icons.schedule_rounded;
+        return LucideIcons.clock;
       case 'saved':
-        return Icons.bookmark_rounded;
+        return LucideIcons.bookmark;
       case 'profile':
-        return Icons.person_pin_rounded;
+        return LucideIcons.circleUser;
       default:
-        return Icons.newspaper_rounded;
+        return LucideIcons.newspaper;
     }
   }
 
@@ -428,38 +429,38 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
     if (_activeGroupId != null) {
       title = _activeGroupName ?? 'Nhóm thảo luận';
       desc = 'Bài viết và thảo luận thuộc nhóm này.';
-      icon = Icons.groups_rounded;
+      icon = LucideIcons.users;
       color = WebPalette.info500;
     } else {
       switch (_activeSection) {
         case 'wall':
           title = 'Tường công ty';
           desc = 'Nơi cập nhật thông báo, sự kiện và tin tức chính thức toàn doanh nghiệp.';
-          icon = Icons.apartment_rounded;
+          icon = LucideIcons.building2;
           color = WebPalette.info500;
           break;
         case 'pending':
           title = 'Bài viết chờ duyệt';
           desc = 'Các bài viết bạn đã gửi đang chờ Người kiểm duyệt xem xét và phê duyệt.';
-          icon = Icons.hourglass_top_rounded;
+          icon = LucideIcons.hourglass;
           color = WebPalette.warning600Xd97706;
           break;
         case 'scheduled':
           title = 'Bài viết hẹn giờ';
           desc = 'Bài viết của bạn sẽ tự động đăng lên Bảng tin đúng thời gian đã hẹn.';
-          icon = Icons.schedule_rounded;
+          icon = LucideIcons.clock;
           color = WebPalette.success600X059669;
           break;
         case 'saved':
           title = 'Bài viết đã lưu';
           desc = 'Danh sách các bài viết bạn đã đánh dấu lưu để xem lại bất cứ lúc nào.';
-          icon = Icons.bookmark_rounded;
+          icon = LucideIcons.bookmark;
           color = const Color(0xFF7C3AED);
           break;
         case 'profile':
           title = 'Trang cá nhân của bạn';
           desc = 'Xem và quản lý tất cả các bài viết do chính bạn đăng.';
-          icon = Icons.person_pin_rounded;
+          icon = LucideIcons.circleUser;
           color = WebPalette.info700X0284c7;
           break;
         default:
@@ -519,7 +520,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                           });
                           _loadFeedOnly();
                         },
-                        child: const Icon(Icons.close_rounded, size: 18, color: WebPalette.neutral400),
+                        child: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                       ),
                   ],
                 ),
@@ -894,7 +895,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                 children: [
                                   if (_activeSection != 'feed' || _activeGroupId != null) ...[
                                     IconButton(
-                                      icon: const Icon(Icons.arrow_back_rounded, size: 22, color: WebPalette.neutral800),
+                                      icon: const Icon(LucideIcons.arrowLeft, size: 22, color: WebPalette.neutral800),
                                       onPressed: () {
                                         setState(() {
                                           _activeSection = 'feed';
@@ -967,7 +968,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                     ),
                                   ],
                                   IconButton(
-                                    icon: const Icon(Icons.refresh, size: 20, color: WebPalette.neutral500),
+                                    icon: const Icon(LucideIcons.refreshCw, size: 20, color: WebPalette.neutral500),
                                     onPressed: () {
                                       if (_activeSection == 'groups') {
                                         setState(() {});
@@ -982,7 +983,7 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                   const SizedBox(width: 4),
                                   Builder(
                                     builder: (btnCtx) => IconButton(
-                                      icon: const Icon(Icons.menu_rounded, size: 24, color: WebPalette.neutral800),
+                                      icon: const Icon(LucideIcons.menu, size: 24, color: WebPalette.neutral800),
                                       onPressed: () => Scaffold.of(btnCtx).openEndDrawer(),
                                       splashRadius: 20,
                                       padding: EdgeInsets.zero,
@@ -1007,10 +1008,10 @@ class _SocialFeedViewState extends State<SocialFeedView> with SingleTickerProvid
                                   decoration: InputDecoration(
                                     hintText: 'Tìm bài viết, người, nhóm...',
                                     hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                                    prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral400),
+                                    prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                                     suffixIcon: _searchController.text.isNotEmpty
                                         ? IconButton(
-                                            icon: const Icon(Icons.clear, size: 16, color: WebPalette.neutral400),
+                                            icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                                             onPressed: () {
                                               _searchController.clear();
                                               _onSearchSubmitted('');

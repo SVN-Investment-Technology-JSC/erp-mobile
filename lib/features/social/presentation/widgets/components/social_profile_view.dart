@@ -5,6 +5,7 @@ import '../../../data/services/social_service.dart';
 import 'social_post_card.dart';
 import 'social_user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialProfileView extends StatefulWidget {
   final String userId;
@@ -122,7 +123,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.person_off_rounded, size: 48, color: WebPalette.neutral300),
+            const Icon(LucideIcons.userX, size: 48, color: WebPalette.neutral300),
             const SizedBox(height: 12),
             const Text(
               'Không tìm thấy thông tin người này.',
@@ -228,7 +229,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 // Nút mở HRM nếu có quyền
                 if (profile.canOpenInHrm)
                   IconButton(
-                    icon: const Icon(Icons.open_in_new_rounded, size: 20, color: WebPalette.neutral400),
+                    icon: const Icon(LucideIcons.externalLink, size: 20, color: WebPalette.neutral400),
                     tooltip: 'Hồ sơ trong Nhân sự',
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(

@@ -3,6 +3,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // 1. Thống kê 4 thẻ trên cùng
 class ProcedureTopMetrics extends StatelessWidget {
@@ -30,7 +31,7 @@ class ProcedureTopMetrics extends StatelessWidget {
               _buildMetricBox(
                 title: 'procedure.overview.metric_awaiting_me'.tr(),
                 value: '$actionableCount',
-                icon: Icons.access_time_rounded,
+                icon: LucideIcons.clock,
                 bgColor: actionableCount > 0 ? WebPalette.primary50 : Colors.white,
                 borderColor: actionableCount > 0 ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
                 iconColor: actionableCount > 0 ? WebPalette.warning600Xd97706 : WebPalette.neutral500,
@@ -40,7 +41,7 @@ class ProcedureTopMetrics extends StatelessWidget {
               _buildMetricBox(
                 title: 'procedure.overview.metric_running'.tr(),
                 value: '$runningCount',
-                icon: Icons.play_circle_outline_rounded,
+                icon: LucideIcons.circlePlay,
                 bgColor: Colors.white,
                 borderColor: WebPalette.neutral200,
                 iconColor: WebPalette.info500,
@@ -56,7 +57,7 @@ class ProcedureTopMetrics extends StatelessWidget {
               _buildMetricBox(
                 title: 'procedure.overview.metric_completed'.tr(),
                 value: '$completedCount',
-                icon: Icons.check_circle_outline_rounded,
+                icon: LucideIcons.circleCheck,
                 bgColor: Colors.white,
                 borderColor: WebPalette.neutral200,
                 iconColor: WebPalette.success600X059669,
@@ -66,7 +67,7 @@ class ProcedureTopMetrics extends StatelessWidget {
               _buildMetricBox(
                 title: 'procedure.overview.metric_published'.tr(),
                 value: '$publishedCount',
-                icon: Icons.verified_outlined,
+                icon: LucideIcons.badgeCheck,
                 bgColor: Colors.white,
                 borderColor: WebPalette.neutral200,
                 iconColor: WebPalette.info400X6366f1,
@@ -342,7 +343,7 @@ class _ProcedureActionRequiredCardState extends State<ProcedureActionRequiredCar
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.slate400),
+            const Icon(LucideIcons.chevronRight, size: 12, color: AppColors.slate400),
           ],
         ),
       ),

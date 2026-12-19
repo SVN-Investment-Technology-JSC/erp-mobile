@@ -9,6 +9,7 @@ import '../../../utils/correspondence_flow_logic.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../dialogs/return_letter_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Lãnh đạo phê duyệt / Giao phòng ban" đồng bộ 1:1 với Savina Web ApproveForm
 class ApproveLetterPanel extends StatefulWidget {
@@ -331,7 +332,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
                           ),
                         ),
                       ),
-                      const Icon(Icons.calendar_today_outlined, size: 16, color: WebPalette.neutral500),
+                      const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                     ],
                   ),
                 ),
@@ -349,7 +350,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
             cancelButton: widget.letter.actions.cancel
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleCancel,
-                    icon: const Icon(Icons.block_outlined, size: 15, color: WebPalette.danger500),
+                    icon: const Icon(LucideIcons.ban, size: 15, color: WebPalette.danger500),
                     label: Text('correspondence.panel.cancel_letter'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
                     style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.danger200Xfca5a5), backgroundColor: Colors.white),
                   )
@@ -357,7 +358,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
             returnButton: widget.letter.actions.returnTargets.isNotEmpty
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleReturn,
-                    icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                    icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
                     label: Text(
                       _needsUnits ? 'correspondence.panel.return'.tr() : 'correspondence.panel.reject_return'.tr(),
                       maxLines: 1,
@@ -371,7 +372,7 @@ class _ApproveLetterPanelState extends State<ApproveLetterPanel> {
               onPressed: _isSubmitting || _isBlocked ? null : _submitApprove,
               icon: _isSubmitting
                   ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Icon(_assigns ? Icons.send_rounded : Icons.check_circle_outline_rounded, size: 16),
+                  : Icon(_assigns ? LucideIcons.send : LucideIcons.circleCheck, size: 16),
               label: Text(
                 primaryLabel,
                 maxLines: 1,

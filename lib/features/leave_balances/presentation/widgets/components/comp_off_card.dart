@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget _buildCompStatCell(String label, String value, {Color? color}) {
   return Column(
@@ -120,7 +121,7 @@ class EmployeeCompOffCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.business_outlined, size: 12, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
@@ -215,7 +216,7 @@ class EmployeeCompOffCard extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.hourglass_bottom_rounded, size: 13, color: WebPalette.warning700Xb45309),
+                      const Icon(LucideIcons.hourglass, size: 13, color: WebPalette.warning700Xb45309),
                       const SizedBox(width: 5),
                       Text(
                         'Sắp hết hạn: ${formatNumber(row.nextExpiry!.days)} ngày (hạn ${row.nextExpiry!.on})',

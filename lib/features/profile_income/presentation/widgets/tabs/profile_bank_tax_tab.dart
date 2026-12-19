@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../components/profile_common_widgets.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class BankTaxTabContent extends StatelessWidget {
   final Map<String, dynamic>? profile;
@@ -45,7 +46,7 @@ class BankTaxTabContent extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.account_balance_rounded, size: 20, color: WebPalette.info500X4338ca),
+                  const Icon(LucideIcons.landmark, size: 20, color: WebPalette.info500X4338ca),
                   const SizedBox(width: 8),
                   Text(
                     'profile.bank.title'.tr(),
@@ -65,7 +66,7 @@ class BankTaxTabContent extends StatelessWidget {
                 children: [
                   Expanded(child: buildWebInputDisplayField('profile.bank.bank_name'.tr(), bankName)),
                   const SizedBox(width: 12),
-                  Expanded(child: buildWebInputDisplayField('profile.bank.account_number'.tr(), bankAccount, icon: Icons.credit_card_outlined)),
+                  Expanded(child: buildWebInputDisplayField('profile.bank.account_number'.tr(), bankAccount, icon: LucideIcons.creditCard)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -74,9 +75,9 @@ class BankTaxTabContent extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: buildWebInputDisplayField('profile.bank.account_holder'.tr(), userFullName, icon: Icons.person_outline_rounded)),
+                  Expanded(child: buildWebInputDisplayField('profile.bank.account_holder'.tr(), userFullName, icon: LucideIcons.user)),
                   const SizedBox(width: 12),
-                  Expanded(child: buildWebInputDisplayField('profile.bank.branch'.tr(), bankBranch, icon: Icons.place_outlined)),
+                  Expanded(child: buildWebInputDisplayField('profile.bank.branch'.tr(), bankBranch, icon: LucideIcons.mapPin)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -97,7 +98,7 @@ class BankTaxTabContent extends StatelessWidget {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.shield_outlined, size: 15, color: WebPalette.neutral500),
+                    child: Icon(LucideIcons.shield, size: 15, color: WebPalette.neutral500),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -130,7 +131,7 @@ class BankTaxTabContent extends StatelessWidget {
                   Text('profile.bank.dependents_title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   ElevatedButton.icon(
                     onPressed: onAddDependent,
-                    icon: const Icon(Icons.add, size: 13),
+                    icon: const Icon(LucideIcons.plus, size: 13),
                     label: Text('profile.bank.add_dependent'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: WebPalette.info500,
@@ -194,7 +195,7 @@ class BankTaxTabContent extends StatelessWidget {
                               border: Border.all(color: WebPalette.info100Xdbeafe),
                             ),
                             alignment: Alignment.center,
-                            child: const Icon(Icons.people_outline_rounded, size: 18, color: WebPalette.info500),
+                            child: const Icon(LucideIcons.users, size: 18, color: WebPalette.info500),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -225,7 +226,7 @@ class BankTaxTabContent extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: WebPalette.danger400Xef4444),
+                            icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger400Xef4444),
                             onPressed: () => onDeleteDependent(id, name),
                             tooltip: 'profile.bank.delete_dependent'.tr(),
                           ),

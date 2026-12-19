@@ -8,6 +8,7 @@ import '../../../data/models/workspace_models.dart';
 import 'chat_timeline_model.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Số công việc mỗi trang (contract `CHAT_FEED_PAGE_SIZES`, mặc định là cỡ đầu tiên).
 const List<int> kChatFeedPageSizes = [10, 20, 50];
@@ -288,11 +289,11 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
               decoration: InputDecoration(
                 hintText: 'workspace.chat_timeline.feed_search'.tr(),
                 hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                prefixIcon: const Icon(Icons.search, size: 17),
+                prefixIcon: const Icon(LucideIcons.search, size: 17),
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(
                         tooltip: 'workspace.chat_timeline.feed_clear_search'.tr(),
-                        icon: const Icon(Icons.close, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                         onPressed: _clearSearch,
                       )
                     : null,
@@ -371,14 +372,14 @@ class _ChatFeedByWorkViewState extends State<ChatFeedByWorkView> {
               IconButton(
                 tooltip: 'workspace.chat_timeline.pager_prev'.tr(),
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_left, size: 20),
+                icon: const Icon(LucideIcons.chevronLeft, size: 20),
                 onPressed: _page <= 1 ? null : () => _goToPage(_page - 1),
               ),
               Text('$_page/$pages', style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
               IconButton(
                 tooltip: 'workspace.chat_timeline.pager_next'.tr(),
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_right, size: 20),
+                icon: const Icon(LucideIcons.chevronRight, size: 20),
                 onPressed: _page >= pages ? null : () => _goToPage(_page + 1),
               ),
             ],
@@ -659,7 +660,7 @@ class _ThreadSheetState extends State<_ThreadSheet> {
                                   fontSize: 14, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.open_in_new, size: 15, color: WebPalette.neutral500),
+                        const Icon(LucideIcons.externalLink, size: 15, color: WebPalette.neutral500),
                       ]),
                     ),
                   ),
@@ -762,7 +763,7 @@ class _ThreadSheetState extends State<_ThreadSheet> {
                     border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.attach_file, size: 12, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.paperclip, size: 12, color: WebPalette.neutral500),
                     const SizedBox(width: 3),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 220),

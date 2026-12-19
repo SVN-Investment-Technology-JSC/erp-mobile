@@ -6,6 +6,7 @@ import '../../../domain/rcsi_definition_models.dart';
 import '../../state/rcsi_store.dart';
 import '../components/rcsi_common.dart';
 import '../dialogs/rcsi_confirm_dialog.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ngăn "Sơ đồ lưu trữ" (`archived-drawer.tsx`): quy trình đã lưu trữ, tìm theo
 /// tên/mã, "Tái kích hoạt" (quyền thiết kế) và "Xoá" (quản trị, có xác nhận).
@@ -66,7 +67,7 @@ class _ArchivedSheetState extends State<_ArchivedSheet> {
         return RcsiSheetFrame(
           leading: const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.slate600),
+            child: Icon(LucideIcons.package, size: 20, color: AppColors.slate600),
           ),
           title: 'procedure.rcsi.archived.title_count'.tr(args: {'count': all.length}),
           subtitle: 'procedure.rcsi.archived.hint'.tr(),
@@ -151,7 +152,7 @@ class _ArchivedSheetState extends State<_ArchivedSheet> {
                   TextButton.icon(
                     style: TextButton.styleFrom(foregroundColor: AppColors.errorFg),
                     onPressed: store.busy ? null : () => _delete(definition),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    icon: const Icon(LucideIcons.trash2, size: 18),
                     label: Text('procedure.rcsi.archived.delete'.tr()),
                   ),
                 if (store.canRevise) ...[

@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong hộp chọn có tìm kiếm.
 class ProcedureOption<T> {
@@ -103,7 +104,7 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
                   Expanded(
                     child: Text(widget.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: WebPalette.neutral900)),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -114,7 +115,7 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'procedure.picker.search'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -127,7 +128,7 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
                   if (widget.clearLabel != null)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.clear, size: 18, color: WebPalette.neutral500),
+                      leading: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
                       title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
                       onTap: () => Navigator.pop(context, ProcedureOptionResult<T>(null)),
                     ),

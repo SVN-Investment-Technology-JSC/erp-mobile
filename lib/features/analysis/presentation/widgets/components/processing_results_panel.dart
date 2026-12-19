@@ -7,6 +7,7 @@ import '../../providers/analysis_provider.dart';
 import '../../../data/models/models.dart';
 import 'power_quality_analysis_table.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProcessingResultsPanel extends StatefulWidget {
   const ProcessingResultsPanel({super.key});
@@ -27,7 +28,7 @@ class _ProcessingResultsPanelState extends State<ProcessingResultsPanel> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.query_stats, size: 64, color: AppColors.slate300),
+            const Icon(LucideIcons.chartLine, size: 64, color: AppColors.slate300),
             const SizedBox(height: 12),
             Text(
               'widgets.results.empty_title'.tr(),
@@ -136,7 +137,7 @@ class _ProcessingResultsPanelState extends State<ProcessingResultsPanel> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.file_download_outlined, color: AppColors.amber, size: 24),
+                      Icon(LucideIcons.download, color: AppColors.amber, size: 24),
                       SizedBox(width: 10),
                       Text(
                         'widgets.results.file_list_title'.tr(),
@@ -187,7 +188,7 @@ class _ProcessingResultsPanelState extends State<ProcessingResultsPanel> {
                                   color: AppColors.emerald50,
                                   borderRadius: BorderRadius.all(Radius.circular(8)),
                                 ),
-                                child: const Icon(Icons.description_outlined, color: AppColors.emerald700, size: 20),
+                                child: const Icon(LucideIcons.fileText, color: AppColors.emerald700, size: 20),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -216,7 +217,7 @@ class _ProcessingResultsPanelState extends State<ProcessingResultsPanel> {
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.slate400),
+                              const Icon(LucideIcons.chevronRight, size: 12, color: AppColors.slate400),
                             ],
                           ),
                         ),

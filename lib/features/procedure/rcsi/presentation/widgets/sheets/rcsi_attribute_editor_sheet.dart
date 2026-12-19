@@ -10,6 +10,7 @@ import '../components/rcsi_common.dart';
 import '../dialogs/rcsi_confirm_dialog.dart';
 import 'rcsi_host_attribute_hint.dart';
 import 'rcsi_option_picker_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hook `attributeEditor`: thuộc tính cấp quy trình khi `stepId == null`, của
 /// một bước khi có `stepId` — port `AttributeEditor` + phần mở/lưu của `rcsi-board.tsx`.
@@ -254,7 +255,7 @@ class _RcsiAttributeEditorSheetState extends State<RcsiAttributeEditorSheet> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _add,
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text('procedure.rcsi.attribute.add'.tr()),
               ),
             ),
@@ -336,7 +337,7 @@ class _RcsiAttributeEditorSheetState extends State<RcsiAttributeEditorSheet> {
               if (!readOnly)
                 IconButton(
                   tooltip: 'procedure.rcsi.attribute.delete'.tr(),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.slate500),
+                  icon: const Icon(LucideIcons.trash2, size: 20, color: AppColors.slate500),
                   onPressed: () => _remove(row),
                 ),
             ],
@@ -369,7 +370,7 @@ class _RcsiAttributeEditorSheetState extends State<RcsiAttributeEditorSheet> {
               child: InputDecorator(
                 decoration: _decoration('procedure.rcsi.attribute.type_label'.tr()).copyWith(
                   enabled: !readOnly,
-                  suffixIcon: const Icon(Icons.expand_more_rounded, color: AppColors.slate500),
+                  suffixIcon: const Icon(LucideIcons.chevronDown, color: AppColors.slate500),
                 ),
                 child: Text(
                   procedureAttributeTypeLabelKey(row.type).tr(),
@@ -445,7 +446,7 @@ class _RcsiAttributeEditorSheetState extends State<RcsiAttributeEditorSheet> {
                 ),
               if (canAdd)
                 ActionChip(
-                  avatar: const Icon(Icons.add_rounded, size: 16),
+                  avatar: const Icon(LucideIcons.plus, size: 16),
                   visualDensity: VisualDensity.compact,
                   label: Text(
                     row.entryStepKeys.isEmpty

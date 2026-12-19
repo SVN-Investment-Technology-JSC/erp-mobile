@@ -2,6 +2,7 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hàng hội thoại hỗ trợ vuốt sang trái kiểu iPhone để lộ nút Xóa ở bên phải,
 /// và nhấn giữ (long-press) để mở menu tùy chọn kiểu Messenger.
@@ -85,7 +86,7 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
                       child: const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.delete_outline_rounded, color: Colors.white, size: 22),
+                          Icon(LucideIcons.trash2, color: Colors.white, size: 22),
                           SizedBox(height: 2),
                           Text(
                             'Xóa',
@@ -172,51 +173,51 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
               const Divider(height: 1, color: WebPalette.neutral100),
               if (detailLabel != null)
                 _MenuActionTile(
-                  icon: Icons.open_in_new_rounded,
+                  icon: LucideIcons.externalLink,
                   label: detailLabel,
                   onTap: () => Navigator.pop(ctx, ConversationMenuAction.viewDetail),
                 ),
               _MenuActionTile(
-                icon: isUnread ? Icons.mark_chat_read_outlined : Icons.mark_chat_unread_outlined,
+                icon: isUnread ? LucideIcons.messageSquareText : LucideIcons.messageSquareDot,
                 label: isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.toggleRead),
               ),
               _MenuActionTile(
-                icon: isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                icon: isPinned ? LucideIcons.pin : LucideIcons.pin,
                 label: isPinned ? 'Bỏ ghim' : 'Ghim hội thoại',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.togglePin),
               ),
               _MenuActionTile(
-                icon: isMuted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
+                icon: isMuted ? LucideIcons.bellRing : LucideIcons.bellOff,
                 label: isMuted ? (muteNote == null ? 'Bật thông báo' : 'Bật thông báo ($muteNote)') : 'Tắt thông báo',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.toggleMute),
               ),
               if (canSetAlias)
                 _MenuActionTile(
-                  icon: Icons.badge_outlined,
+                  icon: LucideIcons.idCard,
                   label: hasAlias ? 'Đổi / xoá tên gợi nhớ' : 'Đặt tên gợi nhớ',
                   onTap: () => Navigator.pop(ctx, ConversationMenuAction.setAlias),
                 ),
               if (canRenameGroup)
                 _MenuActionTile(
-                  icon: Icons.drive_file_rename_outline_rounded,
+                  icon: LucideIcons.pencilLine,
                   label: 'Đổi tên nhóm',
                   onTap: () => Navigator.pop(ctx, ConversationMenuAction.renameGroup),
                 ),
               if (canAddToGroup)
                 _MenuActionTile(
-                  icon: Icons.group_add_outlined,
+                  icon: LucideIcons.userPlus,
                   label: 'Thêm vào nhóm',
                   onTap: () => Navigator.pop(ctx, ConversationMenuAction.addToGroup),
                 ),
               _MenuActionTile(
-                icon: Icons.visibility_off_outlined,
+                icon: LucideIcons.eyeOff,
                 label: 'Ẩn hội thoại',
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.hide),
               ),
               const Divider(height: 1, color: WebPalette.neutral100),
               _MenuActionTile(
-                icon: Icons.delete_outline_rounded,
+                icon: LucideIcons.trash2,
                 label: 'Xóa hội thoại phía mình',
                 color: WebPalette.danger400Xef4444,
                 onTap: () => Navigator.pop(ctx, ConversationMenuAction.delete),
@@ -285,22 +286,22 @@ Future<({bool selected, String? mutedUntil})> showMuteDurationSheet(BuildContext
               ),
               const Divider(height: 1, color: WebPalette.neutral100),
               _MenuActionTile(
-                icon: Icons.schedule_rounded,
+                icon: LucideIcons.clock,
                 label: 'Trong 1 giờ',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.hour1),
               ),
               _MenuActionTile(
-                icon: Icons.schedule_rounded,
+                icon: LucideIcons.clock,
                 label: 'Trong 4 giờ',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.hours4),
               ),
               _MenuActionTile(
-                icon: Icons.today_rounded,
+                icon: LucideIcons.calendarCheck,
                 label: 'Cho đến 8:00 sáng mai',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.tomorrow),
               ),
               _MenuActionTile(
-                icon: Icons.notifications_off_outlined,
+                icon: LucideIcons.bellOff,
                 label: 'Cho đến khi mở lại',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.forever),
               ),

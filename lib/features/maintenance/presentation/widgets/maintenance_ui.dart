@@ -6,6 +6,7 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/maintenance_occurrence.dart' show MaintText;
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màu và khung dùng chung của các màn Bảo trì (cùng bảng màu với màn chi tiết phiếu).
 const Color maintBlue = WebPalette.info500;
@@ -95,7 +96,7 @@ class MaintSearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-          prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
+          prefixIcon: const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
           filled: true,
           fillColor: Colors.white,
           isDense: true,
@@ -155,7 +156,7 @@ class MaintDropdown extends StatelessWidget {
           child: DropdownButton<String>(
             isExpanded: true,
             value: options.any((o) => o.value == value) ? value : options.first.value,
-            icon: const Icon(Icons.arrow_drop_down, size: 20, color: AppColors.slate500),
+            icon: const Icon(LucideIcons.chevronDown, size: 20, color: AppColors.slate500),
             items: [
               for (final o in options)
                 DropdownMenuItem(value: o.value, child: Text(o.label, style: const TextStyle(fontSize: 12.5), overflow: TextOverflow.ellipsis)),
@@ -289,7 +290,7 @@ class _OptionSheetState extends State<_OptionSheet> {
                   onChanged: (v) => setState(() => _q = v),
                   decoration: InputDecoration(
                     hintText: widget.searchHint ?? 'maintenance.plan.pick_search'.tr(),
-                    prefixIcon: const Icon(Icons.search, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -300,16 +301,16 @@ class _OptionSheetState extends State<_OptionSheet> {
               child: ListView(children: [
                 if (widget.clearLabel != null)
                   ListTile(
-                    leading: const Icon(Icons.block, color: AppColors.slate500),
+                    leading: const Icon(LucideIcons.ban, color: AppColors.slate500),
                     title: Text(widget.clearLabel!),
-                    trailing: (widget.currentValue ?? '').isEmpty ? const Icon(Icons.check, color: maintBlue) : null,
+                    trailing: (widget.currentValue ?? '').isEmpty ? const Icon(LucideIcons.check, color: maintBlue) : null,
                     onTap: () => Navigator.pop(context, MaintOption('', widget.clearLabel!)),
                   ),
                 for (final o in list)
                   ListTile(
                     title: Text(o.label, style: const TextStyle(fontSize: 14)),
                     subtitle: o.subtitle == null ? null : Text(o.subtitle!, style: const TextStyle(fontSize: 12)),
-                    trailing: o.value == widget.currentValue ? const Icon(Icons.check, color: maintBlue) : null,
+                    trailing: o.value == widget.currentValue ? const Icon(LucideIcons.check, color: maintBlue) : null,
                     onTap: () => Navigator.pop(context, o),
                   ),
                 if (list.isEmpty)
@@ -373,7 +374,7 @@ class MaintPickerField extends StatelessWidget {
                 style: TextStyle(fontSize: 13.5, color: hasValue ? WebPalette.neutral900 : AppColors.slate400),
               ),
             ),
-            const Icon(Icons.arrow_drop_down, color: AppColors.slate500),
+            const Icon(LucideIcons.chevronDown, color: AppColors.slate500),
           ]),
         ),
       ),

@@ -8,6 +8,7 @@ import 'crm_dialogs.dart';
 import 'crm_format.dart';
 import 'crm_state_views.dart';
 import 'crm_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mặt hàng đã chọn từ [showCrmMaterialPicker] (web `PickedMaterial`).
 class CrmPickedMaterial {
@@ -282,7 +283,7 @@ class _MaterialTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  selected ? LucideIcons.circleDot : LucideIcons.circle,
                   size: 20,
                   color: selected ? CrmColors.primary : CrmColors.faint,
                 ),

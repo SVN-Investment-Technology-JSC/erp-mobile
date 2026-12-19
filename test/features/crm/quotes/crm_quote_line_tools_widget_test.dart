@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/crm/domain/quotes/crm_quote_models.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_line_tools.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 CrmQuoteDetail _detail(Map<String, dynamic> form) => CrmQuoteDetail.fromJson({
   'id': 'q1',
@@ -103,7 +104,7 @@ void main() {
       // ↑ trên cột thêm nhanh (đang ở cuối): đứng trước hàng hiện kề trên (VAT).
       await tester.ensureVisible(find.text('Xuất xứ'));
       final originRow = find.ancestor(of: find.text('Xuất xứ'), matching: find.byType(Row)).first;
-      await tester.tap(find.descendant(of: originRow, matching: find.byIcon(Icons.arrow_upward_rounded)));
+      await tester.tap(find.descendant(of: originRow, matching: find.byIcon(LucideIcons.arrowUp)));
       await tester.pumpAndSettle();
       final order = patches.last['lineColumnOrder'] as List;
       expect(order.indexOf('abcd123456'), order.indexOf('std:vat') - 1);

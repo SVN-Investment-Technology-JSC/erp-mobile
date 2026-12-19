@@ -7,6 +7,7 @@ import 'inventory_asset_ui.dart';
 import 'inventory_serial_lot_pickers.dart';
 import '../utils/inventory_number.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dữ liệu form tháo dỡ / thanh lý về kho (web `ReturnToStockInput`).
 class InvReturnInput {
@@ -142,14 +143,14 @@ class _InventoryReturnToStockSheetState extends State<InventoryReturnToStockShee
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (widget.hasChildren) ...[
-              InvNoticeBox('inventory.assets.return_has_children'.tr(), icon: Icons.warning_amber_rounded),
+              InvNoticeBox('inventory.assets.return_has_children'.tr(), icon: LucideIcons.triangleAlert),
               const SizedBox(height: 14),
             ],
             if (widget.serialMaterialCode != null) ...[
               InvFieldLabel('inventory.assets.return_serials'.tr(), required: true),
               OutlinedButton.icon(
                 style: invOutlineStyle(),
-                icon: const Icon(Icons.qr_code_2, size: 16),
+                icon: const Icon(LucideIcons.qrCode, size: 16),
                 label: Text('inventory.assets.return_serial_count'
                     .tr(args: {'n': _serials.length, 'total': valid ? invFormatQty(amount) : '0'})),
                 onPressed: _busy

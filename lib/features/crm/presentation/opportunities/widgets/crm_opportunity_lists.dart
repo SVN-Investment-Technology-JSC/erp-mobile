@@ -11,6 +11,7 @@ import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import 'crm_opportunity_labels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bộ lọc chung của dạng bảng / theo khách.
 class CrmOpportunityFilter {
@@ -296,7 +297,7 @@ class _CrmOpportunitiesByCustomerViewState extends State<CrmOpportunitiesByCusto
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: CrmColors.muted),
+                  Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, color: CrmColors.muted),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Column(

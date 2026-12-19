@@ -12,6 +12,7 @@ import '../../domain/ledger/ledger_models.dart';
 import '../../domain/ledger/purchase_receipt_models.dart';
 import '../utils/inventory_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _k = 'inventory.purchase';
 
@@ -232,7 +233,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
                   setState(() => line.expiresOn =
                       '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
                 },
-                icon: const Icon(Icons.event_outlined, size: 16),
+                icon: const Icon(LucideIcons.calendar, size: 16),
                 label: Text(line.expiresOn.isEmpty ? '$_k.expires_on'.tr() : line.expiresOn),
               ),
             ),
@@ -260,7 +261,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(color: WebPalette.success50Xecfdf5, borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.add_box_outlined, size: 18, color: WebPalette.success600X059669),
+                child: const Icon(LucideIcons.squarePlus, size: 18, color: WebPalette.success600X059669),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -270,7 +271,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
                   Text(order.title, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
                 ]),
               ),
-              IconButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+              IconButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.x)),
             ]),
           ),
           Flexible(
@@ -303,7 +304,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
                 _label('$_k.document_date'.tr()),
                 OutlinedButton.icon(
                   onPressed: _pickDate,
-                  icon: const Icon(Icons.event_outlined, size: 16),
+                  icon: const Icon(LucideIcons.calendar, size: 16),
                   label: Text(_documentDate),
                 ),
                 _label('$_k.supplier'.tr()),

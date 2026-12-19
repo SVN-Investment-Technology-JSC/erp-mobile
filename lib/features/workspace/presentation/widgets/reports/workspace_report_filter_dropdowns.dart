@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import '../searchable_dropdown_field.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hàng lọc dự án, nhóm dự án, nhãn và nhân sự cho báo cáo
 /// Đồng bộ 1:1 với Web React (Tất cả dự án | Mọi nhóm DA | Mọi nhãn | Mọi người)
@@ -83,7 +84,7 @@ class WorkspaceReportFilterDropdowns extends StatelessWidget {
                   value: currentProject,
                   items: projects,
                   hintText: 'Tất cả dự án',
-                  icon: Icons.business_center_outlined,
+                  icon: LucideIcons.briefcase,
                   itemLabel: (p) => '${p.code} · ${p.name}',
                   itemSubtitle: (p) => (p.customerName != null && p.customerName!.isNotEmpty) ? p.customerName : null,
                   onChanged: (p) => onProjectChanged(p.id),
@@ -98,7 +99,7 @@ class WorkspaceReportFilterDropdowns extends StatelessWidget {
                   value: selectedGroup,
                   items: ['__none__', ...groups],
                   hintText: 'Mọi nhóm dự án',
-                  icon: Icons.folder_special_outlined,
+                  icon: LucideIcons.folderHeart,
                   itemLabel: (g) => g == '__none__' ? 'Chưa phân nhóm' : g,
                   onChanged: onGroupChanged,
                   onClear: () => onGroupChanged(null),
@@ -118,7 +119,7 @@ class WorkspaceReportFilterDropdowns extends StatelessWidget {
                   value: currentTag,
                   items: tags,
                   hintText: 'Mọi nhãn',
-                  icon: Icons.label_outline,
+                  icon: LucideIcons.tag,
                   itemLabel: (t) => t.name,
                   onChanged: (t) => onTagChanged(t.id),
                   onClear: () => onTagChanged(null),
@@ -132,7 +133,7 @@ class WorkspaceReportFilterDropdowns extends StatelessWidget {
                   value: currentUser,
                   items: users,
                   hintText: 'Mọi người',
-                  icon: Icons.person_outline,
+                  icon: LucideIcons.user,
                   itemLabel: (u) => u['name'] ?? u['id'] ?? '',
                   itemSubtitle: (u) => u['position'],
                   onChanged: (u) => onUserChanged(u['id']),

@@ -5,6 +5,7 @@ import '../../../../data/datasources/workspace_finance_api.dart';
 import 'finance_format.dart';
 import 'finance_summary.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bộ lọc sổ chứng từ (như `ProjectVoucherFilter`); 'all' là không lọc.
 class VoucherFilter {
@@ -80,7 +81,7 @@ class FinanceLedger extends StatelessWidget {
                 const Spacer(),
                 TextButton.icon(
                   onPressed: onOpenFilter,
-                  icon: const Icon(Icons.filter_list, size: 16),
+                  icon: const Icon(LucideIcons.listFilter, size: 16),
                   label: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text('common.filter'.tr()),
                     if (facets > 0) ...[const SizedBox(width: 4), _Badge('$facets')],

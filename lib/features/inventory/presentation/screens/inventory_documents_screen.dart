@@ -14,6 +14,7 @@ import '../../../../core/theme/colors.dart';
 import '../widgets/dialogs/inventory_document_create_dialog.dart';
 import '../widgets/sheets/inventory_document_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Xuất/nhập kho" — góc nhìn "Tất cả" (web `MovementList`: danh sách gộp chứng từ và bút toán cũ từ
 /// `GET /stock-movements`) và "Chờ duyệt" (web `StockDocumentApproval`, khi [initialStatus] = `PENDING`).
@@ -335,7 +336,7 @@ class _InventoryDocumentsScreenState extends State<InventoryDocumentsScreen> {
   Widget _reloadButton() => IconButton(
         tooltip: 'inventory.documents.common.reload'.tr(),
         onPressed: _loading ? null : _reload,
-        icon: const Icon(Icons.refresh, size: 20, color: AppColors.slate600),
+        icon: const Icon(LucideIcons.refreshCw, size: 20, color: AppColors.slate600),
       );
 
   Widget _movementHeader(InventoryCapabilities caps) {
@@ -352,7 +353,7 @@ class _InventoryDocumentsScreenState extends State<InventoryDocumentsScreen> {
             ElevatedButton.icon(
               style: docButtonStyle(primary: true),
               onPressed: _createDocument,
-              icon: const Icon(Icons.note_add_outlined, size: 16),
+              icon: const Icon(LucideIcons.filePlus, size: 16),
               label: Text('inventory.documents.movements.create'.tr()),
             ),
         ],
@@ -364,7 +365,7 @@ class _InventoryDocumentsScreenState extends State<InventoryDocumentsScreen> {
             controller: _searchCtrl,
             textInputAction: TextInputAction.search,
             decoration: docInputDecoration(hint: 'inventory.documents.filter.search_hint'.tr()).copyWith(
-              prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+              prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
               prefixIconConstraints: const BoxConstraints(minWidth: 34),
             ),
             onChanged: _onSearch,
@@ -379,7 +380,7 @@ class _InventoryDocumentsScreenState extends State<InventoryDocumentsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           ),
-          icon: const Icon(Icons.tune, size: 16),
+          icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
           label: Text(activeFilters > 0
               ? 'inventory.documents.filter.toggle_count'.tr(args: {'n': activeFilters})
               : 'inventory.documents.filter.toggle'.tr()),

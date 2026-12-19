@@ -6,6 +6,7 @@ import '../../auth/data/models/platform_models.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
 import '../../../shared/widgets/user_avatar.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Clean User Account Card for Admin & User Management
 class UserAccountCard extends StatelessWidget {
@@ -80,7 +81,7 @@ class UserAccountCard extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.security_outlined, size: 14, color: AppColors.slate500),
+                    const Icon(LucideIcons.shield, size: 14, color: AppColors.slate500),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
@@ -98,7 +99,7 @@ class UserAccountCard extends StatelessWidget {
               if (onAssignRole != null)
                 TextButton.icon(
                   onPressed: onAssignRole,
-                  icon: const Icon(Icons.admin_panel_settings_outlined, size: 14),
+                  icon: const Icon(LucideIcons.shieldCheck, size: 14),
                   label: Text('org_widgets.user.assign_role'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primary,

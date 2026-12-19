@@ -11,6 +11,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/related_object_models.dart';
 import 'related_object_create_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const Color _ink = WebPalette.neutral900;
 const Color _muted = WebPalette.neutral500;
@@ -205,7 +206,7 @@ class _WorkspaceRelatedObjectsPanelState extends State<WorkspaceRelatedObjectsPa
             if (canAdd)
               FilledButton.icon(
                 onPressed: _add,
-                icon: const Icon(Icons.add_link, size: 16),
+                icon: const Icon(LucideIcons.link2, size: 16),
                 label: const Text('Thêm liên kết', style: TextStyle(fontSize: 12.5)),
               ),
           ],
@@ -236,7 +237,7 @@ class _WorkspaceRelatedObjectsPanelState extends State<WorkspaceRelatedObjectsPa
                 const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: _add,
-                  icon: const Icon(Icons.add_link, size: 16),
+                  icon: const Icon(LucideIcons.link2, size: 16),
                   label: const Text('Thêm liên kết'),
                 ),
               ],
@@ -293,7 +294,7 @@ class _FilterMenu extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 180),
             child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
           ),
-          const Icon(Icons.arrow_drop_down, size: 18),
+          const Icon(LucideIcons.chevronDown, size: 18),
         ]),
       ),
     );
@@ -348,7 +349,7 @@ class _RelatedCard extends StatelessWidget {
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
                               color: href == null ? _ink : _blue)),
-                      if (href != null) const Icon(Icons.open_in_new, size: 14, color: _blue),
+                      if (href != null) const Icon(LucideIcons.externalLink, size: 14, color: _blue),
                       if (item.status != null)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -363,7 +364,7 @@ class _RelatedCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onRemove,
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: _muted),
-                  icon: const Icon(Icons.link_off, size: 15),
+                  icon: const Icon(LucideIcons.unlink, size: 15),
                   label: const Text('Gỡ', style: TextStyle(fontSize: 12)),
                 ),
             ],
@@ -545,7 +546,7 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
                   const Expanded(
                     child: Text('Thêm liên kết', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink)),
                   ),
-                  IconButton(onPressed: _saving ? null : () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                  IconButton(onPressed: _saving ? null : () => Navigator.pop(context), icon: const Icon(LucideIcons.x)),
                 ]),
               ),
               Padding(
@@ -578,7 +579,7 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: _saving ? null : _createNew,
-                      icon: const Icon(Icons.add, size: 18),
+                      icon: const Icon(LucideIcons.plus, size: 18),
                       label: Text('Tạo mới ${_currentKind!.label.toLowerCase()}'),
                     ),
                   ),
@@ -590,7 +591,7 @@ class _AddRelatedSheetState extends State<_AddRelatedSheet> {
                   enabled: !_saving,
                   decoration: InputDecoration(
                     isDense: true,
-                    prefixIcon: const Icon(Icons.search, size: 18),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18),
                     hintText: 'Tìm theo mã hoặc tên',
                     border: const OutlineInputBorder(),
                     suffixIcon: _searching

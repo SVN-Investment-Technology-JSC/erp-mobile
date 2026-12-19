@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/chat_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thanh tin nhắn đã ghim ở đầu luồng chat (tối đa 5 tin/hội thoại, mới ghim trước — 1:1 Web).
 class ChatPinnedMessagesBar extends StatelessWidget {
@@ -39,7 +40,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.push_pin_rounded, size: 17, color: WebPalette.info500),
+                    const Icon(LucideIcons.pin, size: 17, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -48,7 +49,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20, color: WebPalette.neutral500),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -153,7 +154,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.push_pin_rounded, size: 15, color: WebPalette.info500),
+              const Icon(LucideIcons.pin, size: 15, color: WebPalette.info500),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(

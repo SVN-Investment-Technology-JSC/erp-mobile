@@ -6,6 +6,7 @@ import '../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../data/dev_toolkit_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab 1 của Developer Toolkit:
 /// - Chuyển đổi Real GPS / Mock GPS
@@ -294,7 +295,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                       onPressed: _loadingRealGps ? null : _readRealGps,
                       icon: _loadingRealGps
                           ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.my_location_rounded, size: 15),
+                          : const Icon(LucideIcons.locateFixed, size: 15),
                       label: const Text('Đọc GPS thật', style: TextStyle(fontSize: 12)),
                     ),
                   ],
@@ -336,7 +337,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: _applyMockCoords,
-                    icon: const Icon(Icons.save_outlined, size: 16),
+                    icon: const Icon(LucideIcons.save, size: 16),
                     label: const Text('Lưu tọa độ mock', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: WebPalette.info500,
@@ -377,7 +378,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                           child: Row(
                             children: [
                               Icon(
-                                Icons.location_on_outlined,
+                                LucideIcons.mapPin,
                                 size: 16,
                                 color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
                               ),
@@ -408,7 +409,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                                 onTap: () => _dev.removeMockHistoryAt(idx),
                                 child: const Padding(
                                   padding: EdgeInsets.all(4),
-                                  child: Icon(Icons.close, size: 15, color: WebPalette.neutral400),
+                                  child: Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                                 ),
                               ),
                             ],
@@ -446,7 +447,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Icon(
-                          Icons.cloud_upload_outlined,
+                          LucideIcons.cloudUpload,
                           size: 16,
                           color: WebPalette.info600X1d4ed8,
                         ),
@@ -476,7 +477,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                                   height: 14,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Icon(Icons.login_rounded, size: 16),
+                              : const Icon(LucideIcons.logIn, size: 16),
                           label: const Text('Check-in thật (API)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: WebPalette.success600X059669,
@@ -496,7 +497,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                                   height: 14,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Icon(Icons.logout_rounded, size: 16),
+                              : const Icon(LucideIcons.logOut, size: 16),
                           label: const Text('Check-out thật (API)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: WebPalette.info500,

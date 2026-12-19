@@ -10,6 +10,7 @@ import '../../../domain/maintenance_plan.dart';
 import '../dialogs/maintenance_schedule_sheets.dart';
 import '../maintenance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lịch bảo trì (web `MaintenanceSchedulesTable`): danh sách lịch định kỳ theo thiết bị, tìm và lọc, tạo, sửa,
 /// tạm dừng / chạy lại, bỏ qua kỳ tới, bảo trì ngay, xoá lịch chưa sinh phiếu.
@@ -204,14 +205,14 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             ),
           ),
-          ListTile(leading: const Icon(Icons.edit_outlined), title: Text('maintenance.plan.act_edit'.tr()), onTap: () => Navigator.pop(ctx, 'edit')),
+          ListTile(leading: const Icon(LucideIcons.pencil), title: Text('maintenance.plan.act_edit'.tr()), onTap: () => Navigator.pop(ctx, 'edit')),
           if (s.isActive) ...[
-            ListTile(leading: const Icon(Icons.play_circle_outline), title: Text('maintenance.plan.act_run'.tr()), onTap: () => Navigator.pop(ctx, 'run')),
-            ListTile(leading: const Icon(Icons.skip_next_outlined), title: Text('maintenance.plan.act_skip'.tr()), onTap: () => Navigator.pop(ctx, 'skip')),
-            ListTile(leading: const Icon(Icons.pause_circle_outline), title: Text('maintenance.plan.act_pause'.tr()), onTap: () => Navigator.pop(ctx, 'pause')),
+            ListTile(leading: const Icon(LucideIcons.circlePlay), title: Text('maintenance.plan.act_run'.tr()), onTap: () => Navigator.pop(ctx, 'run')),
+            ListTile(leading: const Icon(LucideIcons.skipForward), title: Text('maintenance.plan.act_skip'.tr()), onTap: () => Navigator.pop(ctx, 'skip')),
+            ListTile(leading: const Icon(LucideIcons.circlePause), title: Text('maintenance.plan.act_pause'.tr()), onTap: () => Navigator.pop(ctx, 'pause')),
           ] else
             ListTile(
-              leading: const Icon(Icons.play_arrow_rounded),
+              leading: const Icon(LucideIcons.play),
               title: Text(needsProcedureRepick(health)
                   ? 'maintenance.plan.act_repick'.tr()
                   : (s.status == 'draft' ? 'maintenance.plan.act_activate'.tr() : 'maintenance.plan.act_resume'.tr())),
@@ -219,7 +220,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
             ),
           if (widget.canDelete)
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: maintRed),
+              leading: const Icon(LucideIcons.trash2, color: maintRed),
               title: Text('maintenance.plan.act_delete'.tr(), style: const TextStyle(color: maintRed)),
               onTap: () => Navigator.pop(ctx, 'delete'),
             ),
@@ -289,7 +290,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
           if (widget.canManage)
             FilledButton.icon(
               onPressed: _busy ? null : () => _create(),
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text('maintenance.plan.create_btn'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
               style: FilledButton.styleFrom(
                 backgroundColor: maintBlue,
@@ -338,7 +339,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
         if (_busy) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator(minHeight: 2)),
         if (visible.isEmpty)
           MaintEmpty(
-            icon: Icons.calendar_today_outlined,
+            icon: LucideIcons.calendar,
             text: widget.schedules.isEmpty ? 'maintenance.plan.sched_empty'.tr() : 'maintenance.plan.sched_no_match'.tr(),
             action: widget.schedules.isEmpty && widget.canManage
                 ? FilledButton(
@@ -381,14 +382,14 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
             ]),
           ),
           MaintPill(maintTx(status.label), statusColor),
-          if (widget.canManage) const Icon(Icons.more_vert, size: 18, color: AppColors.slate400),
+          if (widget.canManage) const Icon(LucideIcons.ellipsisVertical, size: 18, color: AppColors.slate400),
         ]),
         if (status.note != null)
           Padding(padding: const EdgeInsets.only(top: 6), child: Text(maintTx(status.note!), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500, height: 1.35))),
         const SizedBox(height: 8),
         Wrap(spacing: 14, runSpacing: 4, children: [
-          _meta(Icons.repeat, info.cycle == null ? info.label : '${info.label} · ${maintTx(info.cycle!)}'),
-          _meta(Icons.event, due.date == null ? maintTx(due.text) : '${maintTx(due.text)} · ${due.date}', color: dueColor, bold: true),
+          _meta(LucideIcons.repeat, info.cycle == null ? info.label : '${info.label} · ${maintTx(info.cycle!)}'),
+          _meta(LucideIcons.calendar, due.date == null ? maintTx(due.text) : '${maintTx(due.text)} · ${due.date}', color: dueColor, bold: true),
         ]),
         if (!info.known || !info.active)
           Padding(
@@ -397,8 +398,8 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
           ),
         const SizedBox(height: 4),
         Wrap(spacing: 14, runSpacing: 4, children: [
-          _meta(Icons.account_tree_outlined, procName ?? 'maintenance.plan.procedure_unattached'.tr()),
-          _meta(Icons.person_outline, s.assigneeName ?? 'maintenance.occ.unassigned'.tr()),
+          _meta(LucideIcons.network, procName ?? 'maintenance.plan.procedure_unattached'.tr()),
+          _meta(LucideIcons.user, s.assigneeName ?? 'maintenance.occ.unassigned'.tr()),
         ]),
         if (problem != null)
           Padding(padding: const EdgeInsets.only(top: 6), child: Text(maintTx(problem), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: maintRed))),

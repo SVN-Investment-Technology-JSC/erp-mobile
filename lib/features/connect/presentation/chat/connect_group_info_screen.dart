@@ -6,6 +6,7 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thông tin nhóm của kênh khách, có VAI TRÒ như nhóm chat nội bộ: trưởng nhóm / phó nhóm / thành viên.
 /// - Trưởng & phó: đổi tên, thêm/bớt thành viên, tạo/thu hồi link mời nhóm. Chỉ trưởng nhóm: bổ nhiệm/gỡ phó nhóm.
@@ -158,14 +159,14 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                     const SizedBox(width: 12),
                     Expanded(child: Text(info.title, key: const Key('groupTitle'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ConnectStyle.ink))),
                     if (canManage)
-                      IconButton(key: const Key('renameButton'), tooltip: 'connect.group.rename'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.edit_outlined), onPressed: _rename),
+                      IconButton(key: const Key('renameButton'), tooltip: 'connect.group.rename'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.pencil), onPressed: _rename),
                   ],
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(child: Text('connect.group.members'.tr(args: {'n': info.members.length}), style: const TextStyle(fontWeight: FontWeight.w800, color: ConnectStyle.ink))),
-                    if (canMembers) TextButton.icon(key: const Key('addMembersButton'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: _addMembers, icon: const Icon(Icons.person_add_alt_1_rounded, size: 18), label: Text('connect.group.add'.tr())),
+                    if (canMembers) TextButton.icon(key: const Key('addMembersButton'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: _addMembers, icon: const Icon(LucideIcons.userPlus, size: 18), label: Text('connect.group.add'.tr())),
                   ],
                 ),
                 for (final m in info.members)
@@ -198,7 +199,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                             key: Key('transfer_${m.id}'),
                             tooltip: 'connect.group.transfer'.tr(),
                             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                            icon: const Icon(Icons.workspace_premium_outlined),
+                            icon: const Icon(LucideIcons.award),
                             onPressed: () => _run(() => widget.repository.transferGroupOwner(widget.conversationId, m.id)),
                           ),
                         if (canMembers && m.id != widget.selfId && m.role != ConnectRole.owner)
@@ -206,7 +207,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                             key: Key('remove_${m.id}'),
                             tooltip: 'connect.group.remove'.tr(),
                             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                            icon: const Icon(Icons.person_remove_alt_1_outlined, color: ConnectStyle.danger),
+                            icon: const Icon(LucideIcons.userMinus, color: ConnectStyle.danger),
                             onPressed: () => _run(() => widget.repository.removeGroupMember(widget.conversationId, m.id)),
                           ),
                       ],
@@ -233,7 +234,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                 OutlinedButton.icon(
                   key: const Key('leaveGroupButton'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(ConnectStyle.touch), foregroundColor: ConnectStyle.danger, side: const BorderSide(color: WebPalette.danger100Xfecaca), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  icon: const Icon(Icons.logout_rounded, size: 20),
+                  icon: const Icon(LucideIcons.logOut, size: 20),
                   label: Text('connect.chat.leave'.tr()),
                   onPressed: _leave,
                 ),

@@ -8,6 +8,7 @@ import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
 import '../utils/inventory_number.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chọn serial (web `SerialPickerDrawer`). Xuất: chỉ serial đang ở kho xuất, Trong kho, Đạt.
 /// Nhập: gõ/quét serial mới. Trả `null` khi đóng không áp dụng.
@@ -168,7 +169,7 @@ class _SerialPickerState extends State<_SerialPicker> {
             controller: _scan,
             decoration: invInputDecoration(
               hint: 'inventory.assets.serial_scan_hint'.tr(),
-              suffix: IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), onPressed: _applyScan),
+              suffix: IconButton(icon: const Icon(LucideIcons.circlePlus, size: 20), onPressed: _applyScan),
             ),
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _applyScan(),

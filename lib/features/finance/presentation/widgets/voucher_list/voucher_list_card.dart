@@ -5,6 +5,7 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng phiếu ở danh sách (web: các cột mặc định của bảng phiếu, dựng thành thẻ).
 /// Dòng 1: mã + số tiền; dòng 2: nội dung; dòng 3: tài khoản/lý do/đối tượng/hạch toán; dòng 4: ngày · người tạo · trạng thái.
@@ -68,7 +69,7 @@ class VoucherListCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: Icon(
-                      selected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                      selected ? LucideIcons.squareCheckBig : LucideIcons.square,
                       size: 22,
                       color: selectable ? (selected ? FinanceColors.primary : FinanceColors.muted) : WebPalette.neutral300,
                     ),
@@ -78,7 +79,7 @@ class VoucherListCard extends StatelessWidget {
                   IconButton(
                     tooltip: 'finance.voucher_list.menu_title'.tr(),
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.more_vert_rounded, color: FinanceColors.muted, size: 20),
+                    icon: const Icon(LucideIcons.ellipsisVertical, color: FinanceColors.muted, size: 20),
                     onPressed: onMore,
                   )
                 else
@@ -141,7 +142,7 @@ class VoucherListCard extends StatelessWidget {
           const SizedBox(height: 2),
           Row(
             children: [
-              const Icon(Icons.folder_outlined, size: 13, color: FinanceColors.faint),
+              const Icon(LucideIcons.folder, size: 13, color: FinanceColors.faint),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(v.allocation!.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _meta),
@@ -152,12 +153,12 @@ class VoucherListCard extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.event_outlined, size: 13, color: FinanceColors.faint),
+            const Icon(LucideIcons.calendar, size: 13, color: FinanceColors.faint),
             const SizedBox(width: 4),
             Text(formatFinanceDate(v.voucherDate), style: _meta),
             if ((v.createdByName ?? '').isNotEmpty || (v.requestedByName ?? '').isNotEmpty) ...[
               const SizedBox(width: 10),
-              const Icon(Icons.person_outline_rounded, size: 13, color: FinanceColors.faint),
+              const Icon(LucideIcons.user, size: 13, color: FinanceColors.faint),
               const SizedBox(width: 4),
               // Web: phiếu thu tự động từ CRM — người lập là hệ thống, kèm người đề nghị bên CRM.
               Expanded(
@@ -182,7 +183,7 @@ class VoucherListCard extends StatelessWidget {
               Tooltip(
                 message: financeMissingFieldsMessage(v.kind, v.missingFields),
                 triggerMode: TooltipTriggerMode.tap,
-                child: const Icon(Icons.warning_amber_rounded, size: 16, color: WebPalette.warning600Xd97706),
+                child: const Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.warning600Xd97706),
               ),
             ],
           ],

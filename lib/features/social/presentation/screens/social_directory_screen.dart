@@ -13,6 +13,7 @@ import '../widgets/components/social_common_widgets.dart';
 import '../widgets/components/social_user_avatar.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _kMuted = WebPalette.neutral500;
 const _kText = WebPalette.neutral900;
@@ -210,12 +211,12 @@ class _SocialDirectoryScreenState extends State<SocialDirectoryScreen> {
                   decoration: InputDecoration(
                     hintText: 'Tìm tên, số điện thoại, phòng ban, chức danh',
                     hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 22),
+                    prefixIcon: const Icon(LucideIcons.search, size: 22),
                     suffixIcon: query.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Xoá tìm kiếm',
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 18),
                             onPressed: () => setState(_search.clear),
                           ),
                     isDense: true,
@@ -316,9 +317,9 @@ class _SocialDirectoryScreenState extends State<SocialDirectoryScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        option('Phòng ban', Icons.apartment_rounded, SocialDirectoryGrouping.unit),
+        option('Phòng ban', LucideIcons.building2, SocialDirectoryGrouping.unit),
         const SizedBox(width: 2),
-        option('A–Z', Icons.sort_by_alpha_rounded, SocialDirectoryGrouping.letter),
+        option('A–Z', LucideIcons.arrowDownAZ, SocialDirectoryGrouping.letter),
       ],
     );
   }
@@ -463,7 +464,7 @@ class _PersonTile extends StatelessWidget {
                       person.hasPhone
                           ? Row(
                               children: [
-                                const Icon(Icons.phone_rounded, size: 13, color: _kGreen),
+                                const Icon(LucideIcons.phone, size: 13, color: _kGreen),
                                 const SizedBox(width: 5),
                                 Flexible(
                                   child: Text(
@@ -491,7 +492,7 @@ class _PersonTile extends StatelessWidget {
                     foregroundColor: _kGreen,
                     disabledForegroundColor: WebPalette.neutral300,
                   ),
-                  icon: const Icon(Icons.call_rounded, size: 20),
+                  icon: const Icon(LucideIcons.phone, size: 20),
                 ),
               ],
             ),
@@ -566,14 +567,14 @@ class _PersonSheet extends StatelessWidget {
               ),
             const SizedBox(height: 16),
             _InfoRow(
-              icon: Icons.phone_rounded,
+              icon: LucideIcons.phone,
               color: _kGreen,
               label: 'Điện thoại',
               value: person.hasPhone ? person.phone! : 'Chưa cập nhật',
               muted: !person.hasPhone,
             ),
             if (person.email != null)
-              _InfoRow(icon: Icons.mail_outline_rounded, color: _kBlue, label: 'Email', value: person.email!),
+              _InfoRow(icon: LucideIcons.mail, color: _kBlue, label: 'Email', value: person.email!),
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
@@ -585,7 +586,7 @@ class _PersonSheet extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                icon: const Icon(Icons.call_rounded, size: 20),
+                icon: const Icon(LucideIcons.phone, size: 20),
                 label: Text(person.hasPhone ? 'Gọi ${person.phone}' : 'Chưa có số để gọi'),
               ),
             ),
@@ -595,12 +596,12 @@ class _PersonSheet extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _ActionChip(key: const Key('sheetSms'), icon: Icons.sms_outlined, label: 'Nhắn SMS', onTap: person.hasPhone ? onSms : null),
-                _ActionChip(key: const Key('sheetCopy'), icon: Icons.copy_rounded, label: 'Sao chép số', onTap: person.hasPhone ? onCopy : null),
+                _ActionChip(key: const Key('sheetSms'), icon: LucideIcons.messageSquareMore, label: 'Nhắn SMS', onTap: person.hasPhone ? onSms : null),
+                _ActionChip(key: const Key('sheetCopy'), icon: LucideIcons.copy, label: 'Sao chép số', onTap: person.hasPhone ? onCopy : null),
                 if (person.email != null)
-                  _ActionChip(key: const Key('sheetEmail'), icon: Icons.mail_outline_rounded, label: 'Gửi email', onTap: onEmail),
+                  _ActionChip(key: const Key('sheetEmail'), icon: LucideIcons.mail, label: 'Gửi email', onTap: onEmail),
                 if (canChat)
-                  _ActionChip(key: const Key('sheetChat'), icon: Icons.chat_bubble_outline_rounded, label: 'Chat nội bộ', onTap: onChat),
+                  _ActionChip(key: const Key('sheetChat'), icon: LucideIcons.messageCircle, label: 'Chat nội bộ', onTap: onChat),
               ],
             ),
           ],

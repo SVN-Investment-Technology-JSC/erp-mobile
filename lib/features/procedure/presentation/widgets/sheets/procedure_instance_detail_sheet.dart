@@ -19,6 +19,7 @@ import '../components/procedure_wbs_section.dart';
 import '../components/procedure_material_status.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProcedureDetailSheetWidget extends StatefulWidget {
   final ProcedureInstance initialItem;
@@ -620,7 +621,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                 targets: [ErpShareTarget(label: 'share_link.label_procedure'.tr(), url: ErpShareLink.procedureInstance(currentItem.id))],
                               ),
                             IconButton(
-                              icon: const Icon(Icons.close, size: 20, color: AppColors.slate500),
+                              icon: const Icon(LucideIcons.x, size: 20, color: AppColors.slate500),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
                               onPressed: () => Navigator.pop(context),
@@ -999,7 +1000,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.attach_file, size: 14, color: WebPalette.neutral500),
+                                            const Icon(LucideIcons.paperclip, size: 14, color: WebPalette.neutral500),
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
@@ -1130,7 +1131,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                             shape: BoxShape.circle,
                                           ),
                                           alignment: Alignment.center,
-                                          child: const Icon(Icons.check, size: 12, color: Colors.white),
+                                          child: const Icon(LucideIcons.check, size: 12, color: Colors.white),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -1170,7 +1171,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(Icons.keyboard_arrow_up, size: 14, color: WebPalette.neutral500),
+                                              const Icon(LucideIcons.chevronUp, size: 14, color: WebPalette.neutral500),
                                               const SizedBox(width: 2),
                                               Text(
                                                 'Thu gọn bước ${step.order}',
@@ -1248,9 +1249,9 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   ),
                                   alignment: Alignment.center,
                                   child: isDone
-                                      ? const Icon(Icons.check, size: 12, color: Colors.white)
+                                      ? const Icon(LucideIcons.check, size: 12, color: Colors.white)
                                       : (isRejected
-                                          ? const Icon(Icons.close, size: 12, color: Colors.white)
+                                          ? const Icon(LucideIcons.x, size: 12, color: Colors.white)
                                           : Text(
                                               '${step.order}',
                                               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
@@ -1291,7 +1292,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                             ),
                                           ),
                                           if (isDone)
-                                            const Icon(Icons.keyboard_arrow_down, size: 16, color: WebPalette.neutral400)
+                                            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral400)
                                           else
                                             const Text('—', style: TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                                         ],
@@ -1396,7 +1397,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
-                                    child: const Icon(Icons.history, size: 14, color: WebPalette.neutral500),
+                                    child: const Icon(LucideIcons.history, size: 14, color: WebPalette.neutral500),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(

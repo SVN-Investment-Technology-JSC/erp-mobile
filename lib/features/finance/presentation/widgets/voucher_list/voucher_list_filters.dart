@@ -4,6 +4,7 @@ import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phạm vi xem (web `Scope`): `procedure` là bộ lọc "Từ quy trình" (tham số `source`), còn lại là tham số `scope`.
 enum VoucherListScope {
@@ -82,13 +83,13 @@ class VoucherListFilters extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: 'finance.voucher_list.search_hint'.tr(),
                   hintStyle: const TextStyle(fontSize: 13, color: FinanceColors.faint),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: FinanceColors.muted),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20, color: FinanceColors.muted),
                   suffixIcon: ValueListenableBuilder<TextEditingValue>(
                     valueListenable: searchController,
                     builder: (_, value, _) => value.text.isEmpty
                         ? const SizedBox.shrink()
                         : IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 18),
                             onPressed: () {
                               searchController.clear();
                               onSearchChanged('');
@@ -126,7 +127,7 @@ class VoucherListFilters extends StatelessWidget {
                   child: SizedBox(
                     width: 46,
                     height: 46,
-                    child: Icon(Icons.tune_rounded,
+                    child: Icon(LucideIcons.slidersHorizontal,
                         color: activeFilterCount > 0 ? FinanceColors.primary : FinanceColors.muted, size: 21),
                   ),
                 ),

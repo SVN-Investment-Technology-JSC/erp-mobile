@@ -20,6 +20,7 @@ import '../../../../chat/presentation/thread/work_chat_thread_backend.dart' show
 import '../../../../chat/presentation/widgets/components/work_chat_thread_launcher.dart';
 import '../dialogs/workspace_upload_document_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở trao đổi của công việc hoặc dự án (`entityType`: `'work_item'` | `'project'`) bằng khung chat kiểu Messenger
 /// dùng chung với chat nội bộ (trả lời, biểu cảm, ghim, tìm tin, chuyển tiếp, đã xem, đang nhập...), giống web.
@@ -376,7 +377,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                   for (final d in options)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.description_outlined, size: 20),
+                      leading: const Icon(LucideIcons.fileText, size: 20),
                       title: Text(d.name, style: const TextStyle(fontSize: 13.5)),
                       onTap: () => Navigator.pop(ctx, d.id),
                     ),
@@ -400,7 +401,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                     ? InkWell(
                         onTap: _pickExisting,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.add_link_rounded, size: 15, color: WebPalette.info500),
+                          const Icon(LucideIcons.link2, size: 15, color: WebPalette.info500),
                           const SizedBox(width: 4),
                           Text(
                             (_attachmentIds.isEmpty ? 'workspace.task_chat.attach_existing' : 'workspace.task_chat.attach_more')
@@ -420,7 +421,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.search_rounded, size: 14, color: WebPalette.neutral500),
+                      Icon(LucideIcons.search, size: 14, color: WebPalette.neutral500),
                       SizedBox(width: 3),
                       Text('Tìm tin', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                     ],
@@ -450,7 +451,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                   ),
                   InkWell(
                     onTap: () => setState(() => _replyTo = null),
-                    child: const Icon(Icons.close_rounded, size: 15, color: WebPalette.neutral500),
+                    child: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -462,7 +463,7 @@ class _WorkspaceTaskChatThreadState extends State<WorkspaceTaskChatThread> {
                 for (final id in _attachmentIds)
                   InputChip(
                     visualDensity: VisualDensity.compact,
-                    avatar: const Icon(Icons.attach_file_rounded, size: 14),
+                    avatar: const Icon(LucideIcons.paperclip, size: 14),
                     label: Text(_documentName(id), style: const TextStyle(fontSize: 12)),
                     onDeleted: () => _removeAttachmentChip(id),
                   ),
@@ -556,7 +557,7 @@ class _WorkspaceThreadSearchSheetState extends State<_WorkspaceThreadSearchSheet
               const Expanded(
                 child: Text('Tìm tin trong công việc', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               ),
-              IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(context)),
+              IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
             ],
           ),
           TextField(
@@ -565,8 +566,8 @@ class _WorkspaceThreadSearchSheetState extends State<_WorkspaceThreadSearchSheet
             onSubmitted: (_) => _runSearch(),
             decoration: InputDecoration(
               hintText: 'Nhập từ khoá rồi nhấn tìm...',
-              prefixIcon: const Icon(Icons.search_rounded, size: 18),
-              suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward_rounded, size: 18), onPressed: _runSearch),
+              prefixIcon: const Icon(LucideIcons.search, size: 18),
+              suffixIcon: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 18), onPressed: _runSearch),
               isDense: true,
               filled: true,
               fillColor: WebPalette.neutral100,

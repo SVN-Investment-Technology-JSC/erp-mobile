@@ -10,6 +10,7 @@ import 'crm_quote_extra_logic.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_line_extras_logic.dart';
 import 'crm_quote_logic.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cột "Lưu dùng lại" của người đăng nhập (`GET/PUT /quote-saved-columns/me`); [columns] null khi chưa tải xong hoặc lỗi.
 class CrmQuoteSavedColumns extends ChangeNotifier {
@@ -401,7 +402,7 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
                 onPressed: _busy || index == 0
                     ? null
                     : () => _run({'lineColumnOrder': crmMoveToken(_order, shown, row.token, -1)}),
-                icon: const Icon(Icons.arrow_upward_rounded, size: 20, color: CrmColors.muted),
+                icon: const Icon(LucideIcons.arrowUp, size: 20, color: CrmColors.muted),
               ),
               IconButton(
                 tooltip: 'crm.quotes.extra.move_down'.tr(),
@@ -409,12 +410,12 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
                 onPressed: _busy || index == shown.length - 1
                     ? null
                     : () => _run({'lineColumnOrder': crmMoveToken(_order, shown, row.token, 1)}),
-                icon: const Icon(Icons.arrow_downward_rounded, size: 20, color: CrmColors.muted),
+                icon: const Icon(LucideIcons.arrowDown, size: 20, color: CrmColors.muted),
               ),
               if (column != null)
                 PopupMenuButton<String>(
                   enabled: !_busy,
-                  icon: const Icon(Icons.more_vert_rounded, color: CrmColors.muted),
+                  icon: const Icon(LucideIcons.ellipsisVertical, color: CrmColors.muted),
                   onSelected: (a) => a == 'rename' ? _rename(column) : _remove(column),
                   itemBuilder: (_) => [
                     PopupMenuItem(value: 'rename', child: Text('crm.quotes.columns.rename'.tr())),
@@ -525,7 +526,7 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
                     _addError = null;
                     _newName.clear();
                   }),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(LucideIcons.x),
                 ),
               ],
             ),
@@ -540,7 +541,7 @@ class _ColumnsSheetState extends State<_ColumnsSheet> {
                       _after = null;
                       _adding = true;
                     }),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text('crm.quotes.columns.add_label'.tr()),
             ),
           ),

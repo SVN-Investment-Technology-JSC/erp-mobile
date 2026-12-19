@@ -5,6 +5,7 @@ import 'unit_member_picker_sheet.dart';
 import 'letter_file_actions.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card danh sách "Phòng ban xử lý" đồng bộ 1:1 với Savina Web AssignmentsSection
 class LetterAssignmentsSectionView extends StatefulWidget {
@@ -415,7 +416,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: isBusy ? null : () => _handlePickHandler(assignment),
-            icon: const Icon(Icons.person_add_alt_1_outlined, size: 14),
+            icon: const Icon(LucideIcons.userPlus, size: 14),
             label: Text(
               assignment.handlerName != null ? 'correspondence.assignment.change_handler'.tr() : 'correspondence.assignment.assign_handler'.tr(),
               style: const TextStyle(fontSize: 12),
@@ -504,7 +505,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                         height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
                       )
-                    : const Icon(Icons.upload_file_outlined, size: 15, color: WebPalette.neutral600),
+                    : const Icon(LucideIcons.fileUp, size: 15, color: WebPalette.neutral600),
                 label: Text(
                   isUploading ? 'correspondence.assignment.uploading'.tr() : 'correspondence.assignment.upload_result'.tr(),
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
@@ -555,7 +556,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
         children: [
           Row(
             children: [
-              const Icon(Icons.attach_file, size: 14, color: WebPalette.neutral500),
+              const Icon(LucideIcons.paperclip, size: 14, color: WebPalette.neutral500),
               const SizedBox(width: 4),
               Text(
                 'correspondence.assignment.result_files'.tr(args: {'count': files.length}),

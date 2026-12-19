@@ -11,6 +11,7 @@ import 'create_item_draft_fields.dart';
 import 'create_item_form_widgets.dart';
 import 'create_item_title_field.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dữ liệu dùng chung cho mọi dòng của form tạo nhiều việc.
 class CreateItemDraftContext {
@@ -103,14 +104,14 @@ class CreateItemDraftEditor extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           CreateItemIconButton(
-            icon: Icons.copy_outlined,
+            icon: LucideIcons.copy,
             tooltip: 'workspace.create_item.duplicate'.tr(),
             color: WebPalette.info500,
             onTap: onDuplicate,
           ),
           const SizedBox(width: 6),
           CreateItemIconButton(
-            icon: Icons.delete_outline,
+            icon: LucideIcons.trash2,
             tooltip: 'workspace.create_item.remove_row'.tr(),
             color: WebPalette.danger500,
             onTap: multi ? onRemove : null,
@@ -137,7 +138,7 @@ class CreateItemDraftEditor extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(collapsed ? Icons.chevron_right : Icons.expand_more, size: 18, color: kCreateItemMuted),
+                  Icon(collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown, size: 18, color: kCreateItemMuted),
                   const SizedBox(width: 4),
                   CircleAvatar(
                     radius: 11,
@@ -277,7 +278,7 @@ class CreateItemDraftEditor extends StatelessWidget {
               child: CreateItemBox(
                 text: createItemFormatDate(d.startDate),
                 placeholder: d.startDate == null,
-                trailing: Icons.calendar_today_outlined,
+                trailing: LucideIcons.calendar,
               ),
             ),
           ),
@@ -288,7 +289,7 @@ class CreateItemDraftEditor extends StatelessWidget {
               child: CreateItemBox(
                 text: createItemFormatDate(d.dueDate),
                 placeholder: d.dueDate == null,
-                trailing: Icons.calendar_today_outlined,
+                trailing: LucideIcons.calendar,
               ),
             ),
           ),
@@ -302,7 +303,7 @@ class CreateItemDraftEditor extends StatelessWidget {
               onTap: onPickParent,
               child: CreateItemBox(
                 text: d.parentId.isEmpty ? 'workspace.create_item.project_root'.tr() : parentLabel,
-                leading: Icons.search,
+                leading: LucideIcons.search,
               ),
             ),
           ),

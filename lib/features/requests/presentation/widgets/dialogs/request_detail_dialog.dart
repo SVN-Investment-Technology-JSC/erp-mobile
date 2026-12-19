@@ -14,6 +14,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../sheets/request_full_detail_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _resolveApproverName(AttendanceCorrection c) {
   final uuidPattern = RegExp(
@@ -115,36 +116,36 @@ void showCorrectionDetailDialog({
   }
 
   // Kind Icon & Styling (Matching Web 1:1)
-  IconData kindIcon = Icons.description_outlined;
+  IconData kindIcon = LucideIcons.fileText;
   Color kindBoxColor = WebPalette.neutral100;
   Color kindColor = WebPalette.neutral600;
 
   if (c.kind == 'ot') {
-    kindIcon = Icons.access_time_rounded;
+    kindIcon = LucideIcons.clock;
     kindBoxColor = WebPalette.info50Xede9fe;
     kindColor = const Color(0xFF7C3AED);
   } else if (c.kind == 'leave') {
-    kindIcon = Icons.calendar_today_outlined;
+    kindIcon = LucideIcons.calendar;
     kindBoxColor = WebPalette.success50Xecfdf5;
     kindColor = WebPalette.success600X059669;
   } else if (c.kind == 'business_trip') {
-    kindIcon = Icons.business_center_outlined;
+    kindIcon = LucideIcons.briefcase;
     kindBoxColor = WebPalette.warning50Xfff7ed;
     kindColor = WebPalette.warning500Xea580c;
   } else if (c.kind == 'shift_change') {
-    kindIcon = Icons.swap_horiz_rounded;
+    kindIcon = LucideIcons.arrowLeftRight;
     kindBoxColor = WebPalette.neutral100Xf0fdfa;
     kindColor = WebPalette.info800X0d9488;
   } else if (c.kind == 'correction') {
-    kindIcon = Icons.description_outlined;
+    kindIcon = LucideIcons.fileText;
     kindBoxColor = WebPalette.danger50Xfff1f2;
     kindColor = WebPalette.danger500Xe11d48;
   } else if (c.kind == 'advance') {
-    kindIcon = Icons.account_balance_wallet_outlined;
+    kindIcon = LucideIcons.wallet;
     kindBoxColor = WebPalette.neutral100Xeef2ff;
     kindColor = WebPalette.info500X4f46e5;
   } else if (c.kind == 'absence') {
-    kindIcon = Icons.person_off_outlined;
+    kindIcon = LucideIcons.userX;
     kindBoxColor = WebPalette.danger50Xfff1f2;
     kindColor = WebPalette.danger500Xe11d48;
   }
@@ -498,7 +499,7 @@ void showCorrectionDetailDialog({
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
-                                child: const Icon(Icons.check, size: 14, color: WebPalette.success600X059669),
+                                child: const Icon(LucideIcons.check, size: 14, color: WebPalette.success600X059669),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -547,9 +548,9 @@ void showCorrectionDetailDialog({
                                 ),
                                 alignment: Alignment.center,
                                 child: c.status == 'APPROVED'
-                                    ? const Icon(Icons.check, size: 14, color: WebPalette.success600X059669)
+                                    ? const Icon(LucideIcons.check, size: 14, color: WebPalette.success600X059669)
                                     : c.status == 'REJECTED'
-                                        ? const Icon(Icons.close, size: 14, color: WebPalette.danger500)
+                                        ? const Icon(LucideIcons.x, size: 14, color: WebPalette.danger500)
                                         : Container(
                                             width: 7,
                                             height: 7,
@@ -687,7 +688,7 @@ void showCorrectionDetailDialog({
                           Navigator.pop(ctx);
                           await onCancelRequest(c);
                         },
-                        icon: const Icon(Icons.cancel_outlined, size: 15, color: WebPalette.danger500),
+                        icon: const Icon(LucideIcons.circleX, size: 15, color: WebPalette.danger500),
                         label: const Text(
                           'Thu hồi đơn',
                           style: TextStyle(

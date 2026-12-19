@@ -4,19 +4,20 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/colors.dart';
 import 'google_drive_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Biểu tượng Google Drive đơn sắc (dùng chung cho mục lối vào và lối tắt).
-const IconData kGoogleDriveIcon = Icons.add_to_drive_outlined;
+const IconData kGoogleDriveIcon = LucideIcons.hardDriveUpload;
 
 IconData googleFileIcon(String mime, {bool folder = false}) {
-  if (folder) return Icons.folder_outlined;
-  if (mime.contains('spreadsheet') || mime.contains('excel') || mime.contains('csv')) return Icons.table_chart_outlined;
-  if (mime.contains('presentation') || mime.contains('powerpoint')) return Icons.slideshow_outlined;
-  if (mime.contains('pdf')) return Icons.picture_as_pdf_outlined;
-  if (mime.startsWith('image/')) return Icons.image_outlined;
-  if (mime.startsWith('video/')) return Icons.videocam_outlined;
-  if (mime.startsWith('audio/')) return Icons.audiotrack_outlined;
-  return Icons.description_outlined;
+  if (folder) return LucideIcons.folder;
+  if (mime.contains('spreadsheet') || mime.contains('excel') || mime.contains('csv')) return LucideIcons.table2;
+  if (mime.contains('presentation') || mime.contains('powerpoint')) return LucideIcons.presentation;
+  if (mime.contains('pdf')) return LucideIcons.fileText;
+  if (mime.startsWith('image/')) return LucideIcons.image;
+  if (mime.startsWith('video/')) return LucideIcons.video;
+  if (mime.startsWith('audio/')) return LucideIcons.music;
+  return LucideIcons.fileText;
 }
 
 /// Nhãn nhỏ "Google Drive" (khác tệp ERP).

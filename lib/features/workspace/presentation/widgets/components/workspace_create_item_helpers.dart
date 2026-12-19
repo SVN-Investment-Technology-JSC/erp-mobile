@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../procedure/data/models/procedure_models.dart';
 import '../../../data/models/workspace_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Giới hạn điều kiện hoàn thành — contracts-workspace `MAX_COMPLETION_CONDITIONS`,
 /// `MAX_COMPLETION_CONDITION_LENGTH`.
@@ -201,7 +202,7 @@ class CreateItemParentDoneNotice extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline, size: 16, color: WebPalette.info500),
+              const Icon(LucideIcons.info, size: 16, color: WebPalette.info500),
               const SizedBox(width: 6),
               Expanded(
                 child: Text('workspace.create_item.parent_done_title'.tr(),
@@ -252,7 +253,7 @@ PopupMenuItem<String> buildCheckedMenuItem(String value, String label, bool isSe
             ),
           ),
         ),
-        if (isSelected) const Icon(Icons.check, size: 16, color: WebPalette.info500),
+        if (isSelected) const Icon(LucideIcons.check, size: 16, color: WebPalette.info500),
       ],
     ),
   );

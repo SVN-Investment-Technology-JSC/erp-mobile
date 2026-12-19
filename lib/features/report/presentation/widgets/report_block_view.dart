@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../domain/report_logic.dart';
 import '../../domain/report_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trạng thái tải số liệu của một khối.
 class ReportBlockState {
@@ -247,7 +248,7 @@ class _ReportTableViewState extends State<ReportTableView> {
                               Flexible(child: Text(result.columns[i].label, style: headStyle)),
                               if (_sortCol == i)
                                 Icon(
-                                  _asc ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                                  _asc ? LucideIcons.arrowUp : LucideIcons.arrowDown,
                                   size: 13,
                                   color: WebPalette.info500,
                                 ),

@@ -12,6 +12,7 @@ import 'linked_docs_detail_sheet.dart';
 import 'linked_docs_dialogs.dart';
 import 'linked_docs_shared.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Tài liệu" của công việc — web `DocumentPanel compact linkedTo={{entityType:'work_item', entityId}}`.
 class WorkspaceLinkedDocumentsPanel extends StatefulWidget {
@@ -275,13 +276,13 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
             onPressed: widget.projectId.isEmpty ? null : _upload,
-            icon: const Icon(Icons.note_add_outlined, size: 16),
+            icon: const Icon(LucideIcons.filePlus, size: 16),
             label: Text('common.upload'.tr()),
           ),
           if (widget.projectId.isNotEmpty)
             OutlinedButton.icon(
               onPressed: _attach,
-              icon: const Icon(Icons.link_rounded, size: 16),
+              icon: const Icon(LucideIcons.link2, size: 16),
               label: Text('workspace.linked_docs.attach_existing'.tr()),
             ),
         ]),
@@ -323,7 +324,7 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: 'workspace.linked_docs.search_hint'.tr(),
-            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+            prefixIcon: const Icon(LucideIcons.search, size: 18),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -337,7 +338,7 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         ),
         onPressed: _openFilters,
-        icon: const Icon(Icons.filter_list_rounded, size: 16),
+        icon: const Icon(LucideIcons.listFilter, size: 16),
         label: Text(count > 0 ? '${'common.filter'.tr()} ($count)' : 'common.filter'.tr()),
       ),
     ]);
@@ -357,7 +358,7 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
           Text('workspace.linked_docs.count'.tr(args: {'n': count}), style: const TextStyle(fontSize: 12, color: _muted)),
           IconButton(
             tooltip: 'workspace.linked_docs.reload'.tr(),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const Icon(LucideIcons.refreshCw, size: 18),
             onPressed: _reload,
           ),
         ]),
@@ -397,7 +398,7 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
                     child: LinkedDocBadge(
                       text: UserResolver.resolveName(doc.lockedByUserId).split(' ').last,
                       color: const Color(0xFF7C3AED),
-                      icon: Icons.lock_outline,
+                      icon: LucideIcons.lock,
                     ),
                   ),
                 if (doc.audience == 'customer')
@@ -419,13 +420,13 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
           if (!pending && LinkedDocsUtils.isPreviewable(version?.contentType, fileName: version?.fileName))
             IconButton(
               tooltip: 'workspace.linked_docs.preview'.tr(),
-              icon: const Icon(Icons.visibility_outlined, size: 18),
+              icon: const Icon(LucideIcons.eye, size: 18),
               onPressed: () => LinkedDocsUtils.preview(context, _api,
                   documentId: doc.id, fileName: version?.fileName, contentType: version?.contentType),
             ),
           IconButton(
             tooltip: pending ? 'workspace.linked_docs.pending_tip'.tr() : 'common.download'.tr(),
-            icon: const Icon(Icons.download_rounded, size: 18),
+            icon: const Icon(LucideIcons.download, size: 18),
             onPressed: pending
                 ? null
                 : () => LinkedDocsUtils.download(context, _api, documentId: doc.id, name: doc.name, fileName: doc.fileName),

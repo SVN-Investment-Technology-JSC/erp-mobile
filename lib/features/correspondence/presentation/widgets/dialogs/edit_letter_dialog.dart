@@ -6,6 +6,7 @@ import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../../utils/correspondence_error.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Sửa thông tin công văn" như `EditLetterDialog` của web (chỉ hiện khi `actions.edit`):
 /// công văn đến sửa thông tin vào sổ (đơn vị gửi, số ký hiệu, ngày văn bản, trích yếu, ngày đến, hạn);
@@ -175,10 +176,10 @@ class _EditLetterDialogState extends State<EditLetterDialog> {
             isDense: true,
             suffixIcon: clearable && value.isNotEmpty && !_busy
                 ? IconButton(
-                    icon: const Icon(Icons.clear, size: 16),
+                    icon: const Icon(LucideIcons.x, size: 16),
                     onPressed: () => setState(() => onPicked('')),
                   )
-                : const Icon(Icons.calendar_today_outlined, size: 16),
+                : const Icon(LucideIcons.calendar, size: 16),
           ),
           child: Text(
             value.isEmpty ? '' : CorrespondenceDateUtils.formatDay(value),

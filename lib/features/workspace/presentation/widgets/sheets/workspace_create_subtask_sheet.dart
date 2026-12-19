@@ -15,6 +15,7 @@ import '../create_item/create_item_draft_editor.dart';
 import '../components/workspace_create_item_helpers.dart';
 import 'workspace_parent_task_picker_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Modal "Công việc mới" tạo một hay nhiều công việc trong một lần gửi.
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/work-item-form.tsx (chế độ tạo)
@@ -538,7 +539,7 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
           children: [
             OutlinedButton.icon(
               onPressed: _readOnly ? null : _addRow,
-              icon: const Icon(Icons.add, size: 15),
+              icon: const Icon(LucideIcons.plus, size: 15),
               label: Text('workspace.create_item.add_row'.tr(), style: const TextStyle(fontSize: 12.5)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: WebPalette.neutral900,
@@ -614,7 +615,7 @@ class _CreateSubtaskSheetContentState extends State<_CreateSubtaskSheetContent> 
                       color: WebPalette.danger50Xfee2e2,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.close, size: 16, color: WebPalette.danger400Xef4444),
+                    child: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger400Xef4444),
                   ),
                 ),
               ],

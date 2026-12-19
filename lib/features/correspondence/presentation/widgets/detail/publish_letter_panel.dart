@@ -6,6 +6,7 @@ import 'internal_units_picker.dart';
 import 'letter_action_buttons.dart';
 import '../dialogs/return_letter_dialog.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Văn thư ban hành, lưu trữ" công văn đi đồng bộ 1:1 với Savina Web PublishForm
 class PublishLetterPanel extends StatefulWidget {
@@ -291,7 +292,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
                               CorrespondenceDateUtils.formatDay(_publishedOn),
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: WebPalette.neutral800),
                             ),
-                            const Icon(Icons.calendar_today_outlined, size: 15, color: WebPalette.neutral500),
+                            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -356,7 +357,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
             items: widget.directory.people,
             itemLabel: (p) => p.name,
             hintText: 'correspondence.panel.publish.signer_hint'.tr(),
-            icon: Icons.person_outline,
+            icon: LucideIcons.user,
             showClear: true,
             onChanged: (person) {
               setState(() {
@@ -426,7 +427,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
               items: outgoingRegisters,
               itemLabel: (b) => b.name,
               hintText: autoRegister != null ? 'correspondence.panel.publish.register_auto'.tr(args: {'name': autoRegister.name}) : 'correspondence.panel.publish.register_auto_hint'.tr(),
-              icon: Icons.menu_book_outlined,
+              icon: LucideIcons.bookOpen,
               showClear: true,
               onChanged: (book) {
                 setState(() => _registerId = book.id);
@@ -451,7 +452,7 @@ class _PublishLetterPanelState extends State<PublishLetterPanel> {
             returnButton: widget.letter.actions.returnTargets.isNotEmpty
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleReturn,
-                    icon: const Icon(Icons.undo_rounded, size: 15, color: WebPalette.warning600Xd97706),
+                    icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
                     label: Text('correspondence.panel.reject_return'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning600Xd97706)),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: WebPalette.warning500),

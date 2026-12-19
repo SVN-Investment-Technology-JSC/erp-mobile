@@ -13,6 +13,7 @@ import '../../domain/call_test_ring_logic.dart';
 import '../call_native.dart';
 import '../call_ring_native.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hướng dẫn để **nhận cuộc gọi khi tắt app / máy khoá** (chỉ Android; iOS không có CallKit nên chỉ hiện thông báo thường).
 /// Có hai phần: một lời nhắc MỘT LẦN khi Android 14+ chưa cấp "Thông báo toàn màn hình" ([maybePromptFullScreen]), và thẻ
@@ -224,7 +225,7 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 12),
           childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          leading: const Icon(Icons.phone_in_talk_rounded, color: WebPalette.info500, size: 20),
+          leading: const Icon(LucideIcons.phoneCall, color: WebPalette.info500, size: 20),
           title: const Text('Nhận cuộc gọi khi tắt app',
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
           subtitle: Text(
@@ -249,7 +250,7 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => unawaited(CallPushGuide.showGuideDialog(context, issues: _issues)),
-                icon: const Icon(Icons.menu_book_rounded, size: 16),
+                icon: const Icon(LucideIcons.bookOpen, size: 16),
                 label: Text('call.guide.show_again'.tr(), style: const TextStyle(fontSize: 12.5)),
               ),
             ),
@@ -259,7 +260,7 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _testing ? null : () => unawaited(_runTest()),
-                icon: const Icon(Icons.phone_callback_rounded, size: 16),
+                icon: const Icon(LucideIcons.phoneIncoming, size: 16),
                 label: Text('call.guide.test_button'.tr(), style: const TextStyle(fontSize: 12.5)),
               ),
             ),
@@ -286,7 +287,7 @@ class _GuideRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+          Icon(ok ? LucideIcons.circleCheck : LucideIcons.circleAlert,
               size: 18, color: ok ? WebPalette.success500 : WebPalette.warning600Xd97706),
           const SizedBox(width: 8),
           Expanded(

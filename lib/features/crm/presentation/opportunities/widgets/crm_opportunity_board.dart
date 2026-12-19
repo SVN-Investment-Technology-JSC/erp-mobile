@@ -11,6 +11,7 @@ import '../../utils/crm_scope.dart';
 import '../sheets/crm_stage_move_sheets.dart';
 import 'crm_opportunity_labels.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kanban dự án (web `OpportunityKanban`): cột theo giai đoạn của luồng, cuộn ngang. Web kéo thả; điện thoại nhấn giữ
 /// thẻ (hoặc nút chuyển) để chọn giai đoạn đích — chỉ liệt kê giai đoạn là bước chuyển cấu hình của luồng
@@ -143,7 +144,7 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
                 children: [
                   for (final c in targets)
                     ListTile(
-                      leading: Icon(Icons.arrow_forward_rounded, color: crmStageTone(c.stageInfo.semantic).fg),
+                      leading: Icon(LucideIcons.arrowRight, color: crmStageTone(c.stageInfo.semantic).fg),
                       title: Text(c.stageInfo.name),
                       onTap: () => Navigator.of(ctx).pop(c),
                     ),
@@ -309,7 +310,7 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
                           if (card.expectedCloseDate != null && card.expectedCloseDate!.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Icon(
-                              Icons.event_outlined,
+                              LucideIcons.calendar,
                               size: 13,
                               color: (column.stageInfo.semantic == CrmStageSemantic.open &&
                                       card.expectedCloseDate!.compareTo(crmTodayVn()) < 0)
@@ -341,7 +342,7 @@ class _CrmOpportunityBoardViewState extends State<CrmOpportunityBoardView> {
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     tooltip: 'crm.opportunities.board.move_title'.tr(),
-                    icon: const Icon(Icons.swap_horiz_rounded, size: 20, color: CrmColors.muted),
+                    icon: const Icon(LucideIcons.arrowLeftRight, size: 20, color: CrmColors.muted),
                     onPressed: () => _pickTarget(column, card),
                   ),
               ],

@@ -15,6 +15,7 @@ import '../utils/crm_scope.dart';
 import 'crm_receipt_sheets.dart';
 import 'crm_receivable_lists.dart';
 import 'crm_receivables_labels.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Sổ công nợ của một khách (web `receivables/customer-ledger.tsx`): hạn mức, dư nợ, tuổi nợ; khoản nợ còn mở; lần
 /// thu và trạng thái phiếu thu Tài chính; điều chỉnh; dòng sổ chỉ ghi thêm. Thu tiền phân bổ vào một hay nhiều khoản.
@@ -182,7 +183,7 @@ class _CrmCustomerLedgerScreenState extends State<CrmCustomerLedgerScreen> {
                 Expanded(
                   child: CrmButton(
                     label: 'crm.receivables.record_receipt'.tr(),
-                    icon: Icons.add_rounded,
+                    icon: LucideIcons.plus,
                     onPressed: () => _openSheet(CrmReceiptCreateSheet(ledger: ledger)),
                   ),
                 ),

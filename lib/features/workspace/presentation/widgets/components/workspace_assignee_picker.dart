@@ -4,6 +4,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _fold(String text) {
   return text
@@ -82,7 +83,7 @@ class WorkspaceAssigneePicker extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.search, size: 15, color: WebPalette.neutral400),
+            const Icon(LucideIcons.search, size: 15, color: WebPalette.neutral400),
             const SizedBox(width: 8),
             Expanded(
               child: selectedUserId.isEmpty
@@ -127,7 +128,7 @@ class WorkspaceAssigneePicker extends StatelessWidget {
                     ),
             ),
             const Icon(
-              Icons.keyboard_arrow_down,
+              LucideIcons.chevronDown,
               size: 18,
               color: WebPalette.neutral500,
             ),
@@ -278,7 +279,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -291,10 +292,10 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
               controller: _searchCtrl,
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, size: 18, color: WebPalette.neutral500),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.close, size: 16, color: WebPalette.neutral400),
+                        icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _searchQuery = '');
@@ -342,7 +343,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                           ),
                         ),
                         if (widget.selectedUserId.isEmpty)
-                          const Icon(Icons.check, size: 18, color: WebPalette.info500),
+                          const Icon(LucideIcons.check, size: 18, color: WebPalette.info500),
                       ],
                     ),
                   ),
@@ -424,7 +425,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                               ),
                             ),
                             if (isSelected)
-                              const Icon(Icons.check, size: 18, color: WebPalette.info500),
+                              const Icon(LucideIcons.check, size: 18, color: WebPalette.info500),
                           ],
                         ),
                       ),
@@ -453,7 +454,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                             ),
                           ),
                           Icon(
-                            showOutside ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                            showOutside ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                             size: 18,
                             color: WebPalette.info500,
                           ),
@@ -591,7 +592,7 @@ class _AssigneePickerBottomSheetState extends State<_AssigneePickerBottomSheet> 
                                   ),
                                 ),
                                 if (isSelected)
-                                  const Icon(Icons.check, size: 18, color: WebPalette.info500),
+                                  const Icon(LucideIcons.check, size: 18, color: WebPalette.info500),
                               ],
                             ),
                           ),

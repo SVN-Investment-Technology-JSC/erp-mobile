@@ -12,6 +12,7 @@ import '../../../../../core/theme/colors.dart';
 import '../../utils/inventory_number.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _LineCtrls {
   final TextEditingController quantity = TextEditingController();
@@ -332,7 +333,7 @@ class _InventoryDocumentCreateDialogState extends State<InventoryDocumentCreateD
                   setState(() => _draft = _draft.copyWith(lines: [..._draft.lines, line]));
                   _sync(line);
                 },
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text('inventory.documents.form.add_line'.tr()),
               ),
             ]),
@@ -444,7 +445,7 @@ class _InventoryDocumentCreateDialogState extends State<InventoryDocumentCreateD
           const Spacer(),
           IconButton(
             tooltip: 'inventory.documents.form.remove_line'.tr(),
-            icon: const Icon(Icons.delete_outline, size: 18),
+            icon: const Icon(LucideIcons.trash2, size: 18),
             color: WebPalette.danger600Xb91c1c,
             visualDensity: VisualDensity.compact,
             onPressed: _draft.lines.length <= 1 || reservedLocked

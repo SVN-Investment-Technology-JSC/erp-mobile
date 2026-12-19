@@ -3,6 +3,7 @@ import '../../data/models/inventory_models.dart';
 import '../../../../core/services/module_business_service.dart';
 import '../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventorySettingsScreen extends StatefulWidget {
   const InventorySettingsScreen({super.key});
@@ -56,7 +57,7 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'Làm mới',
             onPressed: _loadData,
           ),
@@ -107,7 +108,7 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.warehouse_outlined, size: 20, color: WebPalette.info500),
+                                const Icon(LucideIcons.warehouse, size: 20, color: WebPalette.info500),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(

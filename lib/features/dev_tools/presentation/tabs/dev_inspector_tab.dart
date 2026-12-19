@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/dev_toolkit_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab 2 của Developer Toolkit: API Request/Response Inspector & Developer Logs.
 class DevInspectorTab extends StatefulWidget {
@@ -80,7 +81,7 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    icon: const Icon(LucideIcons.copy, size: 18),
                     tooltip: 'Copy JSON',
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: fullText));
@@ -89,7 +90,7 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
                       );
                     },
                   ),
-                  IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
             ),
@@ -135,7 +136,7 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
               const Spacer(),
               TextButton.icon(
                 onPressed: _subTab == 0 ? _dev.clearApiLogs : _dev.clearDevLogs,
-                icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                icon: const Icon(LucideIcons.trash2, size: 16),
                 label: const Text('Xóa', style: TextStyle(fontSize: 12)),
               ),
             ],
@@ -176,7 +177,7 @@ class _DevInspectorTabState extends State<DevInspectorTab> {
                             '${_fmtTime(e.timestamp)} • ${e.durationMs}ms',
                             style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
-                          trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral400),
+                          trailing: const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
                         );
                       },
                     ))

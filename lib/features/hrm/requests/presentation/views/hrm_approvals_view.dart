@@ -10,6 +10,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Quản lý Đơn từ & Phê duyệt (Approvals & Requests Management - 1:1 Web Pixel-Perfect)
 class HrmApprovalsView extends StatefulWidget {
@@ -535,7 +536,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
     final showBulk = _approvalTab == 'PENDING' && canApprove;
     final bulkButton = ElevatedButton.icon(
       onPressed: _selectedApprovalIds.isNotEmpty ? _handleBulkApprove : null,
-      icon: const Icon(Icons.done_all_rounded, size: 14),
+      icon: const Icon(LucideIcons.checkCheck, size: 14),
       label: Text(
         '${'hrm_requests.approve_selected'.tr()} (${_selectedApprovalIds.length})',
         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
@@ -571,10 +572,10 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                   decoration: InputDecoration(
                     hintText: 'hrm_requests.search_hint'.tr(),
                     hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18, color: WebPalette.neutral500),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                     suffixIcon: _approvalSearchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 16),
+                            icon: const Icon(LucideIcons.x, size: 16),
                             onPressed: () {
                               _approvalSearchCtrl.clear();
                               setState(() => _approvalSearchQuery = '');
@@ -648,7 +649,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               children: [
                 Text('hrm_requests.breadcrumb_hr'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500)),
                 SizedBox(width: 4),
-                Icon(Icons.chevron_right, size: 14, color: WebPalette.neutral400),
+                Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400),
                 SizedBox(width: 4),
                 Text('hrm_requests.page_title'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral800, fontWeight: FontWeight.w600)),
               ],
@@ -691,7 +692,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.info_outline_rounded, size: 18, color: WebPalette.warning700Xb45309),
+                    const Icon(LucideIcons.info, size: 18, color: WebPalette.warning700Xb45309),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(_scopeWarning, style: const TextStyle(fontSize: 12, color: WebPalette.warning800X92400e, height: 1.35)),
@@ -710,7 +711,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                     title: 'hrm_requests.stat_pending_me'.tr(),
                     value: '$pendingCount',
                     tabKey: 'PENDING',
-                    icon: Icons.warning_amber_rounded,
+                    icon: LucideIcons.triangleAlert,
                     bgColor: WebPalette.primary50,
                     borderColor: WebPalette.primary300Xfde68a,
                     iconColor: WebPalette.warning600Xd97706,
@@ -722,7 +723,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                     title: 'hrm_requests.status_processing'.tr(),
                     value: '$processingCount',
                     tabKey: 'PROCESSING',
-                    icon: Icons.access_time_rounded,
+                    icon: LucideIcons.clock,
                     bgColor: WebPalette.neutral100Xeff6ff,
                     borderColor: WebPalette.info100Xdbeafe,
                     iconColor: WebPalette.info500,
@@ -739,7 +740,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                     title: 'hrm_requests.stat_processed_month'.tr(),
                     value: '$processedThisMonth',
                     tabKey: 'PROCESSED',
-                    icon: Icons.check_circle_outline_rounded,
+                    icon: LucideIcons.circleCheck,
                     bgColor: WebPalette.neutral100Xf0fdf4,
                     borderColor: WebPalette.success100Xbbf7d0,
                     iconColor: WebPalette.success500,
@@ -768,7 +769,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.chevron_left_rounded, size: 18, color: WebPalette.neutral600),
+                          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral600),
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
                           onPressed: widget.isMonthLoading
@@ -782,7 +783,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.calendar_today_outlined, size: 13, color: WebPalette.info500),
+                              const Icon(LucideIcons.calendar, size: 13, color: WebPalette.info500),
                               const SizedBox(width: 6),
                               Text(
                                 'Tháng ${widget.selectedMonth!.month.toString().padLeft(2, '0')}/${widget.selectedMonth!.year}',
@@ -796,7 +797,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.chevron_right_rounded, size: 18, color: WebPalette.neutral600),
+                          icon: const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral600),
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
                           onPressed: widget.isMonthLoading
@@ -844,7 +845,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.assignment_turned_in_outlined, size: 32, color: WebPalette.neutral300),
+                      const Icon(LucideIcons.clipboardCheck, size: 32, color: WebPalette.neutral300),
                       const SizedBox(height: 8),
                       Text('hrm_requests.empty'.tr(), style: const TextStyle(color: WebPalette.neutral400, fontSize: 13)),
                     ],
@@ -953,7 +954,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                             children: [
                               const Padding(
                                 padding: EdgeInsets.only(top: 2),
-                                child: Icon(Icons.calendar_today_outlined, size: 12, color: WebPalette.neutral500),
+                                child: Icon(LucideIcons.calendar, size: 12, color: WebPalette.neutral500),
                               ),
                               const SizedBox(width: 4),
                               Expanded(
@@ -1004,7 +1005,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                                     style: TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w500),
                                   ),
                                   SizedBox(width: 2),
-                                  Icon(Icons.arrow_forward_ios_rounded, size: 10, color: WebPalette.info500),
+                                  Icon(LucideIcons.chevronRight, size: 10, color: WebPalette.info500),
                                 ],
                               ),
                             ],
@@ -1085,7 +1086,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.search_rounded, size: 12, color: WebPalette.neutral400),
+                const Icon(LucideIcons.search, size: 12, color: WebPalette.neutral400),
                 const SizedBox(width: 4),
                 Text(
                   valueDisplay,
@@ -1098,7 +1099,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: WebPalette.neutral500),
+                const Icon(LucideIcons.chevronDown, size: 14, color: WebPalette.neutral500),
               ],
             ),
           ],
@@ -1129,7 +1130,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.calendar_month_outlined, size: 14, color: WebPalette.neutral500),
+            const Icon(LucideIcons.calendarDays, size: 14, color: WebPalette.neutral500),
             const SizedBox(width: 6),
             Text(
               display,
@@ -1148,7 +1149,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
                     _approvalEndDateFilter = null;
                   });
                 },
-                child: const Icon(Icons.close_rounded, size: 13, color: WebPalette.neutral500),
+                child: const Icon(LucideIcons.x, size: 13, color: WebPalette.neutral500),
               ),
             ],
           ],
@@ -1240,7 +1241,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               final isSel = _approvalTypeFilter == t['key'];
               return ListTile(
                 title: Text(t['label']!, style: TextStyle(fontWeight: isSel ? FontWeight.bold : FontWeight.normal, color: isSel ? WebPalette.info500 : WebPalette.neutral800)),
-                trailing: isSel ? const Icon(Icons.check_rounded, color: WebPalette.info500) : null,
+                trailing: isSel ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
                 onTap: () {
                   setState(() => _approvalTypeFilter = t['key']!);
                   Navigator.pop(ctx);
@@ -1275,7 +1276,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               final count = val == 'ALL' ? _requests.length : _requests.where((r) => r.department == d).length;
               return ListTile(
                 title: Text('$d ($count)', style: TextStyle(fontWeight: isSel ? FontWeight.bold : FontWeight.normal, color: isSel ? WebPalette.info500 : WebPalette.neutral800)),
-                trailing: isSel ? const Icon(Icons.check_rounded, color: WebPalette.info500) : null,
+                trailing: isSel ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
                 onTap: () {
                   setState(() => _approvalDeptFilter = val);
                   Navigator.pop(ctx);
@@ -1314,7 +1315,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               final isSel = _approvalStepFilter == val;
               return ListTile(
                 title: Text(s, style: TextStyle(fontWeight: isSel ? FontWeight.bold : FontWeight.normal, color: isSel ? WebPalette.info500 : WebPalette.neutral800)),
-                trailing: isSel ? const Icon(Icons.check_rounded, color: WebPalette.info500) : null,
+                trailing: isSel ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
                 onTap: () {
                   setState(() => _approvalStepFilter = val);
                   Navigator.pop(ctx);
@@ -1355,7 +1356,7 @@ class _HrmApprovalsViewState extends State<HrmApprovalsView> {
               final isSel = _approvalStatusFilter == s['key'];
               return ListTile(
                 title: Text(s['label']!, style: TextStyle(fontWeight: isSel ? FontWeight.bold : FontWeight.normal, color: isSel ? WebPalette.info500 : WebPalette.neutral800)),
-                trailing: isSel ? const Icon(Icons.check_rounded, color: WebPalette.info500) : null,
+                trailing: isSel ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
                 onTap: () {
                   setState(() => _approvalStatusFilter = s['key']!);
                   Navigator.pop(ctx);

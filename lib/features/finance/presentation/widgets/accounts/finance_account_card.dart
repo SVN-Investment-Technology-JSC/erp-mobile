@@ -5,6 +5,7 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng của bảng "Danh sách tài khoản" (web `AccountsScreen` columns) dạng thẻ.
 class FinanceAccountCard extends StatelessWidget {
@@ -71,13 +72,13 @@ class FinanceAccountCard extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'finance.accounts.ledger'.tr(),
-                icon: const Icon(Icons.menu_book_outlined, size: 20, color: WebPalette.neutral600),
+                icon: const Icon(LucideIcons.bookOpen, size: 20, color: WebPalette.neutral600),
                 onPressed: onLedger,
               ),
               if (onEdit != null)
                 IconButton(
                   tooltip: 'common.edit'.tr(),
-                  icon: const Icon(Icons.edit_outlined, size: 20, color: WebPalette.neutral600),
+                  icon: const Icon(LucideIcons.pencil, size: 20, color: WebPalette.neutral600),
                   onPressed: onEdit,
                 ),
             ],

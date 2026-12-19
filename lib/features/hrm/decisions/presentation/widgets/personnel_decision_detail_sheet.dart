@@ -4,6 +4,7 @@ import '../../../data/models/hrm_personnel_decision_model.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class PersonnelDecisionDetailSheet extends StatefulWidget {
   final HrmPersonnelDecision decision;
@@ -149,7 +150,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                     color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.description_outlined, color: WebPalette.info500, size: 20),
+                  child: const Icon(LucideIcons.fileText, color: WebPalette.info500, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -196,7 +197,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: WebPalette.neutral500),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),
@@ -569,7 +570,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.arrow_forward_rounded, size: 12, color: WebPalette.info500),
+                    const Icon(LucideIcons.arrowRight, size: 12, color: WebPalette.info500),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
@@ -597,7 +598,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
       child: Row(
         children: [
           Icon(
-            isApplied ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+            isApplied ? LucideIcons.circleCheck : LucideIcons.circle,
             size: 16,
             color: isApplied ? WebPalette.success600X059669 : WebPalette.neutral400,
           ),

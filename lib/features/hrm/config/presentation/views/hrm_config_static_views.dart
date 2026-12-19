@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// 1. Cấu hình Quyền và vai trò
 class HrmPermissionsConfigView extends StatelessWidget {
@@ -90,7 +91,7 @@ class HrmPermissionsConfigView extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.people_outline, size: 14, color: WebPalette.neutral500),
+                    const Icon(LucideIcons.users, size: 14, color: WebPalette.neutral500),
                     const SizedBox(width: 4),
                     Text(
                       'hrm_config.static.role.users_assigned'.tr(args: {'count': r['users']}),
@@ -117,35 +118,35 @@ class HrmRequestTypesReasonsView extends StatelessWidget {
       {
         'title': 'hrm_config.static.type.leave.title',
         'code': 'LEAVE',
-        'icon': Icons.beach_access_rounded,
+        'icon': LucideIcons.umbrella,
         'color': WebPalette.info500,
         'reasons': ['hrm_config.static.type.leave.r1', 'hrm_config.static.type.leave.r2', 'hrm_config.static.type.leave.r3', 'hrm_config.static.type.leave.r4', 'hrm_config.static.type.leave.r5'],
       },
       {
         'title': 'hrm_config.static.type.ot.title',
         'code': 'OVERTIME',
-        'icon': Icons.more_time_rounded,
+        'icon': LucideIcons.clockPlus,
         'color': WebPalette.warning600Xd97706,
         'reasons': ['hrm_config.static.type.ot.r1', 'hrm_config.static.type.ot.r2', 'hrm_config.static.type.ot.r3', 'hrm_config.static.type.ot.r4'],
       },
       {
         'title': 'hrm_config.static.type.adv.title',
         'code': 'ADVANCE',
-        'icon': Icons.payments_outlined,
+        'icon': LucideIcons.banknote,
         'color': WebPalette.success600X059669,
         'reasons': ['hrm_config.static.type.adv.r1', 'hrm_config.static.type.adv.r2', 'hrm_config.static.type.adv.r3'],
       },
       {
         'title': 'hrm_config.static.type.cor.title',
         'code': 'CORRECTION',
-        'icon': Icons.edit_calendar_rounded,
+        'icon': LucideIcons.calendarCog,
         'color': const Color(0xFF7C3AED),
         'reasons': ['hrm_config.static.type.cor.r1', 'hrm_config.static.type.cor.r2', 'hrm_config.static.type.cor.r3', 'hrm_config.static.type.cor.r4'],
       },
       {
         'title': 'hrm_config.static.type.trip.title',
         'code': 'BUSINESS_TRIP',
-        'icon': Icons.directions_car_outlined,
+        'icon': LucideIcons.car,
         'color': WebPalette.info700X0284c7,
         'reasons': ['hrm_config.static.type.trip.r1', 'hrm_config.static.type.trip.r2', 'hrm_config.static.type.trip.r3'],
       },
@@ -268,7 +269,7 @@ class HrmApprovalFlowsConfigView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.alt_route_rounded, size: 18, color: WebPalette.info500),
+                    const Icon(LucideIcons.workflow, size: 18, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -358,7 +359,7 @@ class HrmPayrollSettingsConfigView extends StatelessWidget {
                       color: WebPalette.primary50,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.payments_outlined, size: 20, color: WebPalette.warning600Xd97706),
+                    child: const Icon(LucideIcons.banknote, size: 20, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -384,7 +385,7 @@ class HrmPayrollSettingsConfigView extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: onOpenPayroll,
-                  icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                  icon: const Icon(LucideIcons.receiptText, size: 16),
                   label: Text('hrm_config.static.payroll.view_payroll'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: WebPalette.warning600Xd97706,
@@ -432,7 +433,7 @@ class HrmSystemIntegrationsConfigView extends StatelessWidget {
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.sync, color: WebPalette.info500),
+                icon: const Icon(LucideIcons.refreshCw, color: WebPalette.info500),
                 tooltip: 'hrm_config.static.integ.sync'.tr(),
                 onPressed: onSyncDevices,
               ),
@@ -465,7 +466,7 @@ class HrmSystemIntegrationsConfigView extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
-                        isOnline ? Icons.router_rounded : Icons.signal_wifi_off_rounded,
+                        isOnline ? LucideIcons.router : LucideIcons.wifiOff,
                         color: isOnline ? WebPalette.success600X059669 : WebPalette.danger500,
                       ),
                     ),

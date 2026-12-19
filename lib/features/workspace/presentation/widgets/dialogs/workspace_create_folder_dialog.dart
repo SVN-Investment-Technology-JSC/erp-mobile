@@ -6,6 +6,7 @@ import '../../../data/datasources/workspace_remote_datasource.dart';
 import '../searchable_dropdown_field.dart';
 import '../../../data/models/workspace_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Modal tạo thư mục tài liệu mới, đồng bộ 1:1 với Web React
 Future<bool> showCreateWorkspaceFolderDialog(
@@ -170,7 +171,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                       color: WebPalette.primary100Xfef3c7,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.create_new_folder_outlined, color: WebPalette.warning600Xd97706, size: 22),
+                    child: const Icon(LucideIcons.folderPlus, color: WebPalette.warning600Xd97706, size: 22),
                   ),
                   const SizedBox(width: 12),
                   const Text(
@@ -228,7 +229,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                       border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(children: [
-                      const Icon(Icons.folder_outlined, size: 16, color: WebPalette.neutral500),
+                      const Icon(LucideIcons.folder, size: 16, color: WebPalette.neutral500),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -237,7 +238,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                           style: const TextStyle(fontSize: 13),
                         ),
                       ),
-                      const Icon(Icons.search, size: 16, color: WebPalette.neutral500),
+                      const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
                     ]),
                   ),
                 ),

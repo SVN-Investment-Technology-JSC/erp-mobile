@@ -7,6 +7,7 @@ import '../../../../../shared/widgets/user_avatar.dart';
 import '../../services/procedure_runtime_api.dart';
 import '../dialogs/procedure_modals.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab 2: Trao đổi của hồ sơ Quy trình (hỗ trợ gửi, sửa trong 15 phút, và xoá trao đổi 1:1 Web).
 class ProcedureInstanceCommentsTab extends StatefulWidget {
@@ -204,7 +205,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                                     onTap: () => _promptEditComment(act),
                                     child: const Padding(
                                       padding: EdgeInsets.only(left: 8, top: 2, bottom: 2),
-                                      child: Icon(Icons.edit_outlined, size: 15, color: WebPalette.neutral500),
+                                      child: Icon(LucideIcons.pencil, size: 15, color: WebPalette.neutral500),
                                     ),
                                   ),
                                 if (act.canDelete)
@@ -213,7 +214,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                                     onTap: () => _promptDeleteComment(act),
                                     child: const Padding(
                                       padding: EdgeInsets.only(left: 8, top: 2, bottom: 2),
-                                      child: Icon(Icons.delete_outline_rounded, size: 15, color: WebPalette.danger500),
+                                      child: Icon(LucideIcons.trash2, size: 15, color: WebPalette.danger500),
                                     ),
                                   ),
                               ],
@@ -273,7 +274,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
               IconButton(
                 icon: _sending
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send, color: WebPalette.info500),
+                    : const Icon(LucideIcons.send, color: WebPalette.info500),
                 onPressed: _sending ? null : _handleSend,
               ),
             ],

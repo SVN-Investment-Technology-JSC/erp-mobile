@@ -4,6 +4,7 @@ import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import 'social_user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialNavDrawer extends StatelessWidget {
   final String activeSection; // 'feed', 'wall', 'pending', 'groups', 'scheduled'
@@ -129,7 +130,7 @@ class SocialNavDrawer extends StatelessWidget {
                                           color: WebPalette.info500,
                                         ),
                                       ),
-                                      Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.blue[600]),
+                                      Icon(LucideIcons.chevronRight, size: 12, color: Colors.blue[600]),
                                     ],
                                   ),
                                 ),
@@ -157,49 +158,49 @@ class SocialNavDrawer extends StatelessWidget {
                   _buildNavItem(
                     title: 'Bảng tin',
                     section: 'feed',
-                    icon: Icons.dynamic_feed_rounded,
+                    icon: LucideIcons.newspaper,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Tường công ty',
                     section: 'wall',
-                    icon: Icons.apartment_rounded,
+                    icon: LucideIcons.building2,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết chờ duyệt',
                     section: 'pending',
-                    icon: Icons.hourglass_top_rounded,
+                    icon: LucideIcons.hourglass,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Nhóm, thảo luận',
                     section: 'groups',
-                    icon: Icons.groups_rounded,
+                    icon: LucideIcons.users,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết hẹn giờ',
                     section: 'scheduled',
-                    icon: Icons.schedule_rounded,
+                    icon: LucideIcons.clock,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết đã lưu',
                     section: 'saved',
-                    icon: Icons.bookmark_border_rounded,
+                    icon: LucideIcons.bookmark,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Sinh nhật',
                     section: 'birthdays',
-                    icon: Icons.cake_outlined,
+                    icon: LucideIcons.cake,
                     context: context,
                   ),
                   _buildNavItem(
                     title: socialDirectoryTitle,
                     section: 'directory',
-                    icon: Icons.perm_contact_calendar_outlined,
+                    icon: LucideIcons.bookUser,
                     context: context,
                   ),
                 ],
@@ -224,7 +225,7 @@ class SocialNavDrawer extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        const Icon(Icons.segment_rounded, size: 18, color: WebPalette.danger400Xef4444),
+                        const Icon(LucideIcons.alignLeft, size: 18, color: WebPalette.danger400Xef4444),
                         const SizedBox(width: 8),
                         const Text(
                           'Chuyên mục',
@@ -235,7 +236,7 @@ class SocialNavDrawer extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        const Icon(Icons.tune_rounded, size: 16, color: WebPalette.neutral400),
+                        const Icon(LucideIcons.slidersHorizontal, size: 16, color: WebPalette.neutral400),
                       ],
                     ),
                   ),

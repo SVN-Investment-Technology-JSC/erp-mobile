@@ -6,6 +6,7 @@ import '../../data/services/home_hero_service.dart';
 import '../providers/home_hero_controller.dart';
 import '../widgets/home_hero_decoration.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _swatches = <String>[
   '#ffffff', '#e6eef8', '#0f172a', '#18181b', '#072144', '#0a5a96', '#0b2a55', '#052e16',
@@ -96,7 +97,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
                 trailing: id == _draft.fontFamily ||
                         (HomeHeroSettings.fontFamilyFor(id) != null &&
                             HomeHeroSettings.fontFamilyFor(id) == _draft.platformFontFamily)
-                    ? const Icon(Icons.check, color: WebPalette.info500)
+                    ? const Icon(LucideIcons.check, color: WebPalette.info500)
                     : null,
                 onTap: () => Navigator.pop(sheetContext, id),
               ),
@@ -234,7 +235,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text('home_hero.font'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               subtitle: Text('${_fontLabel()} · ${'home_hero.font_note'.tr()}', style: const TextStyle(fontSize: 12)),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(LucideIcons.chevronRight),
               onTap: _pickFont,
             ),
             const SizedBox(height: 16),
