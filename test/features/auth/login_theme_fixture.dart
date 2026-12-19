@@ -1,0 +1,38 @@
+/// Đúng hình dạng máy chủ đang trả ở `GET /api/platform/v1/public/login-theme` (đã cấu hình màu nút khác mặc định).
+Map<String, Object?> liveSample() => {
+  'vars': <String, Object?>{
+    '--ept-login-bg-from': '#eef3fd',
+    '--ept-login-bg-mid': '#dce6fc',
+    '--ept-login-bg-to': '#b9cdf9',
+    '--ept-login-wave': '#2563eb',
+    '--ept-login-accent-from': '#0b86e3',
+    '--ept-login-accent-to': '#024b83',
+    '--ept-login-title': '#020617',
+    '--ept-login-label': '#045795',
+    '--ept-login-text': '#1e293b',
+    '--ept-login-muted': '#475569',
+    '--ept-login-card': '#ffffff',
+    '--ept-login-field-border': '#5793c0',
+    '--ept-login-icon': '#2157cf',
+    '--ept-login-leaf': '#16a34a',
+    '--ept-login-error': '#c22121',
+    '--ept-login-radius': '28px',
+    '--ept-login-title-size': '32px',
+    '--ept-login-on-accent': '#ffffff',
+  },
+  'texts': <String, Object?>{
+    'brandName': 'SVN ERP',
+    'tagline': 'ENTERPRISE RESOURCE PLANNING',
+    'eyebrow': 'ĐĂNG NHẬP DOANH NGHIỆP',
+    'title': 'Không gian làm việc số',
+    'adminEyebrow': 'QUẢN TRỊ NỀN TẢNG',
+    'adminTitle': 'Cổng quản trị hệ thống',
+    'footer': 'Chưa có tài khoản? Liên hệ quản trị viên doanh nghiệp.',
+    'strengths': [
+      {'title': 'Triển khai nhanh', 'sub': 'Sẵn sàng sử dụng'},
+      {'title': 'An toàn dữ liệu', 'sub': 'Phân quyền linh hoạt'},
+      {'title': 'Đa doanh nghiệp', 'sub': 'Multi-Tenant SaaS'},
+    ],
+  },
+  'show': <String, Object?>{'modules': true, 'illustration': true, 'strengths': true},
+};
