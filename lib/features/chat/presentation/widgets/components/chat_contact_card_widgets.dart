@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../thread/chat_contact_card.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../thread/chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thẻ danh thiếp trong bong bóng chat: tên, số điện thoại, nút Gọi và Sao chép.
 class ChatContactCardView extends StatelessWidget {

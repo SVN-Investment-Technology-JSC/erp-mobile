@@ -41,6 +41,7 @@ import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../thread/chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
 typedef ChatThreadHeaderActionsBuilder = List<Widget> Function(BuildContext context, ChatConversation conversation);
@@ -2120,7 +2121,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
                   ),
                   child: IconButton(
-                    icon: Icon(hasEdit ? Icons.check_rounded : Icons.send_rounded, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
+                    icon: Icon(hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
                     onPressed: _sendMessage,
                   ),
                 ),

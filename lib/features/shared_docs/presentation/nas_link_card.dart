@@ -6,6 +6,7 @@ import '../domain/shared_nas_models.dart' show nasNameOf;
 import 'shared_nas_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../chat/presentation/thread/chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thẻ liên kết Kho NAS trong tin chat, trao đổi công việc: biểu tượng thư mục/tệp, tên và đường dẫn rút gọn ("SAVINA › 01. HỢP ĐỒNG 2025");
 /// bấm mở đúng tệp/thư mục trong màn Kho NAS của app. Người XEM không có quyền thì thẻ chỉ báo "(không có quyền xem)", không lộ tên.

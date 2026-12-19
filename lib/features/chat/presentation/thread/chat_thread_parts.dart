@@ -17,6 +17,7 @@ import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phần giao diện thuần của khung chat (không giữ state): tách khỏi `chat_thread_screen.dart` cho gọn file.
 

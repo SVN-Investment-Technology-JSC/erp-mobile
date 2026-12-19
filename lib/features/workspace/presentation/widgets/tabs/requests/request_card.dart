@@ -5,6 +5,7 @@ import '../finance/finance_format.dart';
 import 'request_filter.dart';
 import '../../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn trạng thái đơn từ.
 class RequestStatusPill extends StatelessWidget {

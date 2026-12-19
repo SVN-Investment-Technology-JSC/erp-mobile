@@ -15,6 +15,7 @@ import '../../../../../core/lifecycle/polling_controller.dart';
 import '../../../domain/chat_location_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../thread/chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tiêu đề trình duyệt gửi kèm khi tải ô bản đồ (chính sách dùng OpenStreetMap cần nhận diện ứng dụng).
 const Map<String, String> kTileHeaders = {'User-Agent': 'SVN-ERP-Mobile/1.0 (chat location)'};

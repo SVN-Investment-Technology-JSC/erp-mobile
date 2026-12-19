@@ -17,6 +17,7 @@ import 'chat_image_gallery_source.dart';
 export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../thread/chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
@@ -748,7 +749,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _downloading
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(Icons.download_rounded, size: 16, color: widget.isMe ? ChatMine.fg(context) : WebPalette.info500),
+                    : Icon(LucideIcons.download, size: 16, color: widget.isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),
             ),
           ],

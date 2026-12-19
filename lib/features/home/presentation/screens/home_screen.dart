@@ -562,7 +562,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ],
                         ),
                         child: Icon(
-                          Icons.fingerprint_rounded,
+                          LucideIcons.fingerprint,
                           color: Theme.of(context).colorScheme.onPrimary,
                           size: 30,
                         ),
