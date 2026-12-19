@@ -113,6 +113,10 @@ void main() {
       expect(buildAppTheme().textTheme.bodyMedium?.fontFamily, 'BeVietnamPro');
     });
 
+    test('tiêu đề thanh trên không ép màu chữ: thanh tối (foregroundColor trắng) vẫn đọc được', () {
+      expect(buildAppTheme().appBarTheme.titleTextStyle?.color, isNull);
+    });
+
     test('nền trang, nền thẻ, đường kẻ theo token web', () {
       final t = buildAppTheme();
       final d = WebThemeData.defaults;
