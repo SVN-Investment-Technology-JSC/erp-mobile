@@ -210,7 +210,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('maintenance.occ.cancel'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _red),
+            style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('maintenance.occ.attach_remove'.tr()),
           ),
@@ -561,7 +561,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       if (canResubmit) ...[
         const SizedBox(height: 8),
         FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: _red),
+          style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.white),
           onPressed: _resubmit,
           icon: const Icon(Icons.send_outlined, size: 16),
           label: Text('maintenance.occ.resubmit'.tr()),
@@ -1142,7 +1142,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: _green),
+          style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white),
           onPressed: _busy || _noteCtrl.text.trim().isEmpty ? null : _complete,
           icon: _busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

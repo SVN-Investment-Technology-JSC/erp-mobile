@@ -402,16 +402,14 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                 child: ElevatedButton(
                   onPressed: _isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: WebPalette.info500,
-                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     elevation: 0,
                   ),
                   child: _isSubmitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary),
                         )
                       : Text(
                           _isResubmit ? 'Gửi lại để duyệt' : (_isEdit ? 'Lưu thay đổi' : 'Đăng bài ngay'),

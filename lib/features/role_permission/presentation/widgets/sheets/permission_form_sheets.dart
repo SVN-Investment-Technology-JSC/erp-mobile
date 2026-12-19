@@ -257,7 +257,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                   }
                                 });
                               },
-                              activeColor: WebPalette.warning600Xd97706,
+                              activeColor: WebPalette.warning600Xd97706, checkColor: Colors.white,
                               controlAffinity: ListTileControlAffinity.leading,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                               title: Row(
@@ -651,7 +651,7 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                                   }
                                 });
                               },
-                              activeColor: WebPalette.warning600Xd97706,
+                              activeColor: WebPalette.warning600Xd97706, checkColor: Colors.white,
                               controlAffinity: ListTileControlAffinity.leading,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                               title: Row(

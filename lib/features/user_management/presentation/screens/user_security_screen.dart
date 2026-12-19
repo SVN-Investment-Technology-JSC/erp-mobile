@@ -283,7 +283,7 @@ class _UserSecurityScreenState extends State<UserSecurityScreen> with SingleTick
       const SizedBox(height: 10),
       FilledButton.icon(
         onPressed: _unlocking ? null : _unlock,
-        style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+        style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
         icon: const Icon(Icons.lock_open, size: 18),
         label: Text('users.sec.unlock_action'.tr()),
       ),

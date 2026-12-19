@@ -814,7 +814,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: _mode == 'reject' ? WebPalette.danger500 : null),
+                        style: FilledButton.styleFrom(backgroundColor: _mode == 'reject' ? WebPalette.danger500 : null, foregroundColor: _mode == 'reject' ? Colors.white : null),
                         onPressed: _busy ? null : _decide,
                         child: Text(_mode == 'reject' ? 'Xác nhận từ chối' : 'Xác nhận trả lại'),
                       ),
@@ -1002,7 +1002,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
         content: const Text('Người duyệt sẽ không còn thấy đăng ký này.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Giữ lại')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500), onPressed: () => Navigator.pop(ctx, true), child: const Text('Huỷ đăng ký')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white), onPressed: () => Navigator.pop(ctx, true), child: const Text('Huỷ đăng ký')),
         ],
       ),
     );

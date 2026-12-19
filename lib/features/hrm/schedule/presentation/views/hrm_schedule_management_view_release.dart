@@ -615,7 +615,7 @@ extension _HrmScheduleManagementReleaseExt on _HrmScheduleManagementViewState {
                   height: 22,
                   child: Checkbox(
                     value: _releaseIncludeExceptions,
-                    activeColor: WebPalette.danger500,
+                    activeColor: WebPalette.danger500, checkColor: Colors.white,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     onChanged: (val) => _setState(() => _releaseIncludeExceptions = val ?? false),
                   ),

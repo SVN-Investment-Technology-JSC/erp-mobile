@@ -48,7 +48,7 @@ Future<bool?> confirmDialog(BuildContext context, {required String title, requir
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
           FilledButton(
-            style: danger ? FilledButton.styleFrom(backgroundColor: WebPalette.danger500) : null,
+            style: danger ? FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white) : null,
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(okLabel),
           ),

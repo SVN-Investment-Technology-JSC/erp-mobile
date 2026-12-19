@@ -16,6 +16,7 @@ import 'chat_composer_menu_logic.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'chat_mine_colors.dart';
 
 /// Phần giao diện thuần của khung chat (không giữ state): tách khỏi `chat_thread_screen.dart` cho gọn file.
 
@@ -278,7 +279,7 @@ class ChatQuotedReplyBox extends StatelessWidget {
         decoration: BoxDecoration(
           color: isMe ? Colors.black.withValues(alpha: 0.12) : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(8),
-          border: Border(left: BorderSide(color: isMe ? Colors.white70 : WebPalette.info500, width: 3)),
+          border: Border(left: BorderSide(color: isMe ? ChatMine.sub(context) : WebPalette.info500, width: 3)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,7 +289,7 @@ class ChatQuotedReplyBox extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: isMe ? Colors.white : WebPalette.info500,
+                color: isMe ? ChatMine.fg(context) : WebPalette.info500,
               ),
             ),
             const SizedBox(height: 2),
@@ -299,7 +300,7 @@ class ChatQuotedReplyBox extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontStyle: reply.isDeleted ? FontStyle.italic : FontStyle.normal,
-                color: isMe ? Colors.white.withValues(alpha: 0.85) : WebPalette.neutral600,
+                color: isMe ? ChatMine.fg(context).withValues(alpha: 0.85) : WebPalette.neutral600,
               ),
             ),
           ],
@@ -488,7 +489,7 @@ class ChatMessageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseStyle = TextStyle(color: isMe ? Colors.white : WebPalette.neutral800, fontSize: 13.5, height: 1.35);
+    final baseStyle = TextStyle(color: isMe ? ChatMine.fg(context) : WebPalette.neutral800, fontSize: 13.5, height: 1.35);
     // Tên dài trước để "@Nguyễn Đăng Khoa" không bị khớp thành "@Nguyễn"; `@all` luôn được tô.
     final names = <String>{...mentionNames.where((n) => n.trim().isNotEmpty).map((n) => n.trim()), 'all'}.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
@@ -516,7 +517,7 @@ class ChatMessageBody extends StatelessWidget {
           TextSpan(
             text: token,
             style: baseStyle.copyWith(
-              color: isMe ? WebPalette.info200Xbfdbfe : WebPalette.info500,
+              color: isMe ? ChatMine.link : WebPalette.info500,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -531,9 +532,9 @@ class ChatMessageBody extends StatelessWidget {
           TextSpan(
             text: token,
             style: baseStyle.copyWith(
-              color: isMe ? WebPalette.info200Xbae6fd : WebPalette.info500,
+              color: isMe ? ChatMine.link : WebPalette.info500,
               decoration: TextDecoration.underline,
-              decorationColor: isMe ? WebPalette.info200Xbae6fd : WebPalette.info500,
+              decorationColor: isMe ? ChatMine.link : WebPalette.info500,
               fontWeight: FontWeight.w500,
             ),
             recognizer: TapGestureRecognizer()

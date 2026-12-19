@@ -189,7 +189,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                           height: 24,
                           child: Checkbox(
                             value: isAgreed,
-                            activeColor: WebPalette.danger500,
+                            activeColor: WebPalette.danger500, checkColor: Colors.white,
                             onChanged: (val) => setModalState(() => isAgreed = val ?? false),
                           ),
                         ),

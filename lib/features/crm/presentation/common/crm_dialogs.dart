@@ -267,7 +267,7 @@ Future<bool> showCrmConfirm(
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('crm.common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? CrmColors.danger : CrmColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: danger ? CrmColors.danger : CrmColors.primary, foregroundColor: Colors.white),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(confirmLabel ?? 'crm.common.confirm'.tr()),
         ),
@@ -420,7 +420,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(onPressed: _submitting ? null : () => Navigator.pop(context), child: Text('crm.common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: widget.danger ? CrmColors.danger : CrmColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: widget.danger ? CrmColors.danger : CrmColors.primary, foregroundColor: Colors.white),
           onPressed: canSubmit && !_submitting ? _confirm : null,
           child: _submitting
               ? const SizedBox(

@@ -294,7 +294,8 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   key: const Key('noteAdd'),
-                  style: IconButton.styleFrom(backgroundColor: ConnectStyle.brand, minimumSize: const Size(52, 52)),
+                  style: IconButton.styleFrom(
+                    backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, minimumSize: const Size(52, 52)),
                   tooltip: 'connect.inbox.note_add'.tr(),
                   onPressed: _busy ? null : _addNote,
                   icon: const Icon(Icons.add_rounded),

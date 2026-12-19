@@ -149,7 +149,7 @@ class _ReportDialogState extends State<_ReportDialog> {
       actions: [
         TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Huỷ')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
           onPressed: _busy ? null : _submit,
           child: Text(_busy ? 'Đang gửi…' : 'Gửi báo cáo'),
         ),

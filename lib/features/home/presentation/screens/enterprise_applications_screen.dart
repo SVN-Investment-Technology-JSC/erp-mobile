@@ -948,8 +948,6 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                 ElevatedButton(
                   onPressed: () => _showDetailBottomSheet(m, meta),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: WebPalette.info500,
-                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     visualDensity: VisualDensity.compact,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

@@ -339,7 +339,7 @@ class _PurchaseReceiveSheetState extends State<PurchaseReceiveSheet> {
                 FilledButton(
                   key: const Key('purchase_submit'),
                   onPressed: _invalid || _submitting ? null : _submit,
-                  style: FilledButton.styleFrom(backgroundColor: WebPalette.success600X059669),
+                  style: FilledButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
                   child: Text(_submitting ? '$_k.submitting'.tr() : '$_k.submit'.tr()),
                 ),
               ]),

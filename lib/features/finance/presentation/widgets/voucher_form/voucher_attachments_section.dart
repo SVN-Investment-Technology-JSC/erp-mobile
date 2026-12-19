@@ -48,6 +48,7 @@ class VoucherAttachmentsSection extends StatelessWidget {
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: FinanceColors.primary,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   onPressed: disabled || room <= 0 ? null : onPick,

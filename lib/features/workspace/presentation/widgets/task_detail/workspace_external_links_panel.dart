@@ -7,6 +7,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Hồ sơ liên kết" (hồ sơ ở module khác) như web `tab-overview.tsx` › `linksBody`.
 /// Chỉ đọc: muốn đổi hồ sơ thì mở thẳng module gốc — Workspace không ghi ngược sang module khác.
@@ -84,7 +85,7 @@ class _WorkspaceExternalLinksPanelState extends State<WorkspaceExternalLinksPane
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text('workspace.action.cancel'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text('workspace.links.unlink'.tr()),
           ),
@@ -174,7 +175,7 @@ class _WorkspaceExternalLinksPanelState extends State<WorkspaceExternalLinksPane
                       TextSpan(
                         text: code ?? label ?? s('externalId') ?? '',
                         style: TextStyle(
-                          color: theme.colorScheme.primary,
+                          color: WebPalette.info700,
                           decoration: TextDecoration.underline,
                           fontWeight: FontWeight.w600,
                         ),

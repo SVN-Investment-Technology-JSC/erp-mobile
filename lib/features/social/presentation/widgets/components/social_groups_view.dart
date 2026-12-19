@@ -304,8 +304,6 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                       ElevatedButton(
                                         onPressed: () => widget.onGroupSelected(g.id, g.name),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: WebPalette.info500,
-                                          foregroundColor: Colors.white,
                                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                           elevation: 0,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

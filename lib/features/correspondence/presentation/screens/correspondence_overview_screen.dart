@@ -322,6 +322,7 @@ class _CorrespondenceOverviewScreenState extends State<CorrespondenceOverviewScr
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: WebPalette.info700X0284c7,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 elevation: 0,

@@ -332,7 +332,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Quay lại')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+              style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
               onPressed: () {
                 if (reasonCtrl.text.trim().length < 3) {
                   setLocal(() => err = 'Nhập lý do điều chỉnh (ít nhất 3 ký tự).');

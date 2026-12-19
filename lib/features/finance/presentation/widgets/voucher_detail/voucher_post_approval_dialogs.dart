@@ -162,7 +162,7 @@ class _LinkProjectDialogState extends State<_LinkProjectDialog> {
       actions: [
         TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text('common.close'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
           onPressed: _busy || _projectId.isEmpty ? null : _save,
           child: Text('$_k.link_ok'.tr()),
         ),
@@ -268,7 +268,7 @@ class _EditApprovedDialogState extends State<_EditApprovedDialog> {
       actions: [
         TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text('common.close'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
           onPressed: _canSave ? _save : null,
           child: Text('$_k.edit_save'.tr()),
         ),

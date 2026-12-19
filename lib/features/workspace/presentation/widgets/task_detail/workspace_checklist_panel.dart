@@ -367,7 +367,7 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
               Checkbox(
                 value: entry.done,
                 visualDensity: VisualDensity.compact,
-                activeColor: WebPalette.success500,
+                activeColor: WebPalette.success500, checkColor: Colors.white,
                 onChanged: enabled ? (v) => _toggle(entry, v ?? false) : null,
               ),
               Expanded(

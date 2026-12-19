@@ -267,7 +267,7 @@ class _DeleteAttachmentDialogState extends State<_DeleteAttachmentDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Huỷ')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
           onPressed: () => Navigator.pop(context, (confirmed: true, reason: _reasonCtrl.text.trim())),
           child: const Text('Xoá tài liệu'),
         ),

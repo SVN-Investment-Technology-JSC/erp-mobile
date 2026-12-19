@@ -542,26 +542,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         height: 54,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
+                          // Màu chủ đạo của công ty (như nút chính trên web), chữ/icon màu tương phản.
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              WebPalette.info500, // Blue 600
-                              WebPalette.info600X1d4ed8, // Blue 700
+                              WebPalette.primary500,
+                              WebPalette.primary600,
                             ],
                           ),
                           border: Border.all(color: Colors.white, width: 3.5),
                           boxShadow: [
                             BoxShadow(
-                              color: WebPalette.info500.withValues(alpha: 0.35),
+                              color: WebPalette.primary500.withValues(alpha: 0.35),
                               blurRadius: 12,
                               offset: const Offset(0, 5),
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.fingerprint_rounded,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           size: 30,
                         ),
                       ),
@@ -571,7 +572,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: WebPalette.info500,
+                          color: WebPalette.neutral900,
                         ),
                       ),
                     ],
@@ -594,11 +595,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     required VoidCallback onTap,
     bool updateDot = false,
   }) {
-    final iconWidget = Icon(
+    final scheme = Theme.of(context).colorScheme;
+    final glyph = Icon(
       isSelected ? activeIcon : icon,
       size: 22,
-      color: isSelected ? WebPalette.neutral900 : WebPalette.neutral400,
+      color: isSelected ? scheme.onPrimary : WebPalette.neutral400,
     );
+    // Mục đang chọn: viên nền màu chủ đạo của công ty, icon màu tương phản (như mục đang chọn trên web).
+    final Widget iconWidget = isSelected
+        ? DecoratedBox(
+            decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(999)),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), child: glyph),
+          )
+        : glyph;
     return Expanded(
       child: InkWell(
         onTap: onTap,

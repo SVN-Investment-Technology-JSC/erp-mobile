@@ -157,7 +157,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, textController.text.trim()),
             child: Text('common.add'.tr(), style: const TextStyle(color: Colors.white)),
           ),

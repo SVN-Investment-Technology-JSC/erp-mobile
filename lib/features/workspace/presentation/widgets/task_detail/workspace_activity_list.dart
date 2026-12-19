@@ -249,7 +249,7 @@ class _WorkspaceActivityListState extends State<WorkspaceActivityList> {
                 TextSpan(text: item.title),
               ]),
               style: TextStyle(
-                  fontSize: 13.5, fontWeight: FontWeight.w600, color: open != null ? theme.colorScheme.primary : null),
+                  fontSize: 13.5, fontWeight: FontWeight.w600, color: open != null ? WebPalette.info700 : null),
             ),
       rows: [for (final e in block.entries) _entryRow(e, theme)],
     );

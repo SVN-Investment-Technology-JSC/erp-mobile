@@ -466,7 +466,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () async {
               if (project.projectId != null) {
                 await context.read<AnalysisProvider>().deleteProject(project.projectId!);
@@ -543,7 +543,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () async {
               if (testing.testingId != null) {
                 await context.read<AnalysisProvider>().deleteTesting(testing.testingId!);

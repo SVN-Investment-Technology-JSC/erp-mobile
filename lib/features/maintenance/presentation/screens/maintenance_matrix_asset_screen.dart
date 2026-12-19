@@ -265,7 +265,7 @@ class _MaintenanceMatrixAssetScreenState extends State<MaintenanceMatrixAssetScr
                     Expanded(
                       flex: 2,
                       child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: maintBlue),
+                        style: FilledButton.styleFrom(backgroundColor: maintBlue, foregroundColor: Colors.white),
                         onPressed: (!dirty || _busy) ? null : () => _run(() => widget.actions.save([row])),
                         child: Text(dirty ? 'maintenance.plan.mx_save_one'.tr() : 'maintenance.plan.mx_no_change'.tr()),
                       ),

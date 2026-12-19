@@ -611,7 +611,7 @@ class HrmProfileModals {
                                                       actions: [
                                                         TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text('common.cancel'.tr())),
                                                         ElevatedButton(
-                                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669),
+                                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
                                                           onPressed: () => Navigator.pop(dCtx, true),
                                                           child: Text('hrm_modals.profile.ban_hanh'.tr(), style: TextStyle(color: Colors.white)),
                                                         ),
@@ -666,7 +666,7 @@ class HrmProfileModals {
                                                       actions: [
                                                         TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text('common.cancel'.tr())),
                                                         ElevatedButton(
-                                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500),
+                                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
                                                           onPressed: () => Navigator.pop(dCtx, true),
                                                           child: Text('common.delete'.tr(), style: TextStyle(color: Colors.white)),
                                                         ),

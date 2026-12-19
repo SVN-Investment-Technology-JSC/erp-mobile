@@ -400,7 +400,7 @@ class _MovementDetailSheetState extends State<MovementDetailSheet> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                      backgroundColor: WebPalette.info500, foregroundColor: Colors.white, elevation: 0),
+                      elevation: 0),
                   child: Text('inventory.ledger.close'.tr()),
                 ),
               ),

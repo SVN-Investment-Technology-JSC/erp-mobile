@@ -390,7 +390,7 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
                       if (mounted) setState(() => _zaloResult = ok ? 'connect.invite.sheet.zalo_sent'.tr() : 'connect.inbox.error'.tr());
                     },
                   ),
-                FilledButton(key: const Key('newOpen'), style: FilledButton.styleFrom(backgroundColor: ConnectStyle.brand, minimumSize: const Size(48, 48)), onPressed: () => Navigator.pop(context, c), child: Text('connect.customers.open_chat'.tr())),
+                FilledButton(key: const Key('newOpen'), style: FilledButton.styleFrom(backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, minimumSize: const Size(48, 48)), onPressed: () => Navigator.pop(context, c), child: Text('connect.customers.open_chat'.tr())),
               ],
             ),
           ],

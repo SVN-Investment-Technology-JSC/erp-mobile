@@ -216,7 +216,7 @@ class _CompleteWorkItemDialogState extends State<_CompleteWorkItemDialog> {
                       dense: true,
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                      activeColor: WebPalette.neutral900,
+                      activeColor: WebPalette.neutral900, checkColor: Colors.white,
                       value: isChecked,
                       onChanged: _isSubmitting
                           ? null

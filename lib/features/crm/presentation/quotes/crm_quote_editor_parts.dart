@@ -64,6 +64,7 @@ class CrmQuoteActionBar extends StatelessWidget {
             ? FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: CrmColors.primary,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),

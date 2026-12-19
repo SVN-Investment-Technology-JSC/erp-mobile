@@ -1037,7 +1037,6 @@ class _RenameGroupDialogState extends State<_RenameGroupDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
-          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
           child: const Text('Lưu'),
         ),
       ],
@@ -1155,7 +1154,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
                           final p = filtered[i];
                           return CheckboxListTile(
                             value: _selectedIds.contains(p.id),
-                            activeColor: AppColors.emerald,
+                            activeColor: AppColors.emerald, checkColor: Colors.white,
                             onChanged: (val) {
                               setState(() {
                                 if (val == true) {

@@ -199,7 +199,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, textController.text.trim()),
             child: Text('correspondence.intake_dialog.add'.tr(), style: const TextStyle(color: Colors.white)),
           ),
@@ -955,7 +955,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                     Checkbox(
                                       value: _sealed,
                                       onChanged: (val) => setState(() => _sealed = val ?? false),
-                                      activeColor: WebPalette.info700X0284c7,
+                                      activeColor: WebPalette.info700X0284c7, checkColor: Colors.white,
                                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     const SizedBox(width: 4),
@@ -1025,7 +1025,7 @@ class _CorrespondenceIntakeDialogState extends State<CorrespondenceIntakeDialog>
                                       Checkbox(
                                         value: _personal,
                                         onChanged: (val) => setState(() => _personal = val ?? false),
-                                        activeColor: WebPalette.success600X059669,
+                                        activeColor: WebPalette.success600X059669, checkColor: Colors.white,
                                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       const SizedBox(width: 4),

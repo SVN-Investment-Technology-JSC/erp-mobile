@@ -381,7 +381,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
                                             ElevatedButton(
                                               onPressed: () => Navigator.pop(ctx, true),
-                                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
                                               child: Text('common.delete'.tr()),
                                             ),
                                           ],

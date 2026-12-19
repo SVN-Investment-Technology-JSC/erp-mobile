@@ -136,7 +136,7 @@ class _WorkspaceChecklistManageDialogState extends State<WorkspaceChecklistManag
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706),
+              style: FilledButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706, foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, true),
               child: Text('common.update'.tr()),
             ),

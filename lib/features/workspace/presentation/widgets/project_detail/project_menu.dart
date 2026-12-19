@@ -156,7 +156,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: widget.danger ? WebPalette.danger500 : WebPalette.info500,
+            backgroundColor: widget.danger ? WebPalette.danger500 : WebPalette.info500, foregroundColor: Colors.white,
           ),
           onPressed: _busy ? null : _submit,
           child: _busy

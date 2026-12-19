@@ -88,7 +88,7 @@ Future<String?> socialAskText(
                 child: const Text('Huỷ'),
               ),
               FilledButton(
-                style: danger ? FilledButton.styleFrom(backgroundColor: WebPalette.danger500) : null,
+                style: danger ? FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white) : null,
                 onPressed: busy ? null : submit,
                 child: Text(busy ? 'Đang lưu…' : confirm),
               ),

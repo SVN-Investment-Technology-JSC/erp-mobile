@@ -593,7 +593,7 @@ class _EditTaskDialogContentState extends State<_EditTaskDialogContent> {
                                     });
                                     setSheetState(() {});
                                   },
-                                  activeColor: WebPalette.info500,
+                                  activeColor: WebPalette.info500, checkColor: Colors.white,
                                 ),
                               ],
                             ),

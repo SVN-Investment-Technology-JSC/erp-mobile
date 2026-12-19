@@ -16,6 +16,7 @@ import 'chat_image_gallery_source.dart';
 
 export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import '../../thread/chat_mine_colors.dart';
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
@@ -692,8 +693,8 @@ class _ChatFileCardState extends State<_ChatFileCard> {
 
   @override
   Widget build(BuildContext context) {
-    final fg = widget.isMe ? Colors.white : WebPalette.neutral900;
-    final sub = widget.isMe ? Colors.white70 : WebPalette.neutral500;
+    final fg = widget.isMe ? ChatMine.fg(context) : WebPalette.neutral900;
+    final sub = widget.isMe ? ChatMine.sub(context) : WebPalette.neutral500;
     final actionBg = widget.isMe ? Colors.white.withValues(alpha: 0.16) : Colors.white;
     return InkWell(
       onTap: _openFile,
@@ -747,7 +748,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _downloading
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(Icons.download_rounded, size: 16, color: widget.isMe ? Colors.white : WebPalette.info500),
+                    : Icon(Icons.download_rounded, size: 16, color: widget.isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),
             ),
           ],

@@ -293,6 +293,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
               label: Text('maintenance.plan.create_btn'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
               style: FilledButton.styleFrom(
                 backgroundColor: maintBlue,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
@@ -343,7 +344,7 @@ class _MaintenanceSchedulesTabViewState extends State<MaintenanceSchedulesTabVie
             action: widget.schedules.isEmpty && widget.canManage
                 ? FilledButton(
                     onPressed: () => _create(),
-                    style: FilledButton.styleFrom(backgroundColor: maintBlue),
+                    style: FilledButton.styleFrom(backgroundColor: maintBlue, foregroundColor: Colors.white),
                     child: Text('maintenance.plan.create_btn'.tr()),
                   )
                 : null,

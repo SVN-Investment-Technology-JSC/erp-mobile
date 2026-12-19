@@ -254,7 +254,7 @@ class _ReverseRequestDialogState extends State<ReverseRequestDialog> {
       actions: [
         TextButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger600Xb91c1c),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger600Xb91c1c, foregroundColor: Colors.white),
           onPressed: _submitting || !valid ? null : _submit,
           child: _submitting
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))

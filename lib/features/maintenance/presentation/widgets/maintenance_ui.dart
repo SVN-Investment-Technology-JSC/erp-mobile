@@ -401,7 +401,7 @@ Future<bool> confirmMaintenance(
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('maintenance.occ.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? maintRed : maintBlue),
+          style: FilledButton.styleFrom(backgroundColor: danger ? maintRed : maintBlue, foregroundColor: Colors.white),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(confirmLabel),
         ),

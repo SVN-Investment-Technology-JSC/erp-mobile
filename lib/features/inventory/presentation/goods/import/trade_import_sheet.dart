@@ -326,7 +326,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: goodsPrimary,
+                  activeColor: goodsPrimary, checkColor: Colors.white,
                   value: _blankAuthors.contains(name),
                   onChanged: (_) => _update(() {
                     _blankAuthors = {..._blankAuthors};

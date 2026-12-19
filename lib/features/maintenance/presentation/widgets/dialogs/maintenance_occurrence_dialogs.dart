@@ -134,7 +134,7 @@ class _NoteDialogState extends State<_NoteDialog> {
           child: Text('maintenance.occ.cancel'.tr()),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: color),
+          style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white),
           onPressed: _busy || _ctrl.text.trim().isEmpty ? null : _submit,
           child: _busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

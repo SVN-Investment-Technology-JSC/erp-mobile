@@ -272,19 +272,15 @@ class _InventoryQuickMaterialDialogState extends State<InventoryQuickMaterialDia
                   ElevatedButton(
                     onPressed: (_isSubmitting || !canSubmit) ? null : _handleSubmit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: WebPalette.info500,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: WebPalette.info300X93c5fd,
-                      disabledForegroundColor: Colors.white70,
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       elevation: 0,
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary),
                           )
                         : Text('inventory.goods.qm_submit'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),

@@ -371,7 +371,6 @@ class _ChatGroupRenameDialogState extends State<_ChatGroupRenameDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
-          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
           child: const Text('Lưu'),
         ),
       ],

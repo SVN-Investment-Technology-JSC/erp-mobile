@@ -281,7 +281,7 @@ Future<bool> confirmLinkedDocAction(
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
           onPressed: () => Navigator.of(ctx).pop(true),
           child: Text(okText),
         ),

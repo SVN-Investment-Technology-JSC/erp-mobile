@@ -375,7 +375,7 @@ class _ScheduleCreateFormState extends State<_ScheduleCreateForm> {
             Expanded(
               flex: 2,
               child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: maintBlue),
+                style: FilledButton.styleFrom(backgroundColor: maintBlue, foregroundColor: Colors.white),
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -561,7 +561,7 @@ class _ScheduleEditFormState extends State<_ScheduleEditForm> {
             Expanded(
               flex: 2,
               child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: maintBlue),
+                style: FilledButton.styleFrom(backgroundColor: maintBlue, foregroundColor: Colors.white),
                 onPressed: (_busy || !dirty || problem != null) ? null : _submit,
                 child: _busy
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

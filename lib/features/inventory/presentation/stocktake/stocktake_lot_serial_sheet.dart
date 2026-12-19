@@ -162,7 +162,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
               Expanded(
                 flex: 2,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: StocktakeUi.blue600),
+                  style: FilledButton.styleFrom(backgroundColor: StocktakeUi.blue600, foregroundColor: Colors.white),
                   onPressed: _apply,
                   child: Text(
                     'inventory.stocktake.ls_apply'.tr(args: {'qty': StocktakeUi.qty(total), 'unit': _line.unit}),
@@ -280,7 +280,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
             const SizedBox(width: 8),
             FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: StocktakeUi.blue600, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  backgroundColor: StocktakeUi.blue600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12)),
               onPressed: _addLot,
               child: Text('inventory.stocktake.ls_add_lot'.tr(), style: const TextStyle(fontSize: 13)),
             ),
@@ -420,7 +420,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
             const SizedBox(width: 8),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                  backgroundColor: WebPalette.success500, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  backgroundColor: WebPalette.success500, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12)),
               onPressed: _addSerial,
               icon: const Icon(Icons.qr_code, size: 16),
               label: Text('inventory.stocktake.ls_scan_add'.tr(), style: const TextStyle(fontSize: 13)),

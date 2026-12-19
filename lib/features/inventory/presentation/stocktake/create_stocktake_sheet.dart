@@ -309,7 +309,7 @@ class _CreateStocktakeSheetState extends State<CreateStocktakeSheet> {
           Expanded(
             flex: 2,
             child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: StocktakeUi.blue600),
+              style: FilledButton.styleFrom(backgroundColor: StocktakeUi.blue600, foregroundColor: Colors.white),
               onPressed: _submitting ? null : _submit,
               icon: _submitting
                   ? const SizedBox(

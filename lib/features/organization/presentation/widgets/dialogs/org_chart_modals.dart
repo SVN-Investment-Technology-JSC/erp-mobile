@@ -328,8 +328,6 @@ void showOrgNodeDetailBottomSheet(
                       icon: const Icon(Icons.save_outlined, size: 16),
                       label: Text('org_chart.save_changes'.tr(), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: WebPalette.info500,
-                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         elevation: 0,
@@ -878,8 +876,6 @@ void showOrgNodeAddOrEditDialog(
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: WebPalette.info500,
-                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       elevation: 0,

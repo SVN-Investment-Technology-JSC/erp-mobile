@@ -40,6 +40,7 @@ import '../thread/chat_thread_parts.dart';
 import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import '../thread/chat_mine_colors.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
 typedef ChatThreadHeaderActionsBuilder = List<Widget> Function(BuildContext context, ChatConversation conversation);
@@ -1828,7 +1829,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                     decoration: BoxDecoration(
-                      color: isMe ? WebPalette.info500 : Colors.white,
+                      color: isMe ? ChatMine.bg(context) : Colors.white,
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(16),
                         topRight: const Radius.circular(16),
@@ -1898,7 +1899,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                               Text(
                                 'Đã sửa • ',
                                 style: TextStyle(
-                                  color: isMe ? Colors.white60 : WebPalette.neutral400,
+                                  color: isMe ? ChatMine.faint(context) : WebPalette.neutral400,
                                   fontSize: 9.5,
                                   fontStyle: FontStyle.italic,
                                 ),
@@ -1906,7 +1907,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             ],
                             Text(
                               chatFormatTime(msg.createdAt),
-                              style: TextStyle(color: isMe ? Colors.white70 : WebPalette.neutral400, fontSize: 10),
+                              style: TextStyle(color: isMe ? ChatMine.sub(context) : WebPalette.neutral400, fontSize: 10),
                             ),
                           ],
                         ),
@@ -2115,10 +2116,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: hasEdit ? WebPalette.warning600Xd97706 : WebPalette.info500,
+                    // Nút gửi như web: nền màu chủ đạo của công ty, icon màu tương phản.
+                    color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
                   ),
                   child: IconButton(
-                    icon: Icon(hasEdit ? Icons.check_rounded : Icons.send_rounded, color: Colors.white, size: 18),
+                    icon: Icon(hasEdit ? Icons.check_rounded : Icons.send_rounded, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
                     onPressed: _sendMessage,
                   ),
                 ),

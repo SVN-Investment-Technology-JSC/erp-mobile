@@ -378,7 +378,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _danger),
+            style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('meeting.delete'.tr()),
           ),
@@ -845,7 +845,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         Checkbox(
           key: const Key('meetingAllowGuests'),
           value: value,
-          activeColor: _green,
+          activeColor: _green, checkColor: Colors.white,
           onChanged: disabled ? null : (v) => setState(() => _allowGuests = v ?? false),
         ),
         Flexible(

@@ -320,7 +320,7 @@ void showOrgAppointmentDialog({
                             value: isPrimary,
                             onChanged: (val) => setDialogState(() => isPrimary = val ?? false),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                            activeColor: WebPalette.neutral900,
+                            activeColor: WebPalette.neutral900, checkColor: Colors.white,
                             side: const BorderSide(color: WebPalette.neutral400),
                           ),
                         ),

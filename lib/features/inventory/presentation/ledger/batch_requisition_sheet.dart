@@ -594,8 +594,6 @@ class _BatchRequisitionSheetState extends State<BatchRequisitionSheet> {
             child: ElevatedButton(
               onPressed: disabled ? null : _submit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: WebPalette.info500,
-                foregroundColor: Colors.white,
                 elevation: 0,
               ),
               child: Text(_submitting

@@ -273,7 +273,6 @@ class _SearchMultiPickSheetState extends State<_SearchMultiPickSheet> {
                           dense: true,
                           value: on,
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: WebPalette.info600X1d4ed8,
                           title: Text(
                             it.label,
                             style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500),

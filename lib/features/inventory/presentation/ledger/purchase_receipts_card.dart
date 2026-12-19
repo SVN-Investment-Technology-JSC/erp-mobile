@@ -94,6 +94,7 @@ class _LedgerPurchaseReceiptsCardState extends State<LedgerPurchaseReceiptsCard>
                     onPressed: order.approvalsComplete ? () => widget.onReceive(order) : null,
                     style: FilledButton.styleFrom(
                       backgroundColor: _green,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       visualDensity: VisualDensity.compact,
                     ),

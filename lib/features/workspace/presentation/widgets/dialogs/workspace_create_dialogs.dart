@@ -1233,7 +1233,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                 height: 22,
                 child: Checkbox(
                   value: _addMembersImmediately,
-                  activeColor: WebPalette.neutral900,
+                  activeColor: WebPalette.neutral900, checkColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                   onChanged: (val) => setState(() => _addMembersImmediately = val ?? false),
                 ),

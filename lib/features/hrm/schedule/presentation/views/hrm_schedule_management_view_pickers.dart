@@ -191,7 +191,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                         final isSelected = currentSelection.contains(empId);
                         return CheckboxListTile(
                           value: isSelected,
-                          activeColor: isForRelease ? WebPalette.danger500 : WebPalette.info500,
+                          activeColor: isForRelease ? WebPalette.danger500 : WebPalette.info500, checkColor: Colors.white,
                           onChanged: (val) {
                             setModalState(() {
                               if (val == true) {

@@ -451,7 +451,7 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                                           height: 20,
                                           child: Checkbox(
                                             value: isSelected,
-                                            activeColor: WebPalette.info500,
+                                            activeColor: WebPalette.info500, checkColor: Colors.white,
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
                                             side: const BorderSide(color: WebPalette.neutral300, width: 1.5),
                                             onChanged: (val) {
@@ -672,17 +672,15 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                         ElevatedButton(
                           onPressed: _isSaving ? null : _handleSave,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: WebPalette.info500,
-                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             elevation: 0,
                           ),
                           child: _isSaving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary),
                                 )
                               : Text(
                                   'widgets.assign_role.save_changes'.tr(),

@@ -459,7 +459,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
                 icon: const Icon(Icons.upload, size: 16),
                 label: Text('inventory.stock_import.file_pick'.tr()),
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: WebPalette.info500, foregroundColor: Colors.white, elevation: 0),
+                    elevation: 0),
               ),
               OutlinedButton.icon(
                 onPressed: _downloadTemplate,
@@ -745,8 +745,6 @@ class _StockImportSheetState extends State<StockImportSheet> {
   }
 
   static final ButtonStyle _primaryStyle = ElevatedButton.styleFrom(
-    backgroundColor: WebPalette.info500,
-    foregroundColor: Colors.white,
     elevation: 0,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
   );

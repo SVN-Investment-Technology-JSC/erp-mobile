@@ -102,7 +102,7 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
     return CheckboxListTile(
       dense: true,
       controlAffinity: ListTileControlAffinity.leading,
-      activeColor: WebPalette.warning500Xea580c,
+      activeColor: WebPalette.warning500Xea580c, checkColor: Colors.white,
       value: checked,
       onChanged: disabled ? null : (_) => setState(() => _edited = toggleGrant(_draft, a.key)),
       title: Text(a.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),

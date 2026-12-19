@@ -359,7 +359,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Đóng')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+              style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
               onPressed: () {
                 final error = showReason ? fleetAdjustReasonError(reasonCtrl.text, required: reasonRequired) : null;
                 if (error != null) {

@@ -582,6 +582,7 @@ class _PersonSheet extends StatelessWidget {
                 onPressed: person.hasPhone ? onCall : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: _kGreen,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),

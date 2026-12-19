@@ -92,6 +92,7 @@ class FinanceCatalogPanel extends StatelessWidget {
       trailing: FilledButton.icon(
         style: FilledButton.styleFrom(
           backgroundColor: FinanceColors.primary,
+          foregroundColor: Colors.white,
           visualDensity: VisualDensity.compact,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
@@ -281,7 +282,7 @@ class _CatalogDialogState extends State<_CatalogDialog> {
         TextButton(
             onPressed: _saving ? null : () => Navigator.of(context).pop(false), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
           onPressed: _saving ? null : _submit,
           child: Text('common.save'.tr()),
         ),
@@ -523,7 +524,7 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
               onPressed: !dirty || invalid || saving ? null : () => _save(b),
               child: Text('common.save'.tr()),
             ),
@@ -672,7 +673,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
               onPressed: _saving ? null : _save,
               child: Text('$_k.save_settings'.tr()),
             ),

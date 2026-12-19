@@ -456,7 +456,7 @@ Future<bool> showFinanceConfirm(
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? WebPalette.danger500 : FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: danger ? WebPalette.danger500 : FinanceColors.primary, foregroundColor: Colors.white),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(confirmLabel ?? 'common.confirm'.tr()),
         ),
@@ -563,7 +563,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: widget.danger ? WebPalette.danger500 : FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: widget.danger ? WebPalette.danger500 : FinanceColors.primary, foregroundColor: Colors.white),
           onPressed: canSubmit ? () => Navigator.pop(context, _ctrl.text.trim()) : null,
           child: Text(widget.confirmLabel ?? 'common.confirm'.tr()),
         ),

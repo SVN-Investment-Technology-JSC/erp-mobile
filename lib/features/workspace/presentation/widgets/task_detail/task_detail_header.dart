@@ -166,7 +166,7 @@ class TaskActionButton extends StatelessWidget {
       return ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: danger ? kTaskDanger : WebPalette.primary600Xeab308,
+          backgroundColor: danger ? kTaskDanger : WebPalette.primary600Xeab308, foregroundColor: danger ? Colors.white : null,
           elevation: 0,
           padding: padding,
           minimumSize: const Size(0, kTaskActionHeight),

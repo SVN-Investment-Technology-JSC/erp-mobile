@@ -826,18 +826,16 @@ class _AccountScreenState extends State<AccountScreen> {
                     child: ElevatedButton(
                       onPressed: canSubmit && !_isSaving ? _handleSubmit : null,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: WebPalette.info500,
-                        foregroundColor: Colors.white,
                         disabledBackgroundColor: WebPalette.neutral200,
                         disabledForegroundColor: WebPalette.neutral400,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         elevation: 0,
                       ),
                       child: _isSaving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary),
                             )
                           : Text('account.save_new_password'.tr(), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
                     ),

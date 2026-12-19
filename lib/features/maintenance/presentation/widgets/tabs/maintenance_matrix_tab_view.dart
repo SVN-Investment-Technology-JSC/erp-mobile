@@ -408,7 +408,7 @@ class _MaintenanceMatrixTabViewState extends State<MaintenanceMatrixTabView> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: maintBlue),
+                          style: FilledButton.styleFrom(backgroundColor: maintBlue, foregroundColor: Colors.white),
                           onPressed: _busy ? null : () => _save(dirtyRows),
                           child: Text(_busy ? 'maintenance.plan.mx_saving'.tr() : 'maintenance.plan.mx_save_all'.tr(args: {'n': dirtyRows.length})),
                         ),

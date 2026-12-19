@@ -237,7 +237,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                     height: 20,
                                     child: Checkbox(
                                       value: includeChildUnits,
-                                      activeColor: WebPalette.info500,
+                                      activeColor: WebPalette.info500, checkColor: Colors.white,
                                       onChanged: (v) => setModalState(() => includeChildUnits = v ?? true),
                                     ),
                                   ),
@@ -1111,7 +1111,7 @@ extension _HrmScheduleManagementExceptionExt on _HrmScheduleManagementViewState 
                                     height: 22,
                                     child: Checkbox(
                                       value: isAgreed,
-                                      activeColor: WebPalette.warning500,
+                                      activeColor: WebPalette.warning500, checkColor: Colors.white,
                                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       onChanged: (val) => setModalState(() => isAgreed = val ?? false),
                                     ),

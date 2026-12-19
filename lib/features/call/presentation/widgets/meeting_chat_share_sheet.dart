@@ -306,7 +306,7 @@ class _MeetingChatShareSheetState extends State<MeetingChatShareSheet> {
                       Flexible(
                         child: FilledButton(
                           key: const Key('meetingShareSend'),
-                          style: FilledButton.styleFrom(minimumSize: const Size(72, 44), backgroundColor: AppColors.emerald600),
+                          style: FilledButton.styleFrom(minimumSize: const Size(72, 44), backgroundColor: AppColors.emerald600, foregroundColor: Colors.white),
                           onPressed: _busy || pending.isEmpty ? null : () => _send(pending),
                           child: Text(sendLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),

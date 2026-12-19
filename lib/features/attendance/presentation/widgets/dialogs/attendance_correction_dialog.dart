@@ -519,7 +519,7 @@ void showAttendanceCorrectionDialog(
                                   height: 24,
                                   child: Checkbox(
                                     value: allowNegativeBalance,
-                                    activeColor: WebPalette.neutral900,
+                                    activeColor: WebPalette.neutral900, checkColor: Colors.white,
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                     onChanged: (val) => setModalState(() => allowNegativeBalance = val ?? false),
                                   ),

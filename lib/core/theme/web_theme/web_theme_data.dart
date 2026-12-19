@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -19,6 +20,20 @@ class WebColorFamily {
   final Color? contrast;
 
   Color operator [](int step) => ramp[step] ?? base;
+
+  /// Màu chữ đặt trên nền [base] (như `--ept-<họ>-contrast` của web): máy chủ gửi thì dùng, không thì tính như `contrastOn`.
+  Color get onBase => contrast ?? webContrastOn(base);
+}
+
+/// Như `contrastOn` của web (`ui-theme-color.ts`): chữ đen `#18181b` hoặc trắng, bên nào tương phản với [background] cao hơn.
+Color webContrastOn(Color background) {
+  double channel(double v) => v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  double luminance(Color c) => 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+  const dark = Color(0xFF18181B);
+  final light = luminance(background);
+  final withDark = (light + 0.05) / (luminance(dark) + 0.05);
+  final withWhite = 1.05 / (light + 0.05);
+  return withDark >= withWhite ? dark : const Color(0xFFFFFFFF);
 }
 
 /// Cỡ chữ và độ đậm của một vai trò chữ (tiêu đề trang, nút bấm, nhãn ô nhập...), như `UI_THEME_ROLES` của web.
@@ -76,6 +91,139 @@ class WebThemeData {
 
   /// Đọc `native` của API (hoặc bản lưu). Sai định dạng thì `null`; thiếu mục nào lấy mục đó của mặc định.
   static WebThemeData? tryParse(Object? json) => _parse(json, defaults);
+
+  /// Phần `native` của phản hồi `GET /api/platform/v1/theme`, dạng JSON (để lưu và [tryParse]).
+  /// Máy chủ chưa có `native` (bản web cũ) nhưng có `css.vars` thì dựng lại từ biến CSS công ty đã đổi, đúng nghĩa như web
+  /// (`uiThemeCss`/`nativeUiTheme` trong `contracts-identity`). Không có gì dùng được thì `null`.
+  static Object? nativeJsonOf(Object? body) {
+    if (body is! Map) return null;
+    final native = body['native'];
+    if (native is Map) return native;
+    final css = body['css'];
+    final vars = css is Map ? css['vars'] : null;
+    if (vars is! Map) return null;
+    return nativeJsonFromCss(vars, body['overrides']);
+  }
+
+  /// Dựng `native` từ biến CSS của web (`--ept-<họ>-<bậc>`, `--ept-<họ>-contrast`, `--ept-text`, `--fs-body`, `--ep-th-*`...).
+  /// `uiThemeCss` chỉ sinh biến cho mục công ty đã đổi: biến vắng thì [tryParse] lấy mặc định của web; họ màu có đủ 11 bậc là
+  /// họ công ty đã đổi. Vai trò chữ chưa chỉnh riêng theo thang cỡ chữ như `followScale` của web.
+  @visibleForTesting
+  static Map<String, Object?> nativeJsonFromCss(Map<dynamic, dynamic> vars, Object? overrides) {
+    String? raw(String name) {
+      final v = vars[name];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    }
+
+    String? hex(String name) {
+      final v = raw(name);
+      return v != null && _hexPattern.hasMatch(v) ? v.toLowerCase() : null;
+    }
+
+    num? number(String name) {
+      var v = raw(name);
+      if (v == null) return null;
+      if (v.endsWith('px')) v = v.substring(0, v.length - 2).trim();
+      return num.tryParse(v);
+    }
+
+    Map<String, String>? ramp(String family) {
+      final out = <String, String>{};
+      for (final step in kEpSteps) {
+        final c = hex('--ept-$family-$step');
+        if (c == null) return null;
+        out['$step'] = c;
+      }
+      return out;
+    }
+
+    final set = <String, String>{
+      if (overrides is Map)
+        for (final e in overrides.entries)
+          if (e.key is String && e.value != null && '${e.value}'.trim().isNotEmpty) e.key as String: '${e.value}'.trim(),
+    };
+
+    final families = <String, Object?>{};
+    for (final family in EpFamily.values) {
+      if (family == EpFamily.neutral) continue;
+      final r = ramp(family.name);
+      if (r == null) continue;
+      final contrast = hex('--ept-${family.name}-contrast') ?? _hexOf(webContrastOn(_hex(r['500']!)!));
+      families[family.name] = {'base': r['500'], 'overridden': true, 'contrast': contrast, 'ramp': r};
+    }
+    final neutralRamp = ramp('neutral');
+
+    const colorVars = {
+      'text': '--ept-text',
+      'textSub': '--ept-text-sub',
+      'textMuted': '--ept-text-muted',
+      'bg': '--ept-bg',
+      'surface': '--ept-surface',
+      'border': '--ept-border',
+      'borderStrong': '--ept-border-strong',
+      'link': '--ept-link',
+    };
+    final colors = <String, String>{
+      for (final e in colorVars.entries)
+        if (hex(e.value) != null) e.key: hex(e.value)!,
+    };
+
+    final d = defaults;
+    final fontSizes = <String, num>{
+      for (final k in const ['caption', 'small', 'body', 'title', 'heading'])
+        if (number('--fs-$k') != null) k: number('--fs-$k')!,
+    };
+    // `followScale` của web: cỡ mặc định của vai trò bám mốc gần nhất của thang (cách đều thì mốc dưới), giữ khoảng chênh.
+    final anchors = d.fontSizes.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+    double followScale(double size) {
+      if (anchors.isEmpty) return size;
+      var anchor = anchors.first;
+      for (final a in anchors) {
+        if ((a.value - size).abs() < (anchor.value - size).abs()) anchor = a;
+      }
+      return (fontSizes[anchor.key] ?? anchor.value) + (size - anchor.value);
+    }
+
+    final roles = <String, Object?>{
+      for (final e in d.roles.entries)
+        e.key: {
+          'size': number('--ept-role-${e.key}-size') ?? followScale(e.value.size),
+          'weight': number('--ept-role-${e.key}-weight') ?? e.value.weight.value,
+        },
+    };
+    final icons = <String, num>{
+      for (final k in const ['xs', 'sm', 'md', 'lg', 'xl'])
+        if (number('--ept-icon-$k') != null) k: number('--ept-icon-$k')!,
+    };
+
+    const tableColors = {'thBg': '--ep-th-bg', 'thColor': '--ep-th-color', 'tdColor': '--ep-td-color', 'rowHover': '--ep-row-hover', 'border': '--ep-table-border'};
+    const tableNumbers = {'thSize': '--ep-th-size', 'thWeight': '--ep-th-weight', 'thHeight': '--ep-th-height', 'tdSize': '--ep-td-size', 'rowHeight': '--ep-row-height'};
+    final transform = raw('--ep-th-transform');
+    final table = <String, Object>{
+      for (final e in tableColors.entries)
+        if (hex(e.value) != null) e.key: hex(e.value)!,
+      for (final e in tableNumbers.entries)
+        if (number(e.value) != null) e.key: number(e.value)!,
+      if (transform == 'none' || transform == 'uppercase') 'thTransform': transform!,
+    };
+
+    final fontId = set['fontFamily'];
+    return {
+      'version': supportedVersion,
+      'overridden': set.keys.toList(),
+      if (fontId != null) 'font': {'id': fontId, 'overridden': fontId != 'default'},
+      'families': families,
+      if (neutralRamp != null)
+        'neutral': {'tone': set['neutralTone'] ?? 'custom', 'overridden': true, 'ramp': neutralRamp},
+      'colors': colors,
+      'fontSizes': fontSizes,
+      'roles': roles,
+      'icons': icons,
+      'table': table,
+    };
+  }
+
+  static String _hexOf(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   bool get isDefault => overridden.isEmpty;
 

@@ -30,6 +30,13 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
   final border = w.color('border', WebPalette.neutral100Xeef0f3);
   final borderStrong = w.color('borderStrong', WebPalette.neutral200Xe5e7eb);
   final info = w.families[EpFamily.info]!;
+  final danger = w.families[EpFamily.danger]!;
+  // Màu chủ đạo của CÔNG TY (họ `primary`, web: `--ept-primary-*`; mặc định vàng #ffc90a, công ty đổi thì theo công ty) và màu chữ
+  // đọc được trên nền đó (`--ept-primary-contrast`). Như web: nút chính, mục đang chọn, vùng nhấn dùng màu này, chữ trên nó luôn là
+  // màu tương phản (không bao giờ chữ trắng trên nền vàng). Liên kết, nút chữ vẫn là xanh thông tin (`--ept-link`).
+  final brand = w.families[EpFamily.primary]!;
+  final onBrand = brand.onBase;
+  final link = w.color('link', info[700]);
 
   final table = w.table;
   Color tableColor(String key, Color fallback) => table[key] is Color ? table[key]! as Color : fallback;
@@ -41,36 +48,149 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
   }
 
   final buttonText = WidgetStatePropertyAll(role('button'));
+  final disabledFg = text.withValues(alpha: 0.38);
+  // Nút chính của web: `bg-[#ffc90a] font-bold text-[#18181b] hover:bg-[#ffd84d]`.
+  final brandButton = ButtonStyle(
+    textStyle: WidgetStatePropertyAll(role('button').copyWith(fontWeight: FontWeight.w700)),
+    backgroundColor: WidgetStateProperty.resolveWith((s) {
+      if (s.contains(WidgetState.disabled)) return text.withValues(alpha: 0.12);
+      if (s.contains(WidgetState.pressed) || s.contains(WidgetState.hovered)) return brand[400];
+      return brand.base;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? disabledFg : onBrand),
+    iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? disabledFg : onBrand),
+    overlayColor: WidgetStatePropertyAll(onBrand.withValues(alpha: 0.06)),
+  );
+  bool sel(Set<WidgetState> s) => s.contains(WidgetState.selected);
+  bool active(Set<WidgetState> s) => sel(s) && !s.contains(WidgetState.disabled);
   return ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: WebPalette.info500, // Professional Enterprise Blue
-      primary: WebPalette.info500,
+      seedColor: brand.base,
+      primary: brand.base,
+      onPrimary: onBrand,
+      primaryContainer: brand[100],
+      onPrimaryContainer: text,
+      // Nền nhạt của mục đang chọn: như web `primary-100` với chữ đậm.
+      secondaryContainer: brand[100],
+      onSecondaryContainer: text,
       secondary: WebPalette.success500X10b981,
+      tertiary: link,
+      onTertiary: info.onBase,
+      error: danger.base,
       surface: surface,
       onSurface: text,
+      onSurfaceVariant: textSub,
       surfaceContainer: surface,
       surfaceContainerLow: surface,
       surfaceContainerHigh: surface,
       surfaceContainerHighest: surface,
       surfaceTint: Colors.transparent,
+      outline: borderStrong,
       outlineVariant: borderStrong,
     ),
     fontFamily: family,
     scaffoldBackgroundColor: bg,
     dividerTheme: DividerThemeData(color: border, space: 1, thickness: 1),
     appBarTheme: AppBarTheme(titleTextStyle: role('page-title', color: text)),
-    tabBarTheme: TabBarThemeData(labelStyle: role('tab'), unselectedLabelStyle: role('tab')),
-    chipTheme: ChipThemeData(labelStyle: role('badge')),
-    elevatedButtonTheme: ElevatedButtonThemeData(style: ButtonStyle(textStyle: buttonText)),
-    filledButtonTheme: FilledButtonThemeData(style: ButtonStyle(textStyle: buttonText)),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(textStyle: buttonText)),
-    textButtonTheme: TextButtonThemeData(style: ButtonStyle(textStyle: buttonText)),
+    // Tab đang chọn: chữ màu chữ chính, gạch chân màu chủ đạo.
+    tabBarTheme: TabBarThemeData(
+      labelStyle: role('tab'),
+      unselectedLabelStyle: role('tab'),
+      labelColor: text,
+      unselectedLabelColor: textSub,
+      indicatorColor: brand.base,
+    ),
+    // Chip/nút lọc đang chọn: web `border-[#ffc90a] bg-[#ffc90a] text-[#18181b]`.
+    chipTheme: ChipThemeData(
+      labelStyle: role('badge').copyWith(color: WidgetStateColor.resolveWith((s) => sel(s) ? onBrand : text)),
+      selectedColor: brand.base,
+      secondarySelectedColor: brand.base,
+      checkmarkColor: onBrand,
+      side: WidgetStateBorderSide.resolveWith((s) => BorderSide(color: sel(s) ? brand.base : borderStrong)),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        textStyle: buttonText,
+        backgroundColor: WidgetStateProperty.resolveWith((s) => sel(s) ? brand.base : surface),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => sel(s) ? onBrand : text),
+        iconColor: WidgetStateProperty.resolveWith((s) => sel(s) ? onBrand : textSub),
+        side: WidgetStateProperty.resolveWith((s) => BorderSide(color: sel(s) ? brand.base : borderStrong)),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: brandButton),
+    filledButtonTheme: FilledButtonThemeData(style: brandButton),
+    // Nút viền của web: nền trắng, viền xám, chữ màu chữ chính.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: ButtonStyle(
+        textStyle: buttonText,
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? disabledFg : text),
+        iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? disabledFg : textSub),
+        side: WidgetStatePropertyAll(BorderSide(color: borderStrong)),
+      ),
+    ),
+    // Nút chữ = liên kết của web (`--ept-link`, xanh thông tin): đọc rõ trên nền trắng, khác nút chính.
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(
+        textStyle: buttonText,
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? disabledFg : link),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: brand.base,
+      foregroundColor: onBrand,
+      hoverColor: brand[400],
+      splashColor: onBrand.withValues(alpha: 0.12),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: brand.base,
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: sel(s) ? onBrand : textSub)),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => role('nav-item', color: sel(s) ? text : textSub).copyWith(fontWeight: sel(s) ? FontWeight.w700 : null),
+      ),
+    ),
+    bottomNavigationBarTheme: BottomNavigationBarThemeData(
+      backgroundColor: surface,
+      selectedItemColor: text,
+      unselectedItemColor: textSub,
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      indicatorColor: brand.base,
+      selectedIconTheme: IconThemeData(color: onBrand),
+      selectedLabelTextStyle: role('nav-item', color: text),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) => active(s) ? brand.base : null),
+      checkColor: WidgetStatePropertyAll(onBrand),
+    ),
+    // Vòng tròn mảnh màu chủ đạo nhạt khó thấy trên nền trắng: dùng bậc 600.
+    radioTheme: RadioThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) => active(s) ? brand[600] : null),
+    ),
+    switchTheme: SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith((s) => active(s) ? brand.base : null),
+      thumbColor: WidgetStateProperty.resolveWith((s) => active(s) ? onBrand : null),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => active(s) ? brand.base : null),
+    ),
+    // Vòng xoay / thanh tiến độ trên nền trắng: bậc 600 cho rõ.
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: brand[600], linearTrackColor: brand[100]),
+    sliderTheme: SliderThemeData(activeTrackColor: brand.base, thumbColor: brand[600], inactiveTrackColor: brand[100]),
+    listTileTheme: ListTileThemeData(selectedColor: text, selectedTileColor: brand[50]),
+    // Ô nhập đang gõ: viền màu chủ đạo (web `focus-within:border-[#ffc90a]`, Material lấy `colorScheme.primary`); nhãn nổi giữ
+    // màu chữ chính để đọc được (không tô màu chủ đạo lên chữ).
     inputDecorationTheme: InputDecorationTheme(
       labelStyle: role('label', color: textSub),
-      floatingLabelStyle: role('label'),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+        (s) => role('label', color: s.contains(WidgetState.error) ? danger.base : text),
+      ),
     ),
-    textSelectionTheme: TextSelectionThemeData(cursorColor: info[600]),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: info[600],
+      selectionColor: brand.base.withValues(alpha: 0.4),
+      selectionHandleColor: brand[600],
+    ),
     iconTheme: IconThemeData(size: w.icon('xl')),
     dataTableTheme: DataTableThemeData(
       headingRowColor: WidgetStatePropertyAll(tableColor('thBg', WebPalette.neutral50)),

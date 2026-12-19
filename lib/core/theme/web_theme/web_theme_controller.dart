@@ -16,7 +16,8 @@ import 'web_theme_refresh.dart';
 ///
 /// Web là nơi cấu hình (Quản trị → Giao diện, theo từng tenant); mobile chỉ đọc theo: mở app dùng bản đã lưu của công ty (không
 /// nháy giao diện mặc định), rồi hỏi máy chủ bản mới nhất; quay lại app sau một lúc thì hỏi lại. Web đổi gì thì mobile đổi theo
-/// mà không cần ra bản mới. Máy chủ cũ chưa có phần `native` thì giữ mặc định của web.
+/// mà không cần ra bản mới. Máy chủ chưa có phần `native` thì dựng từ biến CSS
+/// (`css.vars`) web đã trả; không có cả hai thì giữ nguyên.
 class WebThemeController extends ChangeNotifier with WidgetsBindingObserver {
   WebThemeController._();
 
@@ -92,9 +93,10 @@ class WebThemeController extends ChangeNotifier with WidgetsBindingObserver {
     if (tenant != _tenantId) return;
     _fetchedAt = DateTime.now();
     if (body is! Map) return;
-    final native = body['native'];
+    // Máy chủ chưa có `native` thì dựng từ biến CSS của web (`css.vars`); không có cả hai thì giữ nguyên.
+    final native = WebThemeData.nativeJsonOf(body);
     final next = WebThemeData.tryParse(native);
-    if (next == null) return; // máy chủ chưa có `native`: giữ nguyên
+    if (next == null) return;
     _apply(next, repaint: true);
     try {
       final prefs = await SharedPreferences.getInstance();

@@ -335,9 +335,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: WebPalette.info500,
           unselectedLabelColor: AppColors.slate500,
-          indicatorColor: WebPalette.info500,
           tabs: [
             Tab(text: 'incoming_share.tab_chat'.tr()),
             Tab(text: 'incoming_share.tab_work'.tr()),
@@ -517,7 +515,6 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
         final selected = _selectedChatIds.contains(conv.id);
         return CheckboxListTile(
           value: selected,
-          activeColor: WebPalette.info500,
           onChanged: _sending
               ? null
               : (checked) {
@@ -771,8 +768,6 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: WebPalette.info500,
-                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

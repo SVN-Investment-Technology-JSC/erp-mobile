@@ -92,6 +92,7 @@ class _VoucherFilterSheetState extends State<_VoucherFilterSheet> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: FinanceColors.primary,
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () => Navigator.pop(context, _values),

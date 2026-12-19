@@ -49,7 +49,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
                   color: widget.enabled ? WebPalette.neutral400 : WebPalette.neutral300,
                   width: 1.5,
                 ),
-                activeColor: WebPalette.info500,
+                activeColor: WebPalette.info500, checkColor: Colors.white,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 onChanged: widget.enabled ? (val) => widget.onToggleDay(dayNumber, val == true) : null,
               ),
@@ -148,7 +148,7 @@ class _HrmAutoAttendanceConfigViewState extends State<HrmAutoAttendanceConfigVie
                         child: Checkbox(
                           value: widget.enabled,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
-                          activeColor: WebPalette.info500,
+                          activeColor: WebPalette.info500, checkColor: Colors.white,
                           onChanged: (val) => widget.onToggleEnabled(val ?? false),
                         ),
                       ),

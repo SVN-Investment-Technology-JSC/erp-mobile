@@ -281,8 +281,6 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: WebPalette.info500,
-                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),

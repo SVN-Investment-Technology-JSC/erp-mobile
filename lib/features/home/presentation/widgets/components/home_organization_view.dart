@@ -246,8 +246,6 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                       icon: const Icon(Icons.add, size: 16),
                       label: Text('home.org.add_tree'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: WebPalette.info500,
-                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         elevation: 0,
@@ -433,8 +431,6 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           icon: const Icon(Icons.remove_red_eye_outlined, size: 14),
                           label: Text('common.view_detail'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: WebPalette.info500,
-                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             elevation: 0,
@@ -609,8 +605,6 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: WebPalette.info500, // Blue 600
-                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         elevation: 0,

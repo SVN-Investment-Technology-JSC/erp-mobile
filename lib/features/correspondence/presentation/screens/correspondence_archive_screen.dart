@@ -256,7 +256,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                               _onlyArchived = val ?? false;
                             });
                           },
-                          activeColor: WebPalette.info700X0284c7,
+                          activeColor: WebPalette.info700X0284c7, checkColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                         ),
                       ),

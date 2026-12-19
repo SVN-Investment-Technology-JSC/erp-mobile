@@ -213,7 +213,7 @@ class _ProjectDeleteSheetState extends State<ProjectDeleteSheet> {
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+                  style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
                   onPressed: _ready ? _submit : null,
                   child: _busy
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

@@ -74,7 +74,7 @@ class DecisionSalaryForm extends StatelessWidget {
                   height: 20,
                   child: Checkbox(
                     value: salaryChanged,
-                    activeColor: WebPalette.info500,
+                    activeColor: WebPalette.info500, checkColor: Colors.white,
                     onChanged: (v) => onSalaryChangedToggle(v ?? false),
                   ),
                 ),

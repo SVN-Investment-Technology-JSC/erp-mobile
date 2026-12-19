@@ -38,7 +38,7 @@ class StocktakeDialogs {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('inventory.stocktake.back'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.emerald700),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.emerald700, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('inventory.stocktake.submit_confirm_ok'.tr()),
           ),
@@ -61,7 +61,7 @@ class StocktakeDialogs {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('inventory.stocktake.cancel'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: StocktakeUi.green700),
+            style: FilledButton.styleFrom(backgroundColor: StocktakeUi.green700, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('inventory.stocktake.approve_post'.tr()),
           ),
@@ -248,7 +248,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(widget.cancelText)),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: widget.okColor),
+          style: FilledButton.styleFrom(backgroundColor: widget.okColor, foregroundColor: Colors.white),
           onPressed: widget.disableWhenEmpty && empty ? null : _ok,
           child: Text(widget.okText),
         ),

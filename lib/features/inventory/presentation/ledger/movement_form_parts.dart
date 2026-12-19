@@ -123,8 +123,6 @@ Widget movementLabel(String text, {bool required = false}) => Padding(
     );
 
 ButtonStyle movementPrimaryStyle() => ElevatedButton.styleFrom(
-      backgroundColor: WebPalette.info500,
-      foregroundColor: Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     );

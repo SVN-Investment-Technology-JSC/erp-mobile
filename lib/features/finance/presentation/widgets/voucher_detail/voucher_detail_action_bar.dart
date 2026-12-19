@@ -90,11 +90,11 @@ class VoucherDetailActionBar extends StatelessWidget {
       height: 44,
       child: switch (a.style) {
         VoucherActionStyle.primary => FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, shape: shape),
+            style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white, shape: shape),
             onPressed: onPressed,
             child: child),
         VoucherActionStyle.danger => FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, shape: shape),
+            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white, shape: shape),
             onPressed: onPressed,
             child: child),
         VoucherActionStyle.outline => OutlinedButton(

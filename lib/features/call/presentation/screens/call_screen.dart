@@ -374,6 +374,7 @@ class _PreviewViewState extends State<_PreviewView> {
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: WebPalette.success500X10b981,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     onPressed: _starting ? null : () => _join(prefs),
@@ -839,7 +840,7 @@ class _InCallViewState extends State<_InCallView> {
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+                  style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
                   onPressed: () => Navigator.pop(ctx, true),
                   child: const Text('Kết thúc'),
                 ),

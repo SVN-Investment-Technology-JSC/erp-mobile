@@ -120,6 +120,149 @@ void main() {
       expect(t.colorScheme.surface, d.colors['surface']);
       expect(t.dividerTheme.color, d.colors['border']);
     });
+
+    test('màu chủ đạo mặc định như web: vàng #ffc90a, chữ trên nó tối #18181b; nút chính vàng chữ đậm tối, nút chữ xanh liên kết', () {
+      final t = buildAppTheme();
+      expect(t.colorScheme.primary.toARGB32(), 0xFFFFC90A);
+      expect(t.colorScheme.onPrimary.toARGB32(), 0xFF18181B);
+      final filled = t.filledButtonTheme.style!;
+      expect(filled.backgroundColor!.resolve({})!.toARGB32(), 0xFFFFC90A);
+      expect(filled.foregroundColor!.resolve({})!.toARGB32(), 0xFF18181B, reason: 'không bao giờ chữ trắng trên nền vàng');
+      expect(filled.backgroundColor!.resolve({WidgetState.pressed})!.toARGB32(), 0xFFFFD747, reason: 'bấm: bậc 400');
+      expect(filled.textStyle!.resolve({})!.fontWeight, FontWeight.w700);
+      expect(t.elevatedButtonTheme.style!.backgroundColor!.resolve({})!.toARGB32(), 0xFFFFC90A);
+      expect(t.floatingActionButtonTheme.backgroundColor!.toARGB32(), 0xFFFFC90A);
+      expect(t.floatingActionButtonTheme.foregroundColor!.toARGB32(), 0xFF18181B);
+      expect(t.textButtonTheme.style!.foregroundColor!.resolve({})!.toARGB32(), 0xFF1B47A9, reason: '--ept-link');
+      expect(t.tabBarTheme.indicatorColor!.toARGB32(), 0xFFFFC90A);
+      expect(t.tabBarTheme.labelColor!.toARGB32(), 0xFF18181B);
+      expect(t.checkboxTheme.checkColor!.resolve({WidgetState.selected})!.toARGB32(), 0xFF18181B);
+    });
+
+    test('công ty đổi màu chủ đạo trên web: theme đổi theo, chữ trên nó là màu tương phản của họ màu đó', () {
+      final web = WebThemeData.tryParse(tenantNative(accent: '#0f3d7a'))!;
+      final primary = web.families[EpFamily.primary]!;
+      final t = buildAppTheme(web: web);
+      expect(t.colorScheme.primary.toARGB32(), 0xFF0F3D7A);
+      expect(t.colorScheme.onPrimary, primary.onBase);
+      expect(t.filledButtonTheme.style!.backgroundColor!.resolve({})!.toARGB32(), 0xFF0F3D7A);
+      expect(t.progressIndicatorTheme.color!.toARGB32(), 0xFF123456, reason: 'vòng xoay dùng bậc 600 của công ty');
+    });
+
+    test('màu chữ tương phản tính như contrastOn của web khi máy chủ không gửi', () {
+      expect(webContrastOn(const Color(0xFFFFC90A)).toARGB32(), 0xFF18181B);
+      expect(webContrastOn(const Color(0xFF8ECEFF)).toARGB32(), 0xFF18181B);
+      expect(webContrastOn(const Color(0xFF004F8B)).toARGB32(), 0xFFFFFFFF);
+      expect(webContrastOn(const Color(0xFF2563EB)).toARGB32(), 0xFFFFFFFF);
+    });
+  });
+
+  group('Máy chủ chưa có `native`: dựng từ biến CSS của web (`css.vars`)', () {
+    // Như công ty savina trên web: màu chủ đạo xanh nhạt #8eceff, thông tin #004f8b, nền #eef6fb, tông xám gray, bảng cam.
+    Map<String, String> ramp(String family, List<String> hex) => {
+          for (var i = 0; i < kEpSteps.length; i++) '--ept-$family-${kEpSteps[i]}': hex[i],
+        };
+    final savinaVars = <String, String>{
+      ...ramp('primary', ['#f3faff', '#e8f5ff', '#d1ebff', '#b9e1ff', '#a3d8ff', '#8eceff', '#7db5e0', '#6794b7', '#50738f', '#395266', '#22313d']),
+      '--ept-primary-contrast': '#18181b',
+      ...ramp('info', ['#ebf1f6', '#d6e3ee', '#adc7dd', '#80a8c9', '#407bab', '#004f8b', '#00467a', '#003964', '#002d4e', '#002038', '#001321']),
+      '--ept-info-contrast': '#ffffff',
+      '--ept-link': '#003964',
+      '--ept-accent': '#8eceff',
+      '--color-amber-500': '#8eceff',
+      ...ramp('neutral', ['#f9fafb', '#f3f4f6', '#e5e7eb', '#d1d5db', '#9ca3af', '#6b7280', '#4b5563', '#374151', '#1f2937', '#111827', '#030712']),
+      '--ept-bg': '#eef6fb',
+      '--ept-text-sub': '#0b77c8',
+      '--ept-text-muted': '#0b77c8',
+      '--ept-border': '#def4ff',
+      '--ept-border-strong': '#ffffff',
+      '--ep-th-color': '#8a310e',
+      '--ep-row-hover': '#ffc094',
+      '--ep-table-border': '#ee7721',
+      '--fs-body': '16px',
+      '--ept-role-button-size': '15px',
+    };
+    final savinaOverrides = <String, String>{
+      'accent': '#8eceff',
+      'info': '#004f8b',
+      'neutralTone': 'gray',
+      'bg': '#eef6fb',
+      'textSub': '#0b77c8',
+      'textMuted': '#0b77c8',
+      'border': '#def4ff',
+      'borderStrong': '#ffffff',
+      'thColor': '#8a310e',
+      'rowHover': '#ffc094',
+      'tableBorder': '#ee7721',
+      'fsBody': '16',
+      'role_button_size': '15',
+      'fontFamily': 'inter',
+    };
+    final body = <String, Object>{
+      'overrides': savinaOverrides,
+      'updatedAt': '2026-12-01T00:00:00.000Z',
+      'css': {'vars': savinaVars, 'flags': <String>[], 'fonts': <String>[]},
+    };
+
+    test('họ màu có đủ biến là họ công ty đã đổi; màu nền, chữ, bảng, thang chữ, font lấy từ biến; vắng thì mặc định', () {
+      final web = WebThemeData.tryParse(WebThemeData.nativeJsonOf(body))!;
+      expect(web.isDefault, isFalse);
+      final primary = web.families[EpFamily.primary]!;
+      expect(primary.overridden, isTrue);
+      expect(primary[500].toARGB32(), 0xFF8ECEFF);
+      expect(primary.onBase.toARGB32(), 0xFF18181B);
+      expect(web.families[EpFamily.info]!.overridden, isTrue);
+      expect(web.families[EpFamily.neutral]!.overridden, isTrue);
+      expect(web.families[EpFamily.success]!.overridden, isFalse, reason: 'không có biến: giữ mặc định');
+      expect(web.families[EpFamily.success]![500], WebThemeData.defaults.families[EpFamily.success]![500]);
+      expect(web.colors['bg']!.toARGB32(), 0xFFEEF6FB);
+      expect(web.colors['textSub']!.toARGB32(), 0xFF0B77C8);
+      expect(web.colors['link']!.toARGB32(), 0xFF003964);
+      expect(web.colors['text'], WebThemeData.defaults.colors['text']);
+      expect((web.table['thColor']! as Color).toARGB32(), 0xFF8A310E);
+      expect((web.table['border']! as Color).toARGB32(), 0xFFEE7721);
+      expect(web.table['thSize'], 12.0, reason: 'mặc định');
+      expect(web.fontSize('body'), 16);
+      expect(web.fontSize('small'), 13);
+      expect(web.role('button').size, 15, reason: 'vai trò chỉnh riêng');
+      expect(web.role('input').size, 16, reason: 'vai trò 14 theo mốc chữ nội dung 14 → 16');
+      expect(web.role('label').size, 13, reason: 'vai trò 13 theo mốc chữ nhỏ (không đổi)');
+      expect(web.role('page-title').weight, FontWeight.w700);
+      expect(web.mobileFontFamily, 'Inter');
+
+      final t = buildAppTheme(web: web);
+      expect(t.colorScheme.primary.toARGB32(), 0xFF8ECEFF);
+      expect(t.colorScheme.onPrimary.toARGB32(), 0xFF18181B);
+      expect(t.scaffoldBackgroundColor.toARGB32(), 0xFFEEF6FB);
+    });
+
+    test('có `native` thì dùng `native`; không có cả hai thì null', () {
+      final native = tenantNative(accent: '#ff0000');
+      expect(WebThemeData.nativeJsonOf({...body, 'native': native}), same(native));
+      expect(WebThemeData.nativeJsonOf({'overrides': {}}), isNull);
+      expect(WebThemeData.nativeJsonOf('rác'), isNull);
+    });
+
+    test('công ty chưa đổi gì (vars rỗng) thì như mặc định', () {
+      final web = WebThemeData.tryParse(WebThemeData.nativeJsonOf({'overrides': {}, 'css': {'vars': {}}}))!;
+      expect(web.isDefault, isTrue);
+      expect(web.overriddenRamps, isEmpty);
+      expect(buildAppTheme(web: web).colorScheme.primary.toARGB32(), 0xFFFFC90A);
+    });
+
+    test('controller: máy chủ hiện tại (không có native) vẫn áp màu công ty và lưu lại', () async {
+      SharedPreferences.setMockInitialValues({});
+      final c = WebThemeController.forTest(fetcher: () async => body);
+      await c.bindTenant('savina');
+      expect(c.data.families[EpFamily.primary]!.overridden, isTrue);
+      expect(EpColorRuntime.isOverridden(EpFamily.primary), isTrue);
+      expect(const EpColor(0xFFFFC90A, EpFamily.primary, 500).toARGB32(), 0xFF8ECEFF, reason: 'màu cứng họ chủ đạo theo công ty');
+
+      EpColorRuntime.reset();
+      final reopened = WebThemeController.forTest(fetcher: () async => null);
+      await reopened.init();
+      expect(reopened.data.families[EpFamily.primary]![500].toARGB32(), 0xFF8ECEFF, reason: 'bản đã lưu');
+    });
   });
 
   group('WebThemeController', () {

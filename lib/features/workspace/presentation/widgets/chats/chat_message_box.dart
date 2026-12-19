@@ -432,6 +432,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                 onPressed: _busy || value.text.trim().isEmpty ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: WebPalette.neutral900,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   minimumSize: const Size(0, 40),
                 ),

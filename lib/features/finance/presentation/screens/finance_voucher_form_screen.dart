@@ -543,6 +543,7 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: FinanceColors.primary,
+                  foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(44),
                   shape: shape,
                 ),

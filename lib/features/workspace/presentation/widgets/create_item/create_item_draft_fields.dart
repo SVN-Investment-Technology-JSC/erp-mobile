@@ -52,7 +52,7 @@ class CreateItemProgressFields extends StatelessWidget {
                   height: 22,
                   child: Checkbox(
                     value: d.equalChildWeight,
-                    activeColor: WebPalette.info500,
+                    activeColor: WebPalette.info500, checkColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                     onChanged: (val) {
                       d.equalChildWeight = val ?? true;

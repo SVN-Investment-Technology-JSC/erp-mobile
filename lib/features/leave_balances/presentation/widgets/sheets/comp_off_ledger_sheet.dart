@@ -183,7 +183,7 @@ class _CompOffLedgerSheetState extends State<CompOffLedgerSheet> with SingleTick
                             const SizedBox(height: 12),
                             ElevatedButton(
                               onPressed: _loadDetail,
-                              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info900X021e73),
+                              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info900X021e73, foregroundColor: Colors.white),
                               child: const Text('Thử lại', style: TextStyle(color: Colors.white)),
                             ),
                           ],

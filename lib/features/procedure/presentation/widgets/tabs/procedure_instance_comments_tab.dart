@@ -96,7 +96,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Xoá'),
           ),

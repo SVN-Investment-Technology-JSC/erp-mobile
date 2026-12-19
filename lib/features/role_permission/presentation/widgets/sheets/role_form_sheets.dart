@@ -265,7 +265,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                         height: 18,
                                         child: Checkbox(
                                           value: isChecked,
-                                          activeColor: WebPalette.warning600Xd97706,
+                                          activeColor: WebPalette.warning600Xd97706, checkColor: Colors.white,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                           onChanged: (val) {
                                             setSheetState(() {
@@ -732,7 +732,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                         height: 18,
                                         child: Checkbox(
                                           value: isChecked,
-                                          activeColor: WebPalette.warning600Xd97706,
+                                          activeColor: WebPalette.warning600Xd97706, checkColor: Colors.white,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                           onChanged: (val) {
                                             setSheetState(() {
@@ -943,7 +943,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                 );
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             child: Text('common.delete'.tr(), style: TextStyle(color: Colors.white)),
           ),
         ],

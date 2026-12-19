@@ -223,7 +223,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                           final isSelected = _selectedUserIds.contains(person.id);
                           return CheckboxListTile(
                             value: isSelected,
-                            activeColor: AppColors.emerald,
+                            activeColor: AppColors.emerald, checkColor: Colors.white,
                             onChanged: (val) {
                               setState(() {
                                 if (val == true) {

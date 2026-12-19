@@ -217,6 +217,7 @@ class _InventoryStocktakesViewState extends State<InventoryStocktakesView> {
           FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: StocktakeUi.blue600,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
             onPressed: caps.canCreateStocktake ? _create : null,

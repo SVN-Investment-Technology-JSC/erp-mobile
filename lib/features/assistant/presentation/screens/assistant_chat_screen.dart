@@ -594,6 +594,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                     onPressed: _sending ? _stop : (canSend ? () => _send(_input.text, image: _image) : null),
                     style: IconButton.styleFrom(
                       backgroundColor: _sending ? WebPalette.danger400Xef4444 : WebPalette.info500,
+                      foregroundColor: Colors.white,
                       disabledBackgroundColor: WebPalette.neutral200Xe5e7eb,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),

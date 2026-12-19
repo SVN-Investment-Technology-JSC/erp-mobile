@@ -375,8 +375,6 @@ class _SocialPostCardState extends State<SocialPostCard> {
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, textController.text.trim()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: WebPalette.info500,
-                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),

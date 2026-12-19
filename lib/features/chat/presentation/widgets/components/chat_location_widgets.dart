@@ -14,6 +14,7 @@ import '../../../data/services/live_location_service.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 import '../../../domain/chat_location_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import '../../thread/chat_mine_colors.dart';
 
 /// Tiêu đề trình duyệt gửi kèm khi tải ô bản đồ (chính sách dùng OpenStreetMap cần nhận diện ứng dụng).
 const Map<String, String> kTileHeaders = {'User-Agent': 'SVN-ERP-Mobile/1.0 (chat location)'};
@@ -275,8 +276,8 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
   Widget build(BuildContext context) {
     final location = widget.message.location!;
     final live = location.isLiveAt(_now);
-    final text = widget.isMe ? Colors.white : WebPalette.neutral900;
-    final muted = widget.isMe ? Colors.white70 : WebPalette.neutral500;
+    final text = widget.isMe ? ChatMine.fg(context) : WebPalette.neutral900;
+    final muted = widget.isMe ? ChatMine.sub(context) : WebPalette.neutral500;
     return SizedBox(
       width: widget.width,
       child: Column(
@@ -296,7 +297,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
           ),
           Text(
             location.statusAt(_now),
-            style: TextStyle(fontSize: 12.5, fontWeight: live ? FontWeight.w700 : FontWeight.w400, color: live ? (widget.isMe ? Colors.white : WebPalette.success600X15803d) : muted),
+            style: TextStyle(fontSize: 12.5, fontWeight: live ? FontWeight.w700 : FontWeight.w400, color: live ? (widget.isMe ? ChatMine.fg(context) : WebPalette.success600X15803d) : muted),
           ),
           Text(
             '${coordinatesText(location.point)}${location.accuracy != null ? ' · sai số ${location.accuracy!.round()} m' : ''}${location.isLiveShare && location.distanceMeters > 0 ? ' · đã đi ${formatDistance(location.distanceMeters)}' : ''}',
@@ -354,7 +355,7 @@ class _CardAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isMe ? Colors.white : WebPalette.info600X1d4ed8;
+    final color = isMe ? ChatMine.fg(context) : WebPalette.info600X1d4ed8;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),

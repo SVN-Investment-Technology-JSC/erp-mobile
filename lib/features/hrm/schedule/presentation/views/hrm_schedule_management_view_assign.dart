@@ -294,7 +294,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                 children: [
                   Checkbox(
                     value: _scheduleIncludeChildUnits,
-                    activeColor: WebPalette.info500,
+                    activeColor: WebPalette.info500, checkColor: Colors.white,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     onChanged: (val) => _setState(() => _scheduleIncludeChildUnits = val ?? true),
                   ),
@@ -392,7 +392,7 @@ extension _HrmScheduleManagementAssignExt on _HrmScheduleManagementViewState {
                     height: 22,
                     child: Checkbox(
                       value: _scheduleIsOpenEnded,
-                      activeColor: WebPalette.info500,
+                      activeColor: WebPalette.info500, checkColor: Colors.white,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       onChanged: (val) {
                         _setState(() {

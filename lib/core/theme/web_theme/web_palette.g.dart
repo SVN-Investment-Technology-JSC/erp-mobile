@@ -23,6 +23,7 @@ abstract final class WebPalette {
   static const primary500Xe0a83a = EpColor(0xFFE0A83A, EpFamily.primary, 500);
   static const primary500Xfacc15 = EpColor(0xFFFACC15, EpFamily.primary, 500);
   static const primary500Xfbbf24 = EpColor(0xFFFBBF24, EpFamily.primary, 500);
+  static const primary600 = EpColor(0xFFE0B109, EpFamily.primary, 600);
   static const primary600Xd9ab00 = EpColor(0xFFD9AB00, EpFamily.primary, 600);
   static const primary600Xe8b400 = EpColor(0xFFE8B400, EpFamily.primary, 600);
   static const primary600Xeab308 = EpColor(0xFFEAB308, EpFamily.primary, 600);
@@ -60,6 +61,7 @@ abstract final class WebPalette {
   static const info600X1a56c4 = EpColor(0xFF1A56C4, EpFamily.info, 600);
   static const info600X1d4ed8 = EpColor(0xFF1D4ED8, EpFamily.info, 600);
   static const info600X3aa0a8 = EpColor(0xFF3AA0A8, EpFamily.info, 600);
+  static const info700 = EpColor(0xFF1B47A9, EpFamily.info, 700);
   static const info700X0284c7 = EpColor(0xFF0284C7, EpFamily.info, 700);
   static const info700X0891b2 = EpColor(0xFF0891B2, EpFamily.info, 700);
   static const info700X14b8a6 = EpColor(0xFF14B8A6, EpFamily.info, 700);

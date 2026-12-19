@@ -310,6 +310,7 @@ class _AccountFormSheetState extends State<_AccountFormSheet> {
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                             backgroundColor: FinanceColors.primary,
+                            foregroundColor: Colors.white,
                             minimumSize: const Size.fromHeight(44),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                         onPressed: _saving ? null : _submit,

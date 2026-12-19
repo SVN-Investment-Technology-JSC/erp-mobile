@@ -193,7 +193,7 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500),
+            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('common.delete'.tr()),
           ),

@@ -63,7 +63,7 @@ class _HrmEmployeeCustodySectionState extends State<HrmEmployeeCustodySection> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Thu hồi', style: TextStyle(color: Colors.white)),
           ),
@@ -151,7 +151,7 @@ class _HrmEmployeeCustodySectionState extends State<HrmEmployeeCustodySection> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Hủy')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500),
+              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
               onPressed: selectedCode != null ? () => Navigator.pop(ctx, selectedCode) : null,
               child: const Text('Cấp tài sản', style: TextStyle(color: Colors.white)),
             ),

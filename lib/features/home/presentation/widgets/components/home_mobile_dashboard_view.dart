@@ -400,14 +400,12 @@ class HomeMobileDashboardView extends StatelessWidget {
     }
     return ElevatedButton.icon(
       onPressed: onTap,
-      icon: Icon(icon, size: 15, color: Colors.white),
+      icon: Icon(icon, size: 15),
       label: Text(
         label,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: WebPalette.info500,
-        foregroundColor: Colors.white,
         elevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

@@ -24,7 +24,7 @@ Future<bool> showRcsiConfirmDialog(
           child: Text(cancelLabel ?? 'procedure.rcsi.common.cancel'.tr()),
         ),
         FilledButton(
-          style: danger ? FilledButton.styleFrom(backgroundColor: AppColors.errorFg) : null,
+          style: danger ? FilledButton.styleFrom(backgroundColor: AppColors.errorFg, foregroundColor: Colors.white) : null,
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(confirmLabel),
         ),
