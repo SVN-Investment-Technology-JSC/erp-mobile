@@ -140,7 +140,8 @@ String? formatChatSystemEvent(
       final uid = event['userId']?.toString() ?? event['user_id']?.toString() ?? '';
       return '$actor đã mời ${nameOf(uid)} ra khỏi nhóm';
     case 'member.left':
-      return '$actor đã rời nhóm';
+      // Rời trong im lặng: máy chủ chỉ gửi tin này cho trưởng/phó nhóm.
+      return event['silent'] == true ? '$actor đã rời nhóm trong im lặng' : '$actor đã rời nhóm';
     case 'title.changed':
       final title = event['title']?.toString() ?? '';
       return '$actor đã đổi tên nhóm thành "$title"';

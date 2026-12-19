@@ -22,12 +22,16 @@ class SceneDelegate: FlutterSceneDelegate {
     for activity in connectionOptions.userActivities {
       EpVoipCall.shared.handleUserActivity(activity)
     }
+    // Mở app nguội từ Share Extension (`savinaerp://share-incoming`): gói nằm trong App Group, Dart lấy qua `consumeInitialShare`
+    // (hoặc `sceneDidBecomeActive`). `connectionOptions` không lọc được nên URL này vẫn tới `super`, nhưng
+    // `EpIncomingShareBridge` (đăng ký `addSceneDelegate`) báo đã xử lý nên Flutter không biến nó thành deep link.
     for urlContext in connectionOptions.urlContexts {
       _ = EpIncomingShareBridge.shared.handleIncomingUrl(urlContext.url)
     }
     super.scene(scene, willConnectTo: session, options: connectionOptions)
   }
 
+  /// App đang chạy: URL chia sẻ xử lý tại chỗ, chỉ URL khác mới chuyển cho Flutter (deep link / plugin).
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     var remaining: Set<UIOpenURLContext> = []
     for ctx in URLContexts {

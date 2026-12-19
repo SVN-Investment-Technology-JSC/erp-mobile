@@ -8,6 +8,9 @@ import '../models/chat_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/network/api_client_helper.dart';
+import '../../../../core/network/paced_upload.dart';
+import '../../../call/presentation/call_activity.dart';
+import 'chat_upload_source.dart';
 
 /// Tin chia sẻ vị trí không còn (đã thu hồi) hoặc người gọi không còn quyền: dừng chia sẻ hẳn.
 class LocationGone implements Exception {
@@ -624,11 +627,12 @@ class ChatService {
     }
   }
 
-  /// Tự rời khỏi nhóm chat
-  Future<bool> leaveGroup(String conversationId) async {
+  /// Tự rời khỏi nhóm chat. [silent] = rời trong im lặng: chỉ trưởng/phó nhóm thấy tin "đã rời nhóm" (web `chatApi.leave`).
+  Future<bool> leaveGroup(String conversationId, {bool silent = false}) async {
     try {
       final res = await _dio.post(
         '/api/platform/v1/chat/conversations/${Uri.encodeComponent(conversationId)}/leave',
+        data: silent ? const {'silent': true} : null,
       );
       if (res.statusCode == 200 || res.statusCode == 204) return true;
     } catch (_) {
@@ -1095,23 +1099,44 @@ class ChatService {
     required String fileName,
     required String contentType,
   }) async {
+    final result = await uploadAttachmentFrom(
+      conversationId: conversationId,
+      source: ChatUploadSource.bytes(bytes, fileName: fileName, contentType: contentType),
+    );
+    return result.attachment;
+  }
+
+  /// Tải một tệp lên chat THEO LUỒNG (không đọc cả tệp vào RAM) và ƯU TIÊN CUỘC GỌI: khi máy đang có cuộc gọi ([throttleWhen],
+  /// mặc định [isCallBusy]) thì tải chậm lại ([paceUpload]) để cuộc gọi không giật. Trả lời báo lỗi tiếng Việt theo từng tệp
+  /// (quá dung lượng, loại không cho phép, mất mạng) thay vì chỉ `null`.
+  Future<({ChatAttachment? attachment, String? error})> uploadAttachmentFrom({
+    required String conversationId,
+    required ChatUploadSource source,
+    void Function(int sent, int total)? onProgress,
+    bool Function()? throttleWhen,
+  }) async {
+    final name = source.fileName.isNotEmpty ? source.fileName : 'tep-dinh-kem';
+    final contentType = source.contentType.isNotEmpty ? source.contentType : 'application/octet-stream';
+    if (source.sizeBytes <= 0) return (attachment: null, error: '$name: tệp rỗng hoặc không đọc được.');
+    if (source.tooLarge) return (attachment: null, error: chatFileTooLargeMessage(name));
     try {
       final initRes = await _dio.post(
         '/api/platform/v1/chat/attachments/uploads',
         data: {
           'conversationId': conversationId,
-          'fileName': fileName.isNotEmpty ? fileName : 'tep-dinh-kem',
-          'contentType': contentType.isNotEmpty ? contentType : 'application/octet-stream',
-          'sizeBytes': bytes.length,
+          'fileName': name,
+          'contentType': contentType,
+          'sizeBytes': source.sizeBytes,
         },
       );
-      if (initRes.statusCode != 200 && initRes.statusCode != 201) return null;
       final initData = initRes.data;
-      if (initData is! Map<String, dynamic>) return null;
+      if ((initRes.statusCode != 200 && initRes.statusCode != 201) || initData is! Map<String, dynamic>) {
+        return (attachment: null, error: '$name: ${chatServerMessage(initData) ?? 'không tải lên được.'}');
+      }
 
       final attRaw = initData['attachment'];
       final uploadUrl = initData['uploadUrl']?.toString() ?? '';
-      if (attRaw is! Map<String, dynamic> || uploadUrl.isEmpty) return null;
+      if (attRaw is! Map<String, dynamic> || uploadUrl.isEmpty) return (attachment: null, error: '$name: không tải lên được.');
 
       final attachment = ChatAttachment.fromJson(attRaw);
       final rawHeaders = initData['uploadHeaders'];
@@ -1123,10 +1148,11 @@ class ChatService {
       }
       headers.putIfAbsent('Content-Type', () => contentType);
 
-      // Dùng Dio độc lập cho presigned URL (không gắn cookie auth lên S3/MinIO)
+      // Dùng Dio độc lập cho presigned URL (không gắn cookie auth lên S3/MinIO). Hạn gửi tính theo dung lượng: tệp lớn lúc đang
+      // gọi tải chậm có chủ ý nên không được cắt ngang sau 2 phút.
       final uploadDio = Dio(BaseOptions(
         connectTimeout: const Duration(seconds: 20),
-        sendTimeout: const Duration(minutes: 2),
+        sendTimeout: uploadSendTimeout(source.sizeBytes),
         receiveTimeout: const Duration(seconds: 30),
       ));
       if (!kIsWeb) {
@@ -1137,29 +1163,35 @@ class ChatService {
 
       final putRes = await uploadDio.put(
         uploadUrl,
-        data: Stream.fromIterable([bytes]),
+        data: paceUpload(source.open(), limited: throttleWhen ?? isCallBusy),
+        onSendProgress: onProgress,
         options: Options(
           headers: {
             ...headers,
-            Headers.contentLengthHeader: bytes.length,
+            Headers.contentLengthHeader: source.sizeBytes,
           },
           contentType: contentType,
         ),
       );
       if (putRes.statusCode == null || putRes.statusCode! < 200 || putRes.statusCode! >= 300) {
-        return null;
+        return (attachment: null, error: '$name: tải lên bị gián đoạn, thử lại.');
       }
 
       final completeRes = await _dio.post(
         '/api/platform/v1/chat/attachments/${Uri.encodeComponent(attachment.id)}/complete',
       );
       if (completeRes.statusCode == 200 || completeRes.statusCode == 201 || completeRes.statusCode == 204) {
-        return attachment;
+        return (attachment: attachment, error: null);
       }
+      return (attachment: null, error: '$name: ${chatServerMessage(completeRes.data) ?? 'không xác nhận được tệp.'}');
+    } on DioException catch (e) {
+      debugPrint('[ChatService] uploadAttachmentFrom error: $e');
+      final server = chatServerMessage(e.response?.data);
+      return (attachment: null, error: '$name: ${server ?? 'mất kết nối khi tải lên, thử lại.'}');
     } catch (e) {
-      debugPrint('[ChatService] uploadAttachment error: $e');
+      debugPrint('[ChatService] uploadAttachmentFrom error: $e');
+      return (attachment: null, error: '$name: không tải lên được.');
     }
-    return null;
   }
 }
 

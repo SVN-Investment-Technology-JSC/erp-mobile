@@ -35,23 +35,26 @@ class MainActivity : FlutterActivity() {
     private var dismissKeyguardPending = false
     /** Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `CallRecording.kt`). */
     private var callRecording: CallRecording? = null
-    /** Nhận tệp / văn bản chia sẻ từ ứng dụng khác (kênh `ep_share/incoming`, xem `IncomingShareBridge.kt`). */
+    /**
+     * Nhận tệp / văn bản chia sẻ từ ứng dụng khác (kênh `ep_share/incoming`, xem `IncomingShareBridge.kt`). Bảng Chia sẻ mở
+     * `ShareReceiverActivity` (không phải Activity này); nó chép tệp xong mới đánh thức Activity này bằng
+     * `IncomingShareStore.ACTION_INCOMING`, nên không bao giờ có MainActivity/engine thứ hai.
+     */
     private var incomingShareBridge: IncomingShareBridge? = null
+
+    private fun shareBridge(): IncomingShareBridge =
+        incomingShareBridge ?: IncomingShareBridge(applicationContext).also { incomingShareBridge = it }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyCallLockScreen(intent)
         super.onCreate(savedInstanceState)
-        if (incomingShareBridge == null) {
-            incomingShareBridge = IncomingShareBridge(applicationContext)
-        }
-        incomingShareBridge?.handleIntent(intent, notifyFlutter = false)
+        shareBridge().onActivityCreated(intent, savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         applyCallLockScreen(intent)
         super.onNewIntent(intent)
-        setIntent(intent)
-        incomingShareBridge?.handleIntent(intent, notifyFlutter = true)
+        incomingShareBridge?.onNewIntent(intent)
     }
 
     override fun onResume() {
@@ -193,10 +196,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         callRecording?.dispose()
         callRecording = CallRecording(this, flutterEngine.dartExecutor.binaryMessenger)
-        if (incomingShareBridge == null) {
-            incomingShareBridge = IncomingShareBridge(applicationContext)
-        }
-        incomingShareBridge?.attach(flutterEngine.dartExecutor.binaryMessenger)
+        shareBridge().attach(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ep_call/native").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setKeepScreenOn" -> {

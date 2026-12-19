@@ -48,6 +48,9 @@ class DeepLinkService {
     if (uri == null) return null;
 
     final scheme = uri.scheme.toLowerCase();
+    // Khung chia sẻ của iPhone mở app bằng `savinaerp://share-incoming`: việc của màn chia sẻ, không phải trang ERP (không mở
+    // trang thông báo đè lên màn chọn người nhận).
+    if (scheme == 'savinaerp' && uri.host.toLowerCase() == 'share-incoming') return null;
     // 2. Universal Link / App Link: https://erp.svndts.com/...
     if (scheme == 'https' || scheme == 'http') {
       if (uri.host.toLowerCase() != webHost) return null;

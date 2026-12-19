@@ -385,7 +385,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tệp'), findsOneWidget);
     expect(find.text('Danh thiếp'), findsOneWidget);
-    expect(find.text('Hình ảnh'), findsNothing);
+    expect(find.text('Ảnh, video'), findsNothing);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
 
@@ -394,7 +394,7 @@ void main() {
     expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Hình ảnh'), findsOneWidget);
+    expect(find.text('Ảnh, video'), findsOneWidget);
     expect(find.text('Tệp'), findsOneWidget);
     expect(find.text('Danh thiếp'), findsOneWidget);
   });

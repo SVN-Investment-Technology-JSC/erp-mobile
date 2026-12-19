@@ -214,7 +214,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
 
   static IconData _iconOf(ChatComposerAction action) => switch (action) {
     ChatComposerAction.camera => Icons.photo_camera_outlined,
-    ChatComposerAction.image => Icons.image_outlined,
+    ChatComposerAction.image => Icons.perm_media_outlined,
     ChatComposerAction.file => Icons.attach_file_rounded,
     ChatComposerAction.contact => Icons.contact_phone_outlined,
     ChatComposerAction.location => Icons.location_on_outlined,
@@ -222,7 +222,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
 
   static String _labelOf(ChatComposerAction action) => switch (action) {
     ChatComposerAction.camera => 'chat.composer.camera'.tr(),
-    ChatComposerAction.image => 'Hình ảnh',
+    ChatComposerAction.image => 'Ảnh, video',
     ChatComposerAction.file => 'Tệp',
     ChatComposerAction.contact => 'Danh thiếp',
     ChatComposerAction.location => 'Vị trí',

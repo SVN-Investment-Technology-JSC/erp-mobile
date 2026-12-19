@@ -154,7 +154,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             PersonalizationController.instance.bindUser(uid);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
-            IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
+            // Chia sẻ tệp vào app chỉ dành cho tài khoản nhân viên (phiên khách SVN Connect không có chat nội bộ).
+            IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: !authProvider.isCustomerSession);
           });
         } else {
           IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: false);
