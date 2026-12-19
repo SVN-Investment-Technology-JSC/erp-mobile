@@ -92,7 +92,7 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
     fontFamily: family,
     scaffoldBackgroundColor: bg,
     dividerTheme: DividerThemeData(color: border, space: 1, thickness: 1),
-    appBarTheme: AppBarTheme(titleTextStyle: role('page-title', color: text)),
+    appBarTheme: AppBarTheme(titleTextStyle: role('page-title')),
     // Tab đang chọn: chữ màu chữ chính, gạch chân màu chủ đạo.
     tabBarTheme: TabBarThemeData(
       labelStyle: role('tab'),
