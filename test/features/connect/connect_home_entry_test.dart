@@ -32,14 +32,13 @@ void main() {
       auth: auth,
       home: ChangeNotifierProvider<HrmCapabilities>.value(
         value: HrmCapabilities.instance,
+        // Màn chính tự cuộn bên trong (ô tìm ghim trên đầu, PR #63), nên đặt thẳng vào body như HomeScreen, không bọc thêm khung cuộn.
         child: Scaffold(
-        body: SingleChildScrollView(
-          child: HomeMobileModulesView(
+          body: HomeMobileModulesView(
             modules: [ModuleCatalogItem(key: 'calendar', name: 'Lịch', description: '', launchUrl: '', version: '1', entitlementStatus: 'active')],
             onSelectOrgChart: () {},
             onOpenModule: (_) {},
           ),
-        ),
         ),
       ),
     ));
