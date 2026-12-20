@@ -11,6 +11,7 @@ import 'connect_http.dart';
 import 'connect_parsers.dart';
 import 'connect_realtime.dart';
 import 'staff_connect_api.dart';
+import 'connect_client_id.dart';
 
 // BẢN THẬT: nối API backend `docs/svn-connect.md` mục 4 ở `/api/connect/v1` (khách, Bearer thẻ doanh nghiệp/danh tính) và
 // `/api/platform/v1/connect` (nhân viên, cookie ERP). Chức năng backend CHƯA có thì ném [ConnectApiNotReady] và giao diện ẩn qua `capabilities`.
@@ -442,7 +443,7 @@ class ApiConnectChatRepository implements ConnectChatRepository {
     final j = asMap(await t.call('POST', '${_conv(conversationId)}/messages', data: {
       'body': body,
       if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
-      'clientId': clientId,
+      'clientId': connectWireClientId(clientId),
       if (replyToId != null) 'replyToId': replyToId,
       if (mentions.isNotEmpty) 'mentions': mentions,
       if (sticker != null) 'sticker': sticker,

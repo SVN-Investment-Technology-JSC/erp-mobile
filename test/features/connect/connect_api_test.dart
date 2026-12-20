@@ -251,7 +251,16 @@ void main() {
       server.reply('POST /api/connect/v1/chat/conversations/c1/messages', {'message': _msg('m9', 'acc-1', 'Xin chào'), 'droppedMentions': []});
       final m = await repo.sendMessage(conversationId: 'c1', body: 'Xin chào', clientId: 'cid-1', replyToId: 'm1', mentions: const ['s1']);
       expect(m.id, 'm9');
-      expect(server.requests.last.body, {'body': 'Xin chào', 'clientId': 'cid-1', 'replyToId': 'm1', 'mentions': ['s1']});
+      // Máy chủ chỉ nhận clientId dạng UUID: mã `mob-...` / `cid-1` của màn chat được đổi sang UUID, gửi lại cùng mã thì cùng UUID.
+      final sent = Map<String, dynamic>.from(server.requests.last.body as Map);
+      final wire = sent.remove('clientId') as String;
+      expect(wire, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+      expect(sent, {'body': 'Xin chào', 'replyToId': 'm1', 'mentions': ['s1']});
+      await repo.sendMessage(conversationId: 'c1', body: 'Xin chào', clientId: 'cid-1', replyToId: 'm1', mentions: const ['s1']);
+      expect((server.requests.last.body as Map)['clientId'], wire);
+      const uuid = '0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+      await repo.sendMessage(conversationId: 'c1', body: 'Xin chào', clientId: uuid);
+      expect((server.requests.last.body as Map)['clientId'], uuid);
 
       server.reply('PATCH /api/connect/v1/chat/messages/m9', _msg('m9', 'acc-1', 'Sửa'));
       await repo.editMessage('m9', 'Sửa');
