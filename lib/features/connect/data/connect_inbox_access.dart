@@ -67,13 +67,13 @@ class ConnectInboxAccess {
 
   /// Kết quả đã biết của [resolveChat] (đồng bộ, để vẽ ngay lần mở sau); null là chưa biết.
   static bool? cachedChat(AuthProvider auth) {
-    if (!AppEnvironment.connectEnabled || !canChat(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canChat(auth)) return false;
     return _chatCache[_key(auth)];
   }
 
   /// Khách của mình có hiện trong tab Nội bộ không: đủ quyền VÀ máy chủ bật tính năng (`capabilities.canChat`). Lỗi mạng -> false (không làm vỡ chat).
   static Future<bool> resolveChat(AuthProvider auth, {ConnectInboxRepository? repository}) async {
-    if (!AppEnvironment.connectEnabled || !canChat(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canChat(auth)) return false;
     try {
       final repo = repository ?? (ConnectServices.instance..ensureReady()).inbox;
       return _chatCache[_key(auth)] = await repo.isChatEnabled();
