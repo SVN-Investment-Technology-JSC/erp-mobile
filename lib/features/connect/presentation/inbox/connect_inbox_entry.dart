@@ -16,7 +16,8 @@ void openConnectInboxConversation(BuildContext context, String conversationId) {
   } catch (_) {
     auth = null;
   }
-  if (auth != null && !ConnectInboxAccess.canView(auth) && ConnectInboxAccess.canChat(auth)) {
+  // Mở thẳng cuộc trò chuyện như bấm từ danh sách chat (khách hiện trong tab Nội bộ), không vòng qua tab Khách hàng.
+  if (auth != null && ConnectInboxAccess.canChat(auth)) {
     openConnectStaffThreadById(context, conversationId);
     return;
   }

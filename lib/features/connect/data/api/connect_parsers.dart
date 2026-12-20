@@ -222,6 +222,7 @@ ConnectQuickInvite parseQuickInvite(Object? raw, {required String selfId, requir
     outcome: switch (str(j['outcome'])) {
       'relinked' => ConnectQuickInviteOutcome.relinked,
       'existing' => ConnectQuickInviteOutcome.existing,
+      'reentry' => ConnectQuickInviteOutcome.reentry,
       _ => ConnectQuickInviteOutcome.created,
     },
     conversationId: str(j['conversationId']) ?? item?.conversation.id ?? '',

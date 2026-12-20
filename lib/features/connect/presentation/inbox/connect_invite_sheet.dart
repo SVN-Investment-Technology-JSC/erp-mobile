@@ -65,6 +65,7 @@ Future<void> showConnectInviteSheet(
         inviteeName: quick?.title,
         shared: quick == null,
         relinked: quick?.outcome == ConnectQuickInviteOutcome.relinked,
+        reentry: quick?.outcome == ConnectQuickInviteOutcome.reentry,
         zalo: quick?.zalo ?? ConnectZaloSend.off,
         phone: quick?.phone,
         tenantName: connectTenantLabel(tenantName),
@@ -229,6 +230,7 @@ class ConnectInviteQrScreen extends StatefulWidget {
     this.shared = false,
     this.tenantName = '',
     this.relinked = false,
+    this.reentry = false,
     this.zalo = ConnectZaloSend.off,
     this.phone,
     this.onOpenChat,
@@ -245,6 +247,9 @@ class ConnectInviteQrScreen extends StatefulWidget {
 
   /// SĐT đã được mời trước đó: link mới, link cũ hết hiệu lực.
   final bool relinked;
+
+  /// Khách cũ mất phiên/link: link vào lại đúng tài khoản cũ (giữ lịch sử chat).
+  final bool reentry;
 
   /// Zalo OA đã tự gửi lời mời chưa (báo một dòng trên QR).
   final ConnectZaloSend zalo;
@@ -288,6 +293,8 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
     final hours = _hours;
     final sub = widget.shared
         ? 'connect.invite.sheet.org_hint'.tr()
+        : widget.reentry
+        ? 'connect.invite.qr.reentry'.tr(args: {'d': (hours / 24).round().clamp(1, 365)})
         : widget.relinked
         ? 'connect.invite.qr.relinked'.tr(args: {'h': hours})
         : hours > 48

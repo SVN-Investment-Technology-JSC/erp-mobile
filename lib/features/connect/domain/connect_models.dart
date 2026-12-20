@@ -671,7 +671,8 @@ class ConnectInvite {
 }
 
 /// Kết quả "Mời khách nhanh" (`POST customers/quick-invite`): khách mới / SĐT đã có nên cấp link mới / khách đã vào (chỉ mở trò chuyện).
-enum ConnectQuickInviteOutcome { created, relinked, existing }
+/// `reentry`: SĐT của khách ĐÃ vào: máy chủ cấp link vào lại (dùng 1 lần, 7 ngày) đúng tài khoản cũ.
+enum ConnectQuickInviteOutcome { created, relinked, existing, reentry }
 
 /// Zalo OA tự gửi lời mời chưa: `sent` đã gửi, `off` chưa bật (OA chưa cấu hình mẫu, hoặc không có SĐT), `failed` gửi lỗi (vẫn còn link).
 enum ConnectZaloSend { sent, off, failed }

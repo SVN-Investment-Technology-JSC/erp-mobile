@@ -44,6 +44,12 @@ void main() {
       expect(shouldSuppressChatNotice(data, null), isFalse);
     });
 
+    test('tin khách nhắn nhân viên (connect.inbox.message): đang mở đúng hội thoại khách thì không báo', () {
+      final inbox = {'type': 'connect.inbox.message', 'conversationId': 'CC', 'messageId': 'm2'};
+      expect(shouldSuppressChatNotice(inbox, 'cc'), isTrue);
+      expect(shouldSuppressChatNotice(inbox, 'dd'), isFalse);
+    });
+
     test('chỉ áp cho tin chat; cuộc gọi, chat công việc không bị nuốt', () {
       expect(shouldSuppressChatNotice({'type': 'call.missed', 'conversationId': 'aa'}, 'aa'), isFalse);
       expect(shouldSuppressChatNotice({'module': 'workspace', 'conversationId': 'aa', 'messageId': 'w'}, 'aa'), isFalse);
