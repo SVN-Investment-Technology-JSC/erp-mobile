@@ -6855,6 +6855,8 @@
   "finance.reports.preset_year": "Năm nay",
   "finance.reports.preset_30d": "30 ngày gần nhất",
   "finance.reports.all_accounts": "Mọi tài khoản",
+  "finance.reports.pick_accounts": "Chọn tài khoản",
+  "finance.reports.n_accounts": "{count} tài khoản",
   "finance.reports.all_projects": "Mọi dự án",
   "finance.reports.load_error": "Không tải được báo cáo.",
   "finance.reports.load_more_error": "Không tải thêm được dòng báo cáo.",

@@ -39,16 +39,28 @@ List<FinanceReportPreset> financeReportPresets(String today) {
   ];
 }
 
+/// Nhãn ô tài khoản: `null` (chữ mờ "Mọi tài khoản") khi không lọc; 1–2 tài khoản hiện tên, nhiều hơn hiện số lượng (như web).
+String? financeAccountSelectionLabel(List<FinanceAccount> accounts, List<String> ids) {
+  final names = [
+    for (final id in ids)
+      for (final a in accounts)
+        if (a.id == id) a.name,
+  ];
+  if (names.isEmpty) return null;
+  return names.length <= 2 ? names.join(', ') : 'finance.reports.n_accounts'.tr(args: {'count': names.length});
+}
+
 /// Thanh lọc báo cáo: khoảng thời gian, tài khoản, kiểu báo cáo.
 class FinanceReportFilters extends StatelessWidget {
   final List<FinanceReportPreset> presets;
   final String from;
   final String to;
-  final String accountId;
+  /// Tài khoản đang lọc; rỗng = mọi tài khoản.
+  final List<String> accountIds;
   final List<FinanceAccount> accounts;
   final FinanceReportTab tab;
   final void Function(String from, String to) onPeriodChanged;
-  final ValueChanged<String> onAccountChanged;
+  final ValueChanged<List<String>> onAccountsChanged;
   final ValueChanged<FinanceReportTab> onTabChanged;
 
   const FinanceReportFilters({
@@ -56,24 +68,24 @@ class FinanceReportFilters extends StatelessWidget {
     required this.presets,
     required this.from,
     required this.to,
-    required this.accountId,
+    required this.accountIds,
     required this.accounts,
     required this.tab,
     required this.onPeriodChanged,
-    required this.onAccountChanged,
+    required this.onAccountsChanged,
     required this.onTabChanged,
   });
 
-  Future<void> _pickAccount(BuildContext context) async {
-    final result = await showFinanceSelectSheet(
+  Future<void> _pickAccounts(BuildContext context) async {
+    final result = await showFinanceMultiSelectSheet(
       context,
-      title: 'finance.reports.all_accounts'.tr(),
+      title: 'finance.reports.pick_accounts'.tr(),
       options: [for (final a in accounts) FinanceSelectOption(value: a.id, label: a.name)],
-      selected: accountId,
-      clearLabel: 'finance.reports.all_accounts'.tr(),
+      selected: accountIds,
+      allLabel: 'finance.reports.all_accounts'.tr(),
     );
     if (result == null) return;
-    onAccountChanged(result.value ?? '');
+    onAccountsChanged(result);
   }
 
   @override
@@ -82,10 +94,7 @@ class FinanceReportFilters extends StatelessWidget {
     for (final p in presets) {
       if (p.from == from && p.to == to) active = p.id;
     }
-    String? accountName;
-    for (final a in accounts) {
-      if (a.id == accountId) accountName = a.name;
-    }
+    final accountLabel = financeAccountSelectionLabel(accounts, accountIds);
     return FinanceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -144,10 +153,10 @@ class FinanceReportFilters extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           FinancePickerField(
-            value: accountName,
+            value: accountLabel,
             placeholder: 'finance.reports.all_accounts'.tr(),
-            onTap: () => _pickAccount(context),
-            onClear: () => onAccountChanged(''),
+            onTap: () => _pickAccounts(context),
+            onClear: () => onAccountsChanged(const []),
           ),
         ],
       ),
