@@ -7,6 +7,8 @@ import 'workflow_preview_view.dart';
 import 'step_choice_field.dart';
 import 'next_step_units_section.dart';
 import '../../../utils/correspondence_letter_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Phòng ban soạn thảo: gửi 'Văn thư kiểm tra'" đồng bộ 1:1 với Web SendToClerkForm
 class SendToClerkPanel extends StatefulWidget {
@@ -108,7 +110,7 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
+        border: Border.all(color: WebPalette.neutral300, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -126,13 +128,13 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
             style: const TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2563EB),
+              color: WebPalette.info500,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             drafts > 0 ? 'correspondence.panel.send_to_clerk.drafts_count'.tr(args: {'count': drafts}) : 'correspondence.panel.send_to_clerk.drafts_missing'.tr(),
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 12),
           WorkflowPreviewView(
@@ -152,7 +154,7 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
           NextStepUnitsSection(controller: _next, enabled: !_isSubmitting),
           Text(
             'common.note'.tr(),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
           ),
           const SizedBox(height: 6),
           TextField(
@@ -161,7 +163,7 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
             style: const TextStyle(fontSize: 13),
             decoration: InputDecoration(
               hintText: 'correspondence.panel.send_to_clerk.note_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+              hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
@@ -172,15 +174,15 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
             cancelButton: widget.letter.actions.cancel
                 ? OutlinedButton.icon(
                     onPressed: _isSubmitting ? null : _handleCancel,
-                    icon: const Icon(Icons.block_outlined, size: 15, color: Color(0xFFDC2626)),
+                    icon: const Icon(LucideIcons.ban, size: 15, color: WebPalette.danger500),
                     label: Text(
                       'correspondence.panel.cancel_letter'.tr(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.danger500),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      side: const BorderSide(color: WebPalette.danger200Xfca5a5),
                       backgroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -190,7 +192,7 @@ class _SendToClerkPanelState extends State<SendToClerkPanel> {
             primaryButton: ElevatedButton(
               onPressed: _isSubmitting || _choice.blocks || _next.blocked ? null : () => _handleSubmit(target),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: WebPalette.info700X0284c7,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

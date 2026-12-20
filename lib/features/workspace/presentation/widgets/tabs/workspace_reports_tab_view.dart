@@ -20,6 +20,8 @@ import '../reports/workspace_report_performance_section.dart';
 import '../reports/workspace_report_projects_progress_section.dart';
 import '../reports/workspace_report_workload_overdue_section.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab Báo cáo Workspace đồng bộ 1:1 với Web React `reports-view.tsx`
 /// Phân rã theo chuẩn Senior Flutter Developer Architecture: Orchestrator < 300 lines
@@ -289,7 +291,7 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
   Widget build(BuildContext context) {
     // Đang hỏi máy chủ có Trung tâm báo cáo không (tối đa vài giây) và người dùng chưa chọn mục nào.
     if (_centerLoading && _activeReport == null) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF2563EB)));
+      return const Center(child: CircularProgressIndicator(color: WebPalette.info500));
     }
     if (!_showCenter && _customReports.isEmpty) return _buildStandard(context);
     // Mục đang xem bị tắt/ẩn (cài đặt đổi) thì về mục mặc định.
@@ -323,7 +325,7 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
             ],
           ),
         ),
-        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        const Divider(height: 1, color: WebPalette.neutral200),
         Expanded(
           child: current == _centerKey
               ? ReportCenterView(
@@ -352,9 +354,9 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
-        label: Text(label, style: TextStyle(fontSize: 12.5, color: selected ? Colors.white : const Color(0xFF334155))),
+        label: Text(label, style: TextStyle(fontSize: 12.5, color: selected ? Colors.white : WebPalette.neutral700)),
         selected: selected,
-        selectedColor: const Color(0xFF2563EB),
+        selectedColor: WebPalette.info500,
         backgroundColor: Colors.white,
         showCheckmark: false,
         visualDensity: VisualDensity.compact,
@@ -366,7 +368,7 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
   Widget _buildStandard(BuildContext context) {
     return RefreshIndicator(
       onRefresh: _loadReport,
-      color: const Color(0xFF2563EB),
+      color: WebPalette.info500,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
@@ -380,7 +382,7 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
             onCustomDateChanged: _onCustomDateChanged,
             onRefresh: _loadReport,
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
 
           // 2. Bộ lọc (Dự án, Nhóm, Nhãn, Người)
           WorkspaceReportFilterDropdowns(
@@ -409,14 +411,14 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
               _loadReport();
             },
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
 
           // 3. Nội dung báo cáo
           if (_isLoading && _bundle == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 48),
               child: Center(
-                child: CircularProgressIndicator(color: Color(0xFF2563EB)),
+                child: CircularProgressIndicator(color: WebPalette.info500),
               ),
             )
           else if (_error != null && _bundle == null)
@@ -425,9 +427,9 @@ class _WorkspaceReportsTabViewState extends State<WorkspaceReportsTabView> {
               child: Center(
                 child: Column(
                   children: [
-                    const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
+                    const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger500),
                     const SizedBox(height: 10),
-                    Text(_error!, style: const TextStyle(color: Color(0xFFDC2626))),
+                    Text(_error!, style: const TextStyle(color: WebPalette.danger500)),
                     const SizedBox(height: 12),
                     ElevatedButton(onPressed: _loadReport, child: const Text('Thử lại')),
                   ],

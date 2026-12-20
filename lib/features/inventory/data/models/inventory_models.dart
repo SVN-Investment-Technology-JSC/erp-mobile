@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class WarehouseItem {
   final String id;
@@ -1263,17 +1264,17 @@ class StocktakeSession {
   Color get statusColor {
     switch (status.toUpperCase()) {
       case 'COUNTING':
-        return const Color(0xFF2563EB); // Blue
+        return WebPalette.info500; // Blue
       case 'PENDING_APPROVAL':
-        return const Color(0xFFD97706); // Amber
+        return WebPalette.warning600Xd97706; // Amber
       case 'APPROVED':
       case 'POSTED':
-        return const Color(0xFF059669); // Green
+        return WebPalette.success600X059669; // Green
       case 'CANCELLED':
-        return const Color(0xFFDC2626); // Red
+        return WebPalette.danger500; // Red
       case 'DRAFT':
       default:
-        return const Color(0xFF64748B); // Slate
+        return WebPalette.neutral500; // Slate
     }
   }
 }

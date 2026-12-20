@@ -4,6 +4,8 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/social_service.dart';
 import 'social_post_card.dart';
 import 'social_user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialProfileView extends StatefulWidget {
   final String userId;
@@ -121,11 +123,11 @@ class _SocialProfileViewState extends State<SocialProfileView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.person_off_rounded, size: 48, color: Color(0xFFCBD5E1)),
+            const Icon(LucideIcons.userX, size: 48, color: WebPalette.neutral300),
             const SizedBox(height: 12),
             const Text(
               'Không tìm thấy thông tin người này.',
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
+              style: TextStyle(color: WebPalette.neutral500, fontSize: 14),
             ),
             const SizedBox(height: 12),
             TextButton(
@@ -170,7 +172,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -198,7 +200,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                           letterSpacing: -0.2,
                         ),
                       ),
@@ -208,7 +210,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                           subtitle,
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF64748B),
+                            color: WebPalette.neutral500,
                             height: 1.3,
                           ),
                         ),
@@ -218,7 +220,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         factsLine,
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                       ),
                     ],
@@ -227,7 +229,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 // Nút mở HRM nếu có quyền
                 if (profile.canOpenInHrm)
                   IconButton(
-                    icon: const Icon(Icons.open_in_new_rounded, size: 20, color: Color(0xFF94A3B8)),
+                    icon: const Icon(LucideIcons.externalLink, size: 20, color: WebPalette.neutral400),
                     tooltip: 'Hồ sơ trong Nhân sự',
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -248,7 +250,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           Container(
             decoration: const BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+                bottom: BorderSide(color: WebPalette.neutral200, width: 1.5),
               ),
             ),
             child: Row(
@@ -285,13 +287,13 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: const Text(
                   'Chưa có bài viết nào.',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Color(0xFF94A3B8),
+                    color: WebPalette.neutral400,
                   ),
                 ),
               )
@@ -337,7 +339,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isSelected ? const Color(0xFFF59E0B) : Colors.transparent,
+              color: isSelected ? WebPalette.warning500 : Colors.transparent,
               width: 2.5,
             ),
           ),
@@ -347,7 +349,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -368,7 +370,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -397,7 +399,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         row.key,
                         style: const TextStyle(
                           fontSize: 13.5,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                           fontWeight: FontWeight.w400,
                         ),
                       ),
@@ -407,7 +409,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                         row.value,
                         style: const TextStyle(
                           fontSize: 14,
-                          color: Color(0xFF1E293B),
+                          color: WebPalette.neutral800,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -419,7 +421,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 const Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                 ),
             ],
           );

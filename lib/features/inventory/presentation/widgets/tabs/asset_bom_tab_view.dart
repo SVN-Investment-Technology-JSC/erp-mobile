@@ -5,6 +5,8 @@ import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _Draft {
   final String materialCode;
@@ -282,20 +284,20 @@ class _AssetBomTabViewState extends State<AssetBomTabView> {
       decoration: BoxDecoration(
         color: AppColors.slate50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF93C5FD), width: 1.5),
+        border: Border.all(color: WebPalette.info300X93c5fd, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('inventory.assets.bom_edit_mode'.tr(),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
           Text('inventory.assets.bom_edit_hint'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
           const SizedBox(height: 10),
           if (_drafts.isEmpty) InvEmptyText('inventory.assets.bom_draft_empty'.tr()),
           for (var i = 0; i < _drafts.length; i++) _draftRow(i, _drafts[i]),
           OutlinedButton.icon(
-            style: invOutlineStyle(color: const Color(0xFF2563EB)),
-            icon: const Icon(Icons.add, size: 16),
+            style: invOutlineStyle(color: WebPalette.info500),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text(widget.childMaterials.isEmpty
                 ? 'inventory.assets.bom_no_children_short'.tr()
                 : 'inventory.assets.bom_add_hint'.tr()),
@@ -359,7 +361,7 @@ class _AssetBomTabViewState extends State<AssetBomTabView> {
                 ),
               ),
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                style: TextButton.styleFrom(foregroundColor: WebPalette.danger500),
                 onPressed: () async {
                   final ok = await invConfirm(
                     context,

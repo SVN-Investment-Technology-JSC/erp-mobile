@@ -18,6 +18,8 @@ import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../widgets/hrm_unit_filter.dart';
 import 'hrm_attendance_data_tab.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 part 'hrm_timesheet_summary_view_board.dart';
 part 'hrm_timesheet_summary_view_modals.dart';
 part 'hrm_timesheet_summary_view_export.dart';
@@ -221,33 +223,33 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   Color _getTimesheetAvatarBgColor(String code) {
     switch (code) {
       case 'NV001':
-        return const Color(0xFFE0F2FE); // sky 100
+        return WebPalette.info100Xe0f2fe; // sky 100
       case 'NV002':
-        return const Color(0xFFDCFCE7); // emerald 100
+        return WebPalette.success50Xdcfce7; // emerald 100
       case 'NV003':
         return const Color(0xFFF3E8FF); // purple 100
       case 'NV004':
         return const Color(0xFFFCE7F3); // pink 100
       case 'NV005':
-        return const Color(0xFFEFF6FF); // blue 100
+        return WebPalette.neutral100Xeff6ff; // blue 100
       case 'NV006':
-        return const Color(0xFFFEF3C7); // amber 100
+        return WebPalette.primary100Xfef3c7; // amber 100
       case 'NV007':
-        return const Color(0xFFEDE9FE); // violet 100
+        return WebPalette.info50Xede9fe; // violet 100
       case 'NV008':
-        return const Color(0xFFCCFBF1); // teal 100
+        return WebPalette.success100Xccfbf1; // teal 100
       case 'NV009':
         return const Color(0xFFFAE8FF); // fuchsia 100
       case 'NV010':
-        return const Color(0xFFFFE4E6); // rose 100
+        return WebPalette.danger50Xffe4e6; // rose 100
       default:
         const bgs = [
-          Color(0xFFE0F2FE),
-          Color(0xFFDCFCE7),
+          WebPalette.info100Xe0f2fe,
+          WebPalette.success50Xdcfce7,
           Color(0xFFF3E8FF),
           Color(0xFFFCE7F3),
-          Color(0xFFEFF6FF),
-          Color(0xFFFEF3C7),
+          WebPalette.neutral100Xeff6ff,
+          WebPalette.primary100Xfef3c7,
         ];
         int hash = code.hashCode.abs();
         return bgs[hash % bgs.length];
@@ -257,33 +259,33 @@ class _HrmTimesheetSummaryViewState extends State<HrmTimesheetSummaryView> {
   Color _getTimesheetAvatarTextColor(String code) {
     switch (code) {
       case 'NV001':
-        return const Color(0xFF0284C7); // sky 600
+        return WebPalette.info700X0284c7; // sky 600
       case 'NV002':
-        return const Color(0xFF059669); // emerald 600
+        return WebPalette.success600X059669; // emerald 600
       case 'NV003':
         return const Color(0xFF7C3AED); // purple 600
       case 'NV004':
         return const Color(0xFFDB2777); // pink 600
       case 'NV005':
-        return const Color(0xFF2563EB); // blue 600
+        return WebPalette.info500; // blue 600
       case 'NV006':
-        return const Color(0xFFD97706); // amber 600
+        return WebPalette.warning600Xd97706; // amber 600
       case 'NV007':
         return const Color(0xFF6D28D9); // violet 600
       case 'NV008':
-        return const Color(0xFF0D9488); // teal 600
+        return WebPalette.info800X0d9488; // teal 600
       case 'NV009':
         return const Color(0xFFC026D3); // fuchsia 600
       case 'NV010':
-        return const Color(0xFFE11D48); // rose 600
+        return WebPalette.danger500Xe11d48; // rose 600
       default:
         const fgs = [
-          Color(0xFF0284C7),
-          Color(0xFF059669),
+          WebPalette.info700X0284c7,
+          WebPalette.success600X059669,
           Color(0xFF7C3AED),
           Color(0xFFDB2777),
-          Color(0xFF2563EB),
-          Color(0xFFD97706),
+          WebPalette.info500,
+          WebPalette.warning600Xd97706,
         ];
         int hash = code.hashCode.abs();
         return fgs[hash % fgs.length];

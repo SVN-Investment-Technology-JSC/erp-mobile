@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trường lấy từ nguồn bị khoá (web `lockedLabel`): chỉ nguồn ngoài Quy trình (CRM) khoá nội dung, số tiền và các trường
 /// server liệt kê; phiếu từ hồ sơ Quy trình không khoá trường nào.
@@ -33,7 +35,7 @@ class VoucherDetailField extends StatelessWidget {
                 Tooltip(
                   message: 'finance.voucher_detail.locked_hint'.tr(),
                   triggerMode: TooltipTriggerMode.tap,
-                  child: const Icon(Icons.lock_outline_rounded, size: 12, color: FinanceColors.faint),
+                  child: const Icon(LucideIcons.lock, size: 12, color: FinanceColors.faint),
                 ),
               ],
             ],
@@ -79,9 +81,9 @@ class VoucherDetailNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      VoucherNoticeTone.warning => (const Color(0xFFFFFBEB), const Color(0xFF92400E)),
-      VoucherNoticeTone.danger => (const Color(0xFFFEF2F2), const Color(0xFFB91C1C)),
-      VoucherNoticeTone.neutral => (const Color(0xFFF8FAFC), const Color(0xFF475569)),
+      VoucherNoticeTone.warning => (WebPalette.primary50, WebPalette.warning800X92400e),
+      VoucherNoticeTone.danger => (WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c),
+      VoucherNoticeTone.neutral => (WebPalette.neutral50, WebPalette.neutral600),
     };
     return Container(
       width: double.infinity,
@@ -102,8 +104,8 @@ class VoucherDetailTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(4)),
-      child: Text(text, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+      decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(4)),
+      child: Text(text, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
     );
   }
 }

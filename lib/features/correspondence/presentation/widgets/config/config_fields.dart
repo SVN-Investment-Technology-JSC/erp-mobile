@@ -1,6 +1,8 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn của ô chọn trong màn Cấu hình.
 class ConfigOption {
@@ -80,7 +82,7 @@ class _MultiPickerBodyState extends State<_MultiPickerBody> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'correspondence.config.search'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -88,7 +90,7 @@ class _MultiPickerBodyState extends State<_MultiPickerBody> {
             ),
             Expanded(
               child: shown.isEmpty
-                  ? Center(child: Text('correspondence.config.no_options'.tr(), style: const TextStyle(color: Color(0xFF94A3B8))))
+                  ? Center(child: Text('correspondence.config.no_options'.tr(), style: const TextStyle(color: WebPalette.neutral400)))
                   : ListView(
                       children: [
                         for (final o in shown)
@@ -170,7 +172,7 @@ class _SinglePickerBodyState extends State<_SinglePickerBody> {
               child: Row(
                 children: [
                   Expanded(child: Text(widget.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -181,7 +183,7 @@ class _SinglePickerBodyState extends State<_SinglePickerBody> {
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
                     hintText: 'correspondence.config.search'.tr(),
-                    prefixIcon: const Icon(Icons.search, size: 18),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18),
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -193,15 +195,15 @@ class _SinglePickerBodyState extends State<_SinglePickerBody> {
                   if (widget.clearLabel != null)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.clear, size: 18),
-                      title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                      leading: const Icon(LucideIcons.x, size: 18),
+                      title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
                       onTap: () => Navigator.pop(context, const ConfigPick(null)),
                     ),
                   for (final o in shown)
                     ListTile(
                       dense: true,
                       selected: o.value == widget.selected,
-                      selectedTileColor: const Color(0xFFEFF6FF),
+                      selectedTileColor: WebPalette.neutral100Xeff6ff,
                       title: Text(o.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       subtitle: (o.description ?? '').isEmpty ? null : Text(o.description!, style: const TextStyle(fontSize: 11.5)),
                       onTap: () => Navigator.pop(context, ConfigPick(o.value)),
@@ -241,7 +243,7 @@ class ConfigMultiField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
@@ -254,7 +256,7 @@ class ConfigMultiField extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
             ActionChip(
-              avatar: const Icon(Icons.add, size: 16),
+              avatar: const Icon(LucideIcons.plus, size: 16),
               label: Text('correspondence.config.pick_more'.tr(), style: const TextStyle(fontSize: 12)),
               visualDensity: VisualDensity.compact,
               onPressed: !enabled
@@ -300,7 +302,7 @@ class ConfigSelectField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+        Text(required ? '$label *' : label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
         const SizedBox(height: 4),
         OutlinedButton(
           style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12)),
@@ -317,10 +319,10 @@ class ConfigSelectField extends StatelessWidget {
                   current?.label ?? placeholder ?? 'correspondence.config.pick_one'.tr(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: current == null ? const Color(0xFF94A3B8) : const Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 13, color: current == null ? WebPalette.neutral400 : WebPalette.neutral900),
                 ),
               ),
-              const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
+              const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
             ],
           ),
         ),

@@ -5,6 +5,8 @@ import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'project_work_model.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng WBS dạng cây của tab Công việc (web tab-work.tsx, kiểu xem "Bảng"): mỗi dòng thụt theo cấp,
 /// nhóm có nút mở/thu nhánh; cột Người thực hiện, Ưu tiên (ẩn ở dòng cha), Trạng thái, Bắt đầu,
@@ -42,7 +44,7 @@ class ProjectWorkTree extends StatelessWidget {
       ),
     );
     if (onRefresh == null) return list;
-    return RefreshIndicator(color: const Color(0xFFEAB308), onRefresh: onRefresh!, child: list);
+    return RefreshIndicator(color: WebPalette.primary600Xeab308, onRefresh: onRefresh!, child: list);
   }
 }
 
@@ -73,10 +75,10 @@ class _WorkRow extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.fromLTRB(row.depth * _indent, 8, 4, 8),
         decoration: BoxDecoration(
-          color: row.hasChildren ? const Color(0xFFF8FAFC) : Colors.white,
+          color: row.hasChildren ? WebPalette.neutral50 : Colors.white,
           border: Border(
-            top: rootStart ? const BorderSide(color: Color(0xFFCBD5E1), width: 1.5) : BorderSide.none,
-            bottom: const BorderSide(color: Color(0xFFF1F5F9)),
+            top: rootStart ? const BorderSide(color: WebPalette.neutral300, width: 1.5) : BorderSide.none,
+            bottom: const BorderSide(color: WebPalette.neutral100),
           ),
         ),
         child: Column(
@@ -150,19 +152,19 @@ class _WorkRow extends StatelessWidget {
         customBorder: const CircleBorder(),
         child: Padding(
           padding: const EdgeInsets.all(2),
-          child: Icon(row.expanded ? Icons.expand_more : Icons.chevron_right, size: 20, color: const Color(0xFF475569)),
+          child: Icon(row.expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 20, color: WebPalette.neutral600),
         ),
       );
     }
     final IconData? icon = item.meta.isMilestone
-        ? Icons.diamond_outlined
+        ? LucideIcons.diamond
         : row.depth > 0
-            ? Icons.subdirectory_arrow_right
+            ? LucideIcons.cornerDownRight
             : null;
     return SizedBox(
       width: 24,
       height: 22,
-      child: icon == null ? null : Icon(icon, size: 15, color: item.meta.isMilestone ? const Color(0xFF6D28D9) : const Color(0xFF94A3B8)),
+      child: icon == null ? null : Icon(icon, size: 15, color: item.meta.isMilestone ? const Color(0xFF6D28D9) : WebPalette.neutral400),
     );
   }
 
@@ -174,14 +176,14 @@ class _WorkRow extends StatelessWidget {
         TextSpan(children: [
           TextSpan(
             text: '${item.code}  ',
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
           ),
           TextSpan(
             text: item.title,
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: row.hasChildren ? FontWeight.w700 : FontWeight.w600,
-              color: const Color(0xFF0F172A),
+              color: WebPalette.neutral900,
             ),
           ),
           for (final t in itemTags)
@@ -203,12 +205,12 @@ class _WorkRow extends StatelessWidget {
   Widget _dateCell(String label, String value, bool danger) {
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: '$label ', style: const TextStyle(color: Color(0xFF94A3B8))),
+        TextSpan(text: '$label ', style: const TextStyle(color: WebPalette.neutral400)),
         TextSpan(
           text: value,
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: danger ? const Color(0xFFB91C1C) : const Color(0xFF334155),
+            color: danger ? WebPalette.danger600Xb91c1c : WebPalette.neutral700,
           ),
         ),
       ]),
@@ -221,7 +223,7 @@ class _WorkRow extends StatelessWidget {
       // Việc huỷ hiệu lực không tính tiến độ; 100% cũ sẽ gây hiểu nhầm.
       return Tooltip(
         message: 'workspace.work_tab.reversed_no_progress'.tr(),
-        child: const Text('—', style: TextStyle(color: Color(0xFF94A3B8))),
+        child: const Text('—', style: TextStyle(color: WebPalette.neutral400)),
       );
     }
     final value = item.progressPercent.clamp(0, 100).toDouble();
@@ -237,12 +239,12 @@ class _WorkRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
             child: LayoutBuilder(
               builder: (ctx, c) => Stack(children: [
-                Container(color: const Color(0xFFE2E8F0)),
+                Container(color: WebPalette.neutral200),
                 if (expected != null)
-                  Container(width: c.maxWidth * (expected.clamp(0, 100) / 100), color: const Color(0xFFBFDBFE)),
+                  Container(width: c.maxWidth * (expected.clamp(0, 100) / 100), color: WebPalette.info200Xbfdbfe),
                 Container(
                   width: c.maxWidth * value / 100,
-                  color: done ? const Color(0xFF10B981) : const Color(0xFF2563EB),
+                  color: done ? WebPalette.success500X10b981 : WebPalette.info500,
                 ),
               ]),
             ),
@@ -254,7 +256,7 @@ class _WorkRow extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: expected != null && value < expected ? const Color(0xFFB91C1C) : const Color(0xFF334155),
+            color: expected != null && value < expected ? WebPalette.danger600Xb91c1c : WebPalette.neutral700,
           ),
         ),
       ],
@@ -266,9 +268,9 @@ class _WorkRow extends StatelessWidget {
 
   static Color _tagColor(String? hex) {
     final v = hex?.replaceFirst('#', '');
-    if (v == null || v.length != 6) return const Color(0xFF475569);
+    if (v == null || v.length != 6) return WebPalette.neutral600;
     final parsed = int.tryParse(v, radix: 16);
-    return parsed == null ? const Color(0xFF475569) : Color(0xFF000000 | parsed);
+    return parsed == null ? WebPalette.neutral600 : Color(0xFF000000 | parsed);
   }
 }
 
@@ -310,13 +312,13 @@ class _People extends StatelessWidget {
                       userId: avatars[i],
                       name: _name(avatars[i]),
                       size: 18,
-                      background: const Color(0xFFEAB308),
+                      background: WebPalette.primary600Xeab308,
                       foreground: Colors.white,
                       fontSize: 7.5,
                     ),
                   ),
                 ),
-              if (more > 0) Positioned(left: avatars.length * 13.0, child: _avatar('+$more', const Color(0xFF94A3B8))),
+              if (more > 0) Positioned(left: avatars.length * 13.0, child: _avatar('+$more', WebPalette.neutral400)),
             ]),
           ),
           const SizedBox(width: 4),
@@ -325,7 +327,7 @@ class _People extends StatelessWidget {
             child: Text(_name(first),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w500)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700, fontWeight: FontWeight.w500)),
           ),
         ],
       ),
@@ -356,8 +358,8 @@ class _BlockedMark extends StatelessWidget {
       message: text.isNotEmpty ? text : 'workspace.work_tab.blocked_no_reason'.tr(),
       child: Padding(
         padding: const EdgeInsets.only(left: 3),
-        child: Icon(Icons.warning_amber_rounded,
-            size: 15, color: text.isNotEmpty ? const Color(0xFFB91C1C) : const Color(0xFF94A3B8)),
+        child: Icon(LucideIcons.triangleAlert,
+            size: 15, color: text.isNotEmpty ? WebPalette.danger600Xb91c1c : WebPalette.neutral400),
       ),
     );
   }

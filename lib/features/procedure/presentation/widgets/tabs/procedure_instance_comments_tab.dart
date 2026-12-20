@@ -6,6 +6,8 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import '../../services/procedure_runtime_api.dart';
 import '../dialogs/procedure_modals.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab 2: Trao đổi của hồ sơ Quy trình (hỗ trợ gửi, sửa trong 15 phút, và xoá trao đổi 1:1 Web).
 class ProcedureInstanceCommentsTab extends StatefulWidget {
@@ -76,7 +78,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res.error ?? 'Không sửa được trao đổi.'),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -90,12 +92,12 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
         title: const Text('Xoá trao đổi này?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         content: const Text(
           'Trao đổi sẽ bị xoá hẳn khỏi hồ sơ và thông báo nhắc tên liên quan (nếu có) cũng sẽ bị thu hồi.',
-          style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+          style: TextStyle(fontSize: 13, color: WebPalette.neutral600),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Xoá'),
           ),
@@ -122,7 +124,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res.error ?? 'Không xoá được trao đổi.'),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -152,9 +154,9 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                     return Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,8 +167,8 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                                 userId: act.actorId,
                                 name: act.actorName,
                                 size: 20,
-                                background: const Color(0xFFDBEAFE),
-                                foreground: const Color(0xFF2563EB),
+                                background: WebPalette.info100Xdbeafe,
+                                foreground: WebPalette.info500,
                                 fontSize: 8,
                               ),
                               const SizedBox(width: 6),
@@ -176,7 +178,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                                     Flexible(
                                       child: Text(
                                         act.actorName,
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                       ),
                                     ),
                                     if (isEdited) ...[
@@ -203,7 +205,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                                     onTap: () => _promptEditComment(act),
                                     child: const Padding(
                                       padding: EdgeInsets.only(left: 8, top: 2, bottom: 2),
-                                      child: Icon(Icons.edit_outlined, size: 15, color: Color(0xFF64748B)),
+                                      child: Icon(LucideIcons.pencil, size: 15, color: WebPalette.neutral500),
                                     ),
                                   ),
                                 if (act.canDelete)
@@ -212,7 +214,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                                     onTap: () => _promptDeleteComment(act),
                                     child: const Padding(
                                       padding: EdgeInsets.only(left: 8, top: 2, bottom: 2),
-                                      child: Icon(Icons.delete_outline_rounded, size: 15, color: Color(0xFFDC2626)),
+                                      child: Icon(LucideIcons.trash2, size: 15, color: WebPalette.danger500),
                                     ),
                                   ),
                               ],
@@ -221,7 +223,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                           const SizedBox(height: 6),
                           Text(
                             act.comment ?? act.summary,
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.35),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700, height: 1.35),
                           ),
                         ],
                       ),
@@ -235,12 +237,12 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              color: WebPalette.neutral50,
+              border: Border(top: BorderSide(color: WebPalette.neutral200)),
             ),
             child: const Text(
               'Bạn chỉ xem hồ sơ này, không gửi trao đổi.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
             ),
           )
         else
@@ -248,7 +250,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+            border: Border(top: BorderSide(color: WebPalette.neutral200)),
           ),
           child: Row(
             children: [
@@ -260,10 +262,10 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
                     hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
+                    fillColor: WebPalette.neutral50,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                   ),
                 ),
@@ -272,7 +274,7 @@ class _ProcedureInstanceCommentsTabState extends State<ProcedureInstanceComments
               IconButton(
                 icon: _sending
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send, color: Color(0xFF2563EB)),
+                    : const Icon(LucideIcons.send, color: WebPalette.info500),
                 onPressed: _sending ? null : _handleSend,
               ),
             ],

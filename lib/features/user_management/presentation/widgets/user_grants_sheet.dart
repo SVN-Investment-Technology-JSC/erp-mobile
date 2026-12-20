@@ -4,6 +4,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../data/user_security_service.dart';
 import '../../domain/user_security_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bổ sung quyền hạn ngoài vai trò cho một người dùng (web `UserPermissionGrantsDialog`).
 /// Quyền đã có từ vai trò đang gán bị khoá; quyền bổ sung trùng vai trò vẫn bỏ chọn được để gỡ.
@@ -101,13 +103,13 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
     return CheckboxListTile(
       dense: true,
       controlAffinity: ListTileControlAffinity.leading,
-      activeColor: const Color(0xFFEA580C),
+      activeColor: WebPalette.warning500Xea580c, checkColor: Colors.white,
       value: checked,
       onChanged: disabled ? null : (_) => setState(() => _edited = toggleGrant(_draft, a.key)),
       title: Text(a.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(a.key, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontFamily: 'monospace')),
-        if (locked) Text('users.sec.from_role'.tr(args: {'roles': holders.join(', ')}), style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+        Text(a.key, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400, fontFamily: 'monospace')),
+        if (locked) Text('users.sec.from_role'.tr(args: {'roles': holders.join(', ')}), style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
         if (checked && isGrant && info != null)
           Text(
             [
@@ -115,7 +117,7 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
               if (by != null) 'users.sec.granted_by'.tr(args: {'name': by}),
               if (info.grantedAt != null) 'users.sec.granted_on'.tr(args: {'date': _date(info.grantedAt!)}),
             ].join(' '),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF9A3412)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.warning700X9a3412),
           ),
       ]),
     );
@@ -143,24 +145,24 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('users.sec.grants_title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
-              Text('users.sec.grants_for'.tr(args: {'name': widget.userName}), style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+              Text('users.sec.grants_for'.tr(args: {'name': widget.userName}), style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
               const SizedBox(height: 10),
               TextField(
                 decoration: InputDecoration(
                   hintText: 'users.sec.grants_search'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),
               const SizedBox(height: 6),
-              Text('users.sec.grants_selected'.tr(args: {'n': _draft.length}), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+              Text('users.sec.grants_selected'.tr(args: {'n': _draft.length}), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
             ]),
           ),
           Expanded(
             child: _error != null
-                ? Center(child: Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))), TextButton(onPressed: _load, child: Text('common.retry'.tr()))])))
+                ? Center(child: Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)), TextButton(onPressed: _load, child: Text('common.retry'.tr()))])))
                 : _loaded == null
                     ? const Center(child: CircularProgressIndicator())
                     : ListView(padding: const EdgeInsets.fromLTRB(8, 0, 8, 12), children: [
@@ -173,24 +175,24 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
                             final picked = s.actionKeys.where(_draft.contains).length;
                             return Container(
                               margin: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                              decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE2E8F0)), borderRadius: BorderRadius.circular(10)),
+                              decoration: BoxDecoration(border: Border.all(color: WebPalette.neutral200), borderRadius: BorderRadius.circular(10)),
                               child: Column(children: [
                                 InkWell(
                                   onTap: () => setState(() => _open.contains(s.role.id) ? _open.remove(s.role.id) : _open.add(s.role.id)),
                                   child: Padding(
                                     padding: const EdgeInsets.all(10),
                                     child: Row(children: [
-                                      Icon(expanded ? Icons.expand_more : Icons.chevron_right, size: 20),
+                                      Icon(expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight, size: 20),
                                       const SizedBox(width: 6),
                                       Expanded(child: Text(s.role.name, style: const TextStyle(fontWeight: FontWeight.w700))),
                                       if (assigned.contains(s.role.id))
                                         Container(
                                           margin: const EdgeInsets.only(right: 8),
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                          decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(6)),
-                                          child: Text('users.sec.assigned'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF1D4ED8), fontWeight: FontWeight.w700)),
+                                          decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(6)),
+                                          child: Text('users.sec.assigned'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.info600X1d4ed8, fontWeight: FontWeight.w700)),
                                         ),
-                                      Text('${picked > 0 ? '$picked/' : ''}${s.actionKeys.length}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                      Text('${picked > 0 ? '$picked/' : ''}${s.actionKeys.length}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                                     ]),
                                   ),
                                 ),
@@ -205,9 +207,9 @@ class _UserGrantsSheetState extends State<UserGrantsSheet> {
                             if (shown.isEmpty) return const SizedBox.shrink();
                             return Container(
                               margin: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                              decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE2E8F0)), borderRadius: BorderRadius.circular(10)),
+                              decoration: BoxDecoration(border: Border.all(color: WebPalette.neutral200), borderRadius: BorderRadius.circular(10)),
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 2), child: Text(e.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF475569)))),
+                                Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 2), child: Text(e.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral600))),
                                 ...shown.map(_row),
                               ]),
                             );

@@ -15,6 +15,8 @@ import '../dialogs/workspace_edit_task_dialog.dart';
 import '../dialogs/workspace_move_task_dialog.dart';
 
 export '../task_detail/task_detail_text_prompt.dart' show showWorkspaceTextPromptDialog;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thao tác nhanh trên khối đầu công việc (web `quickActionFor`).
 typedef TaskQuickAction = ({String label, VoidCallback onTap});
@@ -208,7 +210,7 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
         hint: k('reason_hint'),
         maxLines: 3,
         confirmLabel: returning ? k('return_ok') : k('cancel_ok'),
-        accent: returning ? const Color(0xFFD97706) : const Color(0xFFDC2626),
+        accent: returning ? WebPalette.warning600Xd97706 : WebPalette.danger500,
         onSubmit: (reason) async {
           final done = await _patchStatus(to, note: reason);
           return done ? null : (actionService.lastError ?? 'workspace.task_detail.status.update_failed'.tr());
@@ -235,8 +237,8 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
       maxLines: 5,
       maxLength: 1000,
       confirmLabel: 'workspace.task_detail.blocked.confirm'.tr(),
-      accent: const Color(0xFFDC2626),
-      icon: Icons.warning_amber_rounded,
+      accent: WebPalette.danger500,
+      icon: LucideIcons.triangleAlert,
       onSubmit: (reason) async {
         final done = await _patchStatus('blocked', note: reason);
         return done ? null : (actionService.lastError ?? 'workspace.task_detail.blocked.failed'.tr());
@@ -398,11 +400,11 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
                 descendants > 0
                     ? 'workspace.task_detail.delete.message_branch'.tr(args: {'count': descendants})
                     : 'workspace.task_detail.delete.message'.tr(),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
               ),
               if (error != null) ...[
                 const SizedBox(height: 10),
-                Text(error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                Text(error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
               ],
             ],
           ),
@@ -413,7 +415,7 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEF4444), foregroundColor: Colors.white),
+                  backgroundColor: WebPalette.danger400Xef4444, foregroundColor: Colors.white),
               onPressed: busy
                   ? null
                   : () async {
@@ -485,18 +487,18 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
     final hasParent = t.parentId != null && t.parentId!.isNotEmpty;
     // (id, icon, enabled, danger, separatorBefore, projectOnly)
     final all = <(String, IconData, bool, bool, bool, bool)>[
-      ('add_child', Icons.subdirectory_arrow_right, taskCanAddChild, false, false, false),
-      ('add_sibling', Icons.add_circle_outline, taskCanWrite, false, false, true),
-      ('edit', Icons.edit_outlined, taskCanEdit, false, true, false),
-      ('move', Icons.drive_file_move_outlined, taskCanManage, false, false, true),
-      ('move_to_root', Icons.account_tree_outlined, taskCanManage && hasParent, false, false, true),
-      ('chat', Icons.chat_bubble_outline, true, false, true, false),
-      ('refresh', Icons.refresh, true, false, false, false),
-      ('cancel', Icons.cancel_outlined, _canCancel, true, true, false),
-      ('delete', Icons.delete_outline, taskCanDelete, true, false, false),
+      ('add_child', LucideIcons.cornerDownRight, taskCanAddChild, false, false, false),
+      ('add_sibling', LucideIcons.circlePlus, taskCanWrite, false, false, true),
+      ('edit', LucideIcons.pencil, taskCanEdit, false, true, false),
+      ('move', LucideIcons.folderInput, taskCanManage, false, false, true),
+      ('move_to_root', LucideIcons.network, taskCanManage && hasParent, false, false, true),
+      ('chat', LucideIcons.messageCircle, true, false, true, false),
+      ('refresh', LucideIcons.refreshCw, true, false, false, false),
+      ('cancel', LucideIcons.circleX, _canCancel, true, true, false),
+      ('delete', LucideIcons.trash2, taskCanDelete, true, false, false),
       // Chỉ thêm khi đủ điều kiện (web thêm hẳn dòng, không hiện mờ).
-      if (taskCanReverse) ('reverse', Icons.undo, true, true, false, true),
-      if (_isProject && taskCanCreateAdjustment) ('adjust', Icons.playlist_add, true, false, false, true),
+      if (taskCanReverse) ('reverse', LucideIcons.undo2, true, true, false, true),
+      if (_isProject && taskCanCreateAdjustment) ('adjust', LucideIcons.listPlus, true, false, false, true),
     ];
     // Dự án lưu trữ: chỉ còn Mở trao đổi và Tải lại (web :845).
     final visible = all.where((a) {
@@ -520,24 +522,24 @@ mixin WorkspaceTaskActionsMixin<T extends StatefulWidget> on State<T> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
           color: Colors.white,
         ),
-        child: const Icon(Icons.more_horiz_rounded, size: 18, color: Color(0xFF334155)),
+        child: const Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral700),
       ),
     );
   }
 
   PopupMenuItem<String> _menuItem(String id, IconData icon, bool enabled, bool danger) {
     final color = !enabled
-        ? const Color(0xFF94A3B8)
-        : (danger ? const Color(0xFFDC2626) : const Color(0xFF0F172A));
+        ? WebPalette.neutral400
+        : (danger ? WebPalette.danger500 : WebPalette.neutral900);
     return PopupMenuItem(
       value: id,
       enabled: enabled,
       child: Row(
         children: [
-          Icon(icon, size: 16, color: enabled ? (danger ? color : const Color(0xFF475569)) : color),
+          Icon(icon, size: 16, color: enabled ? (danger ? color : WebPalette.neutral600) : color),
           const SizedBox(width: 10),
           Text(
             'workspace.task_detail.menu.$id'.tr(),

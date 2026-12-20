@@ -17,6 +17,7 @@ import '../widgets/voucher_form/voucher_general_section.dart';
 import '../widgets/voucher_form/voucher_lines_section.dart';
 import '../widgets/voucher_form/voucher_related_section.dart';
 import '../widgets/voucher_form/voucher_select_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Form tạo/sửa phiếu thu, chi, chuyển tiền (web `voucher-form-screen.tsx`).
 class FinanceVoucherFormScreen extends StatefulWidget {
@@ -542,6 +543,7 @@ class _FinanceVoucherFormScreenState extends State<FinanceVoucherFormScreen> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: FinanceColors.primary,
+                  foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(44),
                   shape: shape,
                 ),
@@ -569,10 +571,10 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, border, fg) = error
-        ? (const Color(0xFFFEF2F2), const Color(0xFFFECACA), const Color(0xFFB91C1C))
+        ? (WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca, WebPalette.danger600Xb91c1c)
         : warning
-            ? (const Color(0xFFFFFBEB), const Color(0xFFFDE68A), const Color(0xFF92400E))
-            : (const Color(0xFFF0F9FF), const Color(0xFFBAE6FD), const Color(0xFF0C4A6E));
+            ? (WebPalette.primary50, WebPalette.primary300Xfde68a, WebPalette.warning800X92400e)
+            : (WebPalette.neutral100Xf0f9ff, WebPalette.info200Xbae6fd, WebPalette.info900X0c4a6e);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

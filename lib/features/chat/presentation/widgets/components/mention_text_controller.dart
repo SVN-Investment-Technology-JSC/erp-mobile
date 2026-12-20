@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màu tên được nhắc trong ô soạn: cùng màu với `ChatMessageBody` (bong bóng tin) để nhìn là biết đó là lời nhắc.
-const Color kMentionComposerColor = Color(0xFF2563EB);
+const Color kMentionComposerColor = WebPalette.info500;
 
 /// Ô soạn tin tô xanh tên người ĐÃ CHỌN từ danh sách gợi ý (`@Họ Tên`) và `@all` (khi nhóm cho phép), để phân biệt với nội dung tin.
 ///

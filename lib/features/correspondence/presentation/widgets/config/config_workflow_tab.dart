@@ -5,6 +5,8 @@ import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_config_logic.dart';
 import '../../screens/correspondence_workflow_editor_screen.dart';
 import '../../utils/correspondence_error.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Quy trình duyệt công văn đến và đi (web `WorkflowManager`): danh sách, thêm, sửa các bước, xoá.
 class ConfigWorkflowTab extends StatelessWidget {
@@ -46,7 +48,7 @@ class ConfigWorkflowTab extends StatelessWidget {
         content: Text('correspondence.config.workflow_delete_note'.tr()),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('common.delete'.tr(), style: const TextStyle(color: Color(0xFFDC2626)))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('common.delete'.tr(), style: const TextStyle(color: WebPalette.danger500))),
         ],
       ),
     );
@@ -77,7 +79,7 @@ class ConfigWorkflowTab extends StatelessWidget {
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                 ),
-                if (canConfigure) TextButton.icon(onPressed: () => _open(context, direction, null), icon: const Icon(Icons.add, size: 18), label: Text('common.add'.tr())),
+                if (canConfigure) TextButton.icon(onPressed: () => _open(context, direction, null), icon: const Icon(LucideIcons.plus, size: 18), label: Text('common.add'.tr())),
               ],
             ),
           ),
@@ -90,7 +92,7 @@ class ConfigWorkflowTab extends StatelessWidget {
   List<Widget> _list(BuildContext context, String direction) {
     final list = config.workflows.where((w) => w.direction == direction).toList();
     if (list.isEmpty) {
-      return [Padding(padding: const EdgeInsets.all(12), child: Text('correspondence.config.empty_list'.tr(), style: const TextStyle(color: Color(0xFF94A3B8))))];
+      return [Padding(padding: const EdgeInsets.all(12), child: Text('correspondence.config.empty_list'.tr(), style: const TextStyle(color: WebPalette.neutral400)))];
     }
     return [
       for (final w in list)
@@ -106,13 +108,13 @@ class ConfigWorkflowTab extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(w.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: w.isActive ? const Color(0xFF0F172A) : const Color(0xFF94A3B8)))),
-                      if (w.isDefault) _badge('correspondence.config.workflow_default'.tr(), const Color(0xFF1D4ED8)),
-                      if (!w.isActive) _badge('correspondence.config.inactive'.tr(), const Color(0xFF64748B)),
-                      if (canConfigure) IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)), onPressed: () => _delete(context, w)),
+                      Expanded(child: Text(w.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: w.isActive ? WebPalette.neutral900 : WebPalette.neutral400))),
+                      if (w.isDefault) _badge('correspondence.config.workflow_default'.tr(), WebPalette.info600X1d4ed8),
+                      if (!w.isActive) _badge('correspondence.config.inactive'.tr(), WebPalette.neutral500),
+                      if (canConfigure) IconButton(icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500), onPressed: () => _delete(context, w)),
                     ],
                   ),
-                  if ((w.description ?? '').isNotEmpty) Text(w.description!, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  if ((w.description ?? '').isNotEmpty) Text(w.description!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                   const SizedBox(height: 4),
                   Text(
                     CorrespondenceConfigLogic.flowLabels(
@@ -121,14 +123,14 @@ class ConfigWorkflowTab extends StatelessWidget {
                       endName: w.endName ?? '',
                       steps: w.steps.map((s) => s.raw).toList(),
                     ).join(' → '),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                   ),
                   if (CorrespondenceConfigLogic.conditionText(w.conditions, config.catalog).isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         '${'correspondence.config.applies_when'.tr()}: ${CorrespondenceConfigLogic.conditionText(w.conditions, config.catalog)}',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF0369A1)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.info800X0369a1),
                       ),
                     ),
                 ],

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/social_models.dart';
 import 'social_user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialComposerBox extends StatelessWidget {
   final SocialUserRef user;
@@ -26,7 +28,7 @@ class SocialComposerBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -51,15 +53,15 @@ class SocialComposerBox extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: const Text(
                       'Bạn đang nghĩ gì? Đăng bài viết mới',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF94A3B8),
+                        color: WebPalette.neutral400,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -70,26 +72,26 @@ class SocialComposerBox extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildActionButton(
-                icon: Icons.image_outlined,
-                color: const Color(0xFF10B981),
+                icon: LucideIcons.image,
+                color: WebPalette.success500X10b981,
                 label: 'Ảnh/Video/File',
                 onTap: onPhotoTap ?? onTap,
               ),
               _buildActionButton(
-                icon: Icons.poll_outlined,
-                color: const Color(0xFF3B82F6),
+                icon: LucideIcons.vote,
+                color: WebPalette.info400X3b82f6,
                 label: 'Bình chọn',
                 onTap: onPollTap ?? onTap,
               ),
               _buildActionButton(
-                icon: Icons.campaign_outlined,
-                color: const Color(0xFFF59E0B),
+                icon: LucideIcons.megaphone,
+                color: WebPalette.warning500,
                 label: 'Thông báo',
                 onTap: onAnnouncementTap ?? onTap,
               ),
@@ -121,7 +123,7 @@ class SocialComposerBox extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF475569),
+                color: WebPalette.neutral600,
               ),
             ),
           ],

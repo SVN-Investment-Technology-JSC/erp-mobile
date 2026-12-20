@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Top Overview Metric Cards for HRM Directory
 class HrmMetricHeader extends StatelessWidget {
@@ -41,7 +42,7 @@ class HrmMetricHeader extends StatelessWidget {
               title: 'hrm_widgets.metric.total_staff'.tr(),
               count: '$totalEmployees',
               subtitle: 'common.active'.tr(),
-              icon: Icons.people_alt_rounded,
+              icon: LucideIcons.users,
               iconColor: AppColors.primary,
               iconBgColor: AppColors.primaryLight,
               onTap: onTotalTap,
@@ -53,7 +54,7 @@ class HrmMetricHeader extends StatelessWidget {
               title: 'hrm_widgets.metric.probation'.tr(),
               count: '$probationCount',
               subtitle: 'hrm_widgets.metric.needs_review'.tr(),
-              icon: Icons.hourglass_top_rounded,
+              icon: LucideIcons.hourglass,
               iconColor: AppColors.warningFg,
               iconBgColor: AppColors.warningBg,
               onTap: onProbationTap,
@@ -65,7 +66,7 @@ class HrmMetricHeader extends StatelessWidget {
               title: thirdTitle ?? 'hrm_widgets.metric.decisions'.tr(),
               count: '${thirdCount ?? totalPositions}',
               subtitle: thirdSubtitle ?? 'hrm_widgets.metric.appointments_transfers'.tr(),
-              icon: thirdIcon ?? Icons.description_outlined,
+              icon: thirdIcon ?? LucideIcons.fileText,
               iconColor: AppColors.emerald600,
               iconBgColor: AppColors.emerald50,
               onTap: onPositionsTap,

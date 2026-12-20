@@ -4,6 +4,8 @@ import '../widgets/config_category_section.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// HRM Configuration Overview Screen (Trung tâm cấu hình HRM).
 /// Displays 6 categorized groups with 14 configuration items matching Web 1:1.
@@ -43,7 +45,7 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
         'key': 'LEAVE',
         'title': 'hrm_ops.overview.leave.title'.tr(),
         'desc': 'hrm_ops.overview.leave.desc'.tr(),
-        'icon': Icons.calendar_month_outlined,
+        'icon': LucideIcons.calendarDays,
         'action': () => widget.onSelectConfigItem('LEAVE'),
       },
     ];
@@ -54,35 +56,35 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
         'key': 'POLICY',
         'title': 'hrm_ops.overview.policy.title'.tr(),
         'desc': 'hrm_ops.overview.policy.desc'.tr(),
-        'icon': Icons.tune_rounded,
+        'icon': LucideIcons.slidersHorizontal,
         'action': () => widget.onSelectConfigItem('POLICY'),
       },
       {
         'key': 'HOLIDAYS',
         'title': 'hrm_ops.overview.holidays.title'.tr(),
         'desc': 'hrm_ops.overview.holidays.desc'.tr(),
-        'icon': Icons.calendar_month_outlined,
+        'icon': LucideIcons.calendarDays,
         'action': () => widget.onSelectConfigItem('HOLIDAYS'),
       },
       {
         'key': 'GPS',
         'title': 'hrm_ops.overview.gps.title'.tr(),
         'desc': 'hrm_ops.overview.gps.desc'.tr(),
-        'icon': Icons.location_on_outlined,
+        'icon': LucideIcons.mapPin,
         'action': () => widget.onSelectConfigItem('GPS'),
       },
       {
         'key': 'DEVICES',
         'title': 'hrm_ops.overview.devices.title'.tr(),
         'desc': 'hrm_ops.overview.devices.desc'.tr(),
-        'icon': Icons.devices_other_outlined,
+        'icon': LucideIcons.hardDrive,
         'action': () => widget.onSelectConfigItem('DEVICES'),
       },
       {
         'key': 'AUTO',
         'title': 'hrm_ops.overview.auto.title'.tr(),
         'desc': 'hrm_ops.overview.auto.desc'.tr(),
-        'icon': Icons.auto_mode_outlined,
+        'icon': LucideIcons.refreshCcwDot,
         'action': () => widget.onSelectConfigItem('AUTO'),
       },
     ];
@@ -93,21 +95,21 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
         'key': 'SHIFTS_ASSIGN',
         'title': 'hrm_ops.overview.shifts_assign.title'.tr(),
         'desc': 'hrm_ops.overview.shifts_assign.desc'.tr(),
-        'icon': Icons.groups_outlined,
+        'icon': LucideIcons.users,
         'action': () => widget.onSelectConfigItem('SHIFTS_ASSIGN'),
       },
       {
         'key': 'SHIFTS',
         'title': 'hrm_ops.overview.shifts.title'.tr(),
         'desc': 'hrm_ops.overview.shifts.desc'.tr(),
-        'icon': Icons.format_list_bulleted_rounded,
+        'icon': LucideIcons.list,
         'action': () => widget.onSelectConfigItem('SHIFTS'),
       },
       {
         'key': 'STANDARD',
         'title': 'hrm_ops.overview.standard.title'.tr(),
         'desc': 'hrm_ops.overview.standard.desc'.tr(),
-        'icon': Icons.event_available_outlined,
+        'icon': LucideIcons.calendarCheck,
         'action': () => widget.onSelectConfigItem('STANDARD'),
       },
     ];
@@ -118,14 +120,14 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
         'key': 'REQUEST_TYPES',
         'title': 'hrm_ops.overview.request_types.title'.tr(),
         'desc': 'hrm_ops.overview.request_types.desc'.tr(),
-        'icon': Icons.description_outlined,
+        'icon': LucideIcons.fileText,
         'action': () => widget.onSelectConfigItem('REQUEST_TYPES'),
       },
       {
         'key': 'APPROVAL_FLOWS',
         'title': 'hrm_ops.overview.approval_flows.title'.tr(),
         'desc': 'hrm_ops.overview.approval_flows.desc'.tr(),
-        'icon': Icons.alt_route_outlined,
+        'icon': LucideIcons.workflow,
         'action': () => widget.onSelectConfigItem('APPROVAL_FLOWS'),
       },
     ];
@@ -136,7 +138,7 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
         'key': 'PAYROLL_CFG',
         'title': 'hrm_ops.overview.payroll.title'.tr(),
         'desc': 'hrm_ops.overview.payroll.desc'.tr(),
-        'icon': Icons.payments_outlined,
+        'icon': LucideIcons.banknote,
         'action': () => widget.onSelectConfigItem('PAYROLL_CFG'),
       },
     ];
@@ -147,14 +149,14 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
         'key': 'OPERATIONS',
         'title': 'hrm_ops.overview.operations.title'.tr(),
         'desc': 'hrm_ops.overview.operations.desc'.tr(),
-        'icon': Icons.settings_ethernet_rounded,
+        'icon': LucideIcons.ethernetPort,
         'action': () => widget.onSelectConfigItem('OPERATIONS'),
       },
       {
         'key': 'PERMISSIONS',
         'title': 'hrm_ops.overview.permissions.title'.tr(),
         'desc': 'hrm_ops.overview.permissions.desc'.tr(),
-        'icon': Icons.admin_panel_settings_outlined,
+        'icon': LucideIcons.shieldCheck,
         'action': () => widget.onSelectConfigItem('PERMISSIONS'),
       },
     ];
@@ -194,15 +196,15 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
             // Breadcrumbs matching web
             Row(
               children: [
-                Text('hrm_ops.overview.crumb.hr'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+                Text('hrm_ops.overview.crumb.hr'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500)),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 14, color: Color(0xFF94A3B8)),
+                const Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400),
                 const SizedBox(width: 4),
-                Text('hrm_ops.overview.crumb.config'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+                Text('hrm_ops.overview.crumb.config'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500)),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 14, color: Color(0xFF94A3B8)),
+                const Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400),
                 const SizedBox(width: 4),
-                Text('hrm_ops.overview.crumb.overview'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFFB45309), fontWeight: FontWeight.bold)),
+                Text('hrm_ops.overview.crumb.overview'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.warning700Xb45309, fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 8),
@@ -213,14 +215,14 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
                 letterSpacing: -0.3,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'hrm_ops.overview.header.subtitle'.tr(),
-              style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.3),
+              style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.3),
             ),
             const SizedBox(height: 14),
 
@@ -233,7 +235,7 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.02),
@@ -248,11 +250,11 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
                       style: const TextStyle(fontSize: 12.5),
                       decoration: InputDecoration(
                         hintText: 'hrm_ops.overview.search.hint'.tr(),
-                        hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                        hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                        prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                                icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                                 onPressed: () {
                                   _searchCtrl.clear();
                                   setState(() => _searchQuery = '');
@@ -269,18 +271,18 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
+                    color: WebPalette.primary50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
+                    border: Border.all(color: WebPalette.primary300Xfde68a),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.tune_rounded, size: 14, color: Color(0xFFD97706)),
+                      const Icon(LucideIcons.slidersHorizontal, size: 14, color: WebPalette.warning600Xd97706),
                       const SizedBox(width: 4),
                       Text(
                         'hrm_ops.overview.count'.tr(args: {'count': totalCount}),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
                       ),
                     ],
                   ),
@@ -294,38 +296,38 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
             // ==========================================
             ConfigCategorySection(
               title: 'hrm_ops.overview.cat.leave'.tr(),
-              icon: Icons.beach_access_rounded,
-              color: const Color(0xFF2563EB),
+              icon: LucideIcons.umbrella,
+              color: WebPalette.info500,
               items: filteredLeave,
             ),
             ConfigCategorySection(
               title: 'hrm_ops.overview.cat.attendance'.tr(),
-              icon: Icons.timer_outlined,
-              color: const Color(0xFF059669),
+              icon: LucideIcons.timer,
+              color: WebPalette.success600X059669,
               items: filteredAttendance,
             ),
             ConfigCategorySection(
               title: 'hrm_ops.overview.cat.schedule'.tr(),
-              icon: Icons.people_alt_outlined,
+              icon: LucideIcons.users,
               color: const Color(0xFF7C3AED),
               items: filteredSchedule,
             ),
             ConfigCategorySection(
               title: 'hrm_ops.overview.cat.requests'.tr(),
-              icon: Icons.assignment_outlined,
-              color: const Color(0xFF0284C7),
+              icon: LucideIcons.clipboardList,
+              color: WebPalette.info700X0284c7,
               items: filteredRequest,
             ),
             ConfigCategorySection(
               title: 'hrm_ops.overview.cat.payroll'.tr(),
-              icon: Icons.payments_outlined,
-              color: const Color(0xFFD97706),
+              icon: LucideIcons.banknote,
+              color: WebPalette.warning600Xd97706,
               items: filteredPayroll,
             ),
             ConfigCategorySection(
               title: 'hrm_ops.overview.cat.system'.tr(),
-              icon: Icons.settings_suggest_outlined,
-              color: const Color(0xFF475569),
+              icon: LucideIcons.settings2,
+              color: WebPalette.neutral600,
               items: filteredSystem,
             ),
 
@@ -335,7 +337,7 @@ class _HrmConfigOverviewViewState extends State<HrmConfigOverviewView> {
                   padding: const EdgeInsets.symmetric(vertical: 40),
                   child: Column(
                     children: [
-                      Icon(Icons.search_off_rounded, size: 40, color: Colors.grey.shade400),
+                      Icon(LucideIcons.searchX, size: 40, color: Colors.grey.shade400),
                       const SizedBox(height: 10),
                       Text(
                         'hrm_ops.overview.not_found'.tr(args: {'query': _searchQuery}),

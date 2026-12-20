@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../data/models/procedure_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng đang soạn của bảng phân bổ theo dự án (form tạo đơn, mẫu "Tách phiếu theo dự án").
 class ProcedureAllocationDraft {
@@ -101,8 +103,8 @@ class ProcedureProjectAllocationEditor extends StatefulWidget {
 }
 
 class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAllocationEditor> {
-  static const _border = Color(0xFFCBD5E1);
-  static const _muted = Color(0xFF64748B);
+  static const _border = WebPalette.neutral300;
+  static const _muted = WebPalette.neutral500;
 
   void _changed() {
     setState(() {});
@@ -112,7 +114,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
   InputDecoration _decoration(String hint) => InputDecoration(
         hintText: hint,
         isDense: true,
-        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+        hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _border)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       );
@@ -125,9 +127,9 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,7 +139,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
             runSpacing: 2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Phân bổ theo dự án', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+              const Text('Phân bổ theo dự án', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
               Text(
                 '${rows.where((row) => row.project != null).length} dự án${widget.maxProjects != null ? ' / tối đa ${widget.maxProjects}' : ''}',
                 style: const TextStyle(fontSize: 12, color: _muted),
@@ -151,12 +153,12 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
             controlAffinity: ListTileControlAffinity.leading,
             title: const Row(
               children: [
-                Flexible(child: Text('Áp dụng cho toàn bộ phiếu', style: TextStyle(fontSize: 12.5, color: Color(0xFF334155)))),
+                Flexible(child: Text('Áp dụng cho toàn bộ phiếu', style: TextStyle(fontSize: 12.5, color: WebPalette.neutral700))),
                 SizedBox(width: 4),
                 Tooltip(
                   message: 'Người nhận, số tài khoản, ngân hàng, nội dung dùng chung cho mọi phiếu. Bỏ tick để nhập riêng từng dự án.',
                   triggerMode: TooltipTriggerMode.tap,
-                  child: Icon(Icons.help_outline, size: 16, color: _muted),
+                  child: Icon(LucideIcons.circleHelp, size: 16, color: _muted),
                 ),
               ],
             ),
@@ -175,7 +177,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
                   rows.add(ProcedureAllocationDraft());
                   _changed();
                 },
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Thêm dự án'),
               ),
               Text('Tổng: ${formatMoney(total)} đ', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
@@ -184,7 +186,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
           for (final issue in issues)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(issue, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.w600)),
+              child: Text(issue, style: const TextStyle(fontSize: 12, color: WebPalette.danger500, fontWeight: FontWeight.w600)),
             ),
         ],
       ),
@@ -202,7 +204,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -215,15 +217,15 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
                 Flexible(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(999)),
-                    child: const Text('Dự án chính', style: TextStyle(fontSize: 11, color: Color(0xFF1D4ED8), fontWeight: FontWeight.w600)),
+                    decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(999)),
+                    child: const Text('Dự án chính', style: TextStyle(fontSize: 11, color: WebPalette.info600X1d4ed8, fontWeight: FontWeight.w600)),
                   ),
                 ),
               const Spacer(),
               IconButton(
                 tooltip: 'Xoá dòng ${index + 1}',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
+                icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500),
                 onPressed: widget.rows.length <= 1
                     ? null
                     : () {
@@ -295,16 +297,16 @@ class ProcedureProjectAllocationList extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Phân bổ theo dự án · ${formatMoney(total)} đ',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 6),
           for (var index = 0; index < allocations.length; index++)
@@ -313,7 +315,7 @@ class ProcedureProjectAllocationList extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 22, child: Text('${index + 1}.', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
+                  SizedBox(width: 22, child: Text('${index + 1}.', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +327,7 @@ class ProcedureProjectAllocationList extends StatelessWidget {
                         if (byKey[allocations[index].key] != null)
                           Text(
                             [byKey[allocations[index].key]!.code, _states[byKey[allocations[index].key]!.state]].whereType<String>().join(' · '),
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                           ),
                       ],
                     ),

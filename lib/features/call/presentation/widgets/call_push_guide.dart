@@ -12,6 +12,8 @@ import '../../domain/call_oem_guide_logic.dart';
 import '../../domain/call_test_ring_logic.dart';
 import '../call_native.dart';
 import '../call_ring_native.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hướng dẫn để **nhận cuộc gọi khi tắt app / máy khoá** (chỉ Android; iOS không có CallKit nên chỉ hiện thông báo thường).
 /// Có hai phần: một lời nhắc MỘT LẦN khi Android 14+ chưa cấp "Thông báo toàn màn hình" ([maybePromptFullScreen]), và thẻ
@@ -214,28 +216,28 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
     return Container(
       margin: const EdgeInsets.only(top: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 12),
           childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          leading: const Icon(Icons.phone_in_talk_rounded, color: Color(0xFF2563EB), size: 20),
+          leading: const Icon(LucideIcons.phoneCall, color: WebPalette.info500, size: 20),
           title: const Text('Nhận cuộc gọi khi tắt app',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
           subtitle: Text(
             _issues.isEmpty ? 'Đã sẵn sàng' : 'Cần bật thêm một số quyền',
-            style: TextStyle(fontSize: 11.5, color: _issues.isEmpty ? const Color(0xFF16A34A) : const Color(0xFFD97706)),
+            style: TextStyle(fontSize: 11.5, color: _issues.isEmpty ? WebPalette.success500 : WebPalette.warning600Xd97706),
           ),
           children: [
             const Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'Cuộc gọi đến vẫn đổ chuông khi bạn đã tắt app hoặc khoá máy, nếu điện thoại cho phép ứng dụng chạy nền.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.4),
+                style: TextStyle(fontSize: 12, color: WebPalette.neutral600, height: 1.4),
               ),
             ),
             const SizedBox(height: 10),
@@ -248,17 +250,17 @@ class _CallPushGuideCardState extends State<CallPushGuideCard> with WidgetsBindi
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => unawaited(CallPushGuide.showGuideDialog(context, issues: _issues)),
-                icon: const Icon(Icons.menu_book_rounded, size: 16),
+                icon: const Icon(LucideIcons.bookOpen, size: 16),
                 label: Text('call.guide.show_again'.tr(), style: const TextStyle(fontSize: 12.5)),
               ),
             ),
             const SizedBox(height: 4),
-            Text('call.guide.test_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35)),
+            Text('call.guide.test_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.35)),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: _testing ? null : () => unawaited(_runTest()),
-                icon: const Icon(Icons.phone_callback_rounded, size: 16),
+                icon: const Icon(LucideIcons.phoneIncoming, size: 16),
                 label: Text('call.guide.test_button'.tr(), style: const TextStyle(fontSize: 12.5)),
               ),
             ),
@@ -285,16 +287,16 @@ class _GuideRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-              size: 18, color: ok ? const Color(0xFF16A34A) : const Color(0xFFD97706)),
+          Icon(ok ? LucideIcons.circleCheck : LucideIcons.circleAlert,
+              size: 18, color: ok ? WebPalette.success500 : WebPalette.warning600Xd97706),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
                 const SizedBox(height: 2),
-                Text(hint, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35)),
+                Text(hint, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.35)),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(

@@ -10,6 +10,8 @@ import '../utils/inventory_scope.dart';
 import 'serial_declare_sheet.dart';
 import 'serial_detail_sheet.dart';
 import 'serial_labels.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Serial" của trang Kho hàng (web `SerialHub`): bảng serial toàn kho, tìm theo serial/mã/tên vật tư, lọc vật tư và
 /// vị trí sổ kho, bấm một serial để xem vòng đời; khai báo serial mới khi có quyền quản lý Kho.
@@ -110,7 +112,7 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
           for (final o in options)
             ListTile(
               title: Text(o.isEmpty ? 'inventory.serial.filter_state_all'.tr() : SerialLabels.stockState(o)),
-              trailing: o == _state ? const Icon(Icons.check, color: Color(0xFF2563EB)) : null,
+              trailing: o == _state ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
               onTap: () => Navigator.pop(ctx, o.isEmpty ? '\u0000' : o),
             ),
           const SizedBox(height: 8),
@@ -162,7 +164,7 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
               child: TextField(
                 decoration: InputDecoration(
                   hintText: 'inventory.serial.search_hint'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   isDense: true,
                   filled: true,
                   fillColor: Colors.white,
@@ -186,25 +188,25 @@ class _InventorySerialsViewState extends State<InventorySerialsView> {
                       if (caps.canManage)
                         FilledButton.icon(
                           onPressed: _declare,
-                          icon: const Icon(Icons.add, size: 18),
+                          icon: const Icon(LucideIcons.plus, size: 18),
                           label: Text('inventory.serial.declare'.tr()),
                         ),
                     ]),
                     const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 4, children: [
                 ActionChip(
-                  avatar: const Icon(Icons.inventory_2_outlined, size: 16),
+                  avatar: const Icon(LucideIcons.package, size: 16),
                   label: Text(_material.isEmpty ? 'inventory.serial.filter_material_all'.tr() : _material),
                   onPressed: _pickMaterial,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.place_outlined, size: 16),
+                  avatar: const Icon(LucideIcons.mapPin, size: 16),
                   label: Text(_state.isEmpty ? 'inventory.serial.filter_state_all'.tr() : SerialLabels.stockState(_state)),
                   onPressed: _pickState,
                 ),
                 if (filtering)
                   ActionChip(
-                    avatar: const Icon(Icons.close, size: 16),
+                    avatar: const Icon(LucideIcons.x, size: 16),
                     label: Text('inventory.serial.filter_reset'.tr()),
                     onPressed: () => setState(() {
                       _query = '';
@@ -294,9 +296,9 @@ class _ErrorBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFFECACA))),
+        decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.danger100Xfecaca)),
         child: Row(children: [
-          Expanded(child: Text(message, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          Expanded(child: Text(message, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           TextButton(onPressed: onRetry, child: Text('common.retry'.tr())),
         ]),
       );
@@ -328,7 +330,7 @@ class _MaterialPickerState extends State<_MaterialPicker> {
               autofocus: false,
               decoration: InputDecoration(
                 hintText: 'inventory.serial.search_material'.tr(),
-                prefixIcon: const Icon(Icons.search, size: 20),
+                prefixIcon: const Icon(LucideIcons.search, size: 20),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -337,7 +339,7 @@ class _MaterialPickerState extends State<_MaterialPicker> {
           ),
           ListTile(
             title: Text('inventory.serial.filter_material_all'.tr()),
-            trailing: widget.selected.isEmpty ? const Icon(Icons.check, color: Color(0xFF2563EB)) : null,
+            trailing: widget.selected.isEmpty ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
             onTap: () => Navigator.pop(context, '\u0000'),
           ),
           Expanded(
@@ -348,7 +350,7 @@ class _MaterialPickerState extends State<_MaterialPicker> {
                 return ListTile(
                   title: Text(c, style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700)),
                   subtitle: Text(widget.names[c] ?? ''),
-                  trailing: c == widget.selected ? const Icon(Icons.check, color: Color(0xFF2563EB)) : null,
+                  trailing: c == widget.selected ? const Icon(LucideIcons.check, color: WebPalette.info500) : null,
                   onTap: () => Navigator.pop(context, c),
                 );
               },

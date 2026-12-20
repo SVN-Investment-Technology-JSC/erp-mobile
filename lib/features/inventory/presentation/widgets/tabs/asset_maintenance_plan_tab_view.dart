@@ -3,6 +3,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _TaskRow {
   final TextEditingController key;
@@ -135,7 +137,7 @@ class _AssetMaintenancePlanTabViewState extends State<AssetMaintenancePlanTabVie
                                           if (p.code != null)
                                             TextSpan(
                                               text: '  (${p.code})',
-                                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB)),
+                                              style: const TextStyle(fontSize: 12.5, color: WebPalette.info500),
                                             ),
                                         ],
                                       )),
@@ -185,7 +187,7 @@ class _AssetMaintenancePlanTabViewState extends State<AssetMaintenancePlanTabVie
                                 child: Row(
                                   children: [
                                     Text(t.key,
-                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                                     const SizedBox(width: 8),
                                     Expanded(child: Text(t.name, style: const TextStyle(fontSize: 13))),
                                     Text(
@@ -210,13 +212,13 @@ class _AssetMaintenancePlanTabViewState extends State<AssetMaintenancePlanTabVie
       decoration: BoxDecoration(
         color: AppColors.slate50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF93C5FD), width: 1.5),
+        border: Border.all(color: WebPalette.info300X93c5fd, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('inventory.assets.task_edit_mode'.tr(),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
           Text('inventory.assets.task_edit_hint'.tr(), style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
           const SizedBox(height: 10),
           if (_rows.isEmpty) InvEmptyText('inventory.assets.task_edit_empty'.tr()),
@@ -250,7 +252,7 @@ class _AssetMaintenancePlanTabViewState extends State<AssetMaintenancePlanTabVie
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 18, color: Color(0xFFDC2626)),
+                        icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                         onPressed: () {
                           final removed = _rows[i];
                           setState(() => _rows.removeAt(i));
@@ -268,7 +270,7 @@ class _AssetMaintenancePlanTabViewState extends State<AssetMaintenancePlanTabVie
               ),
             ),
           TextButton.icon(
-            icon: const Icon(Icons.add, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('inventory.assets.task_add'.tr()),
             onPressed: () => setState(() => _rows.add(_TaskRow('T${_rows.length + 1}', '', 30))),
           ),

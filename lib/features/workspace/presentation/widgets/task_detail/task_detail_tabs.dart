@@ -12,6 +12,8 @@ import 'workspace_progress_panel.dart';
 import 'workspace_related_objects_panel.dart';
 import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../data/datasources/workspace_transport_api.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các tab phụ của công việc (web `overview-tabs.ts`).
 enum TaskOverviewTab { detail, progress, dependencies, documents, related }
@@ -66,7 +68,7 @@ class TaskDetailTabs extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +85,7 @@ class TaskDetailTabs extends StatelessWidget {
                       decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
-                            color: t.id == selected ? const Color(0xFFEAB308) : Colors.transparent,
+                            color: t.id == selected ? WebPalette.primary600Xeab308 : Colors.transparent,
                             width: 2.5,
                           ),
                         ),
@@ -105,7 +107,7 @@ class TaskDetailTabs extends StatelessWidget {
                               constraints: const BoxConstraints(minWidth: 20),
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: WebPalette.neutral100,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text('${t.count}',
@@ -120,7 +122,7 @@ class TaskDetailTabs extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
@@ -327,13 +329,13 @@ class _TransportSummaryState extends State<_TransportSummary> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
-          const Icon(Icons.commute_outlined, size: 18, color: kTaskMuted),
+          const Icon(LucideIcons.car, size: 18, color: kTaskMuted),
           const SizedBox(width: 8),
           Expanded(
             child: Text.rich(

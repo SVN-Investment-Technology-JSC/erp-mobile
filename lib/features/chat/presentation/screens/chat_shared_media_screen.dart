@@ -7,6 +7,8 @@ import '../providers/chat_provider.dart';
 import '../thread/chat_thread_parts.dart' show chatSenderName;
 import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_image_gallery_source.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình Kho lưu trữ chung phong cách Messenger:
 /// - Thanh tab đáy 3 mục: File phương tiện | File | Liên kết
@@ -94,21 +96,21 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0,
         scrolledUnderElevation: 0.5,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+          icon: const Icon(LucideIcons.chevronLeft, size: 19),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           _titles[_tabIndex],
-          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFF1F5F9)),
+          child: Container(height: 1, color: WebPalette.neutral100),
         ),
       ),
       body: isLoading && items.isEmpty
@@ -123,7 +125,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+          border: Border(top: BorderSide(color: WebPalette.neutral200)),
         ),
         child: BottomNavigationBar(
           currentIndex: _tabIndex,
@@ -133,25 +135,25 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           },
           backgroundColor: Colors.white,
           elevation: 0,
-          selectedItemColor: const Color(0xFF2563EB),
-          unselectedItemColor: const Color(0xFF64748B),
+          selectedItemColor: WebPalette.info500,
+          unselectedItemColor: WebPalette.neutral500,
           selectedFontSize: 11.5,
           unselectedFontSize: 11.5,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
           items: const [
             BottomNavigationBarItem(
-              icon: Icon(Icons.perm_media_outlined),
-              activeIcon: Icon(Icons.perm_media_rounded),
+              icon: Icon(LucideIcons.images),
+              activeIcon: Icon(LucideIcons.images),
               label: 'File phương tiện',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.description_outlined),
-              activeIcon: Icon(Icons.description_rounded),
+              icon: Icon(LucideIcons.fileText),
+              activeIcon: Icon(LucideIcons.fileText),
               label: 'File',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.link_rounded),
-              activeIcon: Icon(Icons.link_rounded),
+              icon: Icon(LucideIcons.link2),
+              activeIcon: Icon(LucideIcons.link2),
               label: 'Liên kết',
             ),
           ],
@@ -162,8 +164,8 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
 
   Widget _buildEmptyState() {
     final icon = _tabIndex == 0
-        ? Icons.photo_library_outlined
-        : (_tabIndex == 1 ? Icons.folder_open_outlined : Icons.link_off_rounded);
+        ? LucideIcons.images
+        : (_tabIndex == 1 ? LucideIcons.folderOpen : LucideIcons.unlink);
     final label = _tabIndex == 0
         ? 'Chưa có ảnh hoặc video nào được chia sẻ'
         : (_tabIndex == 1 ? 'Chưa có tệp nào được chia sẻ' : 'Chưa có liên kết nào được chia sẻ');
@@ -174,11 +176,11 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(color: Color(0xFFF1F5F9), shape: BoxShape.circle),
-            child: Icon(icon, size: 28, color: const Color(0xFF94A3B8)),
+            decoration: const BoxDecoration(color: WebPalette.neutral100, shape: BoxShape.circle),
+            child: Icon(icon, size: 28, color: WebPalette.neutral400),
           ),
           const SizedBox(height: 12),
-          Text(label, style: const TextStyle(fontSize: 13.5, color: Color(0xFF64748B))),
+          Text(label, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral500)),
         ],
       ),
     );
@@ -244,7 +246,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: fileItems.length + (isLoadingMore ? 1 : 0),
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: 64, color: Color(0xFFF1F5F9)),
+      separatorBuilder: (_, _) => const Divider(height: 1, indent: 64, color: WebPalette.neutral100),
       itemBuilder: (context, index) {
         if (index == fileItems.length) {
           return const Padding(
@@ -257,21 +259,21 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           leading: Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.insert_drive_file_rounded, color: Color(0xFF2563EB), size: 22),
+            decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(10)),
+            child: const Icon(LucideIcons.file, color: WebPalette.info500, size: 22),
           ),
           title: Text(
             att.fileName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
           ),
           subtitle: Text(
             formatChatFileSize(att.sizeBytes),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
           trailing: IconButton(
-            icon: const Icon(Icons.download_rounded, size: 20, color: Color(0xFF64748B)),
+            icon: const Icon(LucideIcons.download, size: 20, color: WebPalette.neutral500),
             tooltip: 'Tải về',
             onPressed: () => downloadAndShareChatAttachment(context, att),
           ),
@@ -287,7 +289,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: linkItems.length + (isLoadingMore ? 1 : 0),
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: 64, color: Color(0xFFF1F5F9)),
+      separatorBuilder: (_, _) => const Divider(height: 1, indent: 64, color: WebPalette.neutral100),
       itemBuilder: (context, index) {
         if (index == linkItems.length) {
           return const Padding(
@@ -300,16 +302,16 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           leading: Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.link_rounded, color: Color(0xFF2563EB), size: 22),
+            decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
+            child: const Icon(LucideIcons.link2, color: WebPalette.info500, size: 22),
           ),
           title: Text(
             url,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Color(0xFF2563EB)),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: WebPalette.info500),
           ),
-          trailing: const Icon(Icons.open_in_new_rounded, size: 18, color: Color(0xFF94A3B8)),
+          trailing: const Icon(LucideIcons.externalLink, size: 18, color: WebPalette.neutral400),
           onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
         );
       },
@@ -347,7 +349,7 @@ class _SharedMediaGridTileState extends State<_SharedMediaGridTile> {
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(
-        color: const Color(0xFFF1F5F9),
+        color: WebPalette.neutral100,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -356,10 +358,10 @@ class _SharedMediaGridTileState extends State<_SharedMediaGridTile> {
                 _url!,
                 fit: BoxFit.cover,
                 cacheWidth: 320,
-                errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8)),
+                errorBuilder: (_, _, _) => const Icon(LucideIcons.imageOff, color: WebPalette.neutral400),
               )
             else if (widget.isVideo)
-              const Center(child: Icon(Icons.play_circle_fill_rounded, size: 32, color: Color(0xFF475569)))
+              const Center(child: Icon(LucideIcons.circlePlay, size: 32, color: WebPalette.neutral600))
             else
               const SizedBox.shrink(),
           ],

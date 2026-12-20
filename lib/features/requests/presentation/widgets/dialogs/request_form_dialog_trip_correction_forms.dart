@@ -60,7 +60,7 @@ Widget _buildBusinessTripForm({
       // Nội dung công việc công tác * (bắt buộc 1:1 với Web `descriptionMandatoryFor('business_trip')`)
       const Text(
         'Nội dung công việc công tác *',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
       ),
       const SizedBox(height: 6),
       _buildTextField(
@@ -77,14 +77,14 @@ Widget _buildBusinessTripForm({
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Khoảng công tác ${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
+              Text('Khoảng công tác ${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.neutral800)),
               InkWell(
                 onTap: () => setModalState(() => intervals.removeAt(i)),
                 child: const Row(
                   children: [
-                    Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                    Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger500),
                     SizedBox(width: 3),
-                    Text('Xoá', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFDC2626))),
+                    Text('Xoá', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.danger500)),
                   ],
                 ),
               ),
@@ -134,7 +134,7 @@ Widget _buildBusinessTripForm({
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Hình thức công tác *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                const Text('Hình thức công tác *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
                 const SizedBox(height: 6),
                 _buildDropdownContainer(
                   value: tripScope,
@@ -152,7 +152,7 @@ Widget _buildBusinessTripForm({
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Phòng ban công tác / cử đi', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                const Text('Phòng ban công tác / cử đi', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
                 const SizedBox(height: 6),
                 _buildTextField(
                   controller: deptCtrl,
@@ -167,7 +167,7 @@ Widget _buildBusinessTripForm({
       const SizedBox(height: 14),
 
       // Địa điểm công tác *
-      const Text('Địa điểm công tác *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+      const Text('Địa điểm công tác *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
       const SizedBox(height: 6),
       _buildTextField(
         controller: locationCtrl,
@@ -177,7 +177,7 @@ Widget _buildBusinessTripForm({
       const SizedBox(height: 14),
 
       // Phương tiện di chuyển
-      const Text('Phương tiện di chuyển', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+      const Text('Phương tiện di chuyển', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
       const SizedBox(height: 6),
       _buildDropdownContainer(
         value: transport,
@@ -189,7 +189,7 @@ Widget _buildBusinessTripForm({
       ),
       if (transport == 'Phương tiện ngoài (tự sắp xếp)') ...[
         const SizedBox(height: 10),
-        const Text('Loại phương tiện *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+        const Text('Loại phương tiện *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
         const SizedBox(height: 6),
         _buildDropdownContainer(
           value: externalVehicle,
@@ -207,9 +207,9 @@ Widget _buildBusinessTripForm({
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,13 +221,13 @@ Widget _buildBusinessTripForm({
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.attach_money_rounded, size: 18, color: Color(0xFF059669)),
+                      const Icon(LucideIcons.banknote, size: 18, color: WebPalette.success600X059669),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           'Dự trù kinh phí & Phụ phí công tác',
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
                         ),
                       ),
                     ],
@@ -236,10 +236,10 @@ Widget _buildBusinessTripForm({
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   onPressed: () {},
-                  icon: const Icon(Icons.add, size: 14, color: Color(0xFF1E293B)),
-                  label: const Text('+ Thêm phụ phí', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                  icon: const Icon(LucideIcons.plus, size: 14, color: WebPalette.neutral800),
+                  label: const Text('+ Thêm phụ phí', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: WebPalette.neutral300),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -251,7 +251,7 @@ Widget _buildBusinessTripForm({
             const SizedBox(height: 8),
             const Text(
               'Chưa có phụ phí dự trù. Bấm "Thêm phụ phí" để khai báo vé xe, khách sạn, tiền ăn...',
-              style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
             ),
           ],
         ),
@@ -308,7 +308,7 @@ Widget _buildCorrectionForm({
         selectedReason.requiresDescription
             ? 'Mô tả (bắt buộc khi chọn lý do này) *'
             : 'Mô tả (nhập thêm chi tiết nếu cần)',
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
       ),
       const SizedBox(height: 6),
       _buildTextField(
@@ -321,7 +321,7 @@ Widget _buildCorrectionForm({
       const SizedBox(height: 14),
 
       // Ngày phát sinh điều chỉnh *
-      const Text('Ngày phát sinh điều chỉnh *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+      const Text('Ngày phát sinh điều chỉnh *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
       const SizedBox(height: 6),
       InkWell(
         onTap: () async {
@@ -337,18 +337,18 @@ Widget _buildCorrectionForm({
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: WebPalette.neutral300),
           ),
           child: Row(
             children: [
               Text(
                 '${workDate.day.toString().padLeft(2, '0')}/${workDate.month.toString().padLeft(2, '0')}/${workDate.year}',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
               ),
               const Spacer(),
-              const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+              const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
             ],
           ),
         ),
@@ -356,11 +356,11 @@ Widget _buildCorrectionForm({
       const SizedBox(height: 16),
 
       // Giờ chấm công cần bổ sung
-      const Text('Giờ chấm công cần bổ sung', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+      const Text('Giờ chấm công cần bổ sung', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
       const SizedBox(height: 4),
       const Text(
         'Chọn đây là giờ vào hay giờ ra rồi nhập giờ (gợi ý theo ca được gán). Mỗi đơn chỉ khai báo một mốc; quên chấm cả hai chiều thì tạo hai đơn. Giờ cùng loại đã chấm trong ngày sẽ được thay bằng giờ này, loại còn lại giữ nguyên.',
-        style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.4),
+        style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.4),
       ),
       const SizedBox(height: 10),
 
@@ -373,7 +373,7 @@ Widget _buildCorrectionForm({
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Loại giờ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                const Text('Loại giờ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
                 const SizedBox(height: 6),
                 _buildDropdownContainer(
                   value: timeType,
@@ -399,7 +399,7 @@ Widget _buildCorrectionForm({
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('$timeType *', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                Text('$timeType *', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
                 const SizedBox(height: 6),
                 InkWell(
                   onTap: () => _showNativeTimeOnlyPicker(
@@ -412,18 +412,18 @@ Widget _buildCorrectionForm({
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(
                       children: [
                         Text(
                           '${correctionTime.hour.toString().padLeft(2, '0')}:${correctionTime.minute.toString().padLeft(2, '0')}',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                         ),
                         const Spacer(),
-                        const Icon(Icons.access_time_rounded, size: 16, color: Color(0xFF64748B)),
+                        const Icon(LucideIcons.clock, size: 16, color: WebPalette.neutral500),
                       ],
                     ),
                   ),
@@ -443,7 +443,7 @@ Widget _buildCorrectionForm({
         children: [
           const Text(
             'Gợi ý:',
-            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
           ),
           ...((timeType == 'Giờ ra')
                   ? const [
@@ -469,10 +469,10 @@ Widget _buildCorrectionForm({
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
+                  color: isSelected ? WebPalette.neutral100Xeff6ff : WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
-                    color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                    color: isSelected ? WebPalette.info500 : WebPalette.neutral300,
                     width: isSelected ? 1.2 : 0.8,
                   ),
                 ),
@@ -481,7 +481,7 @@ Widget _buildCorrectionForm({
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF334155),
+                    color: isSelected ? WebPalette.info500 : WebPalette.neutral700,
                   ),
                 ),
               ),
@@ -499,7 +499,7 @@ Widget _buildCorrectionForm({
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
-            color: Color(0xFFD97706),
+            color: WebPalette.warning600Xd97706,
           ),
         ),
       ),

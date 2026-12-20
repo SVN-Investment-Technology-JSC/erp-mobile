@@ -5,6 +5,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
 import 'stocktake_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Kết quả kiểm đếm Lô / Sê-ri của một dòng.
 class StocktakeLotSerialResult {
@@ -128,7 +130,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            StocktakeUi.tag(_line.materialCode, StocktakeUi.indigo100, const Color(0xFF4338CA)),
+            StocktakeUi.tag(_line.materialCode, StocktakeUi.indigo100, WebPalette.info500X4338ca),
             const SizedBox(width: 8),
             Expanded(
               child: Text('inventory.stocktake.ls_title'.tr(args: {'kind': kind}),
@@ -161,7 +163,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
               Expanded(
                 flex: 2,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: StocktakeUi.blue600),
+                  style: FilledButton.styleFrom(backgroundColor: StocktakeUi.blue600, foregroundColor: Colors.white),
                   onPressed: _apply,
                   child: Text(
                     'inventory.stocktake.ls_apply'.tr(args: {'qty': StocktakeUi.qty(total), 'unit': _line.unit}),
@@ -225,23 +227,23 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0FDF4),
+          color: WebPalette.neutral100Xf0fdf4,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFBBF7D0)),
+          border: Border.all(color: WebPalette.success100Xbbf7d0),
         ),
         child: Row(
           children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('inventory.stocktake.ls_total_lots'.tr(),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF166534))),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.success700X166534)),
                 Text('${StocktakeUi.qty(total)} ${_line.unit}',
                     style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: StocktakeUi.green700)),
               ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('inventory.stocktake.ls_book_diff'.tr(),
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF166534))),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.success700X166534)),
               Text('${StocktakeUi.signedQty(diff)} ${_line.unit}',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: StocktakeUi.diffColor(diff))),
             ]),
@@ -279,7 +281,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
             const SizedBox(width: 8),
             FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: StocktakeUi.blue600, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  backgroundColor: StocktakeUi.blue600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12)),
               onPressed: _addLot,
               child: Text('inventory.stocktake.ls_add_lot'.tr(), style: const TextStyle(fontSize: 13)),
             ),
@@ -307,7 +309,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.layers_outlined, size: 14, color: AppColors.slate500),
+                const Icon(LucideIcons.layers, size: 14, color: AppColors.slate500),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(lot.lotNumber,
@@ -356,7 +358,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
             IconButton(
               tooltip: 'inventory.stocktake.ls_remove_lot'.tr(),
               onPressed: () => _removeLot(idx),
-              icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+              icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
             ),
         ],
       ),
@@ -402,9 +404,9 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDF4),
+            color: WebPalette.neutral100Xf0fdf4,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFBBF7D0)),
+            border: Border.all(color: WebPalette.success100Xbbf7d0),
           ),
           child: Row(children: [
             Expanded(
@@ -419,9 +421,9 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
             const SizedBox(width: 8),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF16A34A), padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  backgroundColor: WebPalette.success500, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12)),
               onPressed: _addSerial,
-              icon: const Icon(Icons.qr_code, size: 16),
+              icon: const Icon(LucideIcons.qrCode, size: 16),
               label: Text('inventory.stocktake.ls_scan_add'.tr(), style: const TextStyle(fontSize: 13)),
             ),
           ]),
@@ -435,10 +437,10 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
   Widget _serialRow(int idx) {
     final s = _serials[idx];
     final (bg, tagBg, tagFg, tagText) = switch (s.status) {
-      'EXTRA' => (StocktakeUi.blue50, const Color(0xFFDBEAFE), StocktakeUi.blue700, 'inventory.stocktake.ls_extra'.tr()),
-      'MISSING' => (StocktakeUi.red50, const Color(0xFFFEE2E2), const Color(0xFFB91C1C),
+      'EXTRA' => (StocktakeUi.blue50, WebPalette.info100Xdbeafe, StocktakeUi.blue700, 'inventory.stocktake.ls_extra'.tr()),
+      'MISSING' => (StocktakeUi.red50, WebPalette.danger50Xfee2e2, WebPalette.danger600Xb91c1c,
           'inventory.stocktake.ls_missing'.tr()),
-      _ => (Colors.white, const Color(0xFFDCFCE7), StocktakeUi.green700, 'inventory.stocktake.ls_matched'.tr()),
+      _ => (Colors.white, WebPalette.success50Xdcfce7, StocktakeUi.green700, 'inventory.stocktake.ls_matched'.tr()),
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
@@ -482,7 +484,7 @@ class _StocktakeLotSerialSheetState extends State<StocktakeLotSerialSheet> {
           ),
           IconButton(
             onPressed: () => setState(() => _serials.removeAt(idx)),
-            icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+            icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
           ),
         ],
       ]),

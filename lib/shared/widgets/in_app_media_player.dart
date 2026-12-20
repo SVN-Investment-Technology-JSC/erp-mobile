@@ -7,6 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../features/call/domain/call_controller.dart';
+import '../../features/call/presentation/call_activity.dart';
+import '../../features/call/presentation/call_service.dart';
 
 /// Phát video / âm thanh ngay trong app (dùng `video_player` đã có sẵn, ExoPlayer/AVPlayer phát được cả tệp âm thanh).
 /// URL cùng máy chủ ERP thì gắn cookie phiên; URL ký sẵn của kho (S3/MinIO) thì không gắn gì.
@@ -64,10 +68,38 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
   String? _error;
   File? _tempFile;
 
+  /// ƯU TIÊN CUỘC GỌI: đang có cuộc gọi thì trình phát không giành loa/micro (không xin audio focus trên Android, trộn với âm
+  /// thanh cuộc gọi trên iPhone), tắt tiếng và không tự phát. Cuộc gọi bắt đầu giữa chừng thì tạm dừng ngay.
+  bool _callMode = false;
+  CallController? _watchedCall;
+
   @override
   void initState() {
     super.initState();
+    _callMode = isCallBusy();
+    CallService.instance.controller.addListener(_rewatchCall);
+    _rewatchCall();
     unawaited(_init());
+  }
+
+  void _rewatchCall() {
+    final next = CallService.instance.controller.value;
+    if (identical(next, _watchedCall)) return;
+    _watchedCall?.removeListener(_onCallChanged);
+    _watchedCall = next;
+    next?.addListener(_onCallChanged);
+  }
+
+  void _onCallChanged() {
+    final busy = callControllerBusy(_watchedCall);
+    if (!busy || _callMode) return;
+    // Có cuộc gọi đến / bắt đầu gọi trong lúc đang xem: dừng và tắt tiếng để nhường hẳn cho cuộc gọi.
+    final c = _controller;
+    if (c != null) {
+      unawaited(c.pause());
+      unawaited(c.setVolume(0));
+    }
+    if (mounted) setState(() => _callMode = true);
   }
 
   Future<void> _init() async {
@@ -76,7 +108,11 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
       final rawUrl = widget.url ?? '';
       if (rawUrl.trim().isNotEmpty) {
         final abs = InAppMediaPlayer.resolveUrl(rawUrl);
-        controller = VideoPlayerController.networkUrl(Uri.parse(abs), httpHeaders: InAppMediaPlayer.headersFor(abs));
+        controller = VideoPlayerController.networkUrl(
+          Uri.parse(abs),
+          httpHeaders: InAppMediaPlayer.headersFor(abs),
+          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: _callMode),
+        );
       } else if (widget.bytes != null && widget.bytes!.isNotEmpty) {
         Directory dir;
         try {
@@ -88,7 +124,7 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
         final file = File('${dir.path}/media_${DateTime.now().millisecondsSinceEpoch}_$safe');
         await file.writeAsBytes(widget.bytes!, flush: true);
         _tempFile = file;
-        controller = VideoPlayerController.file(file);
+        controller = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: _callMode));
       } else {
         throw StateError('no-source');
       }
@@ -102,7 +138,11 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
         _controller = controller;
         _loading = false;
       });
-      await controller.play();
+      if (_callMode) {
+        await controller.setVolume(0);
+      } else {
+        await controller.play();
+      }
     } catch (_) {
       if (!mounted) return;
       const message = 'Máy không phát được tệp này ngay trong app. Hãy bấm Tải về để mở bằng ứng dụng khác.';
@@ -120,6 +160,8 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
 
   @override
   void dispose() {
+    CallService.instance.controller.removeListener(_rewatchCall);
+    _watchedCall?.removeListener(_onCallChanged);
     _controller?.removeListener(_onTick);
     _controller?.dispose();
     final tmp = _tempFile;
@@ -169,7 +211,7 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.audiotrack_rounded, size: 72, color: Colors.white70),
+              const Icon(LucideIcons.music, size: 72, color: Colors.white70),
               const SizedBox(height: 14),
               Text(
                 widget.fileName,
@@ -180,6 +222,15 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
               ),
               const SizedBox(height: 18),
               controls,
+              if (_callMode)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Đang trong cuộc gọi: tắt tiếng để không ảnh hưởng cuộc gọi.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ),
             ],
           ),
         ),
@@ -188,6 +239,17 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
     final aspect = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
     return Column(
       children: [
+        if (_callMode)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            color: const Color(0x33FFFFFF),
+            child: const Text(
+              'Đang trong cuộc gọi: video phát không tiếng để không ảnh hưởng cuộc gọi.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white, fontSize: 12),
+            ),
+          ),
         Expanded(
           child: GestureDetector(
             onTap: _togglePlay,
@@ -213,7 +275,7 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
         IconButton(
           tooltip: value.isPlaying ? 'Tạm dừng' : 'Phát',
           onPressed: _togglePlay,
-          icon: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 30),
+          icon: Icon(value.isPlaying ? LucideIcons.pause : LucideIcons.play, color: Colors.white, size: 30),
         ),
         Text(InAppMediaPlayer.formatPosition(pos), style: const TextStyle(color: Colors.white70, fontSize: 12)),
         Expanded(

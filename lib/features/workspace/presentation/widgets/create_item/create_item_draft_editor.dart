@@ -10,6 +10,8 @@ import 'create_item_draft.dart';
 import 'create_item_draft_fields.dart';
 import 'create_item_form_widgets.dart';
 import 'create_item_title_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dữ liệu dùng chung cho mọi dòng của form tạo nhiều việc.
 class CreateItemDraftContext {
@@ -102,16 +104,16 @@ class CreateItemDraftEditor extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           CreateItemIconButton(
-            icon: Icons.copy_outlined,
+            icon: LucideIcons.copy,
             tooltip: 'workspace.create_item.duplicate'.tr(),
-            color: const Color(0xFF2563EB),
+            color: WebPalette.info500,
             onTap: onDuplicate,
           ),
           const SizedBox(width: 6),
           CreateItemIconButton(
-            icon: Icons.delete_outline,
+            icon: LucideIcons.trash2,
             tooltip: 'workspace.create_item.remove_row'.tr(),
-            color: const Color(0xFFDC2626),
+            color: WebPalette.danger500,
             onTap: multi ? onRemove : null,
           ),
         ],
@@ -136,13 +138,13 @@ class CreateItemDraftEditor extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(collapsed ? Icons.chevron_right : Icons.expand_more, size: 18, color: kCreateItemMuted),
+                  Icon(collapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown, size: 18, color: kCreateItemMuted),
                   const SizedBox(width: 4),
                   CircleAvatar(
                     radius: 11,
-                    backgroundColor: const Color(0xFFFEF3C7),
+                    backgroundColor: WebPalette.primary100Xfef3c7,
                     child: Text('${index + 1}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF92400E))),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e)),
                   ),
                 ],
               ),
@@ -162,7 +164,7 @@ class CreateItemDraftEditor extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: title.isNotEmpty ? kCreateItemText : const Color(0xFF94A3B8),
+                      color: title.isNotEmpty ? kCreateItemText : WebPalette.neutral400,
                       fontStyle: title.isNotEmpty ? FontStyle.normal : FontStyle.italic,
                     ),
                   ),
@@ -276,7 +278,7 @@ class CreateItemDraftEditor extends StatelessWidget {
               child: CreateItemBox(
                 text: createItemFormatDate(d.startDate),
                 placeholder: d.startDate == null,
-                trailing: Icons.calendar_today_outlined,
+                trailing: LucideIcons.calendar,
               ),
             ),
           ),
@@ -287,7 +289,7 @@ class CreateItemDraftEditor extends StatelessWidget {
               child: CreateItemBox(
                 text: createItemFormatDate(d.dueDate),
                 placeholder: d.dueDate == null,
-                trailing: Icons.calendar_today_outlined,
+                trailing: LucideIcons.calendar,
               ),
             ),
           ),
@@ -301,7 +303,7 @@ class CreateItemDraftEditor extends StatelessWidget {
               onTap: onPickParent,
               child: CreateItemBox(
                 text: d.parentId.isEmpty ? 'workspace.create_item.project_root'.tr() : parentLabel,
-                leading: Icons.search,
+                leading: LucideIcons.search,
               ),
             ),
           ),
@@ -393,14 +395,14 @@ class CreateItemDraftEditor extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(),
           if (!collapsed) ...[
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
             Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 14), child: _body(context)),
           ],
         ],

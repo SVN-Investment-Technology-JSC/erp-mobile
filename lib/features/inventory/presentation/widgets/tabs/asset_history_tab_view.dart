@@ -4,6 +4,8 @@ import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _TimelineItem {
   final String id;
@@ -83,7 +85,7 @@ class AssetHistoryTabView extends StatelessWidget {
         ? 'inventory.assets.hours'.tr(args: {'n': invFormatQty((meterHours / incidentCount).round())})
         : 'inventory.assets.mtbf_none'.tr();
     final modeTone = hasMaintenanceModule
-        ? const InvTone(Color(0xFF166534), Color(0xFFF0FDF4), Color(0xFFBBF7D0))
+        ? const InvTone(WebPalette.success700X166534, WebPalette.neutral100Xf0fdf4, WebPalette.success100Xbbf7d0)
         : const InvTone(AppColors.slate600, AppColors.slate50, AppColors.slate200);
 
     Widget kpi(String label, String hint, String value, Color color) => Container(
@@ -156,7 +158,7 @@ class AssetHistoryTabView extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(hasMaintenanceModule ? Icons.link : Icons.folder_outlined, size: 16, color: modeTone.fg),
+                  Icon(hasMaintenanceModule ? LucideIcons.link2 : LucideIcons.folder, size: 16, color: modeTone.fg),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -175,7 +177,7 @@ class AssetHistoryTabView extends StatelessWidget {
                   TextSpan(
                     text: ' ${'inventory.assets.incident_count'.tr(args: {'n': incidentCount})}',
                     style: TextStyle(
-                        fontWeight: FontWeight.bold, color: incidentCount > 0 ? const Color(0xFFDC2626) : const Color(0xFF16A34A)),
+                        fontWeight: FontWeight.bold, color: incidentCount > 0 ? WebPalette.danger500 : WebPalette.success500),
                   ),
                 ],
               )),
@@ -192,8 +194,8 @@ class AssetHistoryTabView extends StatelessWidget {
           childAspectRatio: scaledAspectRatio(context, 1.35),
           children: [
             kpi('inventory.assets.kpi_hours'.tr(), 'inventory.assets.kpi_hours_hint'.tr(),
-                'inventory.assets.hours'.tr(args: {'n': invFormatQty(meterHours)}), const Color(0xFF2563EB)),
-            kpi('inventory.assets.kpi_availability'.tr(), 'Availability', '—', const Color(0xFF15803D)),
+                'inventory.assets.hours'.tr(args: {'n': invFormatQty(meterHours)}), WebPalette.info500),
+            kpi('inventory.assets.kpi_availability'.tr(), 'Availability', '—', WebPalette.success600X15803d),
             kpi('inventory.assets.kpi_mtbf'.tr(), 'inventory.assets.kpi_mtbf_hint'.tr(), mtbf, AppColors.slate900),
             kpi('inventory.assets.kpi_mttr'.tr(), 'inventory.assets.kpi_mttr_hint'.tr(), '—', AppColors.slate900),
           ],
@@ -204,7 +206,7 @@ class AssetHistoryTabView extends StatelessWidget {
           subtitle: 'inventory.assets.timeline_subtitle'.tr(),
           trailing: OutlinedButton.icon(
             style: invOutlineStyle(),
-            icon: const Icon(Icons.add, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('inventory.assets.record_incident'.tr()),
             onPressed: canManage ? onRecordIncident : null,
           ),
@@ -234,10 +236,10 @@ class AssetHistoryTabView extends StatelessWidget {
                   width: 11,
                   height: 11,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB),
+                    color: WebPalette.info500,
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: const [BoxShadow(color: Color(0xFFBFDBFE), spreadRadius: 2)],
+                    boxShadow: const [BoxShadow(color: WebPalette.info200Xbfdbfe, spreadRadius: 2)],
                   ),
                 ),
                 if (!last) Expanded(child: Container(width: 2, color: AppColors.slate200)),
@@ -256,7 +258,7 @@ class AssetHistoryTabView extends StatelessWidget {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(item.date, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                      Text(item.date, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                       Text(item.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                       InvPill(item.badge, tone: InvTone.of(item.badgeType)),
                       InvPill(
@@ -265,7 +267,7 @@ class AssetHistoryTabView extends StatelessWidget {
                       ),
                       if (item.code != null)
                         Text(item.code!,
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info700X0284c7)),
                     ],
                   ),
                   const SizedBox(height: 4),

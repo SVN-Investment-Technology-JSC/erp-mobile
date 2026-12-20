@@ -8,6 +8,8 @@ import '../widgets/personnel_decision_dialog.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmPersonnelDecisionsView extends StatefulWidget {
   final List<HrmEmployeeItem> employees;
@@ -160,7 +162,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.close'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('hrm_decisions.approve_confirm'.tr()),
           ),
@@ -173,14 +175,14 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
       await _service.approvePersonnelDecision(d.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: Color(0xFF059669), content: Text('hrm_decisions.approve_success'.tr())),
+          SnackBar(backgroundColor: WebPalette.success600X059669, content: Text('hrm_decisions.approve_success'.tr())),
         );
         _loadDecisions(forceRefresh: true);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('hrm_decisions.approve_error'.tr(args: {'error': '$e'}))),
+          SnackBar(backgroundColor: WebPalette.danger500, content: Text('hrm_decisions.approve_error'.tr(args: {'error': '$e'}))),
         );
       }
     }
@@ -211,7 +213,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.close'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, reasonCtrl.text.trim()),
             child: Text('common.reject'.tr()),
           ),
@@ -224,14 +226,14 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
       await _service.rejectPersonnelDecision(d.id, reason);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: Color(0xFFDC2626), content: Text('hrm_decisions.reject_success'.tr())),
+          SnackBar(backgroundColor: WebPalette.danger500, content: Text('hrm_decisions.reject_success'.tr())),
         );
         _loadDecisions(forceRefresh: true);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('hrm_decisions.reject_error'.tr(args: {'error': '$e'}))),
+          SnackBar(backgroundColor: WebPalette.danger500, content: Text('hrm_decisions.reject_error'.tr(args: {'error': '$e'}))),
         );
       }
     }
@@ -246,7 +248,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.back'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('hrm_decisions.cancel_decision'.tr()),
           ),
@@ -266,7 +268,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('hrm_decisions.cancel_error'.tr(args: {'error': '$e'}))),
+          SnackBar(backgroundColor: WebPalette.danger500, content: Text('hrm_decisions.cancel_error'.tr(args: {'error': '$e'}))),
         );
       }
     }
@@ -277,14 +279,14 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
       await _service.retryApplyPersonnelDecision(d.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: Color(0xFFD97706), content: Text('hrm_decisions.retry_sent'.tr())),
+          SnackBar(backgroundColor: WebPalette.warning600Xd97706, content: Text('hrm_decisions.retry_sent'.tr())),
         );
         _loadDecisions(forceRefresh: true);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text('hrm_decisions.retry_error'.tr(args: {'error': '$e'}))),
+          SnackBar(backgroundColor: WebPalette.danger500, content: Text('hrm_decisions.retry_error'.tr(args: {'error': '$e'}))),
         );
       }
     }
@@ -296,7 +298,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(40),
-          child: CircularProgressIndicator(color: Color(0xFF2563EB)),
+          child: CircularProgressIndicator(color: WebPalette.info500),
         ),
       );
     }
@@ -317,14 +319,14 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                       letterSpacing: -0.2,
                     ),
                   ),
                   SizedBox(height: 2),
                   Text(
                     'hrm_decisions.header_desc'.tr(),
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.35),
+                    style: TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.35),
                   ),
                 ],
               ),
@@ -334,13 +336,13 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
               ElevatedButton.icon(
                 onPressed: () => _openDialog(),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEAB308), // Yellow/Gold matching web
-                  foregroundColor: const Color(0xFF451A03),
+                  backgroundColor: WebPalette.primary600Xeab308, // Yellow/Gold matching web
+                  foregroundColor: WebPalette.warning950X451a03,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                icon: const Icon(Icons.add_rounded, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text('hrm_decisions.create_decision'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
               ),
             ],
@@ -356,9 +358,9 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.stat_total'.tr(),
                 count: '$_totalCount',
                 subtitle: 'hrm_decisions.unit_count'.tr(args: {'count': _unitCount}),
-                icon: Icons.file_copy_outlined,
-                color: const Color(0xFF2563EB),
-                bgColor: const Color(0xFFEFF6FF),
+                icon: LucideIcons.copy,
+                color: WebPalette.info500,
+                bgColor: WebPalette.neutral100Xeff6ff,
               ),
             ),
             const SizedBox(width: 8),
@@ -367,9 +369,9 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.stat_processing'.tr(),
                 count: '$_openCount',
                 subtitle: 'hrm_decisions.stat_processing_sub'.tr(),
-                icon: Icons.pending_actions_outlined,
-                color: const Color(0xFFD97706),
-                bgColor: const Color(0xFFFFFBEB),
+                icon: LucideIcons.clipboardClock,
+                color: WebPalette.warning600Xd97706,
+                bgColor: WebPalette.primary50,
               ),
             ),
           ],
@@ -382,9 +384,9 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.status_applied'.tr(),
                 count: '$_appliedCount',
                 subtitle: 'hrm_decisions.stat_applied_sub'.tr(),
-                icon: Icons.check_circle_outline,
-                color: const Color(0xFF059669),
-                bgColor: const Color(0xFFECFDF5),
+                icon: LucideIcons.circleCheck,
+                color: WebPalette.success600X059669,
+                bgColor: WebPalette.success50Xecfdf5,
               ),
             ),
             const SizedBox(width: 8),
@@ -393,9 +395,9 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 title: 'hrm_decisions.stat_rejected'.tr(),
                 count: '$_closedCount',
                 subtitle: 'hrm_decisions.stat_rejected_sub'.tr(),
-                icon: Icons.cancel_outlined,
-                color: const Color(0xFFDC2626),
-                bgColor: const Color(0xFFFEF2F2),
+                icon: LucideIcons.circleX,
+                color: WebPalette.danger500,
+                bgColor: WebPalette.danger50Xfef2f2,
               ),
             ),
           ],
@@ -408,7 +410,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             children: [
@@ -417,14 +419,14 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 onChanged: (val) => setState(() => _searchQuery = val),
                 decoration: InputDecoration(
                   hintText: 'hrm_decisions.search_hint'.tr(),
-                  hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                  fillColor: WebPalette.neutral50,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
                 ),
               ),
               const SizedBox(height: 10),
@@ -442,8 +444,8 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                       decoration: InputDecoration(
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
                       ),
                       items: _allUnits.map((u) {
                         return DropdownMenuItem(
@@ -467,8 +469,8 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                       decoration: InputDecoration(
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
                       ),
                       items: _typeFilterLabels.entries.map((e) {
                         return DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)));
@@ -491,8 +493,8 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: WebPalette.neutral300)),
                 ),
                 items: _statusFilterLabels.entries.map((e) {
                   return DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)));
@@ -514,13 +516,13 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               children: [
-                Icon(Icons.assignment_late_outlined, size: 40, color: Color(0xFF94A3B8)),
+                Icon(LucideIcons.clipboardX, size: 40, color: WebPalette.neutral400),
                 SizedBox(height: 10),
-                Text('hrm_decisions.empty'.tr(), style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                Text('hrm_decisions.empty'.tr(), style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
               ],
             ),
           )
@@ -562,7 +564,7 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -581,9 +583,9 @@ class _HrmPersonnelDecisionsViewState extends State<HrmPersonnelDecisionsView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
-                Text(count, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A), height: 1.15)),
-                Text(subtitle, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8))),
+                Text(title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: WebPalette.neutral500)),
+                Text(count, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900, height: 1.15)),
+                Text(subtitle, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: WebPalette.neutral400)),
               ],
             ),
           ),

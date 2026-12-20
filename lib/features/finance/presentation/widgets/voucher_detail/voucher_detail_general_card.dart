@@ -5,6 +5,7 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
 import 'voucher_detail_parts.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _k = 'finance.voucher_detail';
 
@@ -110,7 +111,7 @@ class VoucherGeneralCard extends StatelessWidget {
                   ),
                   TextSpan(text: v.decisionNote),
                 ]),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.4),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral700, height: 1.4),
               ),
             ),
         ],
@@ -173,7 +174,7 @@ class VoucherLinesCard extends StatelessWidget {
           if (v.invoices.isNotEmpty) ...[
             const SizedBox(height: 14),
             Text('$_k.invoices'.tr(),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
             const SizedBox(height: 4),
             for (final inv in v.invoices)
               Padding(
@@ -210,7 +211,7 @@ class VoucherLinesCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: FinanceColors.bg,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(color: WebPalette.neutral100),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -6,6 +6,8 @@ import '../../../data/models/workspace_models.dart';
 import '../../../domain/project_involvement.dart';
 import '../../controllers/workspace_controller.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorkspaceProjectsTabView extends StatefulWidget {
   final WorkspaceController controller;
@@ -166,7 +168,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                   // Segment [Đang làm] | [Lưu trữ]
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     padding: const EdgeInsets.all(2.5),
@@ -197,17 +199,17 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                         children: [
                           Text(
                             '$totalProjects dự án',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             'Đang chạy $runningProjects',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF059669)),
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.success600X059669),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             'Hoàn thành $completedProjects',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -222,7 +224,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: TextField(
                   controller: _searchCtrl,
@@ -230,11 +232,11 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Tìm dự án hoặc mã số...',
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                     suffixIcon: controller.projectSearch.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                            icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                             onPressed: () {
                               _searchCtrl.clear();
                               controller.setProjectSearch('');
@@ -261,7 +263,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             children: [
               // Sắp xếp
               _buildDropdownFilter(
-                icon: Icons.swap_vert_rounded,
+                icon: LucideIcons.arrowDownUp,
                 label: controller.projectSort == 'name'
                     ? 'Sắp xếp: Theo tên'
                     : 'Sắp xếp: Theo mã',
@@ -275,7 +277,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
               // Trạng thái
               _buildDropdownFilter(
-                icon: Icons.filter_alt_outlined,
+                icon: LucideIcons.funnel,
                 label: 'Trạng thái: ${_getStatusLabel(controller.projectStatusFilter)}',
                 items: [
                   {'id': 'ALL', 'label': 'Tất cả trạng thái'},
@@ -292,7 +294,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
               // Vai trò của người xem (web: tab "Bạn quản trị", "Bạn thực hiện"...)
               _buildDropdownFilter(
-                icon: Icons.badge_outlined,
+                icon: LucideIcons.idCard,
                 label: 'Vai trò: ${_roleLabel(controller.projectRoleFilter)}',
                 items: [
                   for (final role in kProjectRoleFilters)
@@ -322,24 +324,24 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                   decoration: BoxDecoration(
                     color: controller.projectGroupFilter != 'ALL'
-                        ? const Color(0xFFEFF6FF)
+                        ? WebPalette.neutral100Xeff6ff
                         : Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: controller.projectGroupFilter != 'ALL'
-                          ? const Color(0xFF3B82F6)
-                          : const Color(0xFFCBD5E1),
+                          ? WebPalette.info400X3b82f6
+                          : WebPalette.neutral300,
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.folder_outlined,
+                        LucideIcons.folder,
                         size: 13,
                         color: controller.projectGroupFilter != 'ALL'
-                            ? const Color(0xFF1D4ED8)
-                            : const Color(0xFF64748B),
+                            ? WebPalette.info600X1d4ed8
+                            : WebPalette.neutral500,
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -352,17 +354,17 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                               ? FontWeight.bold
                               : FontWeight.w500,
                           color: controller.projectGroupFilter != 'ALL'
-                              ? const Color(0xFF1D4ED8)
-                              : const Color(0xFF334155),
+                              ? WebPalette.info600X1d4ed8
+                              : WebPalette.neutral700,
                         ),
                       ),
                       const SizedBox(width: 3),
                       Icon(
-                        Icons.arrow_drop_down,
+                        LucideIcons.chevronDown,
                         size: 14,
                         color: controller.projectGroupFilter != 'ALL'
-                            ? const Color(0xFF1D4ED8)
-                            : const Color(0xFF64748B),
+                            ? WebPalette.info600X1d4ed8
+                            : WebPalette.neutral500,
                       ),
                     ],
                   ),
@@ -381,15 +383,15 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               children: [
-                const Icon(Icons.folder_off_outlined, size: 40, color: Color(0xFF94A3B8)),
+                const Icon(LucideIcons.folderX, size: 40, color: WebPalette.neutral400),
                 const SizedBox(height: 8),
                 Text(
                   isArchived ? 'Không có dự án lưu trữ nào khớp với bộ lọc' : 'workspace.project.empty'.tr(),
-                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                  style: const TextStyle(color: WebPalette.neutral500, fontSize: 13),
                 ),
               ],
             ),
@@ -419,16 +421,16 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isSelected ? WebPalette.neutral900 : WebPalette.neutral200),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.bold,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : WebPalette.neutral600,
           ),
         ),
       ),
@@ -464,7 +466,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            color: isActive ? WebPalette.neutral900 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -488,11 +490,11 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isExpanded ? const Color(0xFFBFDBFE) : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isExpanded ? WebPalette.info200Xbfdbfe : WebPalette.neutral200),
         boxShadow: isExpanded
             ? [
                 BoxShadow(
-                  color: const Color(0xFF2563EB).withValues(alpha: 0.04),
+                  color: WebPalette.info500.withValues(alpha: 0.04),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -521,9 +523,9 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                     turns: isExpanded ? 0.25 : 0.0,
                     duration: const Duration(milliseconds: 200),
                     child: const Icon(
-                      Icons.chevron_right_rounded,
+                      LucideIcons.chevronRight,
                       size: 20,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -533,7 +535,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                   ),
@@ -541,14 +543,14 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
                   // Badges matching Web: Red [urgent], Orange [open], Yellow [total]
                   if (urgentItems > 0) ...[
-                    _buildCountPill(urgentItems, const Color(0xFFDC2626), const Color(0xFFFEF2F2)),
+                    _buildCountPill(urgentItems, WebPalette.danger500, WebPalette.danger50Xfef2f2),
                     const SizedBox(width: 4),
                   ],
                   if (openItems > 0) ...[
-                    _buildCountPill(openItems, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+                    _buildCountPill(openItems, WebPalette.warning500Xea580c, WebPalette.warning50Xfff7ed),
                     const SizedBox(width: 4),
                   ],
-                  _buildCountPill(projects.length, const Color(0xFFCA8A04), const Color(0xFFFEFCE8)),
+                  _buildCountPill(projects.length, WebPalette.primary700Xca8a04, WebPalette.primary50Xfefce8),
                 ],
               ),
             ),
@@ -556,7 +558,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
 
           // Group Projects List (when expanded)
           if (isExpanded) ...[
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
             ...projects.map((project) => _buildProjectRow(project)),
           ],
         ],
@@ -572,26 +574,26 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       case 'active':
       case 'deploying':
       case 'in_progress':
-        statusColor = const Color(0xFF1D4ED8);
-        statusBg = const Color(0xFFEFF6FF);
+        statusColor = WebPalette.info600X1d4ed8;
+        statusBg = WebPalette.neutral100Xeff6ff;
         break;
       case 'paused':
       case 'blocked':
-        statusColor = const Color(0xFFD97706);
-        statusBg = const Color(0xFFFEF3C7);
+        statusColor = WebPalette.warning600Xd97706;
+        statusBg = WebPalette.primary100Xfef3c7;
         break;
       case 'completed':
       case 'done':
-        statusColor = const Color(0xFF047857);
-        statusBg = const Color(0xFFD1FAE5);
+        statusColor = WebPalette.success700X047857;
+        statusBg = WebPalette.success100Xd1fae5;
         break;
       case 'cancelled':
-        statusColor = const Color(0xFF64748B);
-        statusBg = const Color(0xFFF1F5F9);
+        statusColor = WebPalette.neutral500;
+        statusBg = WebPalette.neutral100;
         break;
       default:
-        statusColor = const Color(0xFF475569);
-        statusBg = const Color(0xFFF1F5F9);
+        statusColor = WebPalette.neutral600;
+        statusBg = WebPalette.neutral100;
         break;
     }
 
@@ -600,7 +602,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+          border: Border(top: BorderSide(color: WebPalette.neutral100)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,13 +613,13 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                    border: Border.all(color: WebPalette.info200Xbfdbfe),
                   ),
                   child: Text(
                     project.code,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -635,10 +637,10 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                 const Spacer(),
                 Text(
                   '${project.progressPercent.toStringAsFixed(0)}%',
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 16, color: Color(0xFF94A3B8)),
+                const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
               ],
             ),
             const SizedBox(height: 6),
@@ -649,7 +651,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
                 height: 1.3,
               ),
             ),
@@ -659,27 +661,27 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             Row(
               children: [
                 if (project.customerName != null && project.customerName!.isNotEmpty) ...[
-                  const Icon(Icons.business_outlined, size: 12, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(
                       project.customerName!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
                   ),
                   const SizedBox(width: 8),
                 ],
                 Text(
                   '${project.closedItems}/${project.totalItems} việc đã đóng',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
                 if (project.overdueItems > 0) ...[
-                  const Text(' · ', style: TextStyle(color: Color(0xFF94A3B8))),
+                  const Text(' · ', style: TextStyle(color: WebPalette.neutral400)),
                   Text(
                     '${project.overdueItems} quá hạn',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger500),
                   ),
                 ],
               ],
@@ -732,16 +734,16 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: const Color(0xFF64748B)),
+            Icon(icon, size: 13, color: WebPalette.neutral500),
             const SizedBox(width: 5),
-            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
             const SizedBox(width: 3),
-            const Icon(Icons.arrow_drop_down, size: 16, color: Color(0xFF64748B)),
+            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -826,7 +828,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                         width: 38,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFCBD5E1),
+                          color: WebPalette.neutral300,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -838,19 +840,19 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
-                          const Icon(Icons.folder_outlined, size: 20, color: Color(0xFF0F172A)),
+                          const Icon(LucideIcons.folder, size: 20, color: WebPalette.neutral900),
                           const SizedBox(width: 8),
                           const Text(
                             'Lọc theo Nhóm dự án',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           const Spacer(),
                           IconButton(
-                            icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                            icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                             onPressed: () => Navigator.pop(ctx),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
@@ -866,9 +868,9 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                       child: Container(
                         height: scaledExtent(context, 42),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: WebPalette.neutral100,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: TextField(
                           onChanged: (val) {
@@ -879,11 +881,11 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                           style: const TextStyle(fontSize: 13),
                           decoration: InputDecoration(
                             hintText: 'Tìm kiếm nhóm...',
-                            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                            prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                            hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                            prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                             suffixIcon: searchQuery.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 16, color: Color(0xFF64748B)),
+                                    icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                                     onPressed: () {
                                       setSheetState(() {
                                         searchQuery = '';
@@ -898,7 +900,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                    const Divider(height: 1, color: WebPalette.neutral200),
 
                     // Scrollable List of Groups
                     Flexible(
@@ -924,7 +926,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                               child: Center(
                                 child: Text(
                                   'Không tìm thấy nhóm phù hợp',
-                                  style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                                  style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                                 ),
                               ),
                             )
@@ -966,7 +968,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+        color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.transparent,
         child: Row(
           children: [
             Expanded(
@@ -975,7 +977,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF1E293B),
+                  color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral800,
                 ),
               ),
             ),
@@ -983,7 +985,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
+                  color: isSelected ? WebPalette.info100Xdbeafe : WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -991,14 +993,14 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                    color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
             ],
             if (isSelected)
-              const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF1D4ED8))
+              const Icon(LucideIcons.circleCheck, size: 18, color: WebPalette.info600X1d4ed8)
             else
               const SizedBox(width: 18),
           ],

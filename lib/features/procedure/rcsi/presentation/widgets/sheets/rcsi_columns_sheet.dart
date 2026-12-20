@@ -7,6 +7,8 @@ import '../../../domain/rcsi_definition_models.dart';
 import '../../state/rcsi_store.dart';
 import '../components/rcsi_common.dart';
 import 'rcsi_position_preview_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Header ma trận dạng danh sách cho điện thoại: mỗi sơ đồ là một nhóm, dưới là
 /// các cột chức danh (★ Quản lý, số nhân sự); nút mắt xem cây tổ chức & nhân sự.
@@ -63,7 +65,7 @@ class _ColumnsSheet extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
       decoration: BoxDecoration(
-        color: head ? const Color(0xFFFFFBEB) : AppColors.surface,
+        color: head ? WebPalette.primary50 : AppColors.surface,
         border: Border.all(color: head ? AppColors.warningBorder : AppColors.border),
         borderRadius: BorderRadius.circular(10),
       ),
@@ -95,7 +97,7 @@ class _ColumnsSheet extends StatelessWidget {
           if (isPosition && column != null)
             IconButton(
               tooltip: 'procedure.rcsi.columns.preview'.tr(),
-              icon: const Icon(Icons.visibility_outlined, size: 20, color: AppColors.slate500),
+              icon: const Icon(LucideIcons.eye, size: 20, color: AppColors.slate500),
               onPressed: () => showRcsiPositionPreviewSheet(context, store.organization, column.subjectId),
             ),
         ],

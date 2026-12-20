@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../utils/search_match.dart';
 import 'app_bottom_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong [showSearchPickSheet].
 class SearchPickItem {
@@ -79,12 +81,12 @@ class _SearchPickSheetState extends State<_SearchPickSheet> {
                   Expanded(
                     child: Text(
                       widget.title,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ),
                   IconButton(
                     tooltip: 'Đóng',
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const Icon(LucideIcons.x, size: 20),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -97,17 +99,17 @@ class _SearchPickSheetState extends State<_SearchPickSheet> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: widget.searchHint,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: WebPalette.neutral50,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                 ),
               ),
@@ -122,7 +124,7 @@ class _SearchPickSheetState extends State<_SearchPickSheet> {
                     const Padding(
                       padding: EdgeInsets.all(24),
                       child: Center(
-                        child: Text('Không có mục phù hợp.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+                        child: Text('Không có mục phù hợp.', style: TextStyle(color: WebPalette.neutral400, fontSize: 13)),
                       ),
                     ),
                 ],
@@ -143,13 +145,13 @@ class _SearchPickSheetState extends State<_SearchPickSheet> {
         style: TextStyle(
           fontSize: 13.5,
           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-          color: active ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+          color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
         ),
       ),
       subtitle: subtitle == null || subtitle.isEmpty || subtitle == label
           ? null
-          : Text(subtitle, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
-      trailing: active ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF1D4ED8)) : null,
+          : Text(subtitle, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
+      trailing: active ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info600X1d4ed8) : null,
       onTap: () => Navigator.pop(context, SearchPickResult(value)),
     );
   }
@@ -225,7 +227,7 @@ class _SearchMultiPickSheetState extends State<_SearchMultiPickSheet> {
                   Expanded(
                     child: Text(
                       _picked.isEmpty ? widget.title : '${widget.title} (${_picked.length})',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ),
                   TextButton(
@@ -242,17 +244,17 @@ class _SearchMultiPickSheetState extends State<_SearchMultiPickSheet> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: widget.searchHint,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: WebPalette.neutral50,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                 ),
               ),
@@ -261,7 +263,7 @@ class _SearchMultiPickSheetState extends State<_SearchMultiPickSheet> {
             Expanded(
               child: visible.isEmpty
                   ? const Center(
-                      child: Text('Không có mục phù hợp.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+                      child: Text('Không có mục phù hợp.', style: TextStyle(color: WebPalette.neutral400, fontSize: 13)),
                     )
                   : ListView.builder(
                       itemCount: visible.length,
@@ -272,14 +274,13 @@ class _SearchMultiPickSheetState extends State<_SearchMultiPickSheet> {
                           dense: true,
                           value: on,
                           controlAffinity: ListTileControlAffinity.leading,
-                          activeColor: const Color(0xFF1D4ED8),
                           title: Text(
                             it.label,
                             style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
                           ),
                           subtitle: it.subtitle == null || it.subtitle!.isEmpty
                               ? null
-                              : Text(it.subtitle!, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                              : Text(it.subtitle!, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                           onChanged: (_) => _toggle(it.value),
                         );
                       },

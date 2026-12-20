@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget buildLeaveStatCell(String label, String value, {Color? color}) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))),
+      Text(label, style: const TextStyle(fontSize: 9.5, color: WebPalette.neutral500)),
       Text(
         value,
-        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: color ?? const Color(0xFF0F172A)),
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: color ?? WebPalette.neutral900),
       ),
     ],
   );
@@ -34,23 +36,23 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
     Color stateBgColor;
 
     if (state == 'models.leave.available'.tr()) {
-      stateTextColor = const Color(0xFF047857);
-      stateBgColor = const Color(0xFFD1FAE5);
+      stateTextColor = WebPalette.success700X047857;
+      stateBgColor = WebPalette.success100Xd1fae5;
     } else if (state == 'models.leave.advanced'.tr()) {
-      stateTextColor = const Color(0xFF1D4ED8);
-      stateBgColor = const Color(0xFFDBEAFE);
+      stateTextColor = WebPalette.info600X1d4ed8;
+      stateBgColor = WebPalette.info100Xdbeafe;
     } else if (state == 'models.leave.exhausted'.tr()) {
-      stateTextColor = const Color(0xFFB45309);
-      stateBgColor = const Color(0xFFFEF3C7);
+      stateTextColor = WebPalette.warning700Xb45309;
+      stateBgColor = WebPalette.primary100Xfef3c7;
     } else if (state == 'models.leave.over_balance'.tr()) {
-      stateTextColor = const Color(0xFFB91C1C);
-      stateBgColor = const Color(0xFFFEE2E2);
+      stateTextColor = WebPalette.danger600Xb91c1c;
+      stateBgColor = WebPalette.danger50Xfee2e2;
     } else if (state == 'models.leave.no_contract'.tr()) {
-      stateTextColor = const Color(0xFFB45309);
-      stateBgColor = const Color(0xFFFFFBEB);
+      stateTextColor = WebPalette.warning700Xb45309;
+      stateBgColor = WebPalette.primary50;
     } else {
-      stateTextColor = const Color(0xFF475569);
-      stateBgColor = const Color(0xFFF1F5F9);
+      stateTextColor = WebPalette.neutral600;
+      stateBgColor = WebPalette.neutral100;
     }
 
     final deptName = (row.department ?? '').trim().isNotEmpty ? row.department!.trim() : 'leave.card.no_department'.tr();
@@ -60,10 +62,10 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x060F172A),
+            color: WebPalette.neutral900A06,
             blurRadius: 4,
             offset: Offset(0, 1),
           ),
@@ -83,7 +85,7 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.neutral900,
                     child: Text(
                       row.avatarInitials,
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
@@ -99,19 +101,19 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 row.employeeName,
-                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                             ),
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: WebPalette.neutral100,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 row.employeeCode,
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                               ),
                             ),
                           ],
@@ -119,12 +121,12 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.business_outlined, size: 12, color: Color(0xFF64748B)),
+                            const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 deptName,
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -154,38 +156,38 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
                     buildLeaveStatCell('leave.card.entitlement'.tr(), formatNumber(row.totalEntitlement)),
                     const SizedBox(width: 10),
-                    buildLeaveStatCell('leave.card.seniority'.tr(), '+${formatNumber(row.seniority)}', color: const Color(0xFF059669)),
+                    buildLeaveStatCell('leave.card.seniority'.tr(), '+${formatNumber(row.seniority)}', color: WebPalette.success600X059669),
                     const SizedBox(width: 10),
                     buildLeaveStatCell('leave.card.carryover_short'.tr(), formatNumber(row.carryover)),
                     const SizedBox(width: 10),
-                    buildLeaveStatCell('leave.card.used'.tr(), formatNumber(row.used), color: const Color(0xFFDC2626)),
+                    buildLeaveStatCell('leave.card.used'.tr(), formatNumber(row.used), color: WebPalette.danger500),
                     const Spacer(),
                     // Remaining Days Box
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('leave.card.remaining'.tr(), style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                        Text('leave.card.remaining'.tr(), style: TextStyle(fontSize: 10, color: WebPalette.neutral500)),
                         Text(
                           'leave.days_changed'.tr(args: {'days': formatNumber(row.remaining)}),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w900,
                             color: row.remaining > 0
-                                ? const Color(0xFF059669)
-                                : (row.remaining == 0 ? const Color(0xFFD97706) : const Color(0xFFDC2626)),
+                                ? WebPalette.success600X059669
+                                : (row.remaining == 0 ? WebPalette.warning600Xd97706 : WebPalette.danger500),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
                   ],
                 ),
               ),

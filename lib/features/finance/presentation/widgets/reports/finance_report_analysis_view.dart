@@ -10,11 +10,13 @@ import '../common/finance_cashflow_chart.dart';
 import '../common/finance_error_banner.dart';
 import 'finance_report_sections.dart';
 import 'finance_select_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Báo cáo phân tích (web `AnalysisView`): KPI, dòng tiền, phân tích theo lý do/dự án, biến động tài khoản.
 class FinanceReportAnalysisView extends StatefulWidget {
   final String from;
   final String to;
+  /// Một mã hoặc nhiều mã tài khoản cách nhau dấu phẩy; rỗng = mọi tài khoản.
   final String accountId;
   final int refreshKey;
 
@@ -184,11 +186,11 @@ class _FinanceReportAnalysisViewState extends State<FinanceReportAnalysisView> {
           FinanceStatTile(
               label: 'finance.reports.kpi_payments'.tr(),
               value: formatFinanceMoney(t.payments),
-              valueColor: const Color(0xFFDC2626)),
+              valueColor: WebPalette.danger500),
           FinanceStatTile(
               label: 'finance.reports.kpi_net'.tr(),
               value: formatFinanceMoney(t.net),
-              valueColor: t.net < 0 ? const Color(0xFFDC2626) : FinanceColors.income),
+              valueColor: t.net < 0 ? WebPalette.danger500 : FinanceColors.income),
           FinanceStatTile(
               label: 'finance.reports.kpi_counts'.tr(),
               value: '${t.receiptCount} / ${t.paymentCount} / ${t.transferCount}'),
@@ -210,7 +212,7 @@ class _FinanceReportAnalysisViewState extends State<FinanceReportAnalysisView> {
           title: 'finance.reports.payments_by_reason'.tr(),
           rows: r.paymentsByReason,
           total: t.payments,
-          color: const Color(0xFFDC2626)),
+          color: WebPalette.danger500),
       FinanceReportBreakdown(
           title: 'finance.reports.receipts_by_project'.tr(),
           rows: r.receiptsByProject,
@@ -220,7 +222,7 @@ class _FinanceReportAnalysisViewState extends State<FinanceReportAnalysisView> {
           title: 'finance.reports.payments_by_project'.tr(),
           rows: r.paymentsByProject,
           total: t.payments,
-          color: const Color(0xFFDC2626)),
+          color: WebPalette.danger500),
       FinanceAccountMovementCard(accounts: r.accounts),
     ];
   }

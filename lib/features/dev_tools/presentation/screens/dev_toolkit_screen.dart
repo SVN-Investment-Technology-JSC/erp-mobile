@@ -5,6 +5,8 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/dev_toolkit_controller.dart';
 import '../tabs/dev_gps_testing_tab.dart';
 import '../tabs/dev_inspector_tab.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình chính Developer Toolkit.
 /// Kiểm tra lại quyền ở tầng Screen (`initState` + `build`): nếu không hợp lệ sẽ từ chối truy cập
@@ -46,15 +48,15 @@ class _DevToolkitScreenState extends State<DevToolkitScreen> with SingleTickerPr
       return Scaffold(
         appBar: AppBar(title: const Text('Developer Toolkit')),
         body: const Center(
-          child: Text('Không có quyền truy cập Developer Toolkit.', style: TextStyle(color: Color(0xFF64748B))),
+          child: Text('Không có quyền truy cập Developer Toolkit.', style: TextStyle(color: WebPalette.neutral500)),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,18 +64,18 @@ class _DevToolkitScreenState extends State<DevToolkitScreen> with SingleTickerPr
             const Text('Developer Toolkit', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             Text(
               'ENV: ${AppEnvironment.name.toUpperCase()} • ${auth.email ?? ''}',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: const Color(0xFF38BDF8),
+          indicatorColor: WebPalette.info400X38bdf8,
           labelColor: Colors.white,
-          unselectedLabelColor: const Color(0xFF94A3B8),
+          unselectedLabelColor: WebPalette.neutral400,
           tabs: const [
-            Tab(icon: Icon(Icons.gps_fixed_rounded, size: 18), text: 'GPS & Chấm công'),
-            Tab(icon: Icon(Icons.bug_report_outlined, size: 18), text: 'API & Logs'),
+            Tab(icon: Icon(LucideIcons.crosshair, size: 18), text: 'GPS & Chấm công'),
+            Tab(icon: Icon(LucideIcons.bug, size: 18), text: 'API & Logs'),
           ],
         ),
       ),

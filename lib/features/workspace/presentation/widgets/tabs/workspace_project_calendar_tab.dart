@@ -11,6 +11,8 @@ import 'calendar/calendar_event_form_sheet.dart';
 import 'calendar/calendar_grid_model.dart';
 import 'calendar/calendar_people_picker.dart';
 import 'calendar/calendar_views.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Lịch" của dự án như web `tab-calendar.tsx`: sự kiện của dự án (`GET /calendar?projectId`) cộng hạn công việc
 /// ghép ở client. Chế độ tháng là lưới ô ngày + danh sách của ngày đang chọn; chế độ tuần là danh sách theo từng ngày.
@@ -198,11 +200,11 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEF2F2),
+            color: WebPalette.danger50Xfef2f2,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFFECACA)),
+            border: Border.all(color: WebPalette.danger100Xfecaca),
           ),
-          child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13)),
+          child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13)),
         ),
     ];
 
@@ -258,7 +260,7 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       child: Column(
         children: [
@@ -266,7 +268,7 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
             children: [
               IconButton(
                 tooltip: 'workspace.calendar.prev'.tr(),
-                icon: const Icon(Icons.chevron_left, size: 20),
+                icon: const Icon(LucideIcons.chevronLeft, size: 20),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _setAnchor(calendarShiftAnchor(_anchor, _mode, -1)),
               ),
@@ -280,7 +282,7 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
               ),
               IconButton(
                 tooltip: 'workspace.calendar.next'.tr(),
-                icon: const Icon(Icons.chevron_right, size: 20),
+                icon: const Icon(LucideIcons.chevronRight, size: 20),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _setAnchor(calendarShiftAnchor(_anchor, _mode, 1)),
               ),
@@ -317,7 +319,7 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text('workspace.calendar.loading'.tr(),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                 ),
               if (canWrite)
                 FilledButton.icon(
@@ -326,7 +328,7 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                   ),
                   onPressed: () => _openForm(date: _anchor),
-                  icon: const Icon(Icons.event_available, size: 16),
+                  icon: const Icon(LucideIcons.calendarCheck, size: 16),
                   label: Text('workspace.calendar.new_event'.tr(), style: const TextStyle(fontSize: 12)),
                 ),
             ],

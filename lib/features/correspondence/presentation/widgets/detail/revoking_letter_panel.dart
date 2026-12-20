@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Panel "Đề nghị huỷ công văn" đồng bộ 1:1 với Savina Web RevokingPanel
 class RevokingLetterPanel extends StatefulWidget {
@@ -39,12 +41,12 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: Text(desc, style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+        content: Text(desc, style: const TextStyle(fontSize: 13, color: WebPalette.neutral600)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('correspondence.revoke.review'.tr())),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: approve ? const Color(0xFFDC2626) : const Color(0xFF0284C7),
+              backgroundColor: approve ? WebPalette.danger500 : WebPalette.info700X0284c7,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -71,12 +73,12 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
         title: Text('correspondence.revoke.withdraw_title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         content: Text(
           'correspondence.revoke.withdraw_message'.tr(),
-          style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+          style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('correspondence.revoke.review'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('correspondence.revoke.withdraw'.tr()),
           ),
@@ -103,7 +105,7 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
+        border: Border.all(color: WebPalette.neutral300, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -118,7 +120,7 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
         children: [
           Text(
             'correspondence.revoke.title'.tr(),
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: WebPalette.danger500),
           ),
           const SizedBox(height: 12),
           if (revoke != null) ...[
@@ -128,7 +130,7 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
           if (actions.decideRevoke) ...[
             Text(
               'correspondence.revoke.decision_note_label'.tr(),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -149,19 +151,19 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
                     onPressed: _isSubmitting ? null : () => _handleDecide(false),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                     ),
-                    child: Text('correspondence.revoke.reject'.tr(), style: const TextStyle(color: Color(0xFF334155))),
+                    child: Text('correspondence.revoke.reject'.tr(), style: const TextStyle(color: WebPalette.neutral700)),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: _isSubmitting ? null : () => _handleDecide(true),
-                    icon: const Icon(Icons.block_outlined, size: 16),
+                    icon: const Icon(LucideIcons.ban, size: 16),
                     label: Text('correspondence.revoke.approve'.tr()),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626),
+                      backgroundColor: WebPalette.danger500,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                     ),
@@ -172,7 +174,7 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
           ] else ...[
             Text(
               'correspondence.revoke.pending_note'.tr(),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral500, height: 1.4),
             ),
             if (actions.withdrawRevoke) ...[
               const SizedBox(height: 12),
@@ -180,9 +182,9 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
                 alignment: Alignment.centerRight,
                 child: OutlinedButton.icon(
                   onPressed: _isSubmitting ? null : _handleWithdraw,
-                  icon: const Icon(Icons.undo_rounded, size: 15, color: Color(0xFFD97706)),
-                  label: Text('correspondence.revoke.withdraw'.tr(), style: const TextStyle(color: Color(0xFFD97706), fontSize: 12.5)),
-                  style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFF59E0B))),
+                  icon: const Icon(LucideIcons.undo2, size: 15, color: WebPalette.warning600Xd97706),
+                  label: Text('correspondence.revoke.withdraw'.tr(), style: const TextStyle(color: WebPalette.warning600Xd97706, fontSize: 12.5)),
+                  style: OutlinedButton.styleFrom(side: const BorderSide(color: WebPalette.warning500)),
                 ),
               ),
             ],
@@ -197,34 +199,34 @@ class _RevokingLetterPanelState extends State<RevokingLetterPanel> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: WebPalette.danger50Xfef2f2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('correspondence.revoke.kind_label'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF991B1B))),
-              Text(revoke.kindLabel, style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B))),
+              Text('correspondence.revoke.kind_label'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b)),
+              Text(revoke.kindLabel, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b)),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             'correspondence.revoke.requested_by'.tr(args: {'name': revoke.requestedByName ?? 'correspondence.revoke.default_requester'.tr(), 'time': revoke.requestedAt != null ? ' · ${CorrespondenceDateUtils.formatDateTime(revoke.requestedAt)}' : ''}),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.danger800X7f1d1d),
           ),
           const SizedBox(height: 4),
           Text(
             'correspondence.panel.reason_inline'.tr(args: {'reason': revoke.reason}),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
+            style: const TextStyle(fontSize: 12, color: WebPalette.danger800X7f1d1d),
           ),
           if (revoke.approverNames.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               'correspondence.revoke.approvers'.tr(args: {'names': revoke.approverNames.join(", ")}),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D), fontStyle: FontStyle.italic),
+              style: const TextStyle(fontSize: 12, color: WebPalette.danger800X7f1d1d, fontStyle: FontStyle.italic),
             ),
           ],
         ],

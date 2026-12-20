@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình/Tab Phân loại làm thêm quỹ nghỉ bù (đồng bộ 1:1 với Web OvertimeClassifyPanel)
 class CompOffClassifyView extends StatefulWidget {
@@ -84,21 +86,21 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronLeft, size: 22),
                   onPressed: () => _shiftMonth(-1),
                 ),
                 Text(
                   'Tháng $_month',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronRight, size: 22),
                   onPressed: () => _shiftMonth(1),
                 ),
               ],
@@ -112,7 +114,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
             children: [
               Text(
                 'Tổng hợp làm thêm (${_rows.length} nhân viên)',
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
             ],
           ),
@@ -129,7 +131,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(_errorMessage!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                child: Text(_errorMessage!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
               ),
             )
           else if (_rows.isEmpty)
@@ -139,16 +141,16 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.nights_stay_outlined, size: 36, color: Color(0xFF94A3B8)),
+                  Icon(LucideIcons.moon, size: 36, color: WebPalette.neutral400),
                   SizedBox(height: 8),
                   Text(
                     'Chưa có dữ liệu làm thêm của tháng.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -161,7 +163,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,24 +176,24 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
                           children: [
                             Text(
                               r.employeeName ?? r.employeeId,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             ),
                             if (r.employeeCode != null)
                               Text(
                                 r.employeeCode!,
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                               ),
                           ],
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${r.blockCount} ca làm thêm',
-                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
                           ),
                         ),
                       ],
@@ -201,7 +203,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
@@ -214,7 +216,7 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
                               _buildMetricItem('Ca đêm', '${_formatNumber(r.nightHours)}h'),
                             ],
                           ),
-                          const Divider(height: 12, color: Color(0xFFE2E8F0)),
+                          const Divider(height: 12, color: WebPalette.neutral200),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
@@ -238,14 +240,14 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
   Widget _buildMetricItem(String label, String value, {bool isHighlight = false}) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+        Text(label, style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
         const SizedBox(height: 2),
         Text(
           value,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isHighlight ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+            color: isHighlight ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
           ),
         ),
       ],

@@ -5,6 +5,8 @@ import '../../../domain/models/correspondence_models.dart';
 import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_flow_logic.dart';
 import '../../utils/correspondence_error.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô chọn một mục danh mục (loại văn bản, độ khẩn, độ mật) kèm nút "+" thêm nhanh mục mới ngay lúc nhập,
 /// như `CatalogField` của web. Nút "+" chỉ hiện với người được thêm (người cấu hình, văn thư); API kiểm lại quyền.
@@ -105,9 +107,9 @@ class _CatalogPickerFieldState extends State<CatalogPickerField> {
         RichText(
           text: TextSpan(
             text: widget.label,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             children: [
-              if (widget.required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold)),
+              if (widget.required) const TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold)),
             ],
           ),
         ),
@@ -148,7 +150,7 @@ class _CatalogPickerFieldState extends State<CatalogPickerField> {
               const SizedBox(width: 6),
               IconButton.outlined(
                 tooltip: 'correspondence.catalog.add_tooltip'.tr(args: {'noun': _noun}),
-                icon: Icon(_adding ? Icons.close : Icons.add, size: 18),
+                icon: Icon(_adding ? LucideIcons.x : LucideIcons.plus, size: 18),
                 onPressed: widget.enabled && !_busy ? () => setState(() => _adding = !_adding) : null,
               ),
             ],
@@ -185,7 +187,7 @@ class _CatalogPickerFieldState extends State<CatalogPickerField> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(_error!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626))),
+            child: Text(_error!, style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500)),
           ),
       ],
     );

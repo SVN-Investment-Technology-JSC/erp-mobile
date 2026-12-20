@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorkspaceTabBar extends StatelessWidget {
   final int activeTab;
@@ -15,12 +17,12 @@ class WorkspaceTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      {'label': 'workspace.title.my_tasks'.tr(), 'icon': Icons.task_alt},
-      {'label': 'workspace.title.adhoc'.tr(), 'icon': Icons.assignment_outlined},
-      {'label': 'workspace.title.projects'.tr(), 'icon': Icons.folder_outlined},
-      {'label': 'workspace.title.customers'.tr(), 'icon': Icons.business_outlined},
-      {'label': 'workspace.title.documents'.tr(), 'icon': Icons.description_outlined},
-      {'label': 'workspace.title.reports'.tr(), 'icon': Icons.bar_chart_outlined},
+      {'label': 'workspace.title.my_tasks'.tr(), 'icon': LucideIcons.circleCheckBig},
+      {'label': 'workspace.title.adhoc'.tr(), 'icon': LucideIcons.clipboardList},
+      {'label': 'workspace.title.projects'.tr(), 'icon': LucideIcons.folder},
+      {'label': 'workspace.title.customers'.tr(), 'icon': LucideIcons.building2},
+      {'label': 'workspace.title.documents'.tr(), 'icon': LucideIcons.fileText},
+      {'label': 'workspace.title.reports'.tr(), 'icon': LucideIcons.chartColumn},
     ];
 
     return Container(
@@ -41,7 +43,7 @@ class WorkspaceTabBar extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                color: isSelected ? WebPalette.neutral900 : WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
@@ -50,7 +52,7 @@ class WorkspaceTabBar extends StatelessWidget {
                   Icon(
                     item['icon'] as IconData,
                     size: 15,
-                    color: isSelected ? const Color(0xFFF59E0B) : const Color(0xFF64748B),
+                    color: isSelected ? WebPalette.warning500 : WebPalette.neutral500,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -58,7 +60,7 @@ class WorkspaceTabBar extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                      color: isSelected ? Colors.white : const Color(0xFF475569),
+                      color: isSelected ? Colors.white : WebPalette.neutral600,
                     ),
                   ),
                 ],

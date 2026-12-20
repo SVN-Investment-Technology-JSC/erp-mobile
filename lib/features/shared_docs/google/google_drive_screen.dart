@@ -12,6 +12,8 @@ import 'google_drive_models.dart';
 import 'google_drive_repository.dart';
 import 'google_drive_return.dart';
 import 'google_shortcut_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Google Drive của tôi" (khu Tài liệu, ngay cạnh Kho NAS): kết nối/ngắt kết nối, danh sách lối tắt của tôi, xem/tải/nhập bản sao/gỡ.
 /// Tệp VẪN Ở GOOGLE: app chỉ giữ lối tắt và xem bằng tài khoản Google của chính người xem.
@@ -113,7 +115,7 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
           FilledButton.icon(
             key: const Key('gdriveOpenWeb'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            icon: const Icon(Icons.open_in_browser_rounded),
+            icon: const Icon(LucideIcons.externalLink),
             label: Text('gdrive.open_web'.tr()),
             onPressed: () {
               Navigator.pop(ctx);
@@ -162,7 +164,7 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
       builder: (ctx) => ListView(shrinkWrap: true, children: [
         Padding(padding: const EdgeInsets.all(16), child: Text('gdrive.import_to'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
         if (folders.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text('gdrive.no_folders'.tr(), style: const TextStyle(color: AppColors.slate500))),
-        for (final f in folders) ListTile(key: Key('importTo_${f.id}'), minTileHeight: 52, leading: const Icon(Icons.folder_outlined), title: Text(f.name), onTap: () => Navigator.pop(ctx, f)),
+        for (final f in folders) ListTile(key: Key('importTo_${f.id}'), minTileHeight: 52, leading: const Icon(LucideIcons.folder), title: Text(f.name), onTap: () => Navigator.pop(ctx, f)),
       ]),
     );
     if (folder == null || !mounted) return;
@@ -203,8 +205,8 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
         useSafeArea: true,
         backgroundColor: Colors.white,
         builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(key: const Key('formatOffice'), minTileHeight: 52, leading: const Icon(Icons.description_outlined), title: Text('gdrive.format_office'.tr()), onTap: () => Navigator.pop(ctx, 'office')),
-          ListTile(key: const Key('formatPdf'), minTileHeight: 52, leading: const Icon(Icons.picture_as_pdf_outlined), title: const Text('PDF'), onTap: () => Navigator.pop(ctx, 'pdf')),
+          ListTile(key: const Key('formatOffice'), minTileHeight: 52, leading: const Icon(LucideIcons.fileText), title: Text('gdrive.format_office'.tr()), onTap: () => Navigator.pop(ctx, 'office')),
+          ListTile(key: const Key('formatPdf'), minTileHeight: 52, leading: const Icon(LucideIcons.fileText), title: const Text('PDF'), onTap: () => Navigator.pop(ctx, 'pdf')),
         ]),
       );
       if (format == null || !mounted) return;
@@ -226,12 +228,12 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
           if (connected && (_status.email ?? '').isNotEmpty) Text(_status.email!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AppColors.slate400)),
         ]),
         actions: [
-          if (connected) IconButton(key: const Key('gdriveTransfers'), tooltip: 'gdrive.transfers'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.sync_alt_rounded), onPressed: () => showGoogleTransfers(context, _repo)),
+          if (connected) IconButton(key: const Key('gdriveTransfers'), tooltip: 'gdrive.transfers'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.arrowRightLeft), onPressed: () => showGoogleTransfers(context, _repo)),
           IconButton(
             key: const Key('gdriveHelp'),
             tooltip: '?',
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(Icons.help_outline_rounded),
+            icon: const Icon(LucideIcons.circleHelp),
             onPressed: () => showModalBottomSheet<void>(context: context, useSafeArea: true, backgroundColor: Colors.white, builder: (_) => Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), child: Text('gdrive.help'.tr(), key: const Key('gdriveHelpText'), style: const TextStyle(fontSize: 15, height: 1.45)))),
           ),
           if (connected)
@@ -246,7 +248,7 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
         ],
       ),
       floatingActionButton: connected
-          ? FloatingActionButton.extended(key: const Key('gdriveAdd'), backgroundColor: const Color(0xFFFBBF24), foregroundColor: const Color(0xFF1E293B), onPressed: _add, icon: const Icon(Icons.add), label: Text('shared.add'.tr()))
+          ? FloatingActionButton.extended(key: const Key('gdriveAdd'), backgroundColor: WebPalette.primary500Xfbbf24, foregroundColor: WebPalette.neutral800, onPressed: _add, icon: const Icon(LucideIcons.plus), label: Text('shared.add'.tr()))
           : null,
       body: _body(),
     );
@@ -260,15 +262,15 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(kGoogleDriveIcon, size: 56, color: Color(0xFF1A56C4)),
+            const Icon(kGoogleDriveIcon, size: 56, color: WebPalette.info600X1a56c4),
             const SizedBox(height: 14),
             if (_notice != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_notice!, key: const Key('gdriveNotice'), textAlign: TextAlign.center)),
-            if (_status.lastError != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_status.lastError!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
-            if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
+            if (_status.lastError != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_status.lastError!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
+            if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
             FilledButton.icon(
               key: const Key('gdriveConnect'),
               style: FilledButton.styleFrom(minimumSize: const Size(220, 48)),
-              icon: const Icon(Icons.link_rounded),
+              icon: const Icon(LucideIcons.link2),
               label: Text('gdrive.connect'.tr()),
               onPressed: () => connectGoogleDrive(context, _repo),
             ),
@@ -277,16 +279,16 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> with WidgetsBindi
       );
     }
     return Column(children: [
-      if (_notice != null) Container(width: double.infinity, color: const Color(0xFFECFDF5), padding: const EdgeInsets.all(10), child: Text(_notice!, key: const Key('gdriveNotice'), style: const TextStyle(fontSize: 13))),
+      if (_notice != null) Container(width: double.infinity, color: WebPalette.success50Xecfdf5, padding: const EdgeInsets.all(10), child: Text(_notice!, key: const Key('gdriveNotice'), style: const TextStyle(fontSize: 13))),
       if (_status.mode == GoogleDriveMode.browse && _status.needsMorePermission)
-        ListTile(key: const Key('gdriveMorePermission'), minTileHeight: 52, leading: const Icon(Icons.lock_open_rounded), title: Text('gdrive.more_permission'.tr()), onTap: () => connectGoogleDrive(context, _repo, readonly: true)),
-      if (_error != null) Padding(padding: const EdgeInsets.all(10), child: Text(_error!, key: const Key('gdriveError'), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13))),
+        ListTile(key: const Key('gdriveMorePermission'), minTileHeight: 52, leading: const Icon(LucideIcons.lockOpen), title: Text('gdrive.more_permission'.tr()), onTap: () => connectGoogleDrive(context, _repo, readonly: true)),
+      if (_error != null) Padding(padding: const EdgeInsets.all(10), child: Text(_error!, key: const Key('gdriveError'), style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 13))),
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
         child: TextField(
           key: const Key('gdriveSearch'),
           controller: _search,
-          decoration: InputDecoration(hintText: 'gdrive.search'.tr(), prefixIcon: const Icon(Icons.search, size: 20), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
+          decoration: InputDecoration(hintText: 'gdrive.search'.tr(), prefixIcon: const Icon(LucideIcons.search, size: 20), isDense: true, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
           onChanged: (_) {
             _debounce?.cancel();
             _debounce = Timer(const Duration(milliseconds: 300), () => _load(silent: true));

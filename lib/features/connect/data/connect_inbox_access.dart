@@ -6,7 +6,7 @@ import '../domain/connect_repositories.dart';
 import 'connect_services.dart';
 
 /// Quyết định nhân viên có thấy tab "Khách hàng" không: cần ĐỦ ba điều kiện
-/// 1) kênh khách bật ở bản build (`AppEnvironment.connectEnabled`),
+/// 1) kênh khách bật ở bản build (`AppEnvironment.connectStaffEnabled`),
 /// 2) có quyền `connect.inbox.view` (cấu hình trên web, theo cách app kiểm quyền hiện có),
 /// 3) máy chủ đã bật tính năng cho doanh nghiệp (`ConnectInboxRepository.isFeatureEnabled`).
 class ConnectInboxAccess {
@@ -22,10 +22,16 @@ class ConnectInboxAccess {
   /// Nút "Mời khách" (quyền cấu hình trên web).
   static bool canInvite(AuthProvider auth) => auth.isLoggedIn && auth.hasTenantAction(invitePermission);
 
+  /// Chat với khách CỦA MÌNH ngay trong tab Nội bộ (khách mình mời/phụ trách): quyền `connect.inbox.view` HOẶC `connect.invite.manage`.
+  /// Người chỉ có quyền mời thì máy chủ chỉ trả khách của chính họ (không có tab Khách hàng).
+  static bool canChat(AuthProvider auth) =>
+      auth.isLoggedIn && !auth.isCustomerSession && (auth.hasTenantAction(viewPermission) || auth.hasTenantAction(invitePermission));
+
   static bool canManage(AuthProvider auth) => auth.isLoggedIn && auth.hasTenantAction(managePermission);
 
   static final Map<String, bool> _featureCache = {};
   static final Map<String, bool> _configureCache = {};
+  static final Map<String, bool> _chatCache = {};
 
   /// Số hội thoại khách chưa đọc (chấm báo ở mục Khách hàng và tab Khách hàng); cập nhật bởi [refreshUnread].
   static final ValueNotifier<int> unread = ValueNotifier<int>(0);
@@ -34,6 +40,7 @@ class ConnectInboxAccess {
   static void resetCache() {
     _featureCache.clear();
     _configureCache.clear();
+    _chatCache.clear();
     unread.value = 0;
   }
 
@@ -41,13 +48,13 @@ class ConnectInboxAccess {
 
   /// Kết quả đã biết (đồng bộ, để vẽ tab ngay lần mở sau); null là chưa biết.
   static bool? cachedVisible(AuthProvider auth) {
-    if (!AppEnvironment.connectEnabled || !canView(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canView(auth)) return false;
     return _featureCache[_key(auth)];
   }
 
   /// Thiếu quyền hoặc tắt build -> false KHÔNG gọi máy chủ. Lỗi mạng -> false (ẩn, không làm vỡ hub).
   static Future<bool> resolve(AuthProvider auth, {ConnectInboxRepository? repository}) async {
-    if (!AppEnvironment.connectEnabled || !canView(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canView(auth)) return false;
     try {
       final repo = repository ?? (ConnectServices.instance..ensureReady()).inbox;
       final enabled = await repo.isFeatureEnabled();
@@ -58,11 +65,28 @@ class ConnectInboxAccess {
     }
   }
 
+  /// Kết quả đã biết của [resolveChat] (đồng bộ, để vẽ ngay lần mở sau); null là chưa biết.
+  static bool? cachedChat(AuthProvider auth) {
+    if (!AppEnvironment.connectStaffEnabled || !canChat(auth)) return false;
+    return _chatCache[_key(auth)];
+  }
+
+  /// Khách của mình có hiện trong tab Nội bộ không: đủ quyền VÀ máy chủ bật tính năng (`capabilities.canChat`). Lỗi mạng -> false (không làm vỡ chat).
+  static Future<bool> resolveChat(AuthProvider auth, {ConnectInboxRepository? repository}) async {
+    if (!AppEnvironment.connectStaffEnabled || !canChat(auth)) return false;
+    try {
+      final repo = repository ?? (ConnectServices.instance..ensureReady()).inbox;
+      return _chatCache[_key(auth)] = await repo.isChatEnabled();
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Quản trị công ty được chỉnh cấu hình Khách hàng (`capabilities.canConfigure`); chỉ biết sau [resolveConfigure].
   static bool canConfigureCached(AuthProvider auth) => _configureCache[_key(auth)] == true;
 
   static Future<bool> resolveConfigure(AuthProvider auth, {ConnectCustomerDirectoryRepository? directory}) async {
-    if (!AppEnvironment.connectEnabled || !canView(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canView(auth)) return false;
     try {
       final d = directory ?? (ConnectServices.instance..ensureReady()).directory;
       await d.refreshCaps();

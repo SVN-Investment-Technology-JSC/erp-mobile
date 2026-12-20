@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/procedure_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Vật tư cần cho bước này" của bước đang làm, như `MaterialStatus` trên web: danh sách vật tư,
 /// thiếu/còn theo lần kiểm tồn gần nhất, cảnh báo bị chặn hoàn tất khi thiếu, mã phiếu giữ hàng
@@ -25,13 +27,13 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
     if (step.materials.isEmpty) return const SizedBox.shrink();
     final check = step.materialCheck;
     final short = check?.isShort == true;
-    final border = short ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0);
+    final border = short ? WebPalette.danger200Xfca5a5 : WebPalette.neutral200;
 
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: short ? const Color(0xFFFEF2F2) : Colors.white,
+        color: short ? WebPalette.danger50Xfef2f2 : Colors.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: border),
       ),
@@ -43,7 +45,7 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'procedure.material.title'.tr(),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                 ),
               ),
               if (onRecheck != null)
@@ -54,7 +56,7 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  icon: const Icon(Icons.inventory_2_outlined, size: 15),
+                  icon: const Icon(LucideIcons.package, size: 15),
                   label: Text(
                     busy ? 'procedure.material.rechecking'.tr() : 'procedure.material.recheck'.tr(),
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -67,7 +69,7 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4, bottom: 4),
               child: Text(
                 'procedure.material.blocked'.tr(),
-                style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C), fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c, fontWeight: FontWeight.w600),
               ),
             )
           else if (step.materialReservations.isNotEmpty)
@@ -75,7 +77,7 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4, bottom: 4),
               child: Text(
                 'procedure.material.reserved'.tr(args: {'codes': step.materialReservations.join(', ')}),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF047857)),
+                style: const TextStyle(fontSize: 12, color: WebPalette.success700X047857),
               ),
             ),
           const SizedBox(height: 4),
@@ -85,7 +87,7 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 'procedure.material.checked_at'.tr(args: {'time': _formatTime(check.checkedAt!)}),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
               ),
             ),
         ],
@@ -106,17 +108,17 @@ class ProcedureMaterialStatusCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(item.displayName, style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E293B))),
+            child: Text(item.displayName, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800)),
           ),
           const SizedBox(width: 8),
-          Text(need, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+          Text(need, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
           const SizedBox(width: 8),
           Text(
             lineStatus(item, check),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: isShort ? const Color(0xFFB91C1C) : const Color(0xFF0F172A),
+              color: isShort ? WebPalette.danger600Xb91c1c : WebPalette.neutral900,
             ),
           ),
         ],

@@ -10,6 +10,8 @@ import '../../../../../core/theme/colors.dart';
 import '../../../../role_permission/presentation/widgets/dialogs/assign_role_modal.dart';
 import '../../../../organization/presentation/screens/org_chart_workspace_screen.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeDesktopUsersView extends StatefulWidget {
   final List<TenantUser> users;
@@ -64,7 +66,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
             if (canCreate)
               ElevatedButton.icon(
                 onPressed: _showAddUserDialog,
-                icon: const Icon(Icons.person_add_alt_1, size: 14),
+                icon: const Icon(LucideIcons.userPlus, size: 14),
                 label: Text('common.create'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.slate900,
@@ -92,7 +94,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                 decoration: InputDecoration(
                   hintText: 'home.users.search_hint'.tr(),
                   hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.slate400),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                   filled: true,
                   fillColor: AppColors.slate50,
                   contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
@@ -115,10 +117,10 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       height: 34,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
-                        color: _userStatusFilter != 'ALL' ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
+                        color: _userStatusFilter != 'ALL' ? WebPalette.neutral100Xeff6ff : WebPalette.neutral100,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: _userStatusFilter != 'ALL' ? const Color(0xFF93C5FD) : const Color(0xFFCBD5E1),
+                          color: _userStatusFilter != 'ALL' ? WebPalette.info300X93c5fd : WebPalette.neutral300,
                         ),
                       ),
                       child: DropdownButtonHideUnderline(
@@ -127,14 +129,14 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           isDense: true,
                           isExpanded: true,
                           icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                            LucideIcons.chevronDown,
                             size: 16,
-                            color: _userStatusFilter != 'ALL' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                            color: _userStatusFilter != 'ALL' ? WebPalette.info500 : WebPalette.neutral500,
                           ),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: _userStatusFilter != 'ALL' ? FontWeight.bold : FontWeight.w500,
-                            color: _userStatusFilter != 'ALL' ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
+                            color: _userStatusFilter != 'ALL' ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
                           ),
                           dropdownColor: Colors.white,
                           borderRadius: BorderRadius.circular(10),
@@ -144,9 +146,9 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.filter_list_rounded, size: 13, color: Color(0xFF64748B)),
+                                  Icon(LucideIcons.listFilter, size: 13, color: WebPalette.neutral500),
                                   SizedBox(width: 5),
-                                  Expanded(child: Text('home.users.filter.all_status'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF334155)), overflow: TextOverflow.ellipsis)),
+                                  Expanded(child: Text('home.users.filter.all_status'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                 ],
                               ),
                             ),
@@ -155,9 +157,9 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.check_circle_rounded, size: 13, color: Color(0xFF16A34A)),
+                                  Icon(LucideIcons.circleCheck, size: 13, color: WebPalette.success500),
                                   SizedBox(width: 5),
-                                  Expanded(child: Text('home.users.status.active'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF16A34A), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                  Expanded(child: Text('home.users.status.active'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.success500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
                               ),
                             ),
@@ -166,9 +168,9 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.cancel_rounded, size: 13, color: Color(0xFFDC2626)),
+                                  Icon(LucideIcons.circleX, size: 13, color: WebPalette.danger500),
                                   SizedBox(width: 5),
-                                  Expanded(child: Text('home.users.status.disabled'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFFDC2626), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                  Expanded(child: Text('home.users.status.disabled'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.danger500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
                               ),
                             ),
@@ -189,10 +191,10 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       height: 34,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
-                        color: _userRoleFilter != 'ALL' ? const Color(0xFFFAF5FF) : const Color(0xFFF1F5F9),
+                        color: _userRoleFilter != 'ALL' ? WebPalette.neutral50Xfaf5ff : WebPalette.neutral100,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: _userRoleFilter != 'ALL' ? const Color(0xFFC084FC) : const Color(0xFFCBD5E1),
+                          color: _userRoleFilter != 'ALL' ? const Color(0xFFC084FC) : WebPalette.neutral300,
                         ),
                       ),
                       child: DropdownButtonHideUnderline(
@@ -201,14 +203,14 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           isDense: true,
                           isExpanded: true,
                           icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                            LucideIcons.chevronDown,
                             size: 16,
-                            color: _userRoleFilter != 'ALL' ? const Color(0xFF7E22CE) : const Color(0xFF64748B),
+                            color: _userRoleFilter != 'ALL' ? const Color(0xFF7E22CE) : WebPalette.neutral500,
                           ),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: _userRoleFilter != 'ALL' ? FontWeight.bold : FontWeight.w500,
-                            color: _userRoleFilter != 'ALL' ? const Color(0xFF7E22CE) : const Color(0xFF334155),
+                            color: _userRoleFilter != 'ALL' ? const Color(0xFF7E22CE) : WebPalette.neutral700,
                           ),
                           dropdownColor: Colors.white,
                           borderRadius: BorderRadius.circular(10),
@@ -218,9 +220,9 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.shield_outlined, size: 13, color: Color(0xFF64748B)),
+                                  Icon(LucideIcons.shield, size: 13, color: WebPalette.neutral500),
                                   SizedBox(width: 5),
-                                  Expanded(child: Text('home.users.filter.all_roles'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF334155)), overflow: TextOverflow.ellipsis)),
+                                  Expanded(child: Text('home.users.filter.all_roles'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral700), overflow: TextOverflow.ellipsis)),
                                 ],
                               ),
                             ),
@@ -229,7 +231,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.shield, size: 13, color: Color(0xFF7E22CE)),
+                                  Icon(LucideIcons.shield, size: 13, color: Color(0xFF7E22CE)),
                                   SizedBox(width: 5),
                                   Expanded(child: Text('home.users.role.admin_full'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF7E22CE), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
@@ -240,9 +242,9 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.person_outline, size: 13, color: Color(0xFF2563EB)),
+                                  Icon(LucideIcons.user, size: 13, color: WebPalette.info500),
                                   SizedBox(width: 5),
-                                  Expanded(child: Text('home.users.role.member_full'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF2563EB), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                                  Expanded(child: Text('home.users.role.member_full'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                                 ],
                               ),
                             ),
@@ -334,7 +336,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                       color: Colors.transparent,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Icon(Icons.more_vert, size: 16, color: AppColors.slate400),
+                                    child: const Icon(LucideIcons.ellipsisVertical, size: 16, color: AppColors.slate400),
                                   ),
                                   padding: EdgeInsets.zero,
                                   color: Colors.white,
@@ -343,7 +345,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                   shadowColor: Colors.black.withValues(alpha: 0.12),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    side: const BorderSide(color: WebPalette.neutral200),
                                   ),
                                   offset: const Offset(0, 36),
                                   onSelected: (action) async {
@@ -365,7 +367,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                           ScaffoldMessenger.of(context).showSnackBar(
                                             SnackBar(
                                               content: Text(res.error ?? 'home.users.err_update_status'.tr()),
-                                              backgroundColor: const Color(0xFFDC2626),
+                                              backgroundColor: WebPalette.danger500,
                                             ),
                                           );
                                         }
@@ -380,7 +382,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
                                             ElevatedButton(
                                               onPressed: () => Navigator.pop(ctx, true),
-                                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
                                               child: Text('common.delete'.tr()),
                                             ),
                                           ],
@@ -395,7 +397,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             ScaffoldMessenger.of(context).showSnackBar(
                                               SnackBar(
                                                 content: Text(res.error ?? 'home.users.err_delete'.tr()),
-                                                backgroundColor: const Color(0xFFDC2626),
+                                                backgroundColor: WebPalette.danger500,
                                               ),
                                             );
                                           }
@@ -413,10 +415,10 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                           Container(
                                             padding: const EdgeInsets.all(5),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFFF0FDF4),
+                                              color: WebPalette.neutral100Xf0fdf4,
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: const Icon(Icons.account_tree_outlined, size: 14, color: Color(0xFF059669)),
+                                            child: const Icon(LucideIcons.network, size: 14, color: WebPalette.success600X059669),
                                           ),
                                           const SizedBox(width: 10),
                                           Text(
@@ -424,7 +426,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w500,
-                                              color: Color(0xFF1E293B),
+                                              color: WebPalette.neutral800,
                                             ),
                                           ),
                                         ],
@@ -440,10 +442,10 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             Container(
                                               padding: const EdgeInsets.all(5),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFEFF6FF),
+                                                color: WebPalette.neutral100Xeff6ff,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(Icons.edit_outlined, size: 14, color: Color(0xFF2563EB)),
+                                              child: const Icon(LucideIcons.pencil, size: 14, color: WebPalette.info500),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -451,7 +453,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                               style: TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w500,
-                                                color: Color(0xFF1E293B),
+                                                color: WebPalette.neutral800,
                                               ),
                                             ),
                                           ],
@@ -466,10 +468,10 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             Container(
                                               padding: const EdgeInsets.all(5),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFF5F3FF),
+                                                color: WebPalette.neutral100Xf5f3ff,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(Icons.shield_outlined, size: 14, color: Color(0xFF7C3AED)),
+                                              child: const Icon(LucideIcons.shield, size: 14, color: Color(0xFF7C3AED)),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -477,7 +479,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                               style: TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w500,
-                                                color: Color(0xFF1E293B),
+                                                color: WebPalette.neutral800,
                                               ),
                                             ),
                                           ],
@@ -492,13 +494,13 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             Container(
                                               padding: const EdgeInsets.all(5),
                                               decoration: BoxDecoration(
-                                                color: isActive ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                                                color: isActive ? WebPalette.danger50Xfef2f2 : WebPalette.success50Xecfdf5,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
                                               child: Icon(
-                                                isActive ? Icons.block : Icons.check_circle_outline,
+                                                isActive ? LucideIcons.ban : LucideIcons.circleCheck,
                                                 size: 14,
-                                                color: isActive ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                                                color: isActive ? WebPalette.danger500 : WebPalette.success600X059669,
                                               ),
                                             ),
                                             const SizedBox(width: 10),
@@ -507,7 +509,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                               style: const TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w500,
-                                                color: Color(0xFF1E293B),
+                                                color: WebPalette.neutral800,
                                               ),
                                             ),
                                           ],
@@ -525,10 +527,10 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                             Container(
                                               padding: const EdgeInsets.all(5),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFFEF2F2),
+                                                color: WebPalette.danger50Xfef2f2,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(Icons.delete_outline, size: 14, color: Color(0xFFDC2626)),
+                                              child: const Icon(LucideIcons.trash2, size: 14, color: WebPalette.danger500),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -536,7 +538,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                               style: TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w600,
-                                                color: Color(0xFFDC2626),
+                                                color: WebPalette.danger500,
                                               ),
                                             ),
                                           ],
@@ -583,7 +585,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                   color: isActive ? AppColors.emerald50 : Colors.red.shade50,
                                   borderRadius: BorderRadius.circular(5),
                                   border: Border.all(
-                                    color: isActive ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA),
+                                    color: isActive ? WebPalette.success200Xa7f3d0 : WebPalette.danger100Xfecaca,
                                   ),
                                 ),
                                 child: Row(
@@ -670,7 +672,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -681,11 +683,11 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
+                          color: WebPalette.neutral100Xf0fdf4,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFDCFCE7)),
+                          border: Border.all(color: WebPalette.success50Xdcfce7),
                         ),
-                        child: const Icon(Icons.account_tree_outlined, color: Color(0xFF059669), size: 22),
+                        child: const Icon(LucideIcons.network, color: WebPalette.success600X059669, size: 22),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -694,19 +696,19 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           children: [
                             Text(
                               'home.users.hr_org_profile'.tr(),
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               user.fullName,
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close, color: Color(0xFF64748B), size: 20),
+                        icon: const Icon(LucideIcons.x, color: WebPalette.neutral500, size: 20),
                       ),
                     ],
                   ),
@@ -722,9 +724,9 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,24 +736,24 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: WebPalette.neutral100Xeff6ff,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   userNodeType?.name ?? 'home.users.unit_department'.tr(),
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info500),
                                 ),
                               ),
                               const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFECFDF5),
+                                  color: WebPalette.success50Xecfdf5,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   'home.users.assigned'.tr(),
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                                 ),
                               ),
                             ],
@@ -759,18 +761,18 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           const SizedBox(height: 12),
                           Text(
                             userNode.name,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'home.users.position_code'.tr(args: {'code': userNode.code}),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                           ),
                           if (userAssignment?.startDate != null) ...[
                             const SizedBox(height: 8),
                             Text(
                               'home.users.appointment_date'.tr(args: {'date': userAssignment!.startDate}),
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                             ),
                           ],
                         ],
@@ -781,23 +783,23 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
+                        color: WebPalette.primary50,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFFEF3C7)),
+                        border: Border.all(color: WebPalette.primary100Xfef3c7),
                       ),
                       child: Column(
                         children: [
-                          Icon(Icons.info_outline, color: Color(0xFFD97706), size: 32),
+                          Icon(LucideIcons.info, color: WebPalette.warning600Xd97706, size: 32),
                           SizedBox(height: 10),
                           Text(
                             'home.users.not_in_org'.tr(),
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'home.users.not_in_org_desc'.tr(),
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                            style: TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309),
                           ),
                         ],
                       ),
@@ -822,13 +824,13 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           );
                         }
                       },
-                      icon: const Icon(Icons.account_tree_outlined, size: 18),
+                      icon: const Icon(LucideIcons.network, size: 18),
                       label: Text(
                         'home.users.open_tree'.tr(),
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F172A),
+                        backgroundColor: WebPalette.neutral900,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -905,7 +907,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -921,7 +923,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       InkWell(
@@ -929,7 +931,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                         borderRadius: BorderRadius.circular(20),
                         child: const Padding(
                           padding: EdgeInsets.all(4),
-                          child: Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                          child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         ),
                       ),
                     ],
@@ -939,25 +941,25 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                     editingUser != null
                         ? 'home.users.form.edit_subtitle'.tr()
                         : 'home.users.form.add_subtitle'.tr(),
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.35),
+                    style: const TextStyle(fontSize: 13, color: WebPalette.neutral500, height: 1.35),
                   ),
                   const SizedBox(height: 20),
 
                   // Field 1: Họ và tên
                   Text(
                     'home.users.form.full_name'.tr(),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: TextField(
                       controller: nameCtrl,
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -969,14 +971,14 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                   // Field 2: Email
                   const Text(
                     'Email',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(
                       children: [
@@ -984,7 +986,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           child: TextField(
                             controller: emailCtrl,
                             keyboardType: TextInputType.emailAddress,
-                            style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                             decoration: const InputDecoration(
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1007,27 +1009,27 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                   // Field 3: Mật khẩu
                   Text(
                     'home.users.form.password'.tr(),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: TextField(
                       controller: passCtrl,
                       obscureText: obscurePassword,
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
                             size: 18,
-                            color: const Color(0xFF64748B),
+                            color: WebPalette.neutral500,
                           ),
                           onPressed: () => setModalState(() => obscurePassword = !obscurePassword),
                         ),
@@ -1037,7 +1039,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                   const SizedBox(height: 4),
                   Text(
                     'home.users.form.password_hint'.tr(),
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
                   const SizedBox(height: 24),
 
@@ -1049,13 +1051,13 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                         onPressed: () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: const BorderSide(color: WebPalette.neutral300),
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         child: Text(
                           'common.cancel'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -1093,7 +1095,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text('home.users.form.updated'.tr()),
-                                    backgroundColor: Color(0xFF059669),
+                                    backgroundColor: WebPalette.success600X059669,
                                   ),
                                 );
                                 widget.onRefresh();
@@ -1101,7 +1103,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(res.error ?? 'home.users.form.err_update'.tr()),
-                                    backgroundColor: const Color(0xFFDC2626),
+                                    backgroundColor: WebPalette.danger500,
                                   ),
                                 );
                               }
@@ -1117,7 +1119,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text('home.users.form.added'.tr()),
-                                    backgroundColor: Color(0xFF059669),
+                                    backgroundColor: WebPalette.success600X059669,
                                   ),
                                 );
                                 widget.onRefresh();
@@ -1125,7 +1127,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(res.error ?? 'home.users.form.err_create'.tr()),
-                                    backgroundColor: const Color(0xFFDC2626),
+                                    backgroundColor: WebPalette.danger500,
                                   ),
                                 );
                               }
@@ -1133,7 +1135,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF3B82F6), // Blue 500
+                          backgroundColor: WebPalette.info400X3b82f6, // Blue 500
                           foregroundColor: Colors.white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

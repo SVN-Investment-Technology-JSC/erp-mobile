@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget buildWebInputDisplayField(String label, String? value, {IconData? icon}) {
   final displayVal = (value != null && value.trim().isNotEmpty && value != '----') ? value.trim() : '';
@@ -12,7 +14,7 @@ Widget buildWebInputDisplayField(String label, String? value, {IconData? icon}) 
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w500,
-          color: Color(0xFF334155),
+          color: WebPalette.neutral700,
         ),
       ),
       const SizedBox(height: 6),
@@ -20,14 +22,14 @@ Widget buildWebInputDisplayField(String label, String? value, {IconData? icon}) 
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16, color: const Color(0xFF94A3B8)),
+              Icon(icon, size: 16, color: WebPalette.neutral400),
               const SizedBox(width: 6),
             ],
             Expanded(
@@ -36,7 +38,7 @@ Widget buildWebInputDisplayField(String label, String? value, {IconData? icon}) 
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -62,7 +64,7 @@ Widget buildWebDataRow(
       children: [
         SizedBox(
           width: 150,
-          child: Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          child: Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
         ),
         Expanded(
           child: Row(
@@ -73,7 +75,7 @@ Widget buildWebDataRow(
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: value == '----' ? FontWeight.normal : FontWeight.w600,
-                    color: value == '----' ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                    color: value == '----' ? WebPalette.neutral400 : WebPalette.neutral900,
                   ),
                 ),
               ),
@@ -91,7 +93,7 @@ Widget buildWebDataRow(
                   },
                   child: const Padding(
                     padding: EdgeInsets.only(left: 6),
-                    child: Icon(Icons.copy_rounded, size: 13, color: Color(0xFF94A3B8)),
+                    child: Icon(LucideIcons.copy, size: 13, color: WebPalette.neutral400),
                   ),
                 ),
               ?trailing,
@@ -116,27 +118,27 @@ Widget buildProfileInputField({
     children: [
       Row(
         children: [
-          Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+          Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
           if (isRequired)
-            const Text(' *', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+            const Text(' *', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.danger500)),
         ],
       ),
       const SizedBox(height: 5),
       TextField(
         controller: controller,
         keyboardType: keyboardType,
-        style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-          prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 16, color: const Color(0xFF94A3B8)) : null,
+          hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+          prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 16, color: WebPalette.neutral400) : null,
           prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           filled: true,
-          fillColor: const Color(0xFFF8FAFC),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF4F46E5))),
+          fillColor: WebPalette.neutral50,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info500X4f46e5)),
         ),
       ),
     ],
@@ -175,8 +177,8 @@ Widget buildProfileRelationshipDropdown({
     children: [
       Row(
         children: [
-          Text('profile.common.relationship'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
-          const Text(' *', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+          Text('profile.common.relationship'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
+          const Text(' *', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.danger500)),
         ],
       ),
       const SizedBox(height: 5),
@@ -185,22 +187,22 @@ Widget buildProfileRelationshipDropdown({
         isExpanded: true,
         decoration: InputDecoration(
           hintText: 'profile.common.relationship_hint'.tr(),
-          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(Icons.people_outline_rounded, size: 16, color: Color(0xFF94A3B8)),
+          hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+          prefixIcon: const Icon(LucideIcons.users, size: 16, color: WebPalette.neutral400),
           prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           filled: true,
-          fillColor: const Color(0xFFF8FAFC),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF4F46E5))),
+          fillColor: WebPalette.neutral50,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral200)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info500X4f46e5)),
         ),
-        style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
-        icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),
+        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
+        icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
         items: itemsList.map((rel) {
           return DropdownMenuItem<String>(
             value: rel,
-            child: Text(profileRelationLabel(rel), style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A))),
+            child: Text(profileRelationLabel(rel), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900)),
           );
         }).toList(),
         onChanged: (val) {
@@ -230,13 +232,13 @@ Widget buildWebDocumentCard({
           Flexible(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
               overflow: TextOverflow.ellipsis,
             ),
           ),
           if (isRequired) ...[
             const SizedBox(width: 3),
-            Text('profile.common.required'.tr(), style: const TextStyle(fontSize: 9.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w600)),
+            Text('profile.common.required'.tr(), style: const TextStyle(fontSize: 9.5, color: WebPalette.danger500, fontWeight: FontWeight.w600)),
           ],
         ],
       ),
@@ -247,26 +249,26 @@ Widget buildWebDocumentCard({
         height: 64,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
-          color: hasFile ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+          color: hasFile ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: hasFile ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: hasFile ? WebPalette.info300X93c5fd : WebPalette.neutral200),
         ),
         child: Center(
           child: hasFile
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF2563EB)),
+                    const Icon(LucideIcons.circleCheck, size: 18, color: WebPalette.info500),
                     const SizedBox(height: 4),
                     Text(
                       ((uploadedDoc is Map) ? uploadedDoc['name'] : null)?.toString() ?? 'profile.common.uploaded'.tr(),
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF1E40AF), fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: 10, color: WebPalette.info700X1e40af, fontWeight: FontWeight.bold),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                     ),
                   ],
                 )
-              : Text('profile.common.not_available'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+              : Text('profile.common.not_available'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
         ),
       ),
       const SizedBox(height: 6),
@@ -278,13 +280,13 @@ Widget buildWebDocumentCard({
           onPressed: onPickDocument,
           style: OutlinedButton.styleFrom(
             padding: EdgeInsets.zero,
-            side: const BorderSide(color: Color(0xFFCBD5E1)),
+            side: const BorderSide(color: WebPalette.neutral300),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             backgroundColor: Colors.white,
           ),
           child: Text(
             hasFile ? 'profile.common.replace_file'.tr() : 'common.upload'.tr(),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
           ),
         ),
       ),

@@ -12,6 +12,7 @@ import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// THIẾT BỊ MỚI: "Đăng nhập bằng QR từ thiết bị khác" (kiểu Zalo Web). Hiện QR + mã ngắn; thiết bị đã đăng nhập quét/nhập để duyệt;
 /// được duyệt thì các thẻ doanh nghiệp vào ví của máy này và vào thẳng vỏ khách. Tự làm mới khi hết hạn.
@@ -111,7 +112,7 @@ class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: ConnectStyle.ink),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: ConnectStyle.ink),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text('connect.device.title'.tr(), style: const TextStyle(color: ConnectStyle.ink, fontSize: 16, fontWeight: FontWeight.w700)),

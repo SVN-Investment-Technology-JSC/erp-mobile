@@ -13,6 +13,8 @@ import '../google/google_drive_screen.dart';
 import '../google/google_shortcut_widgets.dart';
 import 'shared_forms.dart';
 import 'shared_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một tài liệu công ty (web `DocumentDetail`): thông tin hồ sơ, phiên bản, nhật ký truy cập, xem trước, tải xuống,
 /// phiên bản mới, khoá, lưu trữ, nhân bản, chuyển vào Thùng rác. Trả `true` khi dữ liệu đã đổi.
@@ -83,7 +85,7 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? const Color(0xFFDC2626) : null, behavior: SnackBarBehavior.floating));
+      ..showSnackBar(SnackBar(content: Text(m), backgroundColor: error ? WebPalette.danger500 : null, behavior: SnackBarBehavior.floating));
   }
 
   Future<void> _run(Future<void> Function() action, {String? done, bool close = false}) async {
@@ -141,7 +143,7 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
           leading: BackButton(onPressed: () => Navigator.pop(context, _changed)),
         ),
         body: d == null
-            ? Center(child: _error != null ? Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))), TextButton(onPressed: _load, child: Text('common.retry'.tr()))]) : const CircularProgressIndicator())
+            ? Center(child: _error != null ? Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)), TextButton(onPressed: _load, child: Text('common.retry'.tr()))]) : const CircularProgressIndicator())
             : _body(d, rights, myId),
       ),
     );
@@ -169,12 +171,12 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
 
     return ListView(padding: const EdgeInsets.all(14), children: [
       Wrap(spacing: 6, children: [
-        if (d.docKind != null) SharedBadge(text: sharedDocumentKinds[d.docKind] ?? d.docKind!, color: const Color(0xFF2563EB)),
+        if (d.docKind != null) SharedBadge(text: sharedDocumentKinds[d.docKind] ?? d.docKind!, color: WebPalette.info500),
         SharedBadge(text: sharedConfidentialityLabels[d.confidentiality] ?? d.confidentiality, color: const Color(0xFF7C3AED)),
         if (d.archived) SharedBadge(text: 'shared.status.archived'.tr(), color: AppColors.slate500),
-        if (d.lockedByUserId != null) SharedBadge(text: lockedByOther ? 'shared.locked_other'.tr() : 'shared.locked_me'.tr(), color: const Color(0xFFB45309)),
-        if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: const Color(0xFFB91C1C)),
-        if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: const Color(0xFFB45309)),
+        if (d.lockedByUserId != null) SharedBadge(text: lockedByOther ? 'shared.locked_other'.tr() : 'shared.locked_me'.tr(), color: WebPalette.warning700Xb45309),
+        if (tone == 'expired') SharedBadge(text: 'shared.expired'.tr(), color: WebPalette.danger600Xb91c1c),
+        if (tone == 'soon') SharedBadge(text: 'shared.expiring_soon'.tr(), color: WebPalette.warning700Xb45309),
       ]),
       const SizedBox(height: 8),
       Container(
@@ -195,8 +197,8 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
       ),
       const SizedBox(height: 10),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        if (previewable) FilledButton.icon(onPressed: _busy ? null : () => _open(download: false), icon: const Icon(Icons.visibility_outlined, size: 18), label: Text('shared.action.view'.tr())),
-        if (rights.download) OutlinedButton.icon(onPressed: _busy || !uploaded ? null : () => _open(download: true), icon: const Icon(Icons.download_outlined, size: 18), label: Text('shared.action.download'.tr())),
+        if (previewable) FilledButton.icon(onPressed: _busy ? null : () => _open(download: false), icon: const Icon(LucideIcons.eye, size: 18), label: Text('shared.action.view'.tr())),
+        if (rights.download) OutlinedButton.icon(onPressed: _busy || !uploaded ? null : () => _open(download: true), icon: const Icon(LucideIcons.download, size: 18), label: Text('shared.action.download'.tr())),
         if (rights.download && _gStatus.enabled) OutlinedButton.icon(key: const Key('gdriveExport'), onPressed: _busy || !uploaded ? null : _exportToDrive, icon: const Icon(kGoogleDriveIcon, size: 18), label: Text('gdrive.export'.tr())),
         if (canEdit) OutlinedButton.icon(onPressed: _busy ? null : () async {
           final ok = await SharedVersionSheet.show(context, documentId: d.id, documentName: d.name);
@@ -205,7 +207,7 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
             _toast('shared.version.done'.tr());
             await _load();
           }
-        }, icon: const Icon(Icons.upload_file, size: 18), label: Text('shared.version.title'.tr())),
+        }, icon: const Icon(LucideIcons.fileUp, size: 18), label: Text('shared.version.title'.tr())),
         if (canEdit) OutlinedButton.icon(onPressed: _busy ? null : () async {
           final ok = await SharedDocumentEditSheet.show(context, d);
           if (ok == true) {
@@ -213,28 +215,28 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
             _toast('shared.doc.saved'.tr());
             await _load();
           }
-        }, icon: const Icon(Icons.edit_outlined, size: 18), label: Text('shared.doc.edit'.tr())),
-        if (rights.write && active && d.lockedByUserId == null) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.lock(d.id), done: 'shared.locked_done'.tr()), icon: const Icon(Icons.lock_outline, size: 18), label: Text('shared.action.lock'.tr())),
-        if (active && canUnlock) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.unlock(d.id), done: 'shared.unlocked_done'.tr()), icon: const Icon(Icons.lock_open, size: 18), label: Text('shared.action.unlock'.tr())),
-        if (rights.write && active) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.duplicate(d.id), done: 'shared.duplicated'.tr()), icon: const Icon(Icons.copy_outlined, size: 18), label: Text('shared.action.duplicate'.tr())),
+        }, icon: const Icon(LucideIcons.pencil, size: 18), label: Text('shared.doc.edit'.tr())),
+        if (rights.write && active && d.lockedByUserId == null) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.lock(d.id), done: 'shared.locked_done'.tr()), icon: const Icon(LucideIcons.lock, size: 18), label: Text('shared.action.lock'.tr())),
+        if (active && canUnlock) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.unlock(d.id), done: 'shared.unlocked_done'.tr()), icon: const Icon(LucideIcons.lockOpen, size: 18), label: Text('shared.action.unlock'.tr())),
+        if (rights.write && active) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.duplicate(d.id), done: 'shared.duplicated'.tr()), icon: const Icon(LucideIcons.copy, size: 18), label: Text('shared.action.duplicate'.tr())),
         if (rights.remove && active)
           OutlinedButton.icon(
             onPressed: _busy ? null : () async {
               final ok = await confirmDialog(context, title: 'shared.archive_title'.tr(args: {'name': d.name}), body: 'shared.archive_body'.tr(), okLabel: 'shared.action.archive'.tr(), danger: true);
               if (ok == true) await _run(() => _repo.archive(d.id), done: 'shared.archived'.tr());
             },
-            icon: const Icon(Icons.archive_outlined, size: 18),
+            icon: const Icon(LucideIcons.archive, size: 18),
             label: Text('shared.action.archive'.tr()),
           ),
-        if (rights.remove && !active) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.restore(d.id), done: 'shared.restored'.tr()), icon: const Icon(Icons.unarchive_outlined, size: 18), label: Text('shared.action.restore'.tr())),
+        if (rights.remove && !active) OutlinedButton.icon(onPressed: _busy ? null : () => _run(() => _repo.restore(d.id), done: 'shared.restored'.tr()), icon: const Icon(LucideIcons.archiveRestore, size: 18), label: Text('shared.action.restore'.tr())),
         if (rights.remove)
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFB91C1C)),
+            style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger600Xb91c1c),
             onPressed: _busy || lockedByOther ? null : () async {
               final ok = await confirmDialog(context, title: 'shared.delete_title'.tr(args: {'name': d.name}), body: 'shared.delete_body'.tr(), okLabel: 'shared.to_trash'.tr(), danger: true);
               if (ok == true) await _run(() => _repo.deleteDocument(d.id), done: 'shared.deleted'.tr(), close: true);
             },
-            icon: const Icon(Icons.delete_outline, size: 18),
+            icon: const Icon(LucideIcons.trash2, size: 18),
             label: Text('shared.to_trash'.tr()),
           ),
       ]),
@@ -253,11 +255,11 @@ class _SharedDocumentDetailScreenState extends State<SharedDocumentDetailScreen>
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text((v.changeNote ?? '').isNotEmpty ? v.changeNote! : v.fileName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 Text([v.uploadedByName, formatSharedDateTime(v.createdAt), if (!v.incomplete) formatBytes(v.sizeBytes!)].whereType<String>().where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
-                if (v.incomplete) SharedBadge(text: 'shared.version.incomplete'.tr(), color: const Color(0xFFB45309)),
-                if (!v.incomplete && v.id == d.currentVersionId) SharedBadge(text: 'shared.version.current'.tr(), color: const Color(0xFF047857)),
+                if (v.incomplete) SharedBadge(text: 'shared.version.incomplete'.tr(), color: WebPalette.warning700Xb45309),
+                if (!v.incomplete && v.id == d.currentVersionId) SharedBadge(text: 'shared.version.current'.tr(), color: WebPalette.success700X047857),
               ]),
             ),
-            if (rights.download) IconButton(onPressed: v.incomplete ? null : () => _open(versionId: v.id, download: true), icon: const Icon(Icons.download_outlined, size: 20)),
+            if (rights.download) IconButton(onPressed: v.incomplete ? null : () => _open(versionId: v.id, download: true), icon: const Icon(LucideIcons.download, size: 20)),
           ]),
         ),
       const SizedBox(height: 12),

@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 import '../../data/models/notification_models.dart';
 import '../providers/notification_provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/theme/web_theme/brand_slot_icons.dart';
 import '../../data/services/notification_router.dart';
 import '../../../call/presentation/widgets/call_push_guide.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -180,7 +183,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -191,32 +194,32 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     children: [
                       Text(
                         'notif.settings.title'.tr(),
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                   Text(
                     'notif.settings.subtitle'.tr(),
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
                   // Hướng dẫn nhận cuộc gọi khi tắt app (chỉ Android, thu gọn).
                   const CallPushGuideCard(),
                   const SizedBox(height: 14),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const Divider(height: 1, color: WebPalette.neutral100),
                   const SizedBox(height: 10),
                   Expanded(
                     child: prefs.isEmpty
                         ? Center(
                             child: Text('notif.settings.using_default'.tr(),
-                                style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                                style: TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                           )
                         : ListView.separated(
                             itemCount: prefs.length,
-                            separatorBuilder: (_, index) => const Divider(height: 16, color: Color(0xFFF8FAFC)),
+                            separatorBuilder: (_, index) => const Divider(height: 16, color: WebPalette.neutral50),
                             itemBuilder: (c, i) {
                               final p = prefs[i];
                               return Row(
@@ -227,7 +230,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                       color: p.module.color.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: Icon(p.module.icon, size: 18, color: p.module.color),
+                                    child: BrandSlotIcon.lucide(p.module.slot, p.module.icon, size: 18, color: p.module.color),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -236,18 +239,18 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                       children: [
                                         Text(
                                           NotificationRecord.formatCategoryLabel(p.category),
-                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                                         ),
                                         Text(
                                           'notif.module_label'.tr(args: {'module': p.module.displayName}),
-                                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                         ),
                                       ],
                                     ),
                                   ),
                                   Switch(
                                     value: p.feedEnabled,
-                                    activeThumbColor: const Color(0xFF2563EB),
+                                    activeThumbColor: WebPalette.info500,
                                     onChanged: (val) {
                                       setModalState(() {
                                         prefs[i] = NotificationPreference(
@@ -280,8 +283,6 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -332,7 +333,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -348,7 +349,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                   fontSize: 15.5,
                   fontWeight: FontWeight.bold,
                   letterSpacing: -0.2,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -359,7 +360,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444),
+                  color: WebPalette.danger400Xef4444,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -381,7 +382,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             padding: const EdgeInsets.all(6),
             constraints: const BoxConstraints(),
             onPressed: () => _showPreferencesDialog(context),
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFF475569), size: 20),
+            icon: const Icon(LucideIcons.slidersHorizontal, color: WebPalette.neutral600, size: 20),
           ),
           if (notiProvider.unreadCount > 0)
             TextButton(
@@ -395,7 +396,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF2563EB),
+                  color: WebPalette.info500,
                 ),
               ),
             ),
@@ -403,7 +404,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1),
+          child: Container(color: WebPalette.neutral200, height: 1),
         ),
       ),
       body: RefreshIndicator(
@@ -419,11 +420,11 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 onChanged: (val) => setState(() => _searchKeyword = val),
                 decoration: InputDecoration(
                   hintText: 'notif.search_hint'.tr(),
-                  hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _searchKeyword.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                          icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                           onPressed: () {
                             _searchController.clear();
                             setState(() => _searchKeyword = '');
@@ -431,7 +432,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                         )
                       : null,
                   filled: true,
-                  fillColor: const Color(0xFFF1F5F9),
+                  fillColor: WebPalette.neutral100,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -450,7 +451,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                   Container(
                     padding: const EdgeInsets.all(2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -484,18 +485,18 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                         height: scaledExtent(context, 36),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          color: _selectedGroupKey != null ? const Color(0xFFEFF6FF) : Colors.white,
+                          color: _selectedGroupKey != null ? WebPalette.neutral100Xeff6ff : Colors.white,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: _selectedGroupKey != null ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                            color: _selectedGroupKey != null ? WebPalette.info300X93c5fd : WebPalette.neutral200,
                           ),
                         ),
                         child: Row(
                           children: [
                             Icon(
-                              Icons.search_rounded,
+                              LucideIcons.search,
                               size: 15,
-                              color: _selectedGroupKey != null ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+                              color: _selectedGroupKey != null ? WebPalette.info500 : WebPalette.neutral400,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -506,7 +507,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: _selectedGroupKey != null ? FontWeight.w600 : FontWeight.w500,
-                                  color: _selectedGroupKey != null ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                                  color: _selectedGroupKey != null ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
                                 ),
                               ),
                             ),
@@ -521,11 +522,11 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                 },
                                 child: const Padding(
                                   padding: EdgeInsets.only(left: 4),
-                                  child: Icon(Icons.close_rounded, size: 15, color: Color(0xFF2563EB)),
+                                  child: Icon(LucideIcons.x, size: 15, color: WebPalette.info500),
                                 ),
                               )
                             else
-                              const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: Color(0xFF64748B)),
+                              const Icon(LucideIcons.chevronDown, size: 17, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -534,7 +535,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 ],
               ),
             ),
-            Container(color: const Color(0xFFE2E8F0), height: 1),
+            Container(color: WebPalette.neutral200, height: 1),
 
             // 3. Notification List Body
             Expanded(
@@ -581,7 +582,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+            color: active ? WebPalette.neutral900 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -595,10 +596,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: n.isRead ? Colors.white : const Color(0xFFF0F9FF),
+          color: n.isRead ? Colors.white : WebPalette.neutral100Xf0f9ff,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: n.isRead ? const Color(0xFFE2E8F0) : const Color(0xFFBAE6FD),
+            color: n.isRead ? WebPalette.neutral200 : WebPalette.info200Xbae6fd,
           ),
           boxShadow: [
             BoxShadow(
@@ -618,7 +619,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 color: n.module.color.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(n.module.icon, size: 20, color: n.module.color),
+              child: BrandSlotIcon.lucide(n.module.slot, n.module.icon, size: 20, color: n.module.color),
             ),
             const SizedBox(width: 12),
 
@@ -653,14 +654,14 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: WebPalette.neutral100,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   n.categoryVietnamese,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                  style: const TextStyle(fontSize: 9.5, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                                 ),
                               ),
                             ),
@@ -671,7 +672,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                       Text(
                         n.timeAgo,
                         maxLines: 1,
-                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                        style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                       ),
                     ],
                   ),
@@ -681,13 +682,13 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: n.isRead ? FontWeight.w600 : FontWeight.bold,
-                      color: const Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     n.body,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.35),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral600, height: 1.35),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -710,7 +711,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: n.module.color),
                           ),
                           const SizedBox(width: 2),
-                          Icon(Icons.arrow_forward_ios, size: 10, color: n.module.color),
+                          Icon(LucideIcons.chevronRight, size: 10, color: n.module.color),
                         ],
                       ),
                     ],
@@ -734,21 +735,21 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.notifications_off_outlined, size: 44, color: Color(0xFF94A3B8)),
+              child: const Icon(LucideIcons.bellOff, size: 44, color: WebPalette.neutral400),
             ),
             const SizedBox(height: 16),
             Text(
               'notif.empty.title'.tr(),
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
             ),
             const SizedBox(height: 6),
             Text(
               'notif.empty.desc'.tr(),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, height: 1.4),
             ),
           ],
         ),
@@ -804,7 +805,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
             Container(
               width: 38,
               height: 4,
-              decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -813,11 +814,11 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                   const Expanded(
                     child: Text(
                       'Lọc theo nhóm thông báo',
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -831,11 +832,11 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'Tìm nhóm...',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 16),
+                          icon: const Icon(LucideIcons.x, size: 16),
                           onPressed: () {
                             _queryCtrl.clear();
                             setState(() => _query = '');
@@ -844,7 +845,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                       : null,
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFFF1F5F9),
+                  fillColor: WebPalette.neutral100,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
@@ -852,7 +853,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                 ),
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Flexible(
               child: Scrollbar(
                 child: ListView(
@@ -861,19 +862,19 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                   children: [
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.all_inbox_rounded, size: 18, color: Color(0xFF475569)),
+                      leading: const Icon(LucideIcons.inbox, size: 18, color: WebPalette.neutral600),
                       title: const Text('Tất cả nhóm', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       trailing: widget.selectedKey == null
-                          ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF2563EB))
+                          ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                           : null,
                       onTap: () => Navigator.pop(context, (key: null, label: '')),
                     ),
-                    const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 1, indent: 16, endIndent: 16, color: WebPalette.neutral100),
                     if (filtered.isEmpty)
                       const Padding(
                         padding: EdgeInsets.all(24),
                         child: Center(
-                          child: Text('Không tìm thấy nhóm phù hợp.', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+                          child: Text('Không tìm thấy nhóm phù hợp.', style: TextStyle(fontSize: 13, color: WebPalette.neutral400)),
                         ),
                       )
                     else
@@ -887,7 +888,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                              color: selected ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+                              color: selected ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
                             ),
                           ),
                           trailing: Row(
@@ -897,17 +898,17 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: WebPalette.neutral100,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
                                     '${opt.count}',
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                                   ),
                                 ),
                               if (selected) ...[
                                 const SizedBox(width: 6),
-                                const Icon(Icons.check_rounded, size: 18, color: Color(0xFF2563EB)),
+                                const Icon(LucideIcons.check, size: 18, color: WebPalette.info500),
                               ],
                             ],
                           ),

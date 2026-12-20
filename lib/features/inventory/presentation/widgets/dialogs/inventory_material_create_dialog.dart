@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../utils/inventory_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventoryMaterialCreateDialog extends StatefulWidget {
   final Future<void> Function()? onCreated;
@@ -114,7 +116,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Đã thêm vật tư $code thành công.'),
-          backgroundColor: const Color(0xFF15803D),
+          backgroundColor: WebPalette.success600X15803d,
         ),
       );
       widget.onCreated?.call();
@@ -153,27 +155,27 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         SizedBox(height: 4),
                         Text(
                           'Khai báo mã SKU, định mức tồn và phương thức quản lý định danh (Sê-ri hoặc Lô).',
-                          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
 
             // Body Form
             Expanded(
@@ -189,7 +191,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                       const SizedBox(height: 6),
                       TextField(
                         controller: _codeController,
-                        style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                         decoration: _inputDecoration('VD: VT-RO-LE-01, VT-DAU-02…'),
                       ),
                       const SizedBox(height: 14),
@@ -198,7 +200,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                       const SizedBox(height: 6),
                       TextField(
                         controller: _nameController,
-                        style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                         decoration: _inputDecoration('VD: Rơ-le bảo vệ so lệch, Dầu biến áp…'),
                       ),
                       const SizedBox(height: 14),
@@ -275,7 +277,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                                 TextField(
                                   controller: _warrantyController,
                                   keyboardType: TextInputType.number,
-                                  style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                                  style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                                   decoration: _inputDecoration('Bỏ trống nếu chưa khai'),
                                 ),
                               ],
@@ -297,7 +299,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                                 TextField(
                                   controller: _minStockController,
                                   keyboardType: TextInputType.number,
-                                  style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                                  style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                                   decoration: _inputDecoration('0'),
                                 ),
                               ],
@@ -313,7 +315,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                                 TextField(
                                   controller: _maxStockController,
                                   keyboardType: TextInputType.number,
-                                  style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                                  style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                                   decoration: _inputDecoration('100'),
                                 ),
                               ],
@@ -331,7 +333,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                           controller: _priceController,
                           keyboardType: TextInputType.number,
                           inputFormatters: [MoneyInputFormatter()],
-                          style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                           decoration: _inputDecoration('Chưa khai báo'),
                         ),
                         const SizedBox(height: 18),
@@ -342,21 +344,21 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                       const SizedBox(height: 8),
                       _buildTrackingCard(
                         id: 'SERIAL',
-                        icon: Icons.qr_code_2_rounded,
+                        icon: LucideIcons.qrCode,
                         title: 'Theo Sê-ri (SN)',
                         subtitle: 'Mỗi chiếc có số SN riêng biệt (thiết bị, rơ-le, máy biến áp, motor…).',
                       ),
                       const SizedBox(height: 8),
                       _buildTrackingCard(
                         id: 'LOT',
-                        icon: Icons.layers_outlined,
+                        icon: LucideIcons.layers,
                         title: 'Theo Lô (Lot/Batch)',
                         subtitle: 'Quản lý mẻ/kiện, hạn dùng FEFO, kiểm định (dầu, cáp, hoá chất…).',
                       ),
                       const SizedBox(height: 8),
                       _buildTrackingCard(
                         id: 'NONE',
-                        icon: Icons.inventory_2_outlined,
+                        icon: LucideIcons.package,
                         title: 'Thông thường',
                         subtitle: 'Quản lý tồn thuần túy theo số lượng, không cần định danh chi tiết.',
                       ),
@@ -366,19 +368,19 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: const [
-                            Icon(Icons.info_outline, size: 16, color: Color(0xFF64748B)),
+                            Icon(LucideIcons.info, size: 16, color: WebPalette.neutral500),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Số lượng nhập, kho lưu trữ và giá trị sẽ được ghi nhận qua các Phiếu Nhập kho thông thường.',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                               ),
                             ),
                           ],
@@ -391,7 +393,7 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
             ),
 
             // Footer
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: Row(
@@ -400,8 +402,8 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                   OutlinedButton(
                     onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF475569),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: WebPalette.neutral600,
+                      side: const BorderSide(color: WebPalette.neutral300),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -411,14 +413,12 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : _handleSubmit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary))
                         : const Text('Thêm vật tư', style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ],
@@ -434,12 +434,12 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
     return Text.rich(
       TextSpan(
         text: label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
         children: [
           if (isRequired)
             const TextSpan(
               text: ' *',
-              style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold),
+              style: TextStyle(color: WebPalette.danger500, fontWeight: FontWeight.bold),
             ),
         ],
       ),
@@ -449,17 +449,17 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: WebPalette.neutral300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+        borderSide: const BorderSide(color: WebPalette.info500, width: 1.5),
       ),
     );
   }
@@ -474,13 +474,13 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
           isExpanded: true,
-          style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
           items: items,
           onChanged: onChanged,
         ),
@@ -501,10 +501,10 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral200,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -512,12 +512,12 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+              isSelected ? LucideIcons.circleDot : LucideIcons.circle,
               size: 18,
-              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+              color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
             ),
             const SizedBox(width: 10),
-            Icon(icon, size: 18, color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+            Icon(icon, size: 18, color: isSelected ? WebPalette.info500 : WebPalette.neutral500),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -528,13 +528,13 @@ class _InventoryMaterialCreateDialogState extends State<InventoryMaterialCreateD
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFF0F172A),
+                      color: isSelected ? WebPalette.info800X1e3a8a : WebPalette.neutral900,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                 ],
               ),

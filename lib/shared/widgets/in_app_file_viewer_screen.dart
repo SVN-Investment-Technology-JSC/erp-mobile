@@ -19,6 +19,8 @@ import '../../core/network/api_client_helper.dart';
 import 'in_app_media_player.dart';
 import 'zoomable_image.dart';
 import '../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// `officeLegacy`: Word/Excel/PowerPoint đời cũ và OpenDocument (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`), xem qua bản PDF
 /// máy chủ chuyển; `archive`: tệp nén không đọc được trong app (`.rar .7z .tar .gz`...) nên bấm là tải về.
@@ -322,7 +324,7 @@ class InAppFileViewerScreen extends StatefulWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(msg, maxLines: 2, overflow: TextOverflow.ellipsis),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+        backgroundColor: isError ? WebPalette.danger500 : WebPalette.success500,
       ),
     );
   }
@@ -845,7 +847,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -854,14 +856,14 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           widget.fileName,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
         ),
         actions: [
           if (_kind == InAppFileKind.text && _csvRows != null)
             IconButton(
               tooltip: _csvAsTable ? 'Xem dạng chữ' : 'Xem dạng bảng',
               onPressed: () => setState(() => _csvAsTable = !_csvAsTable),
-              icon: Icon(_csvAsTable ? Icons.notes_rounded : Icons.table_chart_outlined, color: const Color(0xFF475569)),
+              icon: Icon(_csvAsTable ? LucideIcons.alignLeft : LucideIcons.table2, color: WebPalette.neutral600),
             ),
           if ((widget.url ?? '').isNotEmpty &&
               _kind != InAppFileKind.image &&
@@ -872,7 +874,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             IconButton(
               tooltip: 'Mở bằng trình xem hệ thống',
               onPressed: _openInAppBrowser,
-              icon: const Icon(Icons.open_in_new_rounded, color: Color(0xFF475569), size: 21),
+              icon: const Icon(LucideIcons.externalLink, color: WebPalette.neutral600, size: 21),
             ),
           IconButton(
             key: const Key('viewerDownloadTop'),
@@ -880,7 +882,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             onPressed: _downloading ? null : _handleSave,
             icon: _downloading
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.download_rounded, color: Color(0xFF2563EB)),
+                : const Icon(LucideIcons.download, color: WebPalette.info500),
           ),
           if (widget.canDelete && widget.onDelete != null)
             IconButton(
@@ -888,7 +890,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               onPressed: _deleting ? null : _handleDelete,
               icon: _deleting
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626)),
+                  : const Icon(LucideIcons.trash2, color: WebPalette.danger500),
             ),
         ],
       ),
@@ -900,7 +902,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               child: Container(
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                  border: Border(top: BorderSide(color: WebPalette.neutral200)),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
@@ -917,12 +919,12 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       ),
                     _ViewerAction(
                       key: const Key('viewerDownload'),
-                      icon: Icons.download_rounded,
+                      icon: LucideIcons.download,
                       label: 'Tải xuống',
                       onTap: _downloading ? null : _handleSave,
                     ),
                     _ViewerAction(
-                      icon: Icons.ios_share_rounded,
+                      icon: LucideIcons.share,
                       label: 'Chia sẻ',
                       onTap: _downloading ? null : _handleDownload,
                     ),
@@ -941,7 +943,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           children: [
             CircularProgressIndicator(strokeWidth: 2.5),
             SizedBox(height: 12),
-            Text('Đang mở tệp xem trước...', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+            Text('Đang mở tệp xem trước...', style: TextStyle(fontSize: 13, color: WebPalette.neutral500)),
           ],
         ),
       );
@@ -967,7 +969,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
       case InAppFileKind.image:
         if (_bytes == null) return _buildFallbackCard('Không có dữ liệu ảnh.');
         return Container(
-          color: const Color(0xFF0F172A),
+          color: WebPalette.neutral900,
           width: double.infinity,
           height: double.infinity,
           child: ZoomableImage(
@@ -997,7 +999,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.7)),
+                border: Border(bottom: BorderSide(color: WebPalette.neutral200, width: 0.7)),
               ),
               child: Row(
                 children: [
@@ -1027,7 +1029,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                         current.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                       ),
                     ),
                   const SizedBox(width: 8),
@@ -1038,16 +1040,16 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             if (current.totalRows > current.rows.length)
               Container(
                 width: double.infinity,
-                color: const Color(0xFFFEF3C7),
+                color: WebPalette.primary100Xfef3c7,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Text(
                   'Đang hiển thị ${current.rows.length}/${current.totalRows} dòng đầu. Bấm Tải về hoặc Mở ngoài để xem toàn bộ.',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.warning800X92400e),
                 ),
               ),
             Expanded(
               child: current.rows.isEmpty || maxCols == 0
-                  ? const Center(child: Text('Sheet trống.', style: TextStyle(color: Color(0xFF94A3B8))))
+                  ? const Center(child: Text('Sheet trống.', style: TextStyle(color: WebPalette.neutral400)))
                   : _buildZoomableExcelTable(current.rows, maxCols),
             ),
           ],
@@ -1071,12 +1073,12 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Table(
                     defaultColumnWidth: const FixedColumnWidth(140),
-                    border: TableBorder.all(color: const Color(0xFFCBD5E1), width: 0.7),
+                    border: TableBorder.all(color: WebPalette.neutral300, width: 0.7),
                     children: rows.asMap().entries.map((entry) {
                       final isHdr = entry.key == 0;
                       final r = entry.value;
                       return TableRow(
-                        decoration: BoxDecoration(color: isHdr ? const Color(0xFFEFF6FF) : Colors.white),
+                        decoration: BoxDecoration(color: isHdr ? WebPalette.neutral100Xeff6ff : Colors.white),
                         children: List.generate(maxCols, (c) {
                           final val = c < r.length ? r[c] : '';
                           return Padding(
@@ -1086,7 +1088,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: isHdr ? FontWeight.w700 : FontWeight.w400,
-                                color: const Color(0xFF0F172A),
+                                color: WebPalette.neutral900,
                               ),
                             ),
                           );
@@ -1102,7 +1104,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                   fontSize: b.isHeading ? 16 : 14,
                   fontWeight: b.isHeading ? FontWeight.w700 : FontWeight.w400,
                   height: 1.5,
-                  color: const Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               );
             },
@@ -1121,19 +1123,19 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             return Row(
               children: [
                 Icon(
-                  e.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+                  e.isDir ? LucideIcons.folder : LucideIcons.file,
                   size: 18,
-                  color: e.isDir ? const Color(0xFFD97706) : const Color(0xFF2563EB),
+                  color: e.isDir ? WebPalette.warning600Xd97706 : WebPalette.info500,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     e.name,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                   ),
                 ),
                 if (!e.isDir)
-                  Text('$kb KB', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                  Text('$kb KB', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
               ],
             );
           },
@@ -1142,7 +1144,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
       case InAppFileKind.video:
       case InAppFileKind.audio:
         return Container(
-          color: const Color(0xFF0F172A),
+          color: WebPalette.neutral900,
           width: double.infinity,
           height: double.infinity,
           child: InAppMediaPlayer(
@@ -1171,7 +1173,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             padding: const EdgeInsets.all(16),
             child: SelectableText(
               content.isEmpty ? '(Tệp trống)' : content,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.45, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.45, color: WebPalette.neutral900),
             ),
           ),
         );
@@ -1185,9 +1187,9 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
     final pct = (_excelScale * 100).round();
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: WebPalette.neutral100,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1197,7 +1199,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(Icons.remove_rounded, size: 16, color: Color(0xFF334155)),
+              child: Icon(LucideIcons.minus, size: 16, color: WebPalette.neutral700),
             ),
           ),
           InkWell(
@@ -1206,7 +1208,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
               child: Text(
                 '$pct%',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
               ),
             ),
           ),
@@ -1215,7 +1217,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(Icons.add_rounded, size: 16, color: Color(0xFF334155)),
+              child: Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral700),
             ),
           ),
         ],
@@ -1241,7 +1243,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
     }
 
     return Container(
-      color: const Color(0xFFF1F5F9),
+      color: WebPalette.neutral100,
       width: double.infinity,
       height: double.infinity,
       child: InteractiveViewer(
@@ -1255,11 +1257,11 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+              border: Border.all(color: WebPalette.neutral300, width: 0.8),
             ),
             child: Table(
               columnWidths: colWidths,
-              border: TableBorder.all(color: const Color(0xFFE2E8F0), width: 0.7),
+              border: TableBorder.all(color: WebPalette.neutral200, width: 0.7),
               defaultVerticalAlignment: TableCellVerticalAlignment.middle,
               children: List.generate(rows.length, (rowIdx) {
                 final row = rows[rowIdx];
@@ -1267,8 +1269,8 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                 return TableRow(
                   decoration: BoxDecoration(
                     color: isHeader
-                        ? const Color(0xFFEFF6FF)
-                        : (rowIdx.isEven ? Colors.white : const Color(0xFFF8FAFC)),
+                        ? WebPalette.neutral100Xeff6ff
+                        : (rowIdx.isEven ? Colors.white : WebPalette.neutral50),
                   ),
                   children: [
                     Padding(
@@ -1279,7 +1281,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFF94A3B8),
+                          color: WebPalette.neutral400,
                         ),
                       ),
                     ),
@@ -1292,7 +1294,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: isHeader ? FontWeight.w700 : FontWeight.w400,
-                            color: const Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                             height: 1.3,
                           ),
                         ),
@@ -1317,23 +1319,23 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.insert_drive_file_outlined, size: 44, color: Color(0xFF2563EB)),
+              const Icon(LucideIcons.file, size: 44, color: WebPalette.info500),
               const SizedBox(height: 12),
               Text(
                 widget.fileName,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
               ),
               const SizedBox(height: 8),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -1346,17 +1348,17 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       _kind != InAppFileKind.archive)
                     OutlinedButton.icon(
                       onPressed: _openInAppBrowser,
-                      icon: const Icon(Icons.open_in_browser_rounded, size: 17),
+                      icon: const Icon(LucideIcons.externalLink, size: 17),
                       label: const Text('Mở lại trình xem'),
                     ),
                   FilledButton.icon(
                     onPressed: _downloading ? null : _handleSave,
-                    icon: const Icon(Icons.download_rounded, size: 17),
+                    icon: const Icon(LucideIcons.download, size: 17),
                     label: const Text('Tải xuống'),
                   ),
                   OutlinedButton.icon(
                     onPressed: _downloading ? null : _handleDownload,
-                    icon: const Icon(Icons.ios_share_rounded, size: 17),
+                    icon: const Icon(LucideIcons.share, size: 17),
                     label: const Text('Chia sẻ'),
                   ),
                 ],
@@ -1378,7 +1380,7 @@ class _ViewerAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = onTap == null ? const Color(0xFF94A3B8) : const Color(0xFF0F172A);
+    final color = onTap == null ? WebPalette.neutral400 : WebPalette.neutral900;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),

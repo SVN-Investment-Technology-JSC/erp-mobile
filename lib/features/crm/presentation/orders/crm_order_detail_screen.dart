@@ -20,6 +20,8 @@ import '../utils/crm_scope.dart';
 import 'crm_order_create_sheet.dart';
 import 'crm_order_receivable_panel.dart';
 import 'crm_order_sheets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết đơn bán (web `orders/order-detail.tsx`, T4-16): thông tin, ghi chú thông tin đơn, công nợ / duyệt vượt
 /// hạn mức, dòng hàng (bảng giá, kho giữ hàng, đã giữ, đã lập đợt, đã giao, serial, giá vốn thực tế), kế hoạch giao
@@ -549,19 +551,19 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(color: WebPalette.danger100Xfecaca),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFDC2626)),
+                const Icon(LucideIcons.triangleAlert, size: 18, color: WebPalette.danger500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'crm.orders.material_missing_warning'.tr(args: {'count': missingLines.length}),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -572,9 +574,9 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: WebPalette.primary50,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: WebPalette.primary300Xfde68a),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -582,7 +584,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                 for (final w in d.quantityWarnings)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: Text('• $w', style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                    child: Text('• $w', style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e)),
                   ),
               ],
             ),
@@ -730,7 +732,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                 if (actions.contains(CrmOrderAction.plan))
                   CrmButton(
                     label: 'crm.orders.delivery.add'.tr(),
-                    icon: Icons.add_rounded,
+                    icon: LucideIcons.plus,
                     outlined: true,
                     onPressed: _busy || d.lines.isEmpty ? null : () => _plan(d),
                   ),
@@ -784,7 +786,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
       trailing: linesEditable
           ? TextButton.icon(
               onPressed: _busy || d.priceListId == null ? null : () => _addLine(d),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text('crm.orders.lines.add'.tr()),
             )
           : null,
@@ -958,7 +960,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'crm.orders.remove'.tr(),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20, color: CrmColors.danger),
+                  icon: const Icon(LucideIcons.trash2, size: 20, color: CrmColors.danger),
                   onPressed: _busy ? null : () => _removeLine(d, line),
                 ),
             ],
@@ -1012,7 +1014,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
       trailing: canRequestAll
           ? TextButton.icon(
               onPressed: _busy ? null : () => _requestIssueAll(d),
-              icon: const Icon(Icons.local_shipping_outlined, size: 16),
+              icon: const Icon(LucideIcons.truck, size: 16),
               label: Text('crm.orders.delivery.request_all'.tr(), style: const TextStyle(fontSize: 12)),
             )
           : null,
@@ -1133,7 +1135,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
                 if (canRequest)
                   CrmButton(
                     label: 'crm.orders.delivery.request'.tr(),
-                    icon: Icons.local_shipping_outlined,
+                    icon: LucideIcons.truck,
                     onPressed: _busy ? null : () => _requestIssue(d, delivery),
                   ),
                 if (canCancelIssue)

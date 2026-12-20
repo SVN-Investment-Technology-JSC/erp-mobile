@@ -2,6 +2,8 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../data/hrm_secondment_api.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình Điều động nhân viên & QLTT cho HCNS (`hrm.secondment.manage`).
 class HrmSecondmentsView extends StatefulWidget {
@@ -72,28 +74,28 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
   Color _statusBg(String st) {
     switch (st) {
       case 'EFFECTIVE':
-        return const Color(0xFFDCFCE7);
+        return WebPalette.success50Xdcfce7;
       case 'PENDING':
-        return const Color(0xFFFEF3C7);
+        return WebPalette.primary100Xfef3c7;
       case 'REJECTED':
       case 'CANCELLED':
-        return const Color(0xFFFEE2E2);
+        return WebPalette.danger50Xfee2e2;
       default:
-        return const Color(0xFFF1F5F9);
+        return WebPalette.neutral100;
     }
   }
 
   Color _statusFg(String st) {
     switch (st) {
       case 'EFFECTIVE':
-        return const Color(0xFF15803D);
+        return WebPalette.success600X15803d;
       case 'PENDING':
-        return const Color(0xFFB45309);
+        return WebPalette.warning700Xb45309;
       case 'REJECTED':
       case 'CANCELLED':
-        return const Color(0xFFB91C1C);
+        return WebPalette.danger600Xb91c1c;
       default:
-        return const Color(0xFF475569);
+        return WebPalette.neutral600;
     }
   }
 
@@ -140,11 +142,11 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
                   },
                   decoration: InputDecoration(
                     hintText: 'Tìm nhân viên, QLTT, nơi đến...',
-                    hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                    hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 16),
+                            icon: const Icon(LucideIcons.x, size: 16),
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _query = '');
@@ -154,7 +156,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
                         : null,
                     isDense: true,
                     filled: true,
-                    fillColor: const Color(0xFFF1F5F9),
+                    fillColor: WebPalette.neutral100,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   ),
                 ),
@@ -162,7 +164,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
               const SizedBox(width: 8),
               FilledButton.icon(
                 onPressed: _openCreateSheet,
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: const Text('Tạo lệnh', style: TextStyle(fontSize: 12.5)),
               ),
             ],
@@ -211,7 +213,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
                           Center(
                             child: Text(
                               'Chưa có lệnh điều động nào.',
-                              style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                              style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                             ),
                           ),
                         ],
@@ -231,7 +233,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: WebPalette.neutral200),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,7 +246,7 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
                                           style: const TextStyle(
                                             fontSize: 14.5,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF0F172A),
+                                            color: WebPalette.neutral900,
                                           ),
                                         ),
                                       ),
@@ -268,13 +270,13 @@ class _HrmSecondmentsViewState extends State<HrmSecondmentsView> {
                                   const SizedBox(height: 6),
                                   Text(
                                     'QLTT: ${o.actingManagerName.isNotEmpty ? o.actingManagerName : o.actingManagerUserId} · ${o.fromDate} → ${o.toDate}',
-                                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+                                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700),
                                   ),
                                   if (o.destination.isNotEmpty) ...[
                                     const SizedBox(height: 3),
                                     Text(
                                       'Nơi đến: ${o.destination}',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ],
@@ -378,10 +380,10 @@ class _CreateSecondmentSheetState extends State<_CreateSecondmentSheet> {
               dense: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                side: const BorderSide(color: WebPalette.neutral200),
               ),
               title: Text(_employee?.fullName ?? 'Chọn nhân viên điều động *'),
-              trailing: const Icon(Icons.search_rounded, size: 18),
+              trailing: const Icon(LucideIcons.search, size: 18),
               onTap: () => _pickPerson(isActingManager: false),
             ),
             const SizedBox(height: 8),
@@ -389,10 +391,10 @@ class _CreateSecondmentSheetState extends State<_CreateSecondmentSheet> {
               dense: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                side: const BorderSide(color: WebPalette.neutral200),
               ),
               title: Text(_actingManager?.fullName ?? 'Chọn QLTT (Quản lý trực tiếp tạm thời) *'),
-              trailing: const Icon(Icons.search_rounded, size: 18),
+              trailing: const Icon(LucideIcons.search, size: 18),
               onTap: () => _pickPerson(isActingManager: true),
             ),
             const SizedBox(height: 8),
@@ -506,10 +508,10 @@ class _PersonSearchPickerSheetState extends State<_PersonSearchPickerSheet> {
               onChanged: (v) => setState(() => _q = v),
               decoration: InputDecoration(
                 hintText: 'Tìm theo tên hoặc phòng ban...',
-                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                prefixIcon: const Icon(LucideIcons.search, size: 18),
                 isDense: true,
                 filled: true,
-                fillColor: const Color(0xFFF1F5F9),
+                fillColor: WebPalette.neutral100,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
@@ -603,13 +605,13 @@ class _SecondmentDetailSheetState extends State<_SecondmentDetailSheet> {
                 ),
               if (st == 'DRAFT' || st == 'PENDING')
                 OutlinedButton(
-                  style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                  style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger500),
                   onPressed: _busy ? null : () => _run(() => widget.api.cancel(o.id), 'Đã huỷ lệnh điều động.'),
                   child: const Text('Huỷ lệnh'),
                 ),
               TextButton.icon(
                 onPressed: _busy ? null : () => _run(() => widget.api.sync(o.id), 'Đã đối soát trạng thái với Quy trình.'),
-                icon: const Icon(Icons.sync_rounded, size: 16),
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: const Text('Đối soát'),
               ),
             ],

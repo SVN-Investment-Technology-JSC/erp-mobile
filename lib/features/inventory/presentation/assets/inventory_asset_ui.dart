@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // ----------------------------------------------------------------------------- Nhãn (web inventory-labels)
 
@@ -51,10 +53,10 @@ class InvTone {
   final Color border;
   const InvTone(this.fg, this.bg, this.border);
 
-  static const success = InvTone(Color(0xFF047857), Color(0xFFECFDF5), Color(0xFFA7F3D0));
-  static const info = InvTone(Color(0xFF1D4ED8), Color(0xFFEFF6FF), Color(0xFFBFDBFE));
-  static const warn = InvTone(Color(0xFFB45309), Color(0xFFFFFBEB), Color(0xFFFDE68A));
-  static const danger = InvTone(Color(0xFFB91C1C), Color(0xFFFEF2F2), Color(0xFFFECACA));
+  static const success = InvTone(WebPalette.success700X047857, WebPalette.success50Xecfdf5, WebPalette.success200Xa7f3d0);
+  static const info = InvTone(WebPalette.info600X1d4ed8, WebPalette.neutral100Xeff6ff, WebPalette.info200Xbfdbfe);
+  static const warn = InvTone(WebPalette.warning700Xb45309, WebPalette.primary50, WebPalette.primary300Xfde68a);
+  static const danger = InvTone(WebPalette.danger600Xb91c1c, WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca);
   static const muted = InvTone(AppColors.slate500, AppColors.slate100, AppColors.slate300);
 
   static InvTone of(String type) => switch (type) {
@@ -66,25 +68,25 @@ class InvTone {
 }
 
 InvTone invCustodyTone(InvCustodyState s) => switch (s) {
-      InvCustodyState.inUse => const InvTone(Color(0xFF15803D), Color(0xFFF0FDF4), Color(0xFFBBF7D0)),
-      InvCustodyState.maintenance => const InvTone(Color(0xFFB45309), Color(0xFFFFFBEB), Color(0xFFFDE68A)),
-      InvCustodyState.inStock => const InvTone(Color(0xFF1D4ED8), Color(0xFFEFF6FF), Color(0xFFBFDBFE)),
+      InvCustodyState.inUse => const InvTone(WebPalette.success600X15803d, WebPalette.neutral100Xf0fdf4, WebPalette.success100Xbbf7d0),
+      InvCustodyState.maintenance => const InvTone(WebPalette.warning700Xb45309, WebPalette.primary50, WebPalette.primary300Xfde68a),
+      InvCustodyState.inStock => const InvTone(WebPalette.info600X1d4ed8, WebPalette.neutral100Xeff6ff, WebPalette.info200Xbfdbfe),
       InvCustodyState.stopped => const InvTone(AppColors.slate600, AppColors.slate100, AppColors.slate300),
-      InvCustodyState.disposed => const InvTone(Color(0xFF991B1B), Color(0xFFFEF2F2), Color(0xFFFECACA)),
+      InvCustodyState.disposed => const InvTone(WebPalette.danger700X991b1b, WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca),
     };
 
 /// Web `ASSET_STATUS_TONE` (bảng liệt kê).
 InvTone invAssetStatusTone(String status) => switch (status) {
-      'OPERATING' => const InvTone(Color(0xFF166534), Color(0xFFF0FDF4), Color(0xFFBBF7D0)),
-      'STOPPED' => const InvTone(Color(0xFF991B1B), Color(0xFFFEF2F2), Color(0xFFFECACA)),
+      'OPERATING' => const InvTone(WebPalette.success700X166534, WebPalette.neutral100Xf0fdf4, WebPalette.success100Xbbf7d0),
+      'STOPPED' => const InvTone(WebPalette.danger700X991b1b, WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca),
       'MAINTENANCE' => InvTone.warn,
       _ => InvTone.muted,
     };
 
 Color invCriticalityColor(String c) => switch (c) {
-      'CRITICAL' => const Color(0xFFDC2626),
-      'HIGH' => const Color(0xFFEA580C),
-      'MEDIUM' => const Color(0xFF0284C7),
+      'CRITICAL' => WebPalette.danger500,
+      'HIGH' => WebPalette.warning500Xea580c,
+      'MEDIUM' => WebPalette.info700X0284c7,
       _ => AppColors.slate500,
     };
 
@@ -115,12 +117,12 @@ class InvCodeTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
+          color: WebPalette.neutral100Xeff6ff,
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: const Color(0xFFBFDBFE)),
+          border: Border.all(color: WebPalette.info200Xbfdbfe),
         ),
         child: Text(code,
-            style: const TextStyle(fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+            style: const TextStyle(fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
       );
 }
 
@@ -189,11 +191,11 @@ class InvErrorBox extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: WebPalette.danger50Xfef2f2,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFFECACA)),
+          border: Border.all(color: WebPalette.danger100Xfecaca),
         ),
-        child: Text(message, style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B))),
+        child: Text(message, style: const TextStyle(fontSize: 13, color: WebPalette.danger700X991b1b)),
       );
 }
 
@@ -236,7 +238,7 @@ class InvFieldLabel extends StatelessWidget {
                 text: text,
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.slate700),
                 children: [
-                  if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFDC2626))),
+                  if (required) const TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger500)),
                 ],
               )),
             ),
@@ -258,11 +260,11 @@ InputDecoration invInputDecoration({String? hint, bool error = false, Widget? su
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.slate300)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: error ? const Color(0xFFEF4444) : AppColors.slate300),
+        borderSide: BorderSide(color: error ? WebPalette.danger400Xef4444 : AppColors.slate300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: error ? const Color(0xFFEF4444) : const Color(0xFF2563EB), width: 1.4),
+        borderSide: BorderSide(color: error ? WebPalette.danger400Xef4444 : WebPalette.info500, width: 1.4),
       ),
     );
 
@@ -340,10 +342,10 @@ class InvSelectField extends StatelessWidget {
                 onTap: () => onChanged(''),
                 child: const Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.close, size: 16, color: AppColors.slate400),
+                  child: Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
                 ),
               ),
-            const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: AppColors.slate500),
+            const Icon(LucideIcons.chevronDown, size: 20, color: AppColors.slate500),
           ],
         ),
       ),
@@ -416,7 +418,7 @@ class _InvOptionPickerState extends State<_InvOptionPicker> {
                     child: Text(widget.title,
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.slate900)),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -427,7 +429,7 @@ class _InvOptionPickerState extends State<_InvOptionPicker> {
                   autofocus: false,
                   decoration: invInputDecoration(
                     hint: widget.searchHint ?? 'inventory.assets.search'.tr(),
-                    prefix: const Icon(Icons.search, size: 18, color: AppColors.slate500),
+                    prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate500),
                   ),
                   onChanged: (v) => setState(() => _q = v),
                 ),
@@ -446,7 +448,7 @@ class _InvOptionPickerState extends State<_InvOptionPicker> {
                         return ListTile(
                           dense: true,
                           selected: isSel,
-                          selectedTileColor: const Color(0xFFEFF6FF),
+                          selectedTileColor: WebPalette.neutral100Xeff6ff,
                           title: Text(o.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                           subtitle: o.description != null
                               ? Text(o.description!, style: const TextStyle(fontSize: 12, color: AppColors.slate500))
@@ -454,8 +456,8 @@ class _InvOptionPickerState extends State<_InvOptionPicker> {
                           trailing: o.badge != null
                               ? Text(o.badge!,
                                   style: const TextStyle(
-                                      fontSize: 12, fontFamily: 'monospace', color: Color(0xFF2563EB), fontWeight: FontWeight.w600))
-                              : (isSel ? const Icon(Icons.check, size: 18, color: Color(0xFF2563EB)) : null),
+                                      fontSize: 12, fontFamily: 'monospace', color: WebPalette.info500, fontWeight: FontWeight.w600))
+                              : (isSel ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null),
                           onTap: () => Navigator.pop(context, o.value),
                         );
                       },
@@ -495,7 +497,7 @@ class InvSheetFrame extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(maxHeight: mq.size.height * 0.92),
         decoration: const BoxDecoration(
-          color: Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
         ),
         child: Column(
@@ -523,7 +525,7 @@ class InvSheetFrame extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close, color: AppColors.slate500), onPressed: onClose),
+                  IconButton(icon: const Icon(LucideIcons.x, color: AppColors.slate500), onPressed: onClose),
                 ],
               ),
             ),
@@ -565,7 +567,7 @@ Future<T?> invShowSheet<T>(BuildContext context, Widget child) => showAppModalBo
       builder: (_) => child,
     );
 
-ButtonStyle invPrimaryStyle({Color color = const Color(0xFF1D4ED8)}) => ElevatedButton.styleFrom(
+ButtonStyle invPrimaryStyle({Color color = WebPalette.info600X1d4ed8}) => ElevatedButton.styleFrom(
       backgroundColor: color,
       foregroundColor: Colors.white,
       disabledBackgroundColor: AppColors.slate300,
@@ -604,7 +606,7 @@ Future<bool> invConfirm(
           child: Text('inventory.assets.cancel'.tr(), style: const TextStyle(color: AppColors.slate500)),
         ),
         ElevatedButton(
-          style: invPrimaryStyle(color: danger ? const Color(0xFFDC2626) : const Color(0xFF1D4ED8)),
+          style: invPrimaryStyle(color: danger ? WebPalette.danger500 : WebPalette.info600X1d4ed8),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(okText ?? 'inventory.assets.continue'.tr()),
         ),
@@ -632,7 +634,7 @@ Future<void> invGuardedClose(BuildContext context, {required bool dirty, require
 void invToast(BuildContext context, String message, {bool error = false}) {
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
     content: Text(message),
-    backgroundColor: error ? const Color(0xFFB91C1C) : const Color(0xFF047857),
+    backgroundColor: error ? WebPalette.danger600Xb91c1c : WebPalette.success700X047857,
     behavior: SnackBarBehavior.floating,
   ));
 }

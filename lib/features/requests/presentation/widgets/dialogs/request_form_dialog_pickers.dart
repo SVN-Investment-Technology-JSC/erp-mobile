@@ -10,9 +10,9 @@ Widget _buildDropdownContainer({
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(
-      color: const Color(0xFFF8FAFC),
+      color: WebPalette.neutral50,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: const Color(0xFFCBD5E1)),
+      border: Border.all(color: WebPalette.neutral300),
     ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<String>(
@@ -20,13 +20,13 @@ Widget _buildDropdownContainer({
         menuMaxHeight: 280,
         borderRadius: BorderRadius.circular(12),
         value: items.contains(value) ? value : items.firstOrNull,
-        hint: Text(hint, style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
+        hint: Text(hint, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400)),
         items: items.map((opt) {
           return DropdownMenuItem<String>(
             value: opt,
             child: Text(
               opt,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral800),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -46,16 +46,16 @@ Widget _buildTextField({
   return TextField(
     controller: controller,
     maxLines: maxLines,
-    style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+    style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: WebPalette.neutral50,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: WebPalette.neutral300)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: WebPalette.neutral300)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: WebPalette.info500, width: 1.5)),
     ),
   );
 }
@@ -95,7 +95,7 @@ void _showNativeDateTimePicker({
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                    border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -103,11 +103,11 @@ void _showNativeDateTimePicker({
                       CupertinoButton(
                         padding: EdgeInsets.zero,
                         onPressed: () => Navigator.of(ctx).pop(),
-                        child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B), fontSize: 15)),
+                        child: const Text('Huỷ', style: TextStyle(color: WebPalette.neutral500, fontSize: 15)),
                       ),
                       const Text(
                         'Chọn ngày & giờ',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: WebPalette.neutral900),
                       ),
                       CupertinoButton(
                         padding: EdgeInsets.zero,
@@ -118,7 +118,7 @@ void _showNativeDateTimePicker({
                           );
                           Navigator.of(ctx).pop();
                         },
-                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF021E73), fontSize: 15)),
+                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.bold, color: WebPalette.info900X021e73, fontSize: 15)),
                       ),
                     ],
                   ),
@@ -201,7 +201,7 @@ Future<void> _showNativeTimeOnlyPicker({
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                    border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -209,11 +209,11 @@ Future<void> _showNativeTimeOnlyPicker({
                       CupertinoButton(
                         padding: EdgeInsets.zero,
                         onPressed: () => Navigator.of(ctx).pop(),
-                        child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B), fontSize: 15)),
+                        child: const Text('Huỷ', style: TextStyle(color: WebPalette.neutral500, fontSize: 15)),
                       ),
                       Text(
                         'Chọn $timeType',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: WebPalette.neutral900),
                       ),
                       CupertinoButton(
                         padding: EdgeInsets.zero,
@@ -221,7 +221,7 @@ Future<void> _showNativeTimeOnlyPicker({
                           onSelected(TimeOfDay(hour: tempDateTime.hour, minute: tempDateTime.minute));
                           Navigator.of(ctx).pop();
                         },
-                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF021E73), fontSize: 15)),
+                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.bold, color: WebPalette.info900X021e73, fontSize: 15)),
                       ),
                     ],
                   ),
@@ -283,7 +283,7 @@ void _showNativeDateOnlyPicker({
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                    border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -291,11 +291,11 @@ void _showNativeDateOnlyPicker({
                       CupertinoButton(
                         padding: EdgeInsets.zero,
                         onPressed: () => Navigator.of(ctx).pop(),
-                        child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B), fontSize: 15)),
+                        child: const Text('Huỷ', style: TextStyle(color: WebPalette.neutral500, fontSize: 15)),
                       ),
                       const Text(
                         'Chọn ngày',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: WebPalette.neutral900),
                       ),
                       CupertinoButton(
                         padding: EdgeInsets.zero,
@@ -303,7 +303,7 @@ void _showNativeDateOnlyPicker({
                           onSelected(tempDate);
                           Navigator.of(ctx).pop();
                         },
-                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF021E73), fontSize: 15)),
+                        child: const Text('Xong', style: TextStyle(fontWeight: FontWeight.bold, color: WebPalette.info900X021e73, fontSize: 15)),
                       ),
                     ],
                   ),
@@ -360,9 +360,9 @@ Widget _buildDateCapsule({
       height: scaledExtent(context, 42),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
       ),
       child: Row(
         children: [
@@ -372,12 +372,12 @@ Widget _buildDateCapsule({
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
                 letterSpacing: 0.2,
               ),
             ),
           ),
-          const Icon(Icons.calendar_month_outlined, size: 18, color: Color(0xFF64748B)),
+          const Icon(LucideIcons.calendarDays, size: 18, color: WebPalette.neutral500),
         ],
       ),
     ),
@@ -405,9 +405,9 @@ Widget _buildTimeCapsule({
       height: scaledExtent(context, 42),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
       ),
       child: Row(
         children: [
@@ -417,12 +417,12 @@ Widget _buildTimeCapsule({
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
                 letterSpacing: 0.2,
               ),
             ),
           ),
-          const Icon(Icons.access_time_rounded, size: 18, color: Color(0xFF64748B)),
+          const Icon(LucideIcons.clock, size: 18, color: WebPalette.neutral500),
         ],
       ),
     ),
@@ -453,9 +453,9 @@ Widget _buildDateTimeCapsule({
       height: scaledExtent(context, 42),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
       ),
       child: Row(
         children: [
@@ -464,11 +464,11 @@ Widget _buildDateTimeCapsule({
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: const Color(0xFF0EA5E9),
+              color: WebPalette.info600X0ea5e9,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0EA5E9).withValues(alpha: 0.5),
+                  color: WebPalette.info600X0ea5e9.withValues(alpha: 0.5),
                   blurRadius: 4,
                   spreadRadius: 1,
                 ),
@@ -483,7 +483,7 @@ Widget _buildDateTimeCapsule({
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
                 letterSpacing: 0.2,
               ),
             ),
@@ -492,11 +492,11 @@ Widget _buildDateTimeCapsule({
           Container(
             width: 1,
             height: 20,
-            color: const Color(0xFFCBD5E1),
+            color: WebPalette.neutral300,
           ),
           const SizedBox(width: 10),
           // Icon lịch
-          const Icon(Icons.calendar_month_outlined, size: 18, color: Color(0xFF64748B)),
+          const Icon(LucideIcons.calendarDays, size: 18, color: WebPalette.neutral500),
         ],
       ),
     ),
@@ -522,7 +522,7 @@ Widget _buildDateTimeRangeRow({
     children: [
       Text(
         fromLabel,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
       ),
       const SizedBox(height: 6),
       _buildDateTimeCapsule(
@@ -540,7 +540,7 @@ Widget _buildDateTimeRangeRow({
       const SizedBox(height: 10),
       Text(
         toLabel,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
       ),
       const SizedBox(height: 6),
       _buildDateTimeCapsule(
@@ -560,7 +560,7 @@ Widget _buildDateTimeRangeRow({
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: Color(0xFFDC2626),
+            color: WebPalette.danger500,
             height: 1.35,
           ),
         ),
@@ -580,7 +580,7 @@ Widget _buildAttachmentSection({
     children: [
       const Text(
         'Tệp đính kèm (không bắt buộc)',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
       ),
       const SizedBox(height: 6),
       InkWell(
@@ -590,39 +590,39 @@ Widget _buildAttachmentSection({
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: WebPalette.neutral300),
           ),
           child: selectedFileName != null
               ? Row(
                   children: [
-                    const Icon(Icons.attach_file, color: Color(0xFF2563EB), size: 20),
+                    const Icon(LucideIcons.paperclip, color: WebPalette.info500, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '$selectedFileName (${((selectedFileSize ?? 0) / 1024).toStringAsFixed(1)} KB)',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 16, color: Color(0xFFDC2626)),
+                      icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger500),
                       onPressed: onRemoveFile,
                     ),
                   ],
                 )
               : const Column(
                   children: [
-                    Icon(Icons.upload_file_outlined, color: Color(0xFF64748B), size: 24),
+                    Icon(LucideIcons.fileUp, color: WebPalette.neutral500, size: 24),
                     SizedBox(height: 4),
                     Text(
                       'Kéo tệp vào đây hoặc chọn tệp',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                     ),
                     SizedBox(height: 2),
                     Text(
                       'Hỗ trợ: PDF, DOC, DOCX, JPG, PNG (tối đa 10MB)',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
                     ),
                   ],
                 ),

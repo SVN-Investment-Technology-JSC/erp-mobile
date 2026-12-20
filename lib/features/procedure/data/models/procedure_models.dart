@@ -167,6 +167,8 @@ class ProcedureInstanceStep {
 
   bool get isCurrent => status == 'active' || status == 'ready';
   bool get isCompleted => status == 'completed';
+  /// Bước ở nhánh không đi (quy trình rẽ nhánh theo điều kiện): không ai phải làm, không tính vào tiến độ.
+  bool get isSkipped => status == 'skipped';
   bool get isFinanceStep =>
       (integration != null && integration!.isFinance) ||
       financeVoucher != null ||
@@ -441,6 +443,26 @@ class ProcedureAttachment {
   }
 }
 
+/// Tiến độ do máy chủ tính trên ĐƯỜNG ĐI thực tế (web `instance.progress`): bước ở nhánh không đi không nằm trong tổng.
+class ProcedureProgress {
+  final int completed;
+  final int total;
+  /// Phía trước còn điểm rẽ nhánh chưa quyết nên tổng chỉ là ước lượng (hiện `2/~5`).
+  final bool isEstimate;
+
+  const ProcedureProgress({required this.completed, required this.total, this.isEstimate = false});
+
+  static ProcedureProgress? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final completed = json['completed'];
+    final total = json['total'];
+    if (completed is! num || total is! num) return null;
+    return ProcedureProgress(completed: completed.toInt(), total: total.toInt(), isEstimate: json['isEstimate'] == true);
+  }
+
+  String get label => '$completed/${isEstimate ? '~' : ''}$total';
+}
+
 class ProcedureInstance {
   final String id;
   final String code;
@@ -485,6 +507,8 @@ class ProcedureInstance {
   final List<ProcedureLinkedRef> linkedChildren;
   /// Hồ sơ nhiều dự án: bảng phân bổ theo dự án; rỗng ở hồ sơ một dự án.
   final List<ProcedureProjectAllocation> projectAllocations;
+  /// Tiến độ máy chủ tính trên đường đi thực tế; null ở hồ sơ cũ chưa có (rơi về đếm theo [steps]).
+  final ProcedureProgress? progress;
 
   ProcedureInstance({
     required this.id,
@@ -524,6 +548,7 @@ class ProcedureInstance {
     this.linkedFrom,
     this.linkedChildren = const [],
     this.projectAllocations = const [],
+    this.progress,
   }) : category = category ?? 'models.procedure.default_category'.tr();
 
   factory ProcedureInstance.fromJson(Map<String, dynamic> json) {
@@ -658,7 +683,22 @@ class ProcedureInstance {
           for (final item in json['projectAllocations'] as List)
             if (item is Map) ProcedureProjectAllocation.fromJson(Map<String, dynamic>.from(item)),
       ],
+      progress: ProcedureProgress.fromJson(json['progress']),
     );
+  }
+
+  /// Các bước ĐI thực tế (bỏ bước ở nhánh không đi), theo thứ tự. Quy trình tuyến tính: bằng [steps].
+  List<ProcedureInstanceStep> get pathSteps => [for (final step in steps) if (!step.isSkipped) step];
+
+  /// Các bước ở nhánh không đi: gom một dòng ở cuối tiến trình để không ai nhầm là việc còn phải làm (như web).
+  List<ProcedureInstanceStep> get skippedSteps => [for (final step in steps) if (step.isSkipped) step];
+
+  /// Nhãn tiến độ `đã xong/tổng`: ưu tiên số máy chủ tính; hồ sơ cũ chưa có thì đếm trên đường đi (không tính nhánh không đi).
+  String get progressLabel {
+    final server = progress;
+    if (server != null) return server.label;
+    final path = pathSteps;
+    return '${path.where((step) => step.isCompleted).length}/${path.length}';
   }
 
   String get createdAt => startedAt.isNotEmpty ? startedAt : (completedAt ?? '');

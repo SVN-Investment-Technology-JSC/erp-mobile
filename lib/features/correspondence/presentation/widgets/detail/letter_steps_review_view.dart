@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Section 4: Ý kiến các bước duyệt matching Savina Web 1:1
 class LetterStepsReviewView extends StatelessWidget {
@@ -19,7 +20,7 @@ class LetterStepsReviewView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -37,7 +38,7 @@ class LetterStepsReviewView extends StatelessWidget {
             style: const TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF0F172A),
+              color: WebPalette.neutral900,
             ),
           ),
           const SizedBox(height: 12),
@@ -45,7 +46,7 @@ class LetterStepsReviewView extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: steps.length,
-            separatorBuilder: (context, index) => const Divider(height: 16, color: Color(0xFFF1F5F9)),
+            separatorBuilder: (context, index) => const Divider(height: 16, color: WebPalette.neutral100),
             itemBuilder: (context, index) {
               final step = steps[index];
               return _buildStepItem(step);
@@ -59,25 +60,25 @@ class LetterStepsReviewView extends StatelessWidget {
   Widget _buildStepItem(LetterStep step) {
     final returned = step.decision == 'returned' && step.status != 'done';
     String statusLabel = 'correspondence.detail_view.step_status_pending'.tr();
-    Color bgColor = const Color(0xFFF1F5F9);
-    Color textColor = const Color(0xFF64748B);
-    Color dotColor = const Color(0xFF94A3B8);
+    Color bgColor = WebPalette.neutral100;
+    Color textColor = WebPalette.neutral500;
+    Color dotColor = WebPalette.neutral400;
 
     if (returned) {
       statusLabel = 'correspondence.detail_view.step_status_failed'.tr();
-      bgColor = const Color(0xFFFEE2E2);
-      textColor = const Color(0xFFDC2626);
-      dotColor = const Color(0xFFEF4444);
+      bgColor = WebPalette.danger50Xfee2e2;
+      textColor = WebPalette.danger500;
+      dotColor = WebPalette.danger400Xef4444;
     } else if (step.status == 'done') {
       statusLabel = 'correspondence.detail_view.step_status_passed'.tr();
-      bgColor = const Color(0xFFECFDF5);
-      textColor = const Color(0xFF059669);
-      dotColor = const Color(0xFF10B981);
+      bgColor = WebPalette.success50Xecfdf5;
+      textColor = WebPalette.success600X059669;
+      dotColor = WebPalette.success500X10b981;
     } else if (step.status == 'active') {
       statusLabel = 'correspondence.detail_view.step_status_active'.tr();
-      bgColor = const Color(0xFFFEF3C7);
-      textColor = const Color(0xFFD97706);
-      dotColor = const Color(0xFFF59E0B);
+      bgColor = WebPalette.primary100Xfef3c7;
+      textColor = WebPalette.warning600Xd97706;
+      dotColor = WebPalette.warning500;
     }
 
     return Row(
@@ -92,21 +93,21 @@ class LetterStepsReviewView extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1E293B),
+                  color: WebPalette.neutral800,
                 ),
               ),
               if (step.assignees.isNotEmpty) ...[
                 const SizedBox(height: 3),
                 Text(
                   'correspondence.detail_view.step_approvers'.tr(args: {'names': step.assignees.join(", ")}),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                 ),
               ],
               if (step.actedAt != null && step.actedAt!.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
                   'correspondence.detail_view.step_acted'.tr(args: {'decision': returned ? 'correspondence.detail_view.step_decision_returned'.tr() : 'correspondence.detail_view.step_status_passed'.tr(), 'actor': step.actedByName ?? 'correspondence.detail_view.user_fallback'.tr(), 'time': CorrespondenceDateUtils.formatDateTime(step.actedAt)}),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                 ),
               ],
               if (step.note != null && step.note!.isNotEmpty) ...[
@@ -114,13 +115,13 @@ class LetterStepsReviewView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Text(
                     step.note!,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
                   ),
                 ),
               ],

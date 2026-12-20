@@ -12,6 +12,7 @@ import '../common/crm_format.dart';
 import '../common/crm_select.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn đối tượng xem (web `DOCUMENT_AUDIENCE_LABELS`).
 String crmDocumentAudienceLabel(String audience) =>
@@ -205,7 +206,7 @@ class _FilePickBox extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                p == null ? Icons.upload_file_rounded : Icons.insert_drive_file_outlined,
+                p == null ? LucideIcons.fileUp : LucideIcons.file,
                 color: CrmColors.primary,
                 size: 26,
               ),

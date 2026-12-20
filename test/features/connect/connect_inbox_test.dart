@@ -132,10 +132,12 @@ void main() {
     expect(chip.onSelected, isNull);
   });
 
-  group('Mời khách (nhân viên): ngăn trượt Tên -> Tạo lời mời -> màn QR', () {
+  group('Mời khách (nhân viên): ngăn trượt SĐT (tên không bắt buộc) -> Mời -> màn QR', () {
+    final opened = <String>[];
     Future<List<String>> pumpHost(WidgetTester tester) async {
       await setScreen(tester, width: 400, height: 1000);
       final shared = <String>[];
+      opened.clear();
       await tester.pumpWidget(wrapApp(
         auth: TestAuth(staff: true, grants: {'connect.invite.manage'}),
         home: Scaffold(
@@ -143,7 +145,13 @@ void main() {
             builder: (ctx) => Center(
               child: TextButton(
                 key: const Key('openInvite'),
-                onPressed: () => showConnectInviteSheet(ctx, repository: ConnectServices.instance.invite, share: (text, subject) async => shared.add(text), tenantName: 'savina'),
+                onPressed: () => showConnectInviteSheet(
+                  ctx,
+                  repository: ConnectServices.instance.invite,
+                  share: (text, subject) async => shared.add(text),
+                  tenantName: 'savina',
+                  onOpenConversation: (id) async => opened.add(id),
+                ),
                 child: const Text('open'),
               ),
             ),
@@ -154,6 +162,66 @@ void main() {
       await settle(tester);
       return shared;
     }
+
+    testWidgets('SĐT sai hoặc trống cả hai thì báo; Zalo OA tự gửi thì màn QR báo "Đã gửi qua Zalo"; "Mở trò chuyện" mở đúng khách vừa mời', (tester) async {
+      backend.zaloAutoAvailable = true;
+      await pumpHost(tester);
+      await tester.tap(find.byKey(const Key('inviteCreate')));
+      await settle(tester);
+      expect(find.text('Nhập số điện thoại hoặc tên khách.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('invitePhone')), '12345');
+      await tester.tap(find.byKey(const Key('inviteCreate')));
+      await settle(tester);
+      expect(find.text('Số điện thoại chưa đúng.'), findsOneWidget);
+      expect(find.byKey(const Key('inviteQr')), findsNothing);
+
+      await tester.enterText(find.byKey(const Key('invitePhone')), '0912 345 678');
+      await tester.tap(find.byKey(const Key('inviteCreate')));
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('inviteQr')), findsOneWidget);
+      expect(find.text('Mời 0912 345 678'), findsOneWidget, reason: 'mời chỉ bằng SĐT: tên tạm là số');
+      expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời qua Zalo tới 0912 345 678');
+      final created = backend.tenant('demo').inbox.values.last;
+      expect(created.assigneeId, 'staff-1', reason: 'người mời là người phụ trách');
+      await tester.ensureVisible(find.byKey(const Key('inviteOpenChat')));
+      await tester.tap(find.byKey(const Key('inviteOpenChat')));
+      await settle(tester, frames: 10);
+      expect(opened, [created.conversation.id]);
+      expect(find.byKey(const Key('inviteQr')), findsNothing);
+    });
+
+    testWidgets('SĐT của khách ĐÃ vào: không cần link, mở luôn trò chuyện; SĐT chưa vào: link mới', (tester) async {
+      backend.zaloAutoAvailable = false;
+      await pumpHost(tester);
+      await tester.enterText(find.byKey(const Key('invitePhone')), '0987000111');
+      await tester.tap(find.byKey(const Key('inviteCreate')));
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('inviteZaloStatus')), findsNothing, reason: 'OA chưa cấu hình: không báo gì, nhân viên tự gửi link');
+      final first = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
+      await tester.tap(find.byKey(const Key('inviteQrClose')));
+      await settle(tester);
+
+      await tester.tap(find.byKey(const Key('openInvite')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('invitePhone')), '+84987000111');
+      await tester.tap(find.byKey(const Key('inviteCreate')));
+      await settle(tester, frames: 10);
+      expect(find.textContaining('Link mới, link cũ hết hiệu lực'), findsOneWidget);
+      expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, isNot(first));
+      await tester.tap(find.byKey(const Key('inviteQrClose')));
+      await settle(tester);
+
+      final t = backend.tenant('demo');
+      final item = t.inbox.values.firstWhere((i) => i.customer?.phone == '0987000111');
+      t.inbox[item.conversation.id] = ConnectInboxItem(conversation: item.conversation, status: item.status, assigneeId: item.assigneeId, customer: ConnectCustomerInfo(id: item.customer!.id, displayName: item.customer!.displayName, phone: '0987000111'));
+      await tester.tap(find.byKey(const Key('openInvite')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('invitePhone')), '0987000111');
+      await tester.tap(find.byKey(const Key('inviteCreate')));
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('inviteQr')), findsNothing);
+      expect(opened, [item.conversation.id]);
+    });
 
     testWidgets('chỉ cần tên (SĐT không bắt buộc) -> QR lớn, "Gửi qua Zalo" soạn sẵn câu mời, "Sao chép link"; không có email', (tester) async {
       var copied = '';
@@ -166,7 +234,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester);
-      expect(find.text('Hãy nhập tên khách.'), findsOneWidget, reason: 'thiếu tên');
+      expect(find.text('Nhập số điện thoại hoặc tên khách.'), findsOneWidget, reason: 'thiếu cả SĐT và tên');
       expect(find.byKey(const Key('inviteQr')), findsNothing);
 
       await tester.enterText(find.byKey(const Key('inviteName')), 'Chị Lan');
@@ -198,6 +266,7 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester, frames: 10);
       expect(backend.invites.values.last.phone, '0987654321');
+      expect(backend.tenant('demo').inbox.values.last.customer?.phone, '0987654321');
       expect(find.text('Mời Anh Bình'), findsOneWidget);
     });
 

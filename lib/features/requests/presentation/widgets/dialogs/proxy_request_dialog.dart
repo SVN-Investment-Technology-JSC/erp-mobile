@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dữ liệu Bước 1 của luồng "Tạo đơn hộ nhân viên" (đồng bộ 1:1 với Web):
 /// Chọn Loại đơn -> Chọn Nhân viên (theo `/request-proxy/candidates?kind=`) -> Nhập Lý do tạo hộ -> Tiếp tục sang form chi tiết.
@@ -163,22 +165,22 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.person_add_alt_1_outlined, color: Color(0xFF0F172A), size: 22),
+                const Icon(LucideIcons.userPlus, color: WebPalette.neutral900, size: 22),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Tạo đơn hộ nhân viên', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                      Text('Tạo đơn hộ nhân viên', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900)),
                       SizedBox(height: 2),
                       Text(
                         'Đơn được gửi duyệt như đơn của nhân viên và ghi nhận bạn là người tạo.',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),
@@ -193,12 +195,12 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                 if (widget.embedded) ...[
                   const Text(
                     'Đơn được gửi duyệt như đơn của nhân viên và ghi nhận bạn là người tạo.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
                   const SizedBox(height: 12),
                 ],
                 // 1. Loại đơn (lọc theo capabilities)
-                const Text('Loại đơn', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+                const Text('Loại đơn', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -206,9 +208,9 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                   children: _kinds.map((k) {
                     final selected = _selectedKind == k;
                     return ChoiceChip(
-                      label: Text(_kindLabels[k] ?? k, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: selected ? Colors.white : const Color(0xFF1E293B))),
+                      label: Text(_kindLabels[k] ?? k, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: selected ? Colors.white : WebPalette.neutral800)),
                       selected: selected,
-                      selectedColor: const Color(0xFF2563EB),
+                      selectedColor: WebPalette.info500,
                       onSelected: (_) {
                         if (_selectedKind == k) return;
                         setState(() => _selectedKind = k);
@@ -220,18 +222,18 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                 const SizedBox(height: 14),
 
                 // 2. Tạo cho (danh sách ứng viên từ /request-proxy/candidates?kind=)
-                const Text('Tạo cho *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+                const Text('Tạo cho *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 if (_loadError != null)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: WebPalette.danger50Xfef2f2,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                      border: Border.all(color: WebPalette.danger200Xfca5a5),
                     ),
-                    child: Text(_loadError!, style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w600)),
+                    child: Text(_loadError!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w600)),
                   )
                 else ...[
                   TextField(
@@ -239,11 +241,11 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Tìm nhân viên theo tên hoặc mã...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       suffixIcon: _searchCtrl.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, size: 16),
+                              icon: const Icon(LucideIcons.x, size: 16),
                               onPressed: () {
                                 _searchCtrl.clear();
                                 setState(() {});
@@ -260,18 +262,18 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: WebPalette.neutral100Xeff6ff,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                        border: Border.all(color: WebPalette.info200Xbfdbfe),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle, size: 16, color: Color(0xFF2563EB)),
+                          const Icon(LucideIcons.circleCheck, size: 16, color: WebPalette.info500),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               '$_selectedEmployeeName${_selectedEmployeeCode.isNotEmpty ? ' ($_selectedEmployeeCode)' : ''}',
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E3A8A)),
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.info800X1e3a8a),
                             ),
                           ),
                           InkWell(
@@ -280,7 +282,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                               _selectedEmployeeName = '';
                               _selectedEmployeeCode = '';
                             }),
-                            child: const Icon(Icons.close, size: 16, color: Color(0xFF64748B)),
+                            child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
@@ -288,7 +290,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                   Container(
                     constraints: const BoxConstraints(maxHeight: 190),
                     decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: _loadingEmps
@@ -296,13 +298,13 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                         : filtered.isEmpty
                             ? const Padding(
                                 padding: EdgeInsets.all(16),
-                                child: Center(child: Text('Không có nhân viên nào trong phạm vi tạo đơn hộ', style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)))),
+                                child: Center(child: Text('Không có nhân viên nào trong phạm vi tạo đơn hộ', style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500))),
                               )
                             : Scrollbar(
                                 child: ListView.separated(
                                   shrinkWrap: true,
                                   itemCount: filtered.length,
-                                  separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                  separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                                   itemBuilder: (_, i) {
                                     final emp = filtered[i];
                                     final isSelected = emp['id'] == _selectedEmployeeId;
@@ -313,12 +315,12 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                                     return ListTile(
                                       dense: true,
                                       selected: isSelected,
-                                      selectedTileColor: const Color(0xFFEFF6FF),
-                                      title: Text(emp['name'] ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                                      selectedTileColor: WebPalette.neutral100Xeff6ff,
+                                      title: Text(emp['name'] ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
                                       subtitle: subParts.isNotEmpty
-                                          ? Text(subParts.join(' · '), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))
+                                          ? Text(subParts.join(' · '), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500))
                                           : null,
-                                      trailing: isSelected ? const Icon(Icons.check_circle, size: 18, color: Color(0xFF2563EB)) : null,
+                                      trailing: isSelected ? const Icon(LucideIcons.circleCheck, size: 18, color: WebPalette.info500) : null,
                                       onTap: () => setState(() {
                                         _selectedEmployeeId = emp['id'];
                                         _selectedEmployeeName = emp['name'] ?? '';
@@ -333,7 +335,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                 const SizedBox(height: 14),
 
                 // 3. Lý do tạo hộ * (bắt buộc, tối đa 500 ký tự — khớp Web 1:1)
-                const Text('Lý do tạo hộ *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+                const Text('Lý do tạo hộ *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _reasonCtrl,
@@ -342,7 +344,7 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Ví dụ: nhân viên báo ốm qua điện thoại, đang công tác ngoài, chưa có máy tính...',
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     contentPadding: const EdgeInsets.all(12),
                   ),
@@ -371,9 +373,9 @@ class _ProxyRequestDialogState extends State<ProxyRequestDialog> {
                 child: ElevatedButton(
                   onPressed: canContinue ? _handleContinue : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308),
-                    foregroundColor: const Color(0xFF0F172A),
-                    disabledBackgroundColor: const Color(0xFFFEF08A),
+                    backgroundColor: WebPalette.primary600Xeab308,
+                    foregroundColor: WebPalette.neutral900,
+                    disabledBackgroundColor: WebPalette.primary300Xfef08a,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

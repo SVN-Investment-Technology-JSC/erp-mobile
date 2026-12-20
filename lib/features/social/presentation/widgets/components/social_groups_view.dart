@@ -4,6 +4,8 @@ import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
 import '../../screens/social_group_screen.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialGroupsView extends StatefulWidget {
   final Function(String groupId, String groupName) onGroupSelected;
@@ -106,7 +108,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
               Container(
                 height: scaledExtent(context, 36),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: TextField(
@@ -118,11 +120,11 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                   },
                   decoration: InputDecoration(
                     hintText: 'Tìm kiếm nhóm...',
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                    prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 14, color: Color(0xFF94A3B8)),
+                            icon: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
@@ -148,11 +150,11 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                         _loadGroups();
                       }
                     },
-                    selectedColor: const Color(0xFFEFF6FF),
+                    selectedColor: WebPalette.neutral100Xeff6ff,
                     labelStyle: TextStyle(
                       fontSize: 12.5,
                       fontWeight: _tab == 'all' ? FontWeight.bold : FontWeight.normal,
-                      color: _tab == 'all' ? const Color(0xFF2563EB) : const Color(0xFF475569),
+                      color: _tab == 'all' ? WebPalette.info500 : WebPalette.neutral600,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -165,11 +167,11 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                         _loadGroups();
                       }
                     },
-                    selectedColor: const Color(0xFFEFF6FF),
+                    selectedColor: WebPalette.neutral100Xeff6ff,
                     labelStyle: TextStyle(
                       fontSize: 12.5,
                       fontWeight: _tab == 'mine' ? FontWeight.bold : FontWeight.normal,
-                      color: _tab == 'mine' ? const Color(0xFF2563EB) : const Color(0xFF475569),
+                      color: _tab == 'mine' ? WebPalette.info500 : WebPalette.neutral600,
                     ),
                   ),
                 ],
@@ -178,7 +180,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
           ),
         ),
 
-        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+        const Divider(height: 1, color: WebPalette.neutral200),
 
         // Groups List
         Expanded(
@@ -190,7 +192,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                     ? Center(
                         child: Text(
                           _tab == 'mine' ? 'Bạn chưa tham gia nhóm nào.' : 'Chưa có nhóm nào được tạo.',
-                          style: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
+                          style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
                         ),
                       )
                     : ListView.separated(
@@ -206,7 +208,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                               boxShadow: const [
                                 BoxShadow(
                                   color: Color(0x04000000),
@@ -224,10 +226,10 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                       width: 42,
                                       height: 42,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFEFF6FF),
+                                        color: WebPalette.neutral100Xeff6ff,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
-                                      child: const Icon(Icons.groups_rounded, color: Color(0xFF2563EB), size: 24),
+                                      child: const Icon(LucideIcons.users, color: WebPalette.info500, size: 24),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -239,7 +241,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                             style: const TextStyle(
                                               fontSize: 14.5,
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF0F172A),
+                                              color: WebPalette.neutral900,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -248,7 +250,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                                 decoration: BoxDecoration(
-                                                  color: isPublic ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                                                  color: isPublic ? WebPalette.success50Xdcfce7 : WebPalette.primary100Xfef3c7,
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
                                                 child: Text(
@@ -256,14 +258,14 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                                   style: TextStyle(
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.w600,
-                                                    color: isPublic ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                                                    color: isPublic ? WebPalette.success500 : WebPalette.warning600Xd97706,
                                                   ),
                                                 ),
                                               ),
                                               const SizedBox(width: 6),
                                               Text(
                                                 '${g.memberCount} thành viên · ${g.postCount} bài viết',
-                                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                                               ),
                                             ],
                                           ),
@@ -276,13 +278,13 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                   const SizedBox(height: 10),
                                   Text(
                                     g.description!,
-                                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.35),
+                                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600, height: 1.35),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ],
                                 const SizedBox(height: 12),
-                                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                const Divider(height: 1, color: WebPalette.neutral100),
                                 const SizedBox(height: 8),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.end,
@@ -303,8 +305,6 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                       ElevatedButton(
                                         onPressed: () => widget.onGroupSelected(g.id, g.name),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFF2563EB),
-                                          foregroundColor: Colors.white,
                                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                           elevation: 0,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -320,7 +320,7 @@ class _SocialGroupsViewState extends State<SocialGroupsView> {
                                       ElevatedButton(
                                         onPressed: () => _toggleJoin(g),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: const Color(0xFF059669),
+                                          backgroundColor: WebPalette.success600X059669,
                                           foregroundColor: Colors.white,
                                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                           elevation: 0,

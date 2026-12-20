@@ -5,24 +5,26 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tiện ích hiển thị dùng chung cho khu vực kiểm kê.
 class StocktakeUi {
   StocktakeUi._();
 
-  static const blue50 = Color(0xFFEFF6FF);
-  static const blue200 = Color(0xFFBFDBFE);
-  static const blue600 = Color(0xFF2563EB);
-  static const blue700 = Color(0xFF1D4ED8);
-  static const red50 = Color(0xFFFEF2F2);
-  static const red200 = Color(0xFFFECACA);
-  static const red600 = Color(0xFFDC2626);
-  static const amber50 = Color(0xFFFFFBEB);
-  static const amber300 = Color(0xFFFCD34D);
-  static const amber700 = Color(0xFFB45309);
-  static const green700 = Color(0xFF15803D);
-  static const indigo100 = Color(0xFFE0E7FF);
-  static const indigo800 = Color(0xFF3730A3);
+  static const blue50 = WebPalette.neutral100Xeff6ff;
+  static const blue200 = WebPalette.info200Xbfdbfe;
+  static const blue600 = WebPalette.info500;
+  static const blue700 = WebPalette.info600X1d4ed8;
+  static const red50 = WebPalette.danger50Xfef2f2;
+  static const red200 = WebPalette.danger100Xfecaca;
+  static const red600 = WebPalette.danger500;
+  static const amber50 = WebPalette.primary50;
+  static const amber300 = WebPalette.primary400Xfcd34d;
+  static const amber700 = WebPalette.warning700Xb45309;
+  static const green700 = WebPalette.success600X15803d;
+  static const indigo100 = WebPalette.info100Xe0e7ff;
+  static const indigo800 = WebPalette.info700X3730a3;
 
   static final NumberFormat _qty = NumberFormat('#,##0.###', 'vi_VN');
   static final NumberFormat _money = NumberFormat('#,##0', 'vi_VN');
@@ -75,10 +77,10 @@ class StocktakeUi {
   /// (nền, viền, chữ) như STATUS_BADGE của web.
   static (Color, Color, Color) statusColors(String status) => switch (status) {
         StocktakeStatuses.counting => (blue50, blue200, blue700),
-        StocktakeStatuses.pendingApproval => (const Color(0xFFFEFCE8), const Color(0xFFFEF08A), const Color(0xFF854D0E)),
+        StocktakeStatuses.pendingApproval => (WebPalette.primary50Xfefce8, WebPalette.primary300Xfef08a, WebPalette.warning800X854d0e),
         StocktakeStatuses.approved => (AppColors.emerald50, AppColors.emerald200, AppColors.emerald700),
-        StocktakeStatuses.posted => (const Color(0xFFF0FDF4), const Color(0xFF86EFAC), green700),
-        StocktakeStatuses.cancelled => (red50, red200, const Color(0xFFB91C1C)),
+        StocktakeStatuses.posted => (WebPalette.neutral100Xf0fdf4, WebPalette.success300X86efac, green700),
+        StocktakeStatuses.cancelled => (red50, red200, WebPalette.danger600Xb91c1c),
         _ => (AppColors.slate100, AppColors.slate300, AppColors.slate600),
       };
 
@@ -127,7 +129,7 @@ class StocktakeUi {
         fillColor: Colors.white,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: error ? const Color(0xFFF87171) : AppColors.slate200),
+          borderSide: BorderSide(color: error ? WebPalette.danger300Xf87171 : AppColors.slate200),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -170,7 +172,7 @@ class StocktakeUi {
                   Expanded(child: Padding(padding: const EdgeInsets.only(top: 6), child: title)),
                   IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.close, color: AppColors.slate500),
+                    icon: const Icon(LucideIcons.x, color: AppColors.slate500),
                     tooltip: 'inventory.stocktake.close'.tr(),
                   ),
                 ],
@@ -251,7 +253,7 @@ class _PickerSheetState extends State<_PickerSheet> {
               onChanged: (v) => setState(() => _q = v),
               decoration: StocktakeUi.input(
                 hint: 'inventory.stocktake.search_hint'.tr(),
-                prefix: const Icon(Icons.search, size: 20, color: AppColors.slate400),
+                prefix: const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
               ),
             ),
           ),
@@ -280,7 +282,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                         subtitle: o.description == null || o.description!.isEmpty
                             ? null
                             : Text(o.description!, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-                        trailing: sel ? const Icon(Icons.check, color: StocktakeUi.blue600, size: 18) : null,
+                        trailing: sel ? const Icon(LucideIcons.check, color: StocktakeUi.blue600, size: 18) : null,
                         onTap: () => Navigator.pop(context, o.value),
                       );
                     },
@@ -327,11 +329,11 @@ class StocktakeSelectField extends StatelessWidget {
                 onTap: onClear,
                 child: const Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(Icons.close, size: 16, color: AppColors.slate400),
+                  child: Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
                 ),
               )
             else
-              const Icon(Icons.expand_more, size: 18, color: AppColors.slate400),
+              const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.slate400),
           ],
         ),
       ),

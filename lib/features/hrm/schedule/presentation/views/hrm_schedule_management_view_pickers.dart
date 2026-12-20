@@ -48,7 +48,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                             : 'hrm_schedule.chon_nhan_vien_ap_dung'.tr(),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -56,7 +56,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     onChanged: (val) => setModalState(() => query = val),
                     decoration: InputDecoration(
                       hintText: 'hrm_schedule.tim_theo_ma_hoac_ten_nhan_vien'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -95,15 +95,15 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                             userId: hasOptions ? null : _employees[idx].userId,
                             name: empName,
                             size: 40,
-                            background: isForRelease ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
-                            foreground: isForRelease ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                            background: isForRelease ? WebPalette.danger50Xfef2f2 : WebPalette.neutral100Xeff6ff,
+                            foreground: isForRelease ? WebPalette.danger500 : WebPalette.info500,
                           ),
                           title: Text(empName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                           subtitle: Text('$empCode • $dept', style: const TextStyle(fontSize: 11)),
                           trailing: isSelected
                               ? Icon(
-                                  Icons.check_circle,
-                                  color: isForRelease ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                                  LucideIcons.circleCheck,
+                                  color: isForRelease ? WebPalette.danger500 : WebPalette.info500,
                                 )
                               : null,
                         );
@@ -159,7 +159,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                         'hrm_schedule.chon_nhieu_nhan_vien_da_chon'.tr(args: {'length': currentSelection.length}),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -167,7 +167,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     onChanged: (val) => setModalState(() => query = val),
                     decoration: InputDecoration(
                       hintText: 'hrm_schedule.tim_theo_ma_hoac_ten_nhan_vien'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -191,7 +191,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                         final isSelected = currentSelection.contains(empId);
                         return CheckboxListTile(
                           value: isSelected,
-                          activeColor: isForRelease ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                          activeColor: isForRelease ? WebPalette.danger500 : WebPalette.info500, checkColor: Colors.white,
                           onChanged: (val) {
                             setModalState(() {
                               if (val == true) {
@@ -215,8 +215,8 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(ctx),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isForRelease ? const Color(0xFFDC2626) : const Color(0xFFF59E0B),
-                        foregroundColor: isForRelease ? Colors.white : const Color(0xFF1E293B),
+                        backgroundColor: isForRelease ? WebPalette.danger500 : WebPalette.warning500,
+                        foregroundColor: isForRelease ? Colors.white : WebPalette.neutral800,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
@@ -267,17 +267,17 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                             children: [
                               Text(
                                 'hrm_schedule.lich_su_thay_doi_phan_ca'.tr(),
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                               SizedBox(height: 2),
                               Text(
                                 'hrm_schedule.cac_dot_phan_ca_huy_va_sao_chep_gan'.tr(),
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                        IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -291,20 +291,20 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.history_toggle_off_rounded, size: 48, color: Color(0xFFCBD5E1)),
+                                  Icon(LucideIcons.history, size: 48, color: WebPalette.neutral300),
                                   SizedBox(height: 10),
                                   Text(
                                     'hrm_schedule.chua_co_lich_su_thay_doi_phan_ca'.tr(),
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF475569),
+                                      color: WebPalette.neutral600,
                                     ),
                                   ),
                                   SizedBox(height: 4),
                                   Text(
                                     'hrm_schedule.khi_co_dot_phan_ca_huy_hoac_sao_chep'.tr(),
-                                    style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                                    style: TextStyle(fontSize: 12, color: WebPalette.neutral400),
                                     textAlign: TextAlign.center,
                                   ),
                                 ],
@@ -326,7 +326,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    border: Border.all(color: WebPalette.neutral200),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Colors.black.withValues(alpha: 0.02),
@@ -346,12 +346,12 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                                             style: const TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.bold,
-                                              color: Color(0xFF0F172A),
+                                              color: WebPalette.neutral900,
                                             ),
                                           ),
                                           Text(
                                             (item['timestamp'] ?? '').toString(),
-                                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                           ),
                                         ],
                                       ),
@@ -361,7 +361,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                                         style: const TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFFD97706),
+                                          color: WebPalette.warning600Xd97706,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -369,10 +369,10 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                                         'hrm_schedule.nguoi_thuc_hien_2'.tr(
                                           args: {'arg1': item['actor'] ?? 'hrm_schedule.quan_tri_vien'.tr()},
                                         ),
-                                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                       ),
                                       const SizedBox(height: 10),
-                                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                      const Divider(height: 1, color: WebPalette.neutral100),
                                       const SizedBox(height: 10),
                                       Row(
                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,14 +387,14 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.bold,
-                                                    color: Color(0xFF64748B),
+                                                    color: WebPalette.neutral500,
                                                   ),
                                                 ),
                                                 const SizedBox(height: 4),
                                                 if (beforeList.isEmpty)
                                                   Text(
                                                     'common.none'.tr(),
-                                                    style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                                    style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
                                                   )
                                                 else
                                                   ...beforeList.map(
@@ -402,7 +402,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                                                       padding: const EdgeInsets.only(bottom: 2),
                                                       child: Text(
                                                         b,
-                                                        style: const TextStyle(fontSize: 11, color: Color(0xFF334155)),
+                                                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral700),
                                                       ),
                                                     ),
                                                   ),
@@ -419,13 +419,13 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.bold,
-                                                    color: Color(0xFF64748B),
+                                                    color: WebPalette.neutral500,
                                                   ),
                                                 ),
                                                 const SizedBox(height: 4),
                                                 Text(
                                                   (item['after'] ?? 'common.none'.tr()).toString(),
-                                                  style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                                                 ),
                                               ],
                                             ),
@@ -504,9 +504,9 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     children: [
                       Text(
                         'hrm_schedule.chon_ca_cho'.tr(args: {'arg1': _weekdayName(weekday)}),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
-                      IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                      IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -514,11 +514,11 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                     onChanged: (val) => setModalState(() => searchShift = val),
                     decoration: InputDecoration(
                       hintText: 'hrm_schedule.tim_theo_ma_hoac_ten_ca'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFF3B82F6)),
+                        borderSide: const BorderSide(color: WebPalette.info400X3b82f6),
                       ),
                     ),
                   ),
@@ -526,7 +526,7 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                   Expanded(
                     child: ListView.separated(
                       itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                       itemBuilder: (ctx, i) {
                         final item = filtered[i];
                         final isSelected = item['id'] == currentShiftId;
@@ -552,11 +552,11 @@ extension _HrmScheduleManagementPickersExt on _HrmScheduleManagementViewState {
                             '${item['code']} - ${item['name']}',
                             style: TextStyle(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                              color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                             ),
                           ),
                           subtitle: Text(item['time'] as String, style: const TextStyle(fontSize: 11)),
-                          trailing: isSelected ? const Icon(Icons.check, size: 18, color: Color(0xFF2563EB)) : null,
+                          trailing: isSelected ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null,
                         );
                       },
                     ),

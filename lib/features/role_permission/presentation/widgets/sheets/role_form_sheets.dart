@@ -1,4 +1,4 @@
-﻿part of '../../screens/role_permission_screen.dart';
+part of '../../screens/role_permission_screen.dart';
 
 extension _RoleFormSheetsExtension on _RolePermissionScreenState {
   void _showCreateRoleSheet(BuildContext sheetContext) {
@@ -40,7 +40,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -55,10 +55,10 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: WebPalette.neutral100Xeff6ff,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.shield_outlined, color: Color(0xFF2563EB), size: 22),
+                          child: const Icon(LucideIcons.shield, color: WebPalette.info500, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -67,18 +67,18 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             children: const [
                               Text(
                                 'Tạo vai trò người dùng',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                               ),
                               SizedBox(height: 2),
                               Text(
                                 'Khai báo thông tin định danh và chọn các quyền thao tác cho vai trò.',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
@@ -86,7 +86,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  const Divider(height: 1, color: WebPalette.neutral200),
 
                   // Scrollable Body
                   Expanded(
@@ -101,11 +101,11 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             children: const [
                               Text(
                                 '1. THÔNG TIN ĐỊNH DANH',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                               ),
                               Text(
                                 'Mục có dấu (*) là bắt buộc',
-                                style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                                style: TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                               ),
                             ],
                           ),
@@ -115,7 +115,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                             decoration: InputDecoration(
                               labelText: 'Tên vai trò *',
-                              labelStyle: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              labelStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                               isDense: true,
@@ -128,7 +128,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               labelText: 'Mô tả ngắn gọn',
-                              labelStyle: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              labelStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               isDense: true,
@@ -140,7 +140,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                           // 2. QUYỀN THAO TÁC
                           const Text(
                             '2. QUYỀN THAO TÁC',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                           ),
                           const SizedBox(height: 10),
 
@@ -151,16 +151,16 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF3C7),
+                                  color: WebPalette.primary100Xfef3c7,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFFDE68A)),
+                                  border: Border.all(color: WebPalette.primary300Xfde68a),
                                 ),
                                 child: Text(
                                   'Permission  ${selectedPermIds.length} / ${_permissions.length}',
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFFB45309),
+                                    color: WebPalette.warning700Xb45309,
                                   ),
                                 ),
                               ),
@@ -181,10 +181,10 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                     children: [
                                       Icon(
                                         selectedPermIds.length == _permissions.length
-                                            ? Icons.check_box_outlined
-                                            : Icons.check_box_outline_blank,
+                                            ? LucideIcons.squareCheckBig
+                                            : LucideIcons.square,
                                         size: 16,
-                                        color: const Color(0xFF2563EB),
+                                        color: WebPalette.info500,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -194,7 +194,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF2563EB),
+                                          color: WebPalette.info500,
                                         ),
                                       ),
                                     ],
@@ -212,19 +212,19 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             decoration: InputDecoration(
                               hintText: 'Tìm kiếm trong ${_permissions.length} permission...',
                               hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
-                              prefixIcon: Icon(Icons.search, size: 16, color: Colors.grey.shade400),
+                              prefixIcon: Icon(LucideIcons.search, size: 16, color: Colors.grey.shade400),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: const BorderSide(color: WebPalette.neutral200),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: const BorderSide(color: WebPalette.neutral200),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               isDense: true,
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: WebPalette.neutral50,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -248,10 +248,10 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 margin: const EdgeInsets.only(bottom: 8),
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: isChecked ? const Color(0xFFFFFBEB) : Colors.white,
+                                  color: isChecked ? WebPalette.primary50 : Colors.white,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: isChecked ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                                    color: isChecked ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
                                     width: isChecked ? 1.5 : 1.0,
                                   ),
                                 ),
@@ -265,7 +265,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                         height: 18,
                                         child: Checkbox(
                                           value: isChecked,
-                                          activeColor: const Color(0xFFD97706),
+                                          activeColor: WebPalette.warning600Xd97706, checkColor: Colors.white,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                           onChanged: (val) {
                                             setSheetState(() {
@@ -289,7 +289,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: isChecked ? FontWeight.w700 : FontWeight.w600,
-                                              color: isChecked ? const Color(0xFF92400E) : const Color(0xFF0F172A),
+                                              color: isChecked ? WebPalette.warning800X92400e : WebPalette.neutral900,
                                             ),
                                           ),
                                           if (p.description != null && p.description!.isNotEmpty) ...[
@@ -298,7 +298,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                               p.description!,
                                               style: const TextStyle(
                                                 fontSize: 11.5,
-                                                color: Color(0xFF64748B),
+                                                color: WebPalette.neutral500,
                                                 height: 1.35,
                                               ),
                                             ),
@@ -321,7 +321,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                      border: Border(top: BorderSide(color: WebPalette.neutral200)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -329,8 +329,8 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                         OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            foregroundColor: WebPalette.neutral600,
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -343,7 +343,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                               ScaffoldMessenger.of(sheetContext).showSnackBar(
                                 SnackBar(
                                   content: Text('roles.err_name'.tr()),
-                                  backgroundColor: const Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
@@ -390,7 +390,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: Row(
                                     children: [
-                                      const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                      const Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                                       const SizedBox(width: 8),
                                       Text(
                                         'roles.created'.tr(),
@@ -398,7 +398,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                       ),
                                     ],
                                   ),
-                                  backgroundColor: const Color(0xFF16A34A),
+                                  backgroundColor: WebPalette.success500,
                                   behavior: SnackBarBehavior.floating,
                                   duration: const Duration(seconds: 3),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -410,7 +410,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: const Row(
                                     children: [
-                                      Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                                      Icon(LucideIcons.circleAlert, color: Colors.white, size: 20),
                                       SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -420,7 +420,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                       ),
                                     ],
                                   ),
-                                  backgroundColor: const Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                   duration: const Duration(seconds: 4),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -429,7 +429,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
+                            backgroundColor: WebPalette.neutral900,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -507,7 +507,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
+                        color: WebPalette.neutral300,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -522,10 +522,10 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
+                            color: WebPalette.primary100Xfef3c7,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.shield_outlined, color: Color(0xFFD97706), size: 22),
+                          child: const Icon(LucideIcons.shield, color: WebPalette.warning600Xd97706, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -534,18 +534,18 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             children: const [
                               Text(
                                 'Chỉnh sửa vai trò người dùng',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                               ),
                               SizedBox(height: 2),
                               Text(
                                 'Khai báo thông tin định danh và chọn các quyền thao tác cho vai trò.',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
@@ -553,7 +553,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  const Divider(height: 1, color: WebPalette.neutral200),
 
                   // Scrollable Body
                   Expanded(
@@ -568,11 +568,11 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             children: const [
                               Text(
                                 '1. THÔNG TIN ĐỊNH DANH',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                               ),
                               Text(
                                 'Mục có dấu (*) là bắt buộc',
-                                style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                                style: TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                               ),
                             ],
                           ),
@@ -582,7 +582,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                             decoration: InputDecoration(
                               labelText: 'Tên vai trò *',
-                              labelStyle: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              labelStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                               isDense: true,
@@ -595,7 +595,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               labelText: 'Mô tả ngắn gọn',
-                              labelStyle: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                              labelStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               isDense: true,
@@ -607,7 +607,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                           // 2. QUYỀN THAO TÁC
                           const Text(
                             '2. QUYỀN THAO TÁC',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                           ),
                           const SizedBox(height: 10),
 
@@ -618,16 +618,16 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFEF3C7),
+                                  color: WebPalette.primary100Xfef3c7,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFFDE68A)),
+                                  border: Border.all(color: WebPalette.primary300Xfde68a),
                                 ),
                                 child: Text(
                                   'Permission  ${selectedPermIds.length} / ${_permissions.length}',
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFFB45309),
+                                    color: WebPalette.warning700Xb45309,
                                   ),
                                 ),
                               ),
@@ -648,10 +648,10 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                     children: [
                                       Icon(
                                         selectedPermIds.length == _permissions.length
-                                            ? Icons.check_box_outlined
-                                            : Icons.check_box_outline_blank,
+                                            ? LucideIcons.squareCheckBig
+                                            : LucideIcons.square,
                                         size: 16,
-                                        color: const Color(0xFF2563EB),
+                                        color: WebPalette.info500,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -661,7 +661,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF2563EB),
+                                          color: WebPalette.info500,
                                         ),
                                       ),
                                     ],
@@ -679,19 +679,19 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             decoration: InputDecoration(
                               hintText: 'Tìm kiếm trong ${_permissions.length} permission...',
                               hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
-                              prefixIcon: Icon(Icons.search, size: 16, color: Colors.grey.shade400),
+                              prefixIcon: Icon(LucideIcons.search, size: 16, color: Colors.grey.shade400),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: const BorderSide(color: WebPalette.neutral200),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: const BorderSide(color: WebPalette.neutral200),
                               ),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               isDense: true,
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: WebPalette.neutral50,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -715,10 +715,10 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 margin: const EdgeInsets.only(bottom: 8),
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: isChecked ? const Color(0xFFFFFBEB) : Colors.white,
+                                  color: isChecked ? WebPalette.primary50 : Colors.white,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: isChecked ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                                    color: isChecked ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
                                     width: isChecked ? 1.5 : 1.0,
                                   ),
                                 ),
@@ -732,7 +732,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                         height: 18,
                                         child: Checkbox(
                                           value: isChecked,
-                                          activeColor: const Color(0xFFD97706),
+                                          activeColor: WebPalette.warning600Xd97706, checkColor: Colors.white,
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                           onChanged: (val) {
                                             setSheetState(() {
@@ -756,7 +756,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: isChecked ? FontWeight.w700 : FontWeight.w600,
-                                              color: isChecked ? const Color(0xFF92400E) : const Color(0xFF0F172A),
+                                              color: isChecked ? WebPalette.warning800X92400e : WebPalette.neutral900,
                                             ),
                                           ),
                                           if (p.description != null && p.description!.isNotEmpty) ...[
@@ -765,7 +765,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                               p.description!,
                                               style: const TextStyle(
                                                 fontSize: 11.5,
-                                                color: Color(0xFF64748B),
+                                                color: WebPalette.neutral500,
                                                 height: 1.35,
                                               ),
                                             ),
@@ -788,7 +788,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                      border: Border(top: BorderSide(color: WebPalette.neutral200)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -796,8 +796,8 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                         OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            foregroundColor: WebPalette.neutral600,
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -810,7 +810,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                               ScaffoldMessenger.of(sheetContext).showSnackBar(
                                 SnackBar(
                                   content: Text('roles.err_name'.tr()),
-                                  backgroundColor: const Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
@@ -858,7 +858,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: Row(
                                     children: [
-                                      const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                      const Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
                                       const SizedBox(width: 8),
                                       Text(
                                         'roles.updated'.tr(),
@@ -866,7 +866,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                       ),
                                     ],
                                   ),
-                                  backgroundColor: const Color(0xFF16A34A),
+                                  backgroundColor: WebPalette.success500,
                                   behavior: SnackBarBehavior.floating,
                                   duration: const Duration(seconds: 3),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -878,7 +878,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                 SnackBar(
                                   content: const Row(
                                     children: [
-                                      Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                                      Icon(LucideIcons.circleAlert, color: Colors.white, size: 20),
                                       SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -888,7 +888,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                                       ),
                                     ],
                                   ),
-                                  backgroundColor: const Color(0xFFDC2626),
+                                  backgroundColor: WebPalette.danger500,
                                   behavior: SnackBarBehavior.floating,
                                   duration: const Duration(seconds: 4),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -897,7 +897,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
+                            backgroundColor: WebPalette.neutral900,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -943,7 +943,7 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                 );
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             child: Text('common.delete'.tr(), style: TextStyle(color: Colors.white)),
           ),
         ],

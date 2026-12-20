@@ -18,6 +18,8 @@ import '../../data/models/self_service_models.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import '../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfileIncomeScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -339,7 +341,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
         SnackBar(
           content: Text(success ? 'profile.screen.contact_saved_synced'.tr() : 'profile.screen.contact_saved_local'.tr()),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF059669),
+          backgroundColor: WebPalette.success600X059669,
         ),
       );
     }
@@ -400,7 +402,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
             SnackBar(
               content: Text('profile.screen.upload_success'.tr(args: {'label': docLabel, 'name': file.name})),
               behavior: SnackBarBehavior.floating,
-              backgroundColor: const Color(0xFF059669),
+              backgroundColor: WebPalette.success600X059669,
             ),
           );
         }
@@ -411,7 +413,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
           SnackBar(
             content: Text('profile.screen.pick_file_error'.tr(args: {'error': e})),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
           ),
         );
       }
@@ -441,7 +443,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+            style: TextButton.styleFrom(foregroundColor: WebPalette.danger500),
             child: Text('common.delete'.tr(), style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
@@ -519,7 +521,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('profile.screen.export_pdf_error'.tr(args: {'error': e})),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -578,12 +580,12 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
         : (employmentStatus == 'PROBATION' ? 'profile.screen.status_probation'.tr() : 'profile.screen.status_active'.tr());
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        iconTheme: const IconThemeData(color: WebPalette.neutral900),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -592,25 +594,25 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
             const SizedBox(height: 1),
             Text(
               'profile.screen.subtitle'.tr(),
-              style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
             ),
           ],
         ),
         actions: [
           IconButton(
             tooltip: 'profile.screen.export_pdf_tooltip'.tr(),
-            icon: const Icon(Icons.picture_as_pdf_outlined, size: 20, color: Color(0xFF1E3A8A)),
+            icon: const Icon(LucideIcons.fileText, size: 20, color: WebPalette.info800X1e3a8a),
             onPressed: _exportProfilePdf,
           ),
           IconButton(
             tooltip: 'profile.screen.reload_tooltip'.tr(),
-            icon: const Icon(Icons.refresh_rounded, size: 20, color: Color(0xFF475569)),
+            icon: const Icon(LucideIcons.refreshCw, size: 20, color: WebPalette.neutral600),
             onPressed: _loadData,
           ),
         ],
@@ -619,13 +621,13 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
           child: Container(
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+              border: Border(bottom: BorderSide(color: WebPalette.neutral200, width: 1)),
             ),
             child: TabBar(
               controller: _mainTabController,
-              labelColor: const Color(0xFF4F46E5),
-              unselectedLabelColor: const Color(0xFF64748B),
-              indicatorColor: const Color(0xFF4F46E5),
+              labelColor: WebPalette.info500X4f46e5,
+              unselectedLabelColor: WebPalette.neutral500,
+              indicatorColor: WebPalette.info500X4f46e5,
               indicatorWeight: 3,
               labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
               unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
@@ -640,9 +642,9 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                       children: [
                         Icon(
                           switch (tab) {
-                            ProfileIncomeTab.profile => Icons.badge_outlined,
-                            ProfileIncomeTab.salary => Icons.account_balance_wallet_outlined,
-                            ProfileIncomeTab.payslips => Icons.receipt_long_rounded,
+                            ProfileIncomeTab.profile => LucideIcons.idCard,
+                            ProfileIncomeTab.salary => LucideIcons.wallet,
+                            ProfileIncomeTab.payslips => LucideIcons.receiptText,
                           },
                           size: 17,
                         ),
@@ -665,9 +667,9 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CircularProgressIndicator(strokeWidth: 3, color: Color(0xFF4F46E5)),
+                  const CircularProgressIndicator(strokeWidth: 3, color: WebPalette.info500X4f46e5),
                   const SizedBox(height: 14),
-                  Text('profile.screen.syncing'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                  Text('profile.screen.syncing'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
                 ],
               ),
             )
@@ -719,7 +721,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.03),
@@ -742,7 +744,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                             height: 56,
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Color(0xFF0F172A), // Slate 900
+                              color: WebPalette.neutral900, // Slate 900
                             ),
                             alignment: Alignment.center,
                             child: Text(
@@ -757,7 +759,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                               width: 14,
                               height: 14,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF10B981),
+                                color: WebPalette.success500X10b981,
                                 shape: BoxShape.circle,
                                 border: Border.all(color: Colors.white, width: 2),
                               ),
@@ -778,7 +780,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                                     style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF0F172A),
+                                      color: WebPalette.neutral900,
                                     ),
                                   ),
                                 ),
@@ -792,25 +794,25 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFECFDF5),
+                                    color: WebPalette.success50Xecfdf5,
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                                    border: Border.all(color: WebPalette.success200Xa7f3d0),
                                   ),
                                   child: Text(
                                     statusLabel,
-                                    style: const TextStyle(color: Color(0xFF059669), fontSize: 9.5, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: WebPalette.success600X059669, fontSize: 9.5, fontWeight: FontWeight.bold),
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: WebPalette.neutral100,
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    border: Border.all(color: WebPalette.neutral200),
                                   ),
                                   child: Text(
                                     'profile.screen.code_prefix'.tr(args: {'code': employeeCode}),
-                                    style: const TextStyle(color: Color(0xFF475569), fontSize: 9.5, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(color: WebPalette.neutral600, fontSize: 9.5, fontWeight: FontWeight.bold),
                                   ),
                                 ),
                               ],
@@ -818,7 +820,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                             const SizedBox(height: 6),
                             Text(
                               '$position • $department • SVN DTS Corporation',
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.3),
+                              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.3),
                             ),
                           ],
                         ),
@@ -826,7 +828,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Divider(color: Color(0xFFF1F5F9), height: 1),
+                  const Divider(color: WebPalette.neutral100, height: 1),
                   const SizedBox(height: 10),
 
                   // Metadata Row: Email, Phone, Role, Tenure
@@ -837,25 +839,25 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.mail_outline_rounded, size: 13, color: Color(0xFF64748B)),
+                          const Icon(LucideIcons.mail, size: 13, color: WebPalette.neutral500),
                           const SizedBox(width: 4),
-                          Text(userEmail, style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                          Text(userEmail, style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                         ],
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.phone_outlined, size: 13, color: Color(0xFF64748B)),
+                          const Icon(LucideIcons.phone, size: 13, color: WebPalette.neutral500),
                           const SizedBox(width: 4),
-                          Text(_phoneCtrl.text.isNotEmpty ? _phoneCtrl.text : '----', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                          Text(_phoneCtrl.text.isNotEmpty ? _phoneCtrl.text : '----', style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                         ],
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.admin_panel_settings_outlined, size: 13, color: Color(0xFF64748B)),
+                          const Icon(LucideIcons.shieldCheck, size: 13, color: WebPalette.neutral500),
                           const SizedBox(width: 4),
-                          Text('profile.screen.role_tenant_admin'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                          Text('profile.screen.role_tenant_admin'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                         ],
                       ),
                     ],
@@ -910,9 +912,9 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Wrap(
                           alignment: WrapAlignment.spaceBetween,
@@ -922,7 +924,7 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                           children: [
                             Text(
                               'profile.screen.tenure_label'.tr(),
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                             ),
                             Wrap(
                               crossAxisAlignment: WrapCrossAlignment.center,
@@ -931,21 +933,21 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                               children: [
                                 Text(
                                   tenureText,
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: projSeniority > 0 ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+                                    color: projSeniority > 0 ? WebPalette.success50Xecfdf5 : WebPalette.neutral100,
                                     borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: projSeniority > 0 ? const Color(0xFFA7F3D0) : const Color(0xFFE2E8F0)),
+                                    border: Border.all(color: projSeniority > 0 ? WebPalette.success200Xa7f3d0 : WebPalette.neutral200),
                                   ),
                                   child: Text(
                                     projSeniority > 0 ? 'profile.screen.leave_bonus'.tr(args: {'days': projSeniority}) : 'profile.screen.leave_standard'.tr(args: {'days': standardLeave}),
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.bold,
-                                      color: projSeniority > 0 ? const Color(0xFF059669) : const Color(0xFF64748B),
+                                      color: projSeniority > 0 ? WebPalette.success600X059669 : WebPalette.neutral500,
                                     ),
                                   ),
                                 ),
@@ -968,21 +970,21 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
                 children: [
                   _buildSubTabButton(
                     index: 0,
-                    icon: Icons.person_outline_rounded,
+                    icon: LucideIcons.user,
                     label: 'profile.screen.subtab_personal'.tr(),
                     isSelected: _profileSubTab == 0,
                   ),
                   const SizedBox(width: 8),
                   _buildSubTabButton(
                     index: 1,
-                    icon: Icons.history_edu_rounded,
+                    icon: LucideIcons.fileSignature,
                     label: 'profile.screen.subtab_work_history'.tr(),
                     isSelected: _profileSubTab == 1,
                   ),
                   const SizedBox(width: 8),
                   _buildSubTabButton(
                     index: 2,
-                    icon: Icons.account_balance_outlined,
+                    icon: LucideIcons.landmark,
                     label: 'profile.screen.subtab_bank_tax'.tr(),
                     isSelected: _profileSubTab == 2,
                   ),
@@ -1018,20 +1020,20 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF4F46E5) : Colors.white,
+          color: isSelected ? WebPalette.info500X4f46e5 : Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: isSelected ? const Color(0xFF4F46E5) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: isSelected ? WebPalette.info500X4f46e5 : WebPalette.neutral300),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 15, color: isSelected ? Colors.white : const Color(0xFF475569)),
+            Icon(icon, size: 15, color: isSelected ? Colors.white : WebPalette.neutral600),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF334155),
+                color: isSelected ? Colors.white : WebPalette.neutral700,
               ),
             ),
             if (isSelected) ...[

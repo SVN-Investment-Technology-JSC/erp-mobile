@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Standardized Status Badge used across HRM, Attendance, Payroll, and Admin
 class AppStatusBadge extends StatelessWidget {
@@ -40,7 +41,7 @@ class AppStatusBadge extends StatelessWidget {
       label = customLabel ?? (s == 'PAID' ? 'widgets.status_badge.paid'.tr() : 'widgets.status_badge.official'.tr());
       bg = AppColors.successBg;
       fg = AppColors.successFg;
-      border = const Color(0xFFA7F3D0);
+      border = WebPalette.success200Xa7f3d0;
     } else if (s == 'REJECTED' || s == 'TERMINATED' || s == 'CANCELLED' || s.contains('TỪ CHỐI') || s.contains('CHẤM DỨT')) {
       label = customLabel ?? 'widgets.status_badge.rejected'.tr();
       bg = AppColors.errorBg;

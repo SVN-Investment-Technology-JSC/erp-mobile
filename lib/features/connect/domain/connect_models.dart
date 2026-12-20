@@ -670,6 +670,30 @@ class ConnectInvite {
   final DateTime? expiresAt;
 }
 
+/// Kết quả "Mời khách nhanh" (`POST customers/quick-invite`): khách mới / SĐT đã có nên cấp link mới / khách đã vào (chỉ mở trò chuyện).
+/// `reentry`: SĐT của khách ĐÃ vào: máy chủ cấp link vào lại (dùng 1 lần, 7 ngày) đúng tài khoản cũ.
+enum ConnectQuickInviteOutcome { created, relinked, existing, reentry }
+
+/// Zalo OA tự gửi lời mời chưa: `sent` đã gửi, `off` chưa bật (OA chưa cấu hình mẫu, hoặc không có SĐT), `failed` gửi lỗi (vẫn còn link).
+enum ConnectZaloSend { sent, off, failed }
+
+class ConnectQuickInvite {
+  const ConnectQuickInvite({required this.outcome, required this.conversationId, required this.title, this.item, this.link, this.zalo = ConnectZaloSend.off, this.phone});
+  final ConnectQuickInviteOutcome outcome;
+  final String conversationId;
+
+  /// Tên hiện của khách (mời chỉ bằng SĐT thì là số, tới khi khách tự nhập tên).
+  final String title;
+
+  /// Hội thoại (phía nhân viên) để mở ngay.
+  final ConnectInboxItem? item;
+
+  /// Link cá nhân dùng 1 lần; null khi khách đã vào ([ConnectQuickInviteOutcome.existing]).
+  final String? link;
+  final ConnectZaloSend zalo;
+  final String? phone;
+}
+
 /// Link/QR chung của doanh nghiệp (tenant bật): mỗi người quét tạo một hội thoại mới vào hộp thư chung.
 class ConnectOrgInvite {
   const ConnectOrgInvite({required this.enabled, this.link});

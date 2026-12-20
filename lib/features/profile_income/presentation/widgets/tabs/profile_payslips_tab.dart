@@ -3,6 +3,8 @@ import '../../../../payroll/widgets/payslip_item_card.dart';
 import '../../../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
 import '../../../../../shared/widgets/empty_state_view.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfilePayslipsTabContent extends StatelessWidget {
   final List<dynamic> payslips;
@@ -42,7 +44,7 @@ class ProfilePayslipsTabContent extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 children: [
@@ -50,11 +52,11 @@ class ProfilePayslipsTabContent extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.receipt_long_rounded, size: 22, color: Color(0xFF2563EB)),
+                    child: const Icon(LucideIcons.receiptText, size: 22, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -63,12 +65,12 @@ class ProfilePayslipsTabContent extends StatelessWidget {
                       children: [
                         Text(
                           'profile.payslips.title'.tr(),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'profile.payslips.subtitle'.tr(),
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.3),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.3),
                         ),
                       ],
                     ),
@@ -84,23 +86,23 @@ class ProfilePayslipsTabContent extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'profile.payslips.periods_header'.tr(args: {'count': payslips.length}),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF475569), letterSpacing: 0.5),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral600, letterSpacing: 0.5),
                   ),
                   InkWell(
                     onTap: onRefresh,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.refresh_rounded, size: 14, color: Color(0xFF2563EB)),
+                        const Icon(LucideIcons.refreshCw, size: 14, color: WebPalette.info500),
                         const SizedBox(width: 4),
-                        Text('common.refresh'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF2563EB), fontWeight: FontWeight.w600)),
+                        Text('common.refresh'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.info500, fontWeight: FontWeight.w600)),
                       ],
                     ),
                   ),
@@ -111,7 +113,7 @@ class ProfilePayslipsTabContent extends StatelessWidget {
 
             if (payslips.isEmpty)
               EmptyStateView(
-                icon: Icons.receipt_outlined,
+                icon: LucideIcons.receiptText,
                 title: 'profile.payslips.empty_title'.tr(),
                 subtitle: 'profile.payslips.empty_subtitle'.tr(),
               )

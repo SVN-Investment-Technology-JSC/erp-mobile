@@ -5,6 +5,7 @@ import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../providers/chat_provider.dart';
 import '../../data/services/chat_service.dart';
+import '../../data/services/chat_upload_source.dart';
 import '../widgets/sheets/chat_forward_sheet.dart';
 import '../widgets/sheets/chat_reminders_sheet.dart';
 import '../widgets/sheets/chat_thread_search_sheet.dart';
@@ -102,29 +103,35 @@ class CoreChatThreadBackend extends ChatThreadBackend {
 
   @override
   Future<List<ChatAttachment>> pickAndUpload(BuildContext context, {required bool imagesOnly}) async {
-    final files = await FilePicker.pickFiles(type: imagesOnly ? FileType.image : FileType.any);
+    // Nút "Ảnh, video": chọn cả ảnh lẫn video. iPhone trả bản tương thích (ảnh HEIC thành JPEG, video HEVC thành H.264) để
+    // máy Android và web xem được.
+    final files = await FilePicker.pickFiles(
+      type: imagesOnly ? FileType.media : FileType.any,
+      darwinOptions: const DarwinOptions(assetRepresentationMode: DarwinAssetRepresentationMode.compatible),
+    );
     if (files.isEmpty) return const [];
     final uploaded = <ChatAttachment>[];
-    var failed = 0;
+    final errors = <String>[];
+    // Lần lượt từng tệp, đọc theo luồng; đang có cuộc gọi thì tải chậm lại để cuộc gọi không giật.
     for (final file in files) {
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) {
-        failed++;
-        continue;
-      }
-      final attachment = await _service.uploadAttachment(
+      final size = file.lengthSync() ?? await file.length() ?? 0;
+      final result = await _service.uploadAttachmentFrom(
         conversationId: conversation.id,
-        bytes: bytes,
-        fileName: file.name,
-        contentType: guessChatMimeType(file.name),
+        source: ChatUploadSource(
+          fileName: file.name,
+          contentType: chatUploadContentType(file.name),
+          sizeBytes: size,
+          open: file.readAsByteStream,
+        ),
       );
+      final attachment = result.attachment;
       if (attachment != null) {
         uploaded.add(attachment);
       } else {
-        failed++;
+        errors.add(result.error ?? '${file.name}: không tải lên được.');
       }
     }
-    if (failed > 0) throw ChatUploadFailure(failed);
+    if (errors.isNotEmpty) throw ChatUploadFailure(errors.length, uploaded: uploaded, messages: errors);
     return uploaded;
   }
 
@@ -242,5 +249,12 @@ class CoreChatThreadBackend extends ChatThreadBackend {
 /// Một số tệp không tải lên được (hiện thông báo kèm số lượng).
 class ChatUploadFailure implements Exception {
   final int count;
-  const ChatUploadFailure(this.count);
+
+  /// Các tệp vẫn tải lên được trong cùng lượt (không bỏ phí khi chỉ một tệp lỗi).
+  final List<ChatAttachment> uploaded;
+
+  /// Lời báo lỗi theo từng tệp (`tên: lý do`).
+  final List<String> messages;
+
+  const ChatUploadFailure(this.count, {this.uploaded = const [], this.messages = const []});
 }

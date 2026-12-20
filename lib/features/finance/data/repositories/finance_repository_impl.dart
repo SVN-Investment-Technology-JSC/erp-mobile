@@ -240,7 +240,7 @@ class FinanceRepositoryImpl implements IFinanceRepository {
   @override
   Future<FinanceReport> getReport({required String from, required String to, String? accountId, String? projectId}) async {
     final q = <String, dynamic>{'from': from, 'to': to};
-    if (accountId != null && accountId.isNotEmpty) q['accountId'] = accountId;
+    financeReportAccountQuery(q, accountId);
     if (projectId != null && projectId.isNotEmpty) q['projectId'] = projectId;
     return FinanceReport.fromJson(_map(await _ds.get('/reports/summary', query: q)));
   }
@@ -254,7 +254,17 @@ class FinanceRepositoryImpl implements IFinanceRepository {
     int limit = 50,
   }) async {
     final q = <String, dynamic>{'from': from, 'to': to, 'offset': offset, 'limit': limit};
-    if (accountId != null && accountId.isNotEmpty) q['accountId'] = accountId;
+    financeReportAccountQuery(q, accountId);
     return FinanceLedgerReport.fromJson(_map(await _ds.get('/reports/ledger', query: q)));
+  }
+}
+
+/// Lọc tài khoản của báo cáo: một mã gửi `accountId` (máy chủ cũ vẫn hiểu), nhiều mã (cách nhau dấu phẩy) gửi `accountIds`.
+void financeReportAccountQuery(Map<String, dynamic> query, String? accountIds) {
+  final ids = (accountIds ?? '').split(',').map((id) => id.trim()).where((id) => id.isNotEmpty).toSet().toList();
+  if (ids.length == 1) {
+    query['accountId'] = ids.first;
+  } else if (ids.length > 1) {
+    query['accountIds'] = ids.join(',');
   }
 }

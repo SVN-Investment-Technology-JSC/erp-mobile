@@ -7,6 +7,8 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/chat/data/services/chat_draft_store.dart';
 
 import 'user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một tin/bình luận hiển thị trong [CommentThreadView].
 class CommentThreadEntry {
@@ -330,7 +332,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
             autofocus: true,
             maxLines: 9,
             minLines: 2,
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), height: 1.35),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, height: 1.35),
             decoration: const InputDecoration(isDense: true, border: InputBorder.none, contentPadding: EdgeInsets.zero),
           ),
           const SizedBox(height: 6),
@@ -359,7 +361,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
   }
 
   Widget _body(CommentThreadEntry e) {
-    const plain = TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), height: 1.35);
+    const plain = TextStyle(fontSize: 12.5, color: WebPalette.neutral900, height: 1.35);
     final tokens = e.mentionTokens.where((t) => t.length > 1).toSet().toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     if (tokens.isEmpty) return Text(e.body, style: plain);
@@ -373,9 +375,9 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           margin: const EdgeInsets.symmetric(horizontal: 1),
-          decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(4)),
           child: Text(m.group(0)!,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
         ),
       ));
       last = m.end;
@@ -391,8 +393,8 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
             userId: e.authorUserId,
             name: e.authorName,
             size: 28,
-            background: e.mine ? const Color(0xFFFFC90A) : const Color(0xFFE2E8F0),
-            foreground: e.mine ? const Color(0xFF1A1A1A) : const Color(0xFF475569),
+            background: e.mine ? WebPalette.primary500 : WebPalette.neutral200,
+            foreground: e.mine ? const Color(0xFF1A1A1A) : WebPalette.neutral600,
             fontSize: 10,
           ),
           const SizedBox(width: 8),
@@ -402,12 +404,12 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
               children: [
                 Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                   Text(e.authorName,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   if (e.badge != null) e.badge!,
-                  Text(_time(e.createdAt), style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                  Text(_time(e.createdAt), style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400)),
                   if (e.edited)
                     Text(widget.editedLabel,
-                        style: const TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8))),
+                        style: const TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: WebPalette.neutral400)),
                   if (e.canEdit && widget.onEdit != null && _editingId != e.id)
                     InkWell(
                       key: Key('commentEdit-${e.id}'),
@@ -417,7 +419,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                         padding: const EdgeInsets.all(2),
                         child: Tooltip(
                           message: widget.editTooltip,
-                          child: const Icon(Icons.edit_outlined, size: 14, color: Color(0xFF64748B)),
+                          child: const Icon(LucideIcons.pencil, size: 14, color: WebPalette.neutral500),
                         ),
                       ),
                     ),
@@ -427,9 +429,9 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: e.outlined ? Colors.white : const Color(0xFFF8FAFC),
+                    color: e.outlined ? Colors.white : WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(8),
-                    border: e.outlined ? Border.all(color: const Color(0xFFE2E8F0)) : null,
+                    border: e.outlined ? Border.all(color: WebPalette.neutral200) : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,11 +444,11 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                         Padding(
                           padding: EdgeInsets.only(top: e.body.isEmpty ? 0 : 6),
                           child: Row(children: [
-                            const Icon(Icons.attach_file_rounded, size: 13, color: Color(0xFF64748B)),
+                            const Icon(LucideIcons.paperclip, size: 13, color: WebPalette.neutral500),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(name,
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),),
+                                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),),
                             ),
                           ]),
                         ),
@@ -465,7 +467,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
           boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.06), blurRadius: 8, offset: Offset(0, 2))],
         ),
         child: ListView.builder(
@@ -484,9 +486,9 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p.name,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                       if ((p.subtitle ?? '').isNotEmpty)
-                        Text(p.subtitle!, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                        Text(p.subtitle!, style: const TextStyle(fontSize: 10, color: WebPalette.neutral500)),
                     ]),
                   ),
                 ]),
@@ -503,18 +505,18 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(children: [
-          const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Color(0xFF2563EB)),
+          const Icon(LucideIcons.messageCircle, size: 16, color: WebPalette.info500),
           const SizedBox(width: 6),
           Flexible(
             child: Text(widget.title,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
           ),
           if (widget.loading) ...[
             const SizedBox(width: 8),
             const SizedBox(
               width: 13,
               height: 13,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+              child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
             ),
           ],
         ]),
@@ -523,17 +525,17 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 20),
             child: Center(
-              child: Text(widget.loadingText, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              child: Text(widget.loadingText, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
             ),
           )
         else if (entries.isEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(color: WebPalette.neutral50, borderRadius: BorderRadius.circular(8)),
             child: Text(
               widget.emptyText,
               textAlign: widget.closed ? TextAlign.center : TextAlign.start,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
             ),
           )
         else
@@ -544,17 +546,17 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
         if (widget.error != null) ...[
           const SizedBox(height: 6),
           Text(widget.error!,
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w500)),
+              style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500, fontWeight: FontWeight.w500)),
         ],
         const SizedBox(height: 10),
         if (widget.closed)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(color: WebPalette.neutral50, borderRadius: BorderRadius.circular(8)),
             child: Text(
               widget.closedNote ?? '',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
             ),
           )
         else ...[
@@ -566,7 +568,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(children: [
               Expanded(
@@ -576,7 +578,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                   onChanged: _onChanged,
                   decoration: InputDecoration(
                     hintText: widget.hintText,
-                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
@@ -587,7 +589,7 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
               ),
               if (widget.onAttach != null)
                 IconButton(
-                  icon: const Icon(Icons.attach_file_rounded, size: 18, color: Color(0xFF64748B)),
+                  icon: const Icon(LucideIcons.paperclip, size: 18, color: WebPalette.neutral500),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                   tooltip: widget.attachTooltip,
@@ -598,14 +600,14 @@ class _CommentThreadViewState extends State<CommentThreadView> with WidgetsBindi
                 borderRadius: BorderRadius.circular(6),
                 child: Container(
                   padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(color: const Color(0xFFFFC90A), borderRadius: BorderRadius.circular(6)),
+                  decoration: BoxDecoration(color: WebPalette.primary500, borderRadius: BorderRadius.circular(6)),
                   child: _sending
                       ? const SizedBox(
                           width: 15,
                           height: 15,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1A1A1A)),
                         )
-                      : const Icon(Icons.send_rounded, size: 15, color: Color(0xFF1A1A1A)),
+                      : const Icon(LucideIcons.send, size: 15, color: Color(0xFF1A1A1A)),
                 ),
               ),
             ]),

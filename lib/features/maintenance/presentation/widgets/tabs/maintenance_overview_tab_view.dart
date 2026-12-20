@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/maintenance_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MaintenanceOverviewTabView extends StatelessWidget {
   final Map<String, dynamic> metrics;
@@ -35,9 +37,9 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Lịch đang chạy',
                 value: '$active',
-                icon: Icons.play_circle_outline_rounded,
-                iconColor: const Color(0xFF2563EB),
-                bg: const Color(0xFFEFF6FF),
+                icon: LucideIcons.circlePlay,
+                iconColor: WebPalette.info500,
+                bg: WebPalette.neutral100Xeff6ff,
                 onTap: () => onNavigate('schedules'),
               ),
             ),
@@ -46,9 +48,9 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Sắp đến hạn',
                 value: '$upcoming',
-                icon: Icons.alarm_outlined,
-                iconColor: const Color(0xFFD97706),
-                bg: const Color(0xFFFFFBEB),
+                icon: LucideIcons.alarmClock,
+                iconColor: WebPalette.warning600Xd97706,
+                bg: WebPalette.primary50,
                 onTap: () => onNavigate('schedules'),
               ),
             ),
@@ -61,9 +63,9 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Đã sinh phiếu',
                 value: '$generated',
-                icon: Icons.receipt_long_outlined,
-                iconColor: const Color(0xFF4F46E5),
-                bg: const Color(0xFFEEF2FF),
+                icon: LucideIcons.receiptText,
+                iconColor: WebPalette.info500X4f46e5,
+                bg: WebPalette.neutral100Xeef2ff,
                 onTap: () => onNavigate('occurrences'),
               ),
             ),
@@ -72,9 +74,9 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               child: _buildMetricTile(
                 title: 'Đã hoàn thành',
                 value: '$completed',
-                icon: Icons.check_circle_outline_rounded,
-                iconColor: const Color(0xFF16A34A),
-                bg: const Color(0xFFF0FDF4),
+                icon: LucideIcons.circleCheck,
+                iconColor: WebPalette.success500,
+                bg: WebPalette.neutral100Xf0fdf4,
                 onTap: () => onNavigate('history'),
               ),
             ),
@@ -89,10 +91,10 @@ class MaintenanceOverviewTabView extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: openInc > 0 ? const Color(0xFFFEF2F2) : Colors.white,
+              color: openInc > 0 ? WebPalette.danger50Xfef2f2 : Colors.white,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: openInc > 0 ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+                color: openInc > 0 ? WebPalette.danger100Xfecaca : WebPalette.neutral200,
               ),
               boxShadow: [
                 BoxShadow(
@@ -107,10 +109,10 @@ class MaintenanceOverviewTabView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
+                    color: WebPalette.danger50Xfee2e2,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 20),
+                  child: const Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -122,7 +124,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF991B1B),
+                          color: WebPalette.danger700X991b1b,
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -131,7 +133,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
                         openInc > 0 ? '$openInc sự cố cần can thiệp xử lý' : 'Hiện không có sự cố nào đang mở',
                         style: TextStyle(
                           fontSize: 12,
-                          color: openInc > 0 ? const Color(0xFFB91C1C) : const Color(0xFF64748B),
+                          color: openInc > 0 ? WebPalette.danger600Xb91c1c : WebPalette.neutral500,
                         ),
                       ),
                     ],
@@ -142,11 +144,11 @@ class MaintenanceOverviewTabView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: openInc > 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                    color: openInc > 0 ? WebPalette.danger500 : WebPalette.neutral500,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
+                const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
               ],
             ),
           ),
@@ -160,7 +162,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
           children: [
             const Text(
               'Lịch bảo trì sắp tới',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
             ),
             TextButton(
               onPressed: () => onNavigate('schedules'),
@@ -176,10 +178,10 @@ class MaintenanceOverviewTabView extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             alignment: Alignment.center,
-            child: const Text('Chưa có lịch bảo trì nào.', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+            child: const Text('Chưa có lịch bảo trì nào.', style: TextStyle(color: WebPalette.neutral500, fontSize: 13)),
           )
         else
           ...schedules.take(3).map(_buildScheduleCard),
@@ -192,7 +194,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
           children: [
             const Text(
               'Phiếu công tác & sự cố gần đây',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
             ),
             TextButton(
               onPressed: () => onNavigate('occurrences'),
@@ -208,10 +210,10 @@ class MaintenanceOverviewTabView extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             alignment: Alignment.center,
-            child: const Text('Chưa có phiếu phát sinh hoặc sự cố nào.', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+            child: const Text('Chưa có phiếu phát sinh hoặc sự cố nào.', style: TextStyle(color: WebPalette.neutral500, fontSize: 13)),
           )
         else ...[
           if (incidents.isNotEmpty)
@@ -237,7 +239,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.02),
@@ -276,7 +278,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF475569),
+                color: WebPalette.neutral600,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -294,10 +296,10 @@ class MaintenanceOverviewTabView extends StatelessWidget {
       statusColor = Colors.red.shade700;
       statusText = 'Quá hạn';
     } else if (item.status == 'DUE') {
-      statusColor = const Color(0xFFD97706);
+      statusColor = WebPalette.warning600Xd97706;
       statusText = 'Đến hạn';
     } else {
-      statusColor = const Color(0xFF16A34A);
+      statusColor = WebPalette.success500;
       statusText = 'Đang chạy';
     }
 
@@ -307,7 +309,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -317,12 +319,12 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               children: [
                 Text(
                   item.assetName,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${item.assetCode} • Kỳ tới: ${item.nextDueDate.isNotEmpty ? item.nextDueDate : '—'}',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -350,7 +352,7 @@ class MaintenanceOverviewTabView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -360,12 +362,12 @@ class MaintenanceOverviewTabView extends StatelessWidget {
               children: [
                 Text(
                   inc.title,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${inc.assetCode} • ${inc.assetName}',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -373,12 +375,12 @@ class MaintenanceOverviewTabView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
+              color: WebPalette.danger50Xfee2e2,
               borderRadius: BorderRadius.circular(6),
             ),
             child: const Text(
               'Sự cố',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger500),
             ),
           ),
         ],

@@ -7,6 +7,8 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _k = 'finance.settings';
 
@@ -91,11 +93,12 @@ class FinanceCatalogPanel extends StatelessWidget {
       trailing: FilledButton.icon(
         style: FilledButton.styleFrom(
           backgroundColor: FinanceColors.primary,
+          foregroundColor: Colors.white,
           visualDensity: VisualDensity.compact,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         onPressed: () => _open(context, null),
-        icon: const Icon(Icons.add_rounded, size: 18),
+        icon: const Icon(LucideIcons.plus, size: 18),
         label: Text('common.add'.tr()),
       ),
       child: rows.isEmpty
@@ -150,7 +153,7 @@ class _CatalogTile extends StatelessWidget {
             const SizedBox(width: 8),
             _ActiveBadge(active: row.isActive),
             const SizedBox(width: 4),
-            const Icon(Icons.edit_outlined, size: 18, color: FinanceColors.muted),
+            const Icon(LucideIcons.pencil, size: 18, color: FinanceColors.muted),
           ],
         ),
       ),
@@ -166,7 +169,7 @@ class _ActiveBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+          color: active ? WebPalette.success50Xecfdf5 : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
@@ -174,7 +177,7 @@ class _ActiveBadge extends StatelessWidget {
           style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: active ? const Color(0xFF047857) : FinanceColors.muted),
+              color: active ? WebPalette.success700X047857 : FinanceColors.muted),
         ),
       );
 }
@@ -254,7 +257,7 @@ class _CatalogDialogState extends State<_CatalogDialog> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+                child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
               ),
             TextField(controller: _code, maxLength: 50, decoration: _decoration('$_k.field_code'.tr())),
             const SizedBox(height: 10),
@@ -280,7 +283,7 @@ class _CatalogDialogState extends State<_CatalogDialog> {
         TextButton(
             onPressed: _saving ? null : () => Navigator.of(context).pop(false), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+          style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
           onPressed: _saving ? null : _submit,
           child: Text('common.save'.tr()),
         ),
@@ -417,7 +420,7 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
                         title: Text(o.label),
                         subtitle: o.description == null ? null : Text(o.description!),
                         trailing: o.id == value.definitionId
-                            ? const Icon(Icons.check_rounded, color: FinanceColors.primary)
+                            ? const Icon(LucideIcons.check, color: FinanceColors.primary)
                             : null,
                         onTap: () => Navigator.pop(ctx, o.id),
                       ),
@@ -442,14 +445,14 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+            child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
           ),
         if (_definitionsError != null)
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(8)),
-            child: Text(_definitionsError!, style: const TextStyle(fontSize: 13, color: Color(0xFF92400E))),
+            decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(8)),
+            child: Text(_definitionsError!, style: const TextStyle(fontSize: 13, color: WebPalette.warning800X92400e)),
           ),
         for (final b in bindings) _bindingCard(b),
         Text('$_k.binding_hint'.tr(), style: const TextStyle(fontSize: 12, color: FinanceColors.muted, height: 1.4)),
@@ -504,7 +507,7 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
                             fontSize: 14, color: selected == null ? FinanceColors.faint : FinanceColors.text),
                       ),
                     ),
-                    const Icon(Icons.expand_more_rounded, color: FinanceColors.muted),
+                    const Icon(LucideIcons.chevronDown, color: FinanceColors.muted),
                   ],
                 ),
               ),
@@ -515,14 +518,14 @@ class _FinanceApprovalPanelState extends State<FinanceApprovalPanel> {
             for (final w in warnings)
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
-                child: Text('- $w', style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                child: Text('- $w', style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e)),
               ),
           ],
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
               onPressed: !dirty || invalid || saving ? null : () => _save(b),
               child: Text('common.save'.tr()),
             ),
@@ -622,7 +625,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
             ),
           if (widget.canLock) ...[
             Text('$_k.lock_until'.tr(), style: const TextStyle(fontSize: 12.5, color: FinanceColors.muted)),
@@ -632,7 +635,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _saving ? null : _pickDate,
-                    icon: const Icon(Icons.event_outlined, size: 18),
+                    icon: const Icon(LucideIcons.calendar, size: 18),
                     label: Text(_lock.isEmpty ? '$_k.not_locked'.tr() : formatFinanceDate(_lock)),
                   ),
                 ),
@@ -640,7 +643,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
                   IconButton(
                     tooltip: '$_k.clear_lock'.tr(),
                     onPressed: _saving ? null : () => setState(() => _lock = ''),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(LucideIcons.x),
                   ),
               ],
             ),
@@ -671,7 +674,7 @@ class _FinanceBooksPanelState extends State<FinanceBooksPanel> {
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary),
+              style: FilledButton.styleFrom(backgroundColor: FinanceColors.primary, foregroundColor: Colors.white),
               onPressed: _saving ? null : _save,
               child: Text('$_k.save_settings'.tr()),
             ),

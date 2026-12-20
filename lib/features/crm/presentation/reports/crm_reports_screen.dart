@@ -12,6 +12,7 @@ import '../crm_nav.dart';
 import '../utils/crm_scope.dart';
 import 'crm_report_tabs.dart';
 import 'crm_reports_model.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Báo cáo Bán hàng (web `reports/reports-page.tsx`): doanh thu, sản lượng, lợi nhuận theo chiều; tỷ lệ chuyển đổi;
 /// cảnh báo; công nợ phải thu. Cần `crm.report.read` hoặc quản trị tenant (CrmPageGuard chặn theo menu). Xuất Excel
@@ -160,7 +161,7 @@ class _CrmReportsScreenState extends State<CrmReportsScreen> with SingleTickerPr
               maxLength: 100,
               decoration: crmInputDecoration(
                 hint: 'crm.reports.region_hint'.tr(),
-                prefixIcon: const Icon(Icons.place_outlined, size: 18, color: CrmColors.muted),
+                prefixIcon: const Icon(LucideIcons.mapPin, size: 18, color: CrmColors.muted),
               ).copyWith(counterText: ''),
               onChanged: (_) => _regionDebounce.run(() {
                 if (!mounted) return;
@@ -182,7 +183,7 @@ class _CrmReportsScreenState extends State<CrmReportsScreen> with SingleTickerPr
       side: const BorderSide(color: CrmColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
-    icon: const Icon(Icons.event_outlined, size: 16),
+    icon: const Icon(LucideIcons.calendar, size: 16),
     label: Text(formatCrmDay(value)),
   );
 

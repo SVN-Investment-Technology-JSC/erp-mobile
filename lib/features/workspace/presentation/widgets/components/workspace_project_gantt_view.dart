@@ -5,6 +5,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
 import '../project_detail/project_work_model.dart';
 import '../sheets/workspace_standalone_task_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Biểu đồ Gantt của tab Công việc (web gantt-chart.tsx + gantt.model.ts): dòng theo cây WBS
 /// (thụt theo cấp, nhóm công việc giữ tổ tiên của việc khớp lọc), thanh chỉ vẽ khi có đủ hai mốc kế hoạch,
@@ -138,13 +139,13 @@ class _WorkspaceProjectGanttViewState extends State<WorkspaceProjectGanttView> {
       return Column(
         children: [
           Container(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
             child: Row(
               children: [
                 Expanded(
                   child: Text('${formatFullDate(b.start)} – ${formatFullDate(b.end)}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                 ),
                 TextButton(
                   onPressed: todayX == null ? null : () => _scrollToToday(todayX, viewport),
@@ -154,12 +155,12 @@ class _WorkspaceProjectGanttViewState extends State<WorkspaceProjectGanttView> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
           Expanded(
             child: rows.isEmpty
                 ? Center(
                     child: Text('workspace.work_tab.gantt_empty'.tr(),
-                        style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                        style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                   )
                 : SingleChildScrollView(
                     child: Row(
@@ -204,7 +205,7 @@ class _WorkspaceProjectGanttViewState extends State<WorkspaceProjectGanttView> {
   Widget _zoomSwitch() {
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: WebPalette.neutral200, borderRadius: BorderRadius.circular(6)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -232,7 +233,7 @@ class _WorkspaceProjectGanttViewState extends State<WorkspaceProjectGanttView> {
   Widget _labels(List<WorkTreeRow> rows) {
     return Container(
       width: _labelWidth,
-      decoration: const BoxDecoration(border: Border(right: BorderSide(color: Color(0xFFE2E8F0)))),
+      decoration: const BoxDecoration(border: Border(right: BorderSide(color: WebPalette.neutral200))),
       child: Column(
         children: [
           const SizedBox(height: _axisHeight),
@@ -246,7 +247,7 @@ class _WorkspaceProjectGanttViewState extends State<WorkspaceProjectGanttView> {
                 decoration: BoxDecoration(
                   border: Border(
                     top: rows[i].depth == 0 && i > 0
-                        ? const BorderSide(color: Color(0xFFCBD5E1))
+                        ? const BorderSide(color: WebPalette.neutral300)
                         : BorderSide.none,
                   ),
                 ),
@@ -257,7 +258,7 @@ class _WorkspaceProjectGanttViewState extends State<WorkspaceProjectGanttView> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: rows[i].hasChildren ? FontWeight.w700 : FontWeight.w500,
-                    color: const Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
               ),
@@ -296,8 +297,8 @@ class _GanttPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final minor = Paint()..color = const Color(0xFFF1F5F9);
-    final major = Paint()..color = const Color(0xFFCBD5E1);
+    final minor = Paint()..color = WebPalette.neutral100;
+    final major = Paint()..color = WebPalette.neutral300;
     final todayKey = _day(DateTime.now());
 
     // Trục thời gian.
@@ -321,7 +322,7 @@ class _GanttPainter extends CustomPainter {
       final x = i * dayWidth;
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), isMajor ? major : minor);
       final tp = TextPainter(
-        text: TextSpan(text: label, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))),
+        text: TextSpan(text: label, style: const TextStyle(fontSize: 9.5, color: WebPalette.neutral500)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(x + 3, 8));
@@ -336,7 +337,7 @@ class _GanttPainter extends CustomPainter {
       final end = item.dueDate?.toLocal();
       final begin = item.plannedStart?.toLocal();
       final overdue = item.status != 'done' && item.status != 'cancelled' && end != null && _day(end).isBefore(todayKey);
-      final stroke = overdue ? const Color(0xFFB91C1C) : const Color(0xFF2563EB);
+      final stroke = overdue ? WebPalette.danger600Xb91c1c : WebPalette.info500;
 
       if (item.meta.isMilestone) {
         final at = end ?? begin;
@@ -349,7 +350,7 @@ class _GanttPainter extends CustomPainter {
           ..lineTo(x, centerY + s)
           ..lineTo(x - s, centerY)
           ..close();
-        canvas.drawPath(path, Paint()..color = overdue ? const Color(0xFFB91C1C) : const Color(0xFF6D28D9));
+        canvas.drawPath(path, Paint()..color = overdue ? WebPalette.danger600Xb91c1c : const Color(0xFF6D28D9));
         continue;
       }
       if (begin == null || end == null) continue;
@@ -358,7 +359,7 @@ class _GanttPainter extends CustomPainter {
       final width = w < dayWidth ? dayWidth : w;
       final rect = RRect.fromRectAndRadius(
           Rect.fromLTWH(x, centerY - barHeight / 2, width, barHeight), const Radius.circular(3));
-      canvas.drawRRect(rect, Paint()..color = overdue ? const Color(0xFFFEE2E2) : const Color(0xFFDBEAFE));
+      canvas.drawRRect(rect, Paint()..color = overdue ? WebPalette.danger50Xfee2e2 : WebPalette.info100Xdbeafe);
       final progress = width * (item.progressPercent.clamp(0, 100) / 100);
       if (progress > 0) {
         canvas.drawRRect(
@@ -377,7 +378,7 @@ class _GanttPainter extends CustomPainter {
         Offset(todayX!, 0),
         Offset(todayX!, size.height),
         Paint()
-          ..color = const Color(0xFFD9AB00)
+          ..color = WebPalette.primary600Xd9ab00
           ..strokeWidth = 1.5,
       );
     }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import 'inventory_overview_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class OverviewChartSlice {
   final String label;
@@ -14,12 +15,12 @@ class OverviewChartSlice {
 
 /// Bảng màu chung của web `charts.tsx` (`PALETTE`), xoay vòng theo thứ tự.
 const List<Color> _palette = [
-  Color(0xFF2F6FED),
-  Color(0xFF16845E),
-  Color(0xFFE0A83A),
-  Color(0xFFB23B3B),
+  WebPalette.info500X2f6fed,
+  WebPalette.success600X16845e,
+  WebPalette.primary500Xe0a83a,
+  WebPalette.danger600Xb23b3b,
   Color(0xFF7B5EA7),
-  Color(0xFF3AA0A8),
+  WebPalette.info600X3aa0a8,
   Color(0xFF8494A8),
 ];
 

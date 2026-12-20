@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../../../data/models/chat_models.dart';
 import '../../providers/chat_provider.dart';
 import '../../../../../core/utils/user_resolver.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// BottomSheet chuyển tiếp 1 tin nhắn sang tối đa 5 hội thoại khác (`POST /messages/:id/forward`).
 /// [forward] thực hiện việc chuyển tiếp (chat nội bộ gọi API chuyển tiếp, chat công việc gửi lại phần chữ).
@@ -83,7 +85,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res.error ?? 'Không thể chuyển tiếp tin nhắn.'),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -114,7 +116,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
             Container(
               width: 38,
               height: 4,
-              decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
@@ -123,11 +125,11 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                   const Expanded(
                     child: Text(
                       'Chuyển tiếp tin nhắn (tối đa 5)',
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -148,21 +150,21 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                           onCleared: () => setState(() => _query = ''),
                         )
                       : null,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFFF1F5F9),
+                  fillColor: WebPalette.neutral100,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                 ),
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Expanded(
               child: targets.isEmpty
                   ? const Center(
                       child: Text(
                         'Không có hội thoại phù hợp.',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       ),
                     )
                   : ListView.builder(
@@ -184,7 +186,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                             conv.kind == 'group'
                                 ? 'Nhóm · ${conv.memberCount} thành viên'
                                 : (conv.kind == 'company' ? 'Kênh toàn công ty' : 'Trò chuyện 1-1'),
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                           ),
                           onChanged: (v) {
                             setState(() {
@@ -203,7 +205,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                border: Border(top: BorderSide(color: WebPalette.neutral200)),
               ),
               child: SizedBox(
                 width: double.infinity,
@@ -215,7 +217,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(Icons.forward_rounded, size: 18),
+                      : const Icon(LucideIcons.forward, size: 18),
                   label: Text(
                     _selectedIds.isEmpty ? 'Chọn hội thoại để chuyển tiếp' : 'Chuyển tiếp (${_selectedIds.length})',
                   ),

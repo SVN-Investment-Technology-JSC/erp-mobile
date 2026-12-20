@@ -3,6 +3,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // Tree Branch Painter for Hierarchy Lines
 class TreeBranchPainter extends CustomPainter {
@@ -69,10 +71,10 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
   final isRoot = depth == 0;
   final isLevel1 = depth == 1;
 
-  Color cardBg = isRoot ? const Color(0xFFF0F9FF) : (isLevel1 ? const Color(0xFFF8FAFC) : Colors.white);
-  Color borderColor = isRoot ? const Color(0xFFBAE6FD) : const Color(0xFFE2E8F0);
-  IconData nodeIcon = isRoot ? Icons.corporate_fare : (isLevel1 ? Icons.business_outlined : Icons.group_work_outlined);
-  Color iconColor = isRoot ? const Color(0xFF0284C7) : (isLevel1 ? const Color(0xFF475569) : const Color(0xFF64748B));
+  Color cardBg = isRoot ? WebPalette.neutral100Xf0f9ff : (isLevel1 ? WebPalette.neutral50 : Colors.white);
+  Color borderColor = isRoot ? WebPalette.info200Xbae6fd : WebPalette.neutral200;
+  IconData nodeIcon = isRoot ? LucideIcons.building2 : (isLevel1 ? LucideIcons.building2 : LucideIcons.users);
+  Color iconColor = isRoot ? WebPalette.info700X0284c7 : (isLevel1 ? WebPalette.neutral600 : WebPalette.neutral500);
   String levelBadge = isRoot ? 'home.org.level_leadership'.tr() : (isLevel1 ? 'home.org.level_department'.tr() : 'home.org.level_team'.tr());
 
   return Container(
@@ -91,7 +93,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
             height: 32,
             margin: const EdgeInsets.only(right: 4, top: 4),
             child: CustomPaint(
-              painter: TreeBranchPainter(color: const Color(0xFF94A3B8)),
+              painter: TreeBranchPainter(color: WebPalette.neutral400),
             ),
           ),
 
@@ -106,7 +108,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
               boxShadow: isRoot
                   ? [
                       BoxShadow(
-                        color: const Color(0xFF0284C7).withValues(alpha: 0.06),
+                        color: WebPalette.info700X0284c7.withValues(alpha: 0.06),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -127,7 +129,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                         style: TextStyle(
                           fontSize: isRoot ? 13.5 : 12.5,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                     ),
@@ -137,7 +139,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Text(
                         levelBadge,
@@ -152,7 +154,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: isRoot ? const Color(0xFFE0F2FE) : const Color(0xFFF1F5F9),
+                    color: isRoot ? WebPalette.info100Xe0f2fe : WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -162,7 +164,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                     style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
-                      color: isRoot ? const Color(0xFF0284C7) : AppColors.slate700,
+                      color: isRoot ? WebPalette.info700X0284c7 : AppColors.slate700,
                     ),
                   ),
                 ),
@@ -191,9 +193,9 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: isRoot ? Colors.white : const Color(0xFFF8FAFC),
+                          color: isRoot ? Colors.white : WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: isRoot ? const Color(0xFFBAE6FD) : const Color(0xFFCBD5E1), width: 0.8),
+                          border: Border.all(color: isRoot ? WebPalette.info200Xbae6fd : WebPalette.neutral300, width: 0.8),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -202,7 +204,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                               userId: a.userId,
                               name: user.fullName,
                               size: 14,
-                              background: isRoot ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
+                              background: isRoot ? WebPalette.info700X0284c7 : WebPalette.neutral300,
                               foreground: isRoot ? Colors.white : AppColors.slate800,
                               fontSize: 7.5,
                             ),
@@ -210,7 +212,7 @@ Widget buildOrgTreeNodeItem(OrgNode node, int depth, OrganizationSnapshot snapsh
                             Flexible(
                               child: Text(
                                 user.fullName + (a.note != null && a.note!.isNotEmpty ? ' · ${a.note!}' : ''),
-                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                               ),
                             ),
                           ],

@@ -11,6 +11,8 @@ import '../utils/inventory_sheet_io.dart';
 import 'stock_import_logic.dart';
 import 'stock_import_mapping_step.dart';
 import 'stock_import_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp "Nhập Excel" vật tư & tồn kho — web components/excel-import-dialog.tsx (ExcelImportDialog).
 /// 3 bước: chọn tệp → liên kết cột → kiểm tra & xác nhận. Trả danh sách dòng phiếu (null khi huỷ).
@@ -334,7 +336,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
           backgroundColor: Colors.white,
           foregroundColor: AppColors.slate900,
           elevation: 0.5,
-          leading: IconButton(icon: const Icon(Icons.close), onPressed: _close),
+          leading: IconButton(icon: const Icon(LucideIcons.x), onPressed: _close),
           titleSpacing: 0,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_title,
@@ -375,7 +377,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.error_outline, size: 40, color: Colors.red),
+            const Icon(LucideIcons.circleAlert, size: 40, color: Colors.red),
             const SizedBox(height: 8),
             Text(_loadError!, textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -391,7 +393,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
             height: 22,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                shape: BoxShape.circle, color: _step >= n ? const Color(0xFF2563EB) : AppColors.slate200),
+                shape: BoxShape.circle, color: _step >= n ? WebPalette.info500 : AppColors.slate200),
             child: Text('$n',
                 style: TextStyle(
                     fontSize: 12, fontWeight: FontWeight.w700, color: _step >= n ? Colors.white : AppColors.slate500)),
@@ -431,8 +433,8 @@ class _StockImportSheetState extends State<StockImportSheet> {
           Container(
             width: 50,
             height: 50,
-            decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
-            child: const Icon(Icons.upload_file, color: Color(0xFF2563EB), size: 26),
+            decoration: const BoxDecoration(color: WebPalette.neutral100Xeff6ff, shape: BoxShape.circle),
+            child: const Icon(LucideIcons.fileUp, color: WebPalette.info500, size: 26),
           ),
           const SizedBox(height: 10),
           Text(
@@ -455,14 +457,14 @@ class _StockImportSheetState extends State<StockImportSheet> {
             Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
               ElevatedButton.icon(
                 onPressed: _reading ? null : _pickFile,
-                icon: const Icon(Icons.upload, size: 16),
+                icon: const Icon(LucideIcons.upload, size: 16),
                 label: Text('inventory.stock_import.file_pick'.tr()),
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white, elevation: 0),
+                    elevation: 0),
               ),
               OutlinedButton.icon(
                 onPressed: _downloadTemplate,
-                icon: const Icon(Icons.download, size: 16),
+                icon: const Icon(LucideIcons.download, size: 16),
                 label: Text('inventory.stock_import.template'.tr()),
               ),
             ]),
@@ -507,12 +509,12 @@ class _StockImportSheetState extends State<StockImportSheet> {
               Text('inventory.stock_import.header_row_n'.tr(), style: const TextStyle(fontSize: 12.5)),
               IconButton(
                 onPressed: _headerRow > 0 ? () => _changeHeaderRow(_headerRow - 1) : null,
-                icon: const Icon(Icons.remove_circle_outline, size: 20),
+                icon: const Icon(LucideIcons.circleMinus, size: 20),
               ),
               Text('${_headerRow + 1}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
               IconButton(
                 onPressed: _headerRow + 1 < _rawRows.length.clamp(0, 50) ? () => _changeHeaderRow(_headerRow + 1) : null,
-                icon: const Icon(Icons.add_circle_outline, size: 20),
+                icon: const Icon(LucideIcons.circlePlus, size: 20),
               ),
             ]),
             Text('inventory.stock_import.header_row_hint'.tr(),
@@ -536,7 +538,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (var i = 0; i < rows.length; i++)
             Container(
-              color: i == _headerRow ? const Color(0xFFEFF6FF) : (i.isEven ? Colors.white : AppColors.slate50),
+              color: i == _headerRow ? WebPalette.neutral100Xeff6ff : (i.isEven ? Colors.white : AppColors.slate50),
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
                 SizedBox(
@@ -608,13 +610,13 @@ class _StockImportSheetState extends State<StockImportSheet> {
               style: const TextStyle(fontSize: 13, color: AppColors.slate700)),
           const SizedBox(height: 6),
           Wrap(spacing: 12, runSpacing: 6, children: [
-            stat(const Color(0xFF16A34A), 'inventory.stock_import.stat_valid'.tr(args: {'n': stats.valid}),
-                const Color(0xFF166534)),
-            stat(const Color(0xFFEAB308), 'inventory.stock_import.stat_new'.tr(args: {'n': stats.warning}),
-                const Color(0xFF854D0E)),
+            stat(WebPalette.success500, 'inventory.stock_import.stat_valid'.tr(args: {'n': stats.valid}),
+                WebPalette.success700X166534),
+            stat(WebPalette.primary600Xeab308, 'inventory.stock_import.stat_new'.tr(args: {'n': stats.warning}),
+                WebPalette.warning800X854d0e),
             if (stats.error > 0)
-              stat(const Color(0xFFDC2626), 'inventory.stock_import.stat_error'.tr(args: {'n': stats.error}),
-                  const Color(0xFF991B1B)),
+              stat(WebPalette.danger500, 'inventory.stock_import.stat_error'.tr(args: {'n': stats.error}),
+                  WebPalette.danger700X991b1b),
           ]),
           const SizedBox(height: 6),
           Text('inventory.stock_import.stat_qty'.tr(args: {'n': LedgerFormat.number(stats.totalQty)}),
@@ -628,17 +630,17 @@ class _StockImportSheetState extends State<StockImportSheet> {
 
   Widget _rowCard(StockImportRow r) {
     final (bg, border) = switch (r.status) {
-      StockImportRowStatus.error => (const Color(0xFFFEF2F2), const Color(0xFFFECACA)),
-      _ when r.isNew => (const Color(0xFFFEFCE8), const Color(0xFFFDE68A)),
+      StockImportRowStatus.error => (WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca),
+      _ when r.isNew => (WebPalette.primary50Xfefce8, WebPalette.primary300Xfde68a),
       _ => (Colors.white, AppColors.slate200),
     };
     final (label, badgeBg, badgeFg) = switch (r.status) {
       StockImportRowStatus.valid =>
-        ('inventory.stock_import.status_valid'.tr(), const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+        ('inventory.stock_import.status_valid'.tr(), WebPalette.success50Xdcfce7, WebPalette.success600X15803d),
       StockImportRowStatus.warning =>
-        ('inventory.stock_import.status_new'.tr(), const Color(0xFFFEF08A), const Color(0xFF854D0E)),
+        ('inventory.stock_import.status_new'.tr(), WebPalette.primary300Xfef08a, WebPalette.warning800X854d0e),
       StockImportRowStatus.error =>
-        ('inventory.stock_import.status_error'.tr(), const Color(0xFFFEE2E2), const Color(0xFFB91C1C)),
+        ('inventory.stock_import.status_error'.tr(), WebPalette.danger50Xfee2e2, WebPalette.danger600Xb91c1c),
     };
     Widget kv(String k, String v) => Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -682,10 +684,10 @@ class _StockImportSheetState extends State<StockImportSheet> {
         const SizedBox(height: 4),
         if (r.errors.isNotEmpty)
           Text(r.errors.join(', '),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)))
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.danger500))
         else if (r.isNew)
           Text('inventory.stock_import.row_new_hint'.tr(),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFFA16207)))
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.warning700Xa16207))
         else
           Text(r.lineNote ?? '—', style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
       ]),
@@ -726,7 +728,7 @@ class _StockImportSheetState extends State<StockImportSheet> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text('inventory.stock_import.blocked'.tr(args: {'n': stats.error}),
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C))),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.danger600Xb91c1c)),
           ),
         Row(children: [
           Expanded(
@@ -744,8 +746,6 @@ class _StockImportSheetState extends State<StockImportSheet> {
   }
 
   static final ButtonStyle _primaryStyle = ElevatedButton.styleFrom(
-    backgroundColor: const Color(0xFF2563EB),
-    foregroundColor: Colors.white,
     elevation: 0,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
   );

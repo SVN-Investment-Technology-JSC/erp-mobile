@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Lịch làm / OFF / Lễ (Work Calendar & Holidays) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmWorkCalendarConfigView extends StatefulWidget {
@@ -57,12 +59,12 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
         // Header (Matching Web 1:1)
         Text(
           'hrm_config.calendar.title'.tr(),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
         const SizedBox(height: 3),
         Text(
           'hrm_config.calendar.subtitle'.tr(),
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
         const SizedBox(height: 14),
 
@@ -71,22 +73,22 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0F9FF),
+            color: WebPalette.neutral100Xf0f9ff,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFBAE6FD)),
+            border: Border.all(color: WebPalette.info200Xbae6fd),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF0284C7)),
+                child: Icon(LucideIcons.info, size: 16, color: WebPalette.info700X0284c7),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: RichText(
                   text: TextSpan(
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF0369A1), height: 1.4),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.info800X0369a1, height: 1.4),
                     children: [
                       TextSpan(text: 'hrm_config.calendar.banner.prefix'.tr()),
                       WidgetSpan(
@@ -101,7 +103,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                             'hrm_config.calendar.banner.link'.tr(),
                             style: const TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFF0284C7),
+                              color: WebPalette.info700X0284c7,
                               fontWeight: FontWeight.bold,
                               decoration: TextDecoration.underline,
                             ),
@@ -124,7 +126,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -144,12 +146,12 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                   children: [
                     Text(
                       'hrm_config.calendar.card_title'.tr(),
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'hrm_config.calendar.declared_count'.tr(args: {'count': allItems.length}),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
                     const SizedBox(height: 12),
 
@@ -162,7 +164,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: TextField(
                               controller: _searchCtrl,
@@ -170,11 +172,11 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                               style: const TextStyle(fontSize: 11.5),
                               decoration: InputDecoration(
                                 hintText: 'hrm_config.calendar.search_hint'.tr(),
-                                hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                                prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFF94A3B8)),
+                                hintStyle: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
+                                prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                                 suffixIcon: _searchQuery.isNotEmpty
                                     ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 14, color: Color(0xFF94A3B8)),
+                                        icon: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                                         onPressed: () {
                                           _searchCtrl.clear();
                                           setState(() => _searchQuery = '');
@@ -205,7 +207,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: Row(
                               children: [
@@ -217,10 +219,10 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                                           : _typeFilter == 'HOLIDAY'
                                               ? 'hrm_config.calendar.type.holiday'.tr()
                                               : 'hrm_config.calendar.type.all'.tr(),
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF64748B)),
+                                const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                               ],
                             ),
                           ),
@@ -230,38 +232,38 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
 
               // Table Column Header (1:1 Web: Ngày | Tên | Loại | Hưởng lương)
               Container(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Row(
                   children: [
                     Expanded(
                       flex: 3,
-                      child: Text('hrm_config.calendar.col.date'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      child: Text('hrm_config.calendar.col.date'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     ),
                     Expanded(
                       flex: 4,
-                      child: Text('hrm_config.calendar.col.name'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      child: Text('hrm_config.calendar.col.name'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     ),
                     Expanded(
                       flex: 3,
-                      child: Text('hrm_config.calendar.col.type'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      child: Text('hrm_config.calendar.col.type'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     ),
                     Expanded(
                       flex: 2,
                       child: Text(
                         'hrm_config.calendar.col.paid'.tr(),
                         textAlign: TextAlign.end,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
 
               // Table Body Rows
               if (filtered.isEmpty)
@@ -270,7 +272,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                   child: Center(
                     child: Text(
                       'hrm_config.calendar.empty'.tr(),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                     ),
                   ),
                 )
@@ -279,7 +281,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                   itemBuilder: (ctx, idx) {
                     final item = filtered[idx];
                     final date = item['date']?.toString() ?? '';
@@ -293,18 +295,18 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                     final isPaid = item['paid'] == true || item['paidLabel']?.toString() == 'Có';
                     final paidLabel = isPaid ? 'hrm_config.calendar.paid.yes'.tr() : 'hrm_config.calendar.paid.no'.tr();
 
-                    Color pillBg = const Color(0xFFFFFBEB);
-                    Color pillBorder = const Color(0xFFFDE68A);
-                    Color pillText = const Color(0xFFD97706);
+                    Color pillBg = WebPalette.primary50;
+                    Color pillBorder = WebPalette.primary300Xfde68a;
+                    Color pillText = WebPalette.warning600Xd97706;
 
                     if (type.contains('WORK') || type.contains('LÀM')) {
-                      pillBg = const Color(0xFFEFF6FF);
-                      pillBorder = const Color(0xFFBFDBFE);
-                      pillText = const Color(0xFF2563EB);
+                      pillBg = WebPalette.neutral100Xeff6ff;
+                      pillBorder = WebPalette.info200Xbfdbfe;
+                      pillText = WebPalette.info500;
                     } else if (type.contains('HOLIDAY') || type.contains('LỄ')) {
-                      pillBg = const Color(0xFFFFF1F2);
-                      pillBorder = const Color(0xFFFECDD3);
-                      pillText = const Color(0xFFE11D48);
+                      pillBg = WebPalette.danger50Xfff1f2;
+                      pillBorder = WebPalette.danger100Xfecdd3;
+                      pillText = WebPalette.danger500Xe11d48;
                     }
 
                     return Padding(
@@ -315,7 +317,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                             flex: 3,
                             child: Text(
                               date,
-                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                             ),
                           ),
                           Expanded(
@@ -325,19 +327,19 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                               children: [
                                 Text(
                                   name,
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                                 ),
                                 if (item['repeatYearly'] == true)
                                   Container(
                                     margin: const EdgeInsets.only(top: 3),
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEFF6FF),
+                                      color: WebPalette.neutral100Xeff6ff,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Text(
                                       'Lặp hằng năm',
-                                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: WebPalette.info500),
                                     ),
                                   ),
                               ],
@@ -369,7 +371,7 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: isPaid ? FontWeight.w600 : FontWeight.normal,
-                                color: isPaid ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                                color: isPaid ? WebPalette.neutral900 : WebPalette.neutral500,
                               ),
                             ),
                           ),
@@ -378,14 +380,14 @@ class _HrmWorkCalendarConfigViewState extends State<HrmWorkCalendarConfigView> {
                     );
                   },
                 ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
 
               // Table Footer (1:1 Web: Tổng X dòng)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Text(
                   'hrm_config.calendar.total_rows'.tr(args: {'count': filtered.length}),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ),
             ],

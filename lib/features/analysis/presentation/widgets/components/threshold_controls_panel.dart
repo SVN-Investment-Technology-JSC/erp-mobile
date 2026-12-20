@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../providers/analysis_provider.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ThresholdControlsPanel extends StatelessWidget {
   const ThresholdControlsPanel({super.key});
@@ -182,12 +183,12 @@ class ThresholdControlsPanel extends StatelessWidget {
                     child: Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.remove, size: 16, color: AppColors.slate600),
+                          icon: const Icon(LucideIcons.minus, size: 16, color: AppColors.slate600),
                           onPressed: isLocked ? null : () => provider.adjustRatedPower(-1000000),
                         ),
                         Container(width: 1, height: 24, color: AppColors.slate300),
                         IconButton(
-                          icon: const Icon(Icons.add, size: 16, color: AppColors.slate600),
+                          icon: const Icon(LucideIcons.plus, size: 16, color: AppColors.slate600),
                           onPressed: isLocked ? null : () => provider.adjustRatedPower(1000000),
                         ),
                       ],
@@ -209,7 +210,7 @@ class ThresholdControlsPanel extends StatelessWidget {
                           height: 16,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : const Icon(Icons.bolt, size: 18),
+                      : const Icon(LucideIcons.zap, size: 18),
                   label: Text(
                     provider.isProcessing ? 'widgets.threshold.analyzing'.tr() : 'widgets.threshold.start'.tr(),
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -246,8 +247,8 @@ class ThresholdControlsPanel extends StatelessWidget {
                     children: [
                       Icon(
                         provider.isSuccessProcessing
-                            ? Icons.check_circle_outline
-                            : Icons.error_outline,
+                            ? LucideIcons.circleCheck
+                            : LucideIcons.circleAlert,
                         color: provider.isSuccessProcessing
                             ? AppColors.emerald700
                             : Colors.red.shade700,

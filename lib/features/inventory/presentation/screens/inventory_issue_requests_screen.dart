@@ -8,6 +8,8 @@ import '../documents/document_widgets.dart';
 import '../documents/issue_request_workbench_sheet.dart';
 import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Yêu cầu xuất từ đơn bán (web `IssueRequestPanel`): chứng từ xuất NHÁP (xuất bán, xuất bảo hành) do Bán hàng
 /// tạo, gắn giữ hàng. Chạm một yêu cầu để chọn lô, serial và ghi sổ.
@@ -147,7 +149,7 @@ class _InventoryIssueRequestsScreenState extends State<InventoryIssueRequestsScr
             IconButton(
               tooltip: 'inventory.documents.common.reload'.tr(),
               onPressed: _loading ? null : _reload,
-              icon: const Icon(Icons.refresh, size: 20, color: AppColors.slate600),
+              icon: const Icon(LucideIcons.refreshCw, size: 20, color: AppColors.slate600),
             ),
           ]),
           const SizedBox(height: 10),
@@ -254,7 +256,7 @@ class _InventoryIssueRequestsScreenState extends State<InventoryIssueRequestsScr
           Row(children: [
             Expanded(
               child: Text(doc.code,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
             ),
             Text(doc.warehouseCode,
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate700)),

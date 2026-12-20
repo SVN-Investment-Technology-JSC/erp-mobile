@@ -5,6 +5,8 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/rcsi_workspace_models.dart';
 import '../components/rcsi_common.dart';
 import 'rcsi_option_picker_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dữ liệu form "Thêm quy trình mới".
 typedef RcsiCreateDefinitionInput = ({String code, String name, String? category});
@@ -77,7 +79,7 @@ class _CreateDefinitionSheetState extends State<_CreateDefinitionSheet> {
           text: text,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700),
           children: [
-            if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444))),
+            if (required) const TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444)),
           ],
         )),
       );
@@ -137,7 +139,7 @@ class _CreateDefinitionSheetState extends State<_CreateDefinitionSheet> {
                 onTap: _pickGroup,
                 child: InputDecorator(
                   decoration: _decoration('').copyWith(
-                    suffixIcon: const Icon(Icons.expand_more_rounded, color: AppColors.slate500),
+                    suffixIcon: const Icon(LucideIcons.chevronDown, color: AppColors.slate500),
                   ),
                   child: Text(groupText, style: const TextStyle(fontSize: 14, color: AppColors.slate800)),
                 ),

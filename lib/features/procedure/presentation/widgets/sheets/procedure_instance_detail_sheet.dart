@@ -15,9 +15,12 @@ import '../components/procedure_step_extras.dart';
 import '../components/procedure_linked_panel.dart';
 import '../components/procedure_project_allocation_editor.dart';
 import '../components/procedure_linked_refs.dart';
+import '../components/procedure_skipped_branch.dart';
 import '../components/procedure_wbs_section.dart';
 import '../components/procedure_material_status.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProcedureDetailSheetWidget extends StatefulWidget {
   final ProcedureInstance initialItem;
@@ -72,7 +75,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(fontSize: 12.5)),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+        backgroundColor: isError ? WebPalette.danger500 : WebPalette.success500,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -233,7 +236,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
       builder: (ctx) => AlertDialog(
         title: Text(
           'procedure.action.withdraw'.tr(),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.warning600Xd97706),
         ),
         content: Text(
           'procedure.detail.withdraw_confirm_message'.tr(args: {'stepName': targetName}),
@@ -245,7 +248,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF59E0B),
+              backgroundColor: WebPalette.warning500,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -277,9 +280,9 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF9C3), // yellow-100
+        color: WebPalette.primary200Xfef9c3, // yellow-100
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFDE047)), // yellow-300
+        border: Border.all(color: WebPalette.primary400Xfde047), // yellow-300
       ),
       child: Row(
         children: [
@@ -288,7 +291,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
               text,
               style: const TextStyle(
                 fontSize: 12,
-                color: Color(0xFF854D0E), // yellow-800
+                color: WebPalette.warning800X854d0e, // yellow-800
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -298,7 +301,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
             onPressed: isExecutingAction ? null : onWithdraw,
             style: OutlinedButton.styleFrom(
               backgroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFFCBD5E1)),
+              side: const BorderSide(color: WebPalette.neutral300),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -306,7 +309,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
             ),
             child: Text(
               'procedure.action.withdraw'.tr(),
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
             ),
           ),
         ],
@@ -357,9 +360,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
     final availableActions = auth?.availableActions ?? [];
     final submitterName = currentItem.submitterDisplayName;
 
-    final completedSteps = currentItem.steps.where((s) => s.isCompleted).length;
-    final totalSteps = currentItem.steps.length;
-    final progressLabel = '$completedSteps/$totalSteps';
+    // Tiến độ trên ĐƯỜNG ĐI thực tế (máy chủ tính), không đếm bước ở nhánh không đi: "2/3" chứ không phải "2/13".
+    final progressLabel = currentItem.progressLabel;
 
     final comments = currentItem.activity.where((a) => a.action == 'comment').toList();
     final historyActivities = currentItem.activity.where((a) => a.action != 'comment').toList();
@@ -381,7 +383,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                 margin: const EdgeInsets.only(top: 10, bottom: 8),
                 width: 36,
                 height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
               ),
             ),
 
@@ -405,13 +407,13 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: currentItem.isCompleted
-                                    ? const Color(0xFFECFDF5)
-                                    : (currentItem.isRejected ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF)),
+                                    ? WebPalette.success50Xecfdf5
+                                    : (currentItem.isRejected ? WebPalette.danger50Xfef2f2 : WebPalette.neutral100Xeff6ff),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
                                   color: currentItem.isCompleted
-                                      ? const Color(0xFF86EFAC)
-                                      : (currentItem.isRejected ? const Color(0xFFFCA5A5) : const Color(0xFFDBEAFE)),
+                                      ? WebPalette.success300X86efac
+                                      : (currentItem.isRejected ? WebPalette.danger200Xfca5a5 : WebPalette.info100Xdbeafe),
                                 ),
                               ),
                               child: Text(
@@ -428,8 +430,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: currentItem.isCompleted
-                                      ? const Color(0xFF059669)
-                                      : (currentItem.isRejected ? const Color(0xFFDC2626) : const Color(0xFF2563EB)),
+                                      ? WebPalette.success600X059669
+                                      : (currentItem.isRejected ? WebPalette.danger500 : WebPalette.info500),
                                 ),
                               ),
                             ),
@@ -439,13 +441,13 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: currentItem.isSlaBreached
-                                      ? const Color(0xFFFEE2E2)
-                                      : (currentItem.isSlaWarning ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7)),
+                                      ? WebPalette.danger50Xfee2e2
+                                      : (currentItem.isSlaWarning ? WebPalette.primary100Xfef3c7 : WebPalette.success50Xdcfce7),
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
                                     color: currentItem.isSlaBreached
-                                        ? const Color(0xFFFCA5A5)
-                                        : (currentItem.isSlaWarning ? const Color(0xFFFDE68A) : const Color(0xFF86EFAC)),
+                                        ? WebPalette.danger200Xfca5a5
+                                        : (currentItem.isSlaWarning ? WebPalette.primary300Xfde68a : WebPalette.success300X86efac),
                                   ),
                                 ),
                                 child: Text(
@@ -454,8 +456,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     color: currentItem.isSlaBreached
-                                        ? const Color(0xFFB91C1C)
-                                        : (currentItem.isSlaWarning ? const Color(0xFFB45309) : const Color(0xFF15803D)),
+                                        ? WebPalette.danger600Xb91c1c
+                                        : (currentItem.isSlaWarning ? WebPalette.warning700Xb45309 : WebPalette.success600X15803d),
                                   ),
                                 ),
                               ),
@@ -474,11 +476,11 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   minimumSize: Size.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(color: Color(0xFFF59E0B)),
-                                  backgroundColor: const Color(0xFFFFFBEB),
+                                  side: const BorderSide(color: WebPalette.warning500),
+                                  backgroundColor: WebPalette.primary50,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                child: Text('procedure.action.withdraw'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                child: Text('procedure.action.withdraw'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309)),
                               ),
                               const SizedBox(width: 6),
                             ],
@@ -502,11 +504,11 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   minimumSize: Size.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(color: Color(0xFFBFDBFE)),
-                                  backgroundColor: const Color(0xFFEFF6FF),
+                                  side: const BorderSide(color: WebPalette.info200Xbfdbfe),
+                                  backgroundColor: WebPalette.neutral100Xeff6ff,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                child: Text('procedure.detail.relink_short'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8))),
+                                child: Text('procedure.detail.relink_short'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info600X1d4ed8)),
                               ),
                               const SizedBox(width: 6),
                             ],
@@ -530,11 +532,11 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   minimumSize: Size.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(color: Color(0xFFFCA5A5)),
-                                  backgroundColor: const Color(0xFFFEF2F2),
+                                  side: const BorderSide(color: WebPalette.danger200Xfca5a5),
+                                  backgroundColor: WebPalette.danger50Xfef2f2,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                child: Text('procedure.detail.reverse_title'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFDC2626))),
+                                child: Text('procedure.detail.reverse_title'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.danger500)),
                               ),
                               const SizedBox(width: 6),
                             ],
@@ -549,7 +551,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                       actions: [
                                         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.close'.tr())),
                                         ElevatedButton(
-                                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
                                           onPressed: () => Navigator.pop(ctx, true),
                                           child: Text('procedure.detail.cancel_confirm_button'.tr()),
                                         ),
@@ -568,10 +570,10 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   minimumSize: Size.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                  side: const BorderSide(color: WebPalette.neutral300),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                child: Text('procedure.detail.cancel_case'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                                child: Text('procedure.detail.cancel_case'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                               ),
                             if (auth?.canDelete == true) ...[
                               const SizedBox(width: 6),
@@ -580,12 +582,12 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   final confirm = await showDialog<bool>(
                                     context: context,
                                     builder: (ctx) => AlertDialog(
-                                      title: Text('procedure.detail.delete_case'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                                      title: Text('procedure.detail.delete_case'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.danger500)),
                                       content: Text('procedure.detail.delete_confirm_message'.tr()),
                                       actions: [
                                         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.close'.tr())),
                                         ElevatedButton(
-                                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
                                           onPressed: () => Navigator.pop(ctx, true),
                                           child: Text('procedure.detail.delete_confirm_button'.tr()),
                                         ),
@@ -607,10 +609,10 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   minimumSize: Size.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(color: Color(0xFFFCA5A5)),
+                                  side: const BorderSide(color: WebPalette.danger200Xfca5a5),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                child: Text('procedure.detail.delete_case'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFFDC2626))),
+                                child: Text('procedure.detail.delete_case'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.danger500)),
                               ),
                             ],
                             const SizedBox(width: 4),
@@ -619,7 +621,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                 targets: [ErpShareTarget(label: 'share_link.label_procedure'.tr(), url: ErpShareLink.procedureInstance(currentItem.id))],
                               ),
                             IconButton(
-                              icon: const Icon(Icons.close, size: 20, color: AppColors.slate500),
+                              icon: const Icon(LucideIcons.x, size: 20, color: AppColors.slate500),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
                               onPressed: () => Navigator.pop(context),
@@ -642,12 +644,12 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                 children: [
                   Text(
                     currentItem.title,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     currentItem.code,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'monospace', color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'monospace', color: WebPalette.neutral500),
                   ),
                   const SizedBox(height: 6),
                   // Metadata line exactly as Web
@@ -657,19 +659,19 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                     children: [
                       RichText(
                         text: TextSpan(
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           children: [
                             TextSpan(text: 'procedure.detail.meta_initiated_by'.tr()),
-                            TextSpan(text: submitterName, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                            TextSpan(text: submitterName, style: const TextStyle(fontWeight: FontWeight.bold, color: WebPalette.neutral800)),
                           ],
                         ),
                       ),
                       RichText(
                         text: TextSpan(
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           children: [
                             TextSpan(text: 'procedure.detail.meta_procedure'.tr()),
-                            TextSpan(text: '${currentItem.definitionName} · v${currentItem.definitionVersion}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                            TextSpan(text: '${currentItem.definitionName} · v${currentItem.definitionVersion}', style: const TextStyle(fontWeight: FontWeight.bold, color: WebPalette.neutral800)),
                           ],
                         ),
                       ),
@@ -683,10 +685,10 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                       else
                         RichText(
                           text: TextSpan(
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                             children: [
                               TextSpan(text: 'procedure.detail.meta_source'.tr()),
-                              TextSpan(text: 'procedure.detail.meta_source_manual'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                              TextSpan(text: 'procedure.detail.meta_source_manual'.tr(), style: const TextStyle(fontWeight: FontWeight.bold, color: WebPalette.neutral800)),
                             ],
                           ),
                         ),
@@ -698,10 +700,10 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                         ),
                       RichText(
                         text: TextSpan(
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           children: [
                             TextSpan(text: 'procedure.detail.meta_opened_at'.tr()),
-                            TextSpan(text: formatProcedureDateTime(currentItem.startedAt), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                            TextSpan(text: formatProcedureDateTime(currentItem.startedAt), style: const TextStyle(fontWeight: FontWeight.bold, color: WebPalette.neutral800)),
                           ],
                         ),
                       ),
@@ -716,9 +718,9 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
             TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
-              labelColor: const Color(0xFF2563EB),
-              unselectedLabelColor: const Color(0xFF64748B),
-              indicatorColor: const Color(0xFF2563EB),
+              labelColor: WebPalette.info500,
+              unselectedLabelColor: WebPalette.neutral500,
+              indicatorColor: WebPalette.info500,
               indicatorWeight: 2.5,
               labelPadding: const EdgeInsets.symmetric(horizontal: 14),
               tabs: [
@@ -729,8 +731,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                       const SizedBox(width: 5),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
-                        child: Text(progressLabel, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                        decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
+                        child: Text(progressLabel, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                       ),
                     ],
                   ),
@@ -743,8 +745,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                         const SizedBox(width: 5),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(10)),
-                          child: Text('${comments.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                          decoration: BoxDecoration(color: WebPalette.info100Xdbeafe, borderRadius: BorderRadius.circular(10)),
+                          child: Text('${comments.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                         ),
                       ],
                     ],
@@ -758,8 +760,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                         const SizedBox(width: 5),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(10)),
-                          child: Text('${_attachments.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                          decoration: BoxDecoration(color: WebPalette.info100Xdbeafe, borderRadius: BorderRadius.circular(10)),
+                          child: Text('${_attachments.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                         ),
                       ],
                     ],
@@ -773,8 +775,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                         const SizedBox(width: 5),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
-                          child: Text('${historyActivities.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                          decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
+                          child: Text('${historyActivities.length}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                         ),
                       ],
                     ],
@@ -782,7 +784,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                 ),
               ],
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
 
             // Tab Views
             Expanded(
@@ -810,7 +812,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                 .expand((step) => step.financeVoucher?.vouchers ?? const <ProcedureStepFinanceVoucherItem>[])
                                 .toList(),
                           ),
-                        ...currentItem.steps.map((step) {
+                        ...currentItem.pathSteps.map((step) {
                         final isCurrent = step.id == currentItem.currentStepId;
                         final isDone = step.isCompleted;
                         final isRejected = step.status == 'rejected';
@@ -824,12 +826,12 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                           return Container(
                             margin: const EdgeInsets.only(bottom: 14),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFFDF5),
+                              color: WebPalette.primary50Xfffdf5,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFFDE68A), width: 1.5),
+                              border: Border.all(color: WebPalette.primary300Xfde68a, width: 1.5),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFD97706).withValues(alpha: 0.04),
+                                  color: WebPalette.warning600Xd97706.withValues(alpha: 0.04),
                                   blurRadius: 8,
                                   offset: const Offset(0, 3),
                                 ),
@@ -850,7 +852,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                           width: 22,
                                           height: 22,
                                           decoration: const BoxDecoration(
-                                            color: Color(0xFFF59E0B),
+                                            color: WebPalette.warning500,
                                             shape: BoxShape.circle,
                                           ),
                                           alignment: Alignment.center,
@@ -870,7 +872,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                               style: const TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.bold,
-                                                color: Color(0xFFB45309),
+                                                color: WebPalette.warning700Xb45309,
                                               ),
                                             ),
                                             const SizedBox(height: 2),
@@ -879,7 +881,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                               style: const TextStyle(
                                                 fontSize: 13.5,
                                                 fontWeight: FontWeight.bold,
-                                                color: Color(0xFF0F172A),
+                                                color: WebPalette.neutral900,
                                               ),
                                             ),
                                           ],
@@ -960,7 +962,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   if (availableActions.any((a) => a != 'comment')) ...[
                                     Text(
                                       'procedure.detail.request_note_label'.tr(),
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                                     ),
                                     const SizedBox(height: 6),
                                     TextField(
@@ -968,17 +970,17 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                       maxLines: 3,
                                       decoration: InputDecoration(
                                         hintText: 'procedure.detail.request_note_hint'.tr(),
-                                        hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                                        hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                                         filled: true,
                                         fillColor: Colors.white,
                                         contentPadding: const EdgeInsets.all(10),
                                         enabledBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(8),
-                                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                          borderSide: const BorderSide(color: WebPalette.neutral200),
                                         ),
                                         focusedBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(8),
-                                          borderSide: const BorderSide(color: Color(0xFFF59E0B)),
+                                          borderSide: const BorderSide(color: WebPalette.warning500),
                                         ),
                                       ),
                                     ),
@@ -992,20 +994,20 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                         width: double.infinity,
                                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF8FAFC),
+                                          color: WebPalette.neutral50,
                                           borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: const Color(0xFFCBD5E1), style: BorderStyle.solid),
+                                          border: Border.all(color: WebPalette.neutral300, style: BorderStyle.solid),
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.attach_file, size: 14, color: Color(0xFF64748B)),
+                                            const Icon(LucideIcons.paperclip, size: 14, color: WebPalette.neutral500),
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
                                                 _attachments.isNotEmpty
                                                     ? '${'procedure.detail.attach_label'.tr()} (${_attachments.length})'
                                                     : 'procedure.detail.attach_label'.tr(),
-                                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
@@ -1015,7 +1017,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                             else
                                               Text(
                                                 'procedure.detail.add_file'.tr(),
-                                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info500),
                                               ),
                                           ],
                                         ),
@@ -1031,8 +1033,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                           OutlinedButton(
                                             onPressed: isExecutingAction ? null : () => _executeStepAction('reject'),
                                             style: OutlinedButton.styleFrom(
-                                              foregroundColor: const Color(0xFFDC2626),
-                                              side: const BorderSide(color: Color(0xFFFCA5A5)),
+                                              foregroundColor: WebPalette.danger500,
+                                              side: const BorderSide(color: WebPalette.danger200Xfca5a5),
                                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                             ),
@@ -1043,8 +1045,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                           OutlinedButton(
                                             onPressed: isExecutingAction ? null : _handleReturn,
                                             style: OutlinedButton.styleFrom(
-                                              foregroundColor: const Color(0xFFD97706),
-                                              side: const BorderSide(color: Color(0xFFFDE68A)),
+                                              foregroundColor: WebPalette.warning600Xd97706,
+                                              side: const BorderSide(color: WebPalette.primary300Xfde68a),
                                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                             ),
@@ -1057,8 +1059,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                               ? null
                                               : () => _executeStepAction(auth.canApprove ? 'approve' : 'complete'),
                                           style: ElevatedButton.styleFrom(
-                                            backgroundColor: auth.canApprove ? const Color(0xFF16A34A) : const Color(0xFFFBBF24),
-                                            foregroundColor: auth.canApprove ? Colors.white : const Color(0xFF78350F),
+                                            backgroundColor: auth.canApprove ? WebPalette.success500 : WebPalette.primary500Xfbbf24,
+                                            foregroundColor: auth.canApprove ? Colors.white : WebPalette.warning800X78350f,
                                             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                                             elevation: 0,
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1080,7 +1082,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                         auth?.myRoles.contains('I') == true
                                             ? 'procedure.detail.role_i_notice'.tr()
                                             : 'procedure.detail.no_role_notice'.tr(),
-                                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                                        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                                       ),
                                     ),
                                     if (auth?.canWithdraw == true)
@@ -1102,7 +1104,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(alpha: 0.02),
@@ -1125,11 +1127,11 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                           width: 22,
                                           height: 22,
                                           decoration: const BoxDecoration(
-                                            color: Color(0xFF10B981),
+                                            color: WebPalette.success500X10b981,
                                             shape: BoxShape.circle,
                                           ),
                                           alignment: Alignment.center,
-                                          child: const Icon(Icons.check, size: 12, color: Colors.white),
+                                          child: const Icon(LucideIcons.check, size: 12, color: Colors.white),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -1142,7 +1144,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                               style: const TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w700,
-                                                color: Color(0xFF64748B),
+                                                color: WebPalette.neutral500,
                                               ),
                                             ),
                                             const SizedBox(height: 2),
@@ -1151,7 +1153,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                               style: const TextStyle(
                                                 fontSize: 13.5,
                                                 fontWeight: FontWeight.bold,
-                                                color: Color(0xFF0F172A),
+                                                color: WebPalette.neutral900,
                                               ),
                                             ),
                                           ],
@@ -1169,11 +1171,11 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(Icons.keyboard_arrow_up, size: 14, color: Color(0xFF64748B)),
+                                              const Icon(LucideIcons.chevronUp, size: 14, color: WebPalette.neutral500),
                                               const SizedBox(width: 2),
                                               Text(
                                                 'Thu gọn bước ${step.order}',
-                                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                               ),
                                             ],
                                           ),
@@ -1238,21 +1240,21 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                   width: 22,
                                   height: 22,
                                   decoration: BoxDecoration(
-                                    color: isDone ? const Color(0xFF10B981) : (isRejected ? const Color(0xFFEF4444) : Colors.white),
+                                    color: isDone ? WebPalette.success500X10b981 : (isRejected ? WebPalette.danger400Xef4444 : Colors.white),
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: isDone ? const Color(0xFF10B981) : const Color(0xFFCBD5E1),
+                                      color: isDone ? WebPalette.success500X10b981 : WebPalette.neutral300,
                                       width: 1.5,
                                     ),
                                   ),
                                   alignment: Alignment.center,
                                   child: isDone
-                                      ? const Icon(Icons.check, size: 12, color: Colors.white)
+                                      ? const Icon(LucideIcons.check, size: 12, color: Colors.white)
                                       : (isRejected
-                                          ? const Icon(Icons.close, size: 12, color: Colors.white)
+                                          ? const Icon(LucideIcons.x, size: 12, color: Colors.white)
                                           : Text(
                                               '${step.order}',
-                                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
                                             )),
                                 ),
                                 const SizedBox(width: 10),
@@ -1274,7 +1276,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                                   style: const TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF64748B),
+                                                    color: WebPalette.neutral500,
                                                   ),
                                                 ),
                                                 const SizedBox(height: 2),
@@ -1283,16 +1285,16 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                                   style: TextStyle(
                                                     fontSize: 13.5,
                                                     fontWeight: FontWeight.w600,
-                                                    color: isDone ? const Color(0xFF334155) : const Color(0xFF0F172A),
+                                                    color: isDone ? WebPalette.neutral700 : WebPalette.neutral900,
                                                   ),
                                                 ),
                                               ],
                                             ),
                                           ),
                                           if (isDone)
-                                            const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF94A3B8))
+                                            const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral400)
                                           else
-                                            const Text('—', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                                            const Text('—', style: TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                                         ],
                                       ),
                                       const SizedBox(height: 5),
@@ -1316,6 +1318,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                         );
                       }),
                       ...currentItem.decisions.map((d) => ProcedureDecisionCard(decision: d)),
+                      ProcedureSkippedBranch(steps: currentItem.skippedSteps),
                     ],
                     ),
                   ),
@@ -1382,7 +1385,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: WebPalette.neutral200),
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1391,11 +1394,11 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                     width: 24,
                                     height: 24,
                                     decoration: const BoxDecoration(
-                                      color: Color(0xFFF1F5F9),
+                                      color: WebPalette.neutral100,
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
-                                    child: const Icon(Icons.history, size: 14, color: Color(0xFF64748B)),
+                                    child: const Icon(LucideIcons.history, size: 14, color: WebPalette.neutral500),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -1406,17 +1409,17 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                           children: [
                                             Text(
                                               act.actorName.isNotEmpty ? act.actorName : 'procedure.detail.system_actor'.tr(),
-                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                             ),
                                             const Spacer(),
-                                            Text(formatProcedureDateTime(act.createdAt), style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                                            Text(formatProcedureDateTime(act.createdAt), style: const TextStyle(fontSize: 10, color: WebPalette.neutral400)),
                                           ],
                                         ),
                                         const SizedBox(height: 3),
-                                        Text(act.summary, style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                                        Text(act.summary, style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
                                         if (act.comment != null && act.comment!.isNotEmpty) ...[
                                           const SizedBox(height: 4),
-                                          Text('“${act.comment}”', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF64748B))),
+                                          Text('“${act.comment}”', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: WebPalette.neutral500)),
                                         ],
                                       ],
                                     ),

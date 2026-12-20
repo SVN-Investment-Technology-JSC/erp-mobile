@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'task_detail_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khung "Vướng mắc" (web `BlockedReasonNotice`): lý do hoặc "Chưa ghi lý do";
 /// nút "Ghi lý do"/"Sửa lý do" chỉ khi có [onEdit].
@@ -16,28 +18,28 @@ class TaskBlockedNotice extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: WebPalette.danger50Xfef2f2,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded, size: 18, color: kTaskDanger),
+          const Icon(LucideIcons.triangleAlert, size: 18, color: kTaskDanger),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('workspace.task_detail.blocked_notice.label'.tr(),
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF991B1B))),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b)),
                 const SizedBox(height: 3),
                 Text(
                   text.isNotEmpty ? text : 'workspace.task_detail.blocked_notice.empty'.tr(),
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.35,
-                    color: text.isNotEmpty ? const Color(0xFFB91C1C) : const Color(0xFF94A3B8),
+                    color: text.isNotEmpty ? WebPalette.danger600Xb91c1c : WebPalette.neutral400,
                   ),
                 ),
               ],
@@ -68,7 +70,7 @@ class TaskInlineLink extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final Color color;
-  const TaskInlineLink(this.label, {super.key, this.onTap, this.color = const Color(0xFF1D4ED8)});
+  const TaskInlineLink(this.label, {super.key, this.onTap, this.color = WebPalette.info600X1d4ed8});
 
   @override
   Widget build(BuildContext context) {
@@ -108,16 +110,16 @@ class TaskReversalNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF7C2D12);
-    const strong = Color(0xFF9A3412);
+    const ink = WebPalette.warning800X7c2d12;
+    const strong = WebPalette.warning700X9a3412;
     const body = TextStyle(fontSize: 13, color: ink, height: 1.5);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
+        color: WebPalette.warning50Xfff7ed,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFED7AA)),
+        border: Border.all(color: WebPalette.warning200Xfed7aa),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,7 +194,7 @@ class TaskNotice extends StatelessWidget {
 
   factory TaskNotice.text(String text, {bool alert = false}) => TaskNotice(
         alert: alert,
-        child: Text(text, style: TextStyle(fontSize: 12.5, height: 1.4, color: alert ? const Color(0xFF991B1B) : const Color(0xFF1E3A8A))),
+        child: Text(text, style: TextStyle(fontSize: 12.5, height: 1.4, color: alert ? WebPalette.danger700X991b1b : WebPalette.info800X1e3a8a)),
       );
 
   @override
@@ -201,9 +203,9 @@ class TaskNotice extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: alert ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
+        color: alert ? WebPalette.danger50Xfef2f2 : WebPalette.neutral100Xeff6ff,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: alert ? const Color(0xFFFECACA) : const Color(0xFFBFDBFE)),
+        border: Border.all(color: alert ? WebPalette.danger100Xfecaca : WebPalette.info200Xbfdbfe),
       ),
       child: child,
     );

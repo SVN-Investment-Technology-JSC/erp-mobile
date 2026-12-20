@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Reusable card displaying an Incoming or Outgoing Letter in list views
 class CorrespondenceLetterCard extends StatelessWidget {
@@ -42,7 +44,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+        border: Border.all(color: WebPalette.neutral200, width: 0.8),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -70,16 +72,16 @@ class CorrespondenceLetterCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0F9FF), // Sky 50
+                        color: WebPalette.neutral100Xf0f9ff, // Sky 50
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFBAE6FD)),
+                        border: Border.all(color: WebPalette.info200Xbae6fd),
                       ),
                       child: Text(
                         displayNo,
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0369A1), // Sky 700
+                          color: WebPalette.info800X0369a1, // Sky 700
                         ),
                       ),
                     ),
@@ -87,7 +89,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         letterDate,
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                       ),
                     ],
                     const Spacer(),
@@ -127,7 +129,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     height: 1.35,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -139,7 +141,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Icon(Icons.send_rounded, size: 14, color: Color(0xFF059669)),
+                        child: Icon(LucideIcons.send, size: 14, color: WebPalette.success600X059669),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -147,20 +149,20 @@ class CorrespondenceLetterCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           text: TextSpan(
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral600),
                             children: [
                               TextSpan(
                                 text: letter.outgoingSenderText,
-                                style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                                style: const TextStyle(fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                               ),
                               if (letter.recipient != null && letter.recipient!.isNotEmpty) ...[
                                 const TextSpan(
                                   text: ' → ',
-                                  style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                                  style: TextStyle(fontWeight: FontWeight.w700, color: WebPalette.success600X059669),
                                 ),
                                 TextSpan(
                                   text: letter.recipient!,
-                                  style: const TextStyle(fontWeight: FontWeight.w500, color: Color(0xFF334155)),
+                                  style: const TextStyle(fontWeight: FontWeight.w500, color: WebPalette.neutral700),
                                 ),
                               ],
                             ],
@@ -176,7 +178,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(top: 2),
-                        child: Icon(Icons.business_outlined, size: 14, color: Color(0xFF64748B)),
+                        child: Icon(LucideIcons.building2, size: 14, color: WebPalette.neutral500),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -184,7 +186,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           text: TextSpan(
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral600),
                             children: [
                               TextSpan(
                                 text: letter.senderOrg.isNotEmpty ? letter.senderOrg : '',
@@ -193,11 +195,11 @@ class CorrespondenceLetterCard extends StatelessWidget {
                               if (letter.senderRef != null && letter.senderRef!.isNotEmpty) ...[
                                 const TextSpan(
                                   text: ' · ',
-                                  style: TextStyle(color: Color(0xFF94A3B8)),
+                                  style: TextStyle(color: WebPalette.neutral400),
                                 ),
                                 TextSpan(
                                   text: letter.senderRef!,
-                                  style: const TextStyle(color: Color(0xFF64748B)),
+                                  style: const TextStyle(color: WebPalette.neutral500),
                                 ),
                               ],
                             ],
@@ -223,7 +225,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                           letter.currentAssigneeNames.join(', '),
                           style: const TextStyle(
                             fontSize: 11.5,
-                            color: Color(0xFF64748B),
+                            color: WebPalette.neutral500,
                             fontStyle: FontStyle.italic,
                           ),
                         ),
@@ -240,10 +242,10 @@ class CorrespondenceLetterCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF0284C7),
+                            color: WebPalette.info700X0284c7,
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF0284C7)),
+                        Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info700X0284c7),
                       ],
                     ),
                   ],
@@ -257,23 +259,23 @@ class CorrespondenceLetterCard extends StatelessWidget {
   }
 
   Widget _buildUrgencyPill() {
-    Color dotColor = const Color(0xFF3B82F6); // Blue
-    Color textColor = const Color(0xFF334155);
+    Color dotColor = WebPalette.info400X3b82f6; // Blue
+    Color textColor = WebPalette.neutral700;
 
     if (letter.urgency == 'urgent') {
-      dotColor = const Color(0xFFF59E0B); // Amber
-      textColor = const Color(0xFFD97706);
+      dotColor = WebPalette.warning500; // Amber
+      textColor = WebPalette.warning600Xd97706;
     } else if (letter.urgency == 'emergency') {
-      dotColor = const Color(0xFFEF4444); // Red
-      textColor = const Color(0xFFDC2626);
+      dotColor = WebPalette.danger400Xef4444; // Red
+      textColor = WebPalette.danger500;
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -294,30 +296,30 @@ class CorrespondenceLetterCard extends StatelessWidget {
   }
 
   Widget _buildStageBadge(bool isArchived, bool isCancelled) {
-    Color bgColor = const Color(0xFFFEF3C7); // Amber 100
-    Color textColor = const Color(0xFF92400E); // Amber 800
-    Color dotColor = const Color(0xFFD97706);
+    Color bgColor = WebPalette.primary100Xfef3c7; // Amber 100
+    Color textColor = WebPalette.warning800X92400e; // Amber 800
+    Color dotColor = WebPalette.warning600Xd97706;
 
     if (isArchived) {
-      bgColor = const Color(0xFFECFDF5); // Emerald 50
-      textColor = const Color(0xFF065F46); // Emerald 800
-      dotColor = const Color(0xFF10B981);
+      bgColor = WebPalette.success50Xecfdf5; // Emerald 50
+      textColor = WebPalette.success800X065f46; // Emerald 800
+      dotColor = WebPalette.success500X10b981;
     } else if (isCancelled || letter.stage == 'revoking') {
-      bgColor = const Color(0xFFFEE2E2); // Red 100
-      textColor = const Color(0xFF991B1B);
-      dotColor = const Color(0xFFEF4444);
+      bgColor = WebPalette.danger50Xfee2e2; // Red 100
+      textColor = WebPalette.danger700X991b1b;
+      dotColor = WebPalette.danger400Xef4444;
     } else if (letter.stage == 'received' || letter.stage == 'publishing') {
-      bgColor = const Color(0xFFEFF6FF); // Blue 50
-      textColor = const Color(0xFF1E40AF);
-      dotColor = const Color(0xFF3B82F6);
+      bgColor = WebPalette.neutral100Xeff6ff; // Blue 50
+      textColor = WebPalette.info700X1e40af;
+      dotColor = WebPalette.info400X3b82f6;
     } else if (letter.stage == 'reviewing') {
-      bgColor = const Color(0xFFFAF5FF); // Purple 50
+      bgColor = WebPalette.neutral50Xfaf5ff; // Purple 50
       textColor = const Color(0xFF6B21A8);
       dotColor = const Color(0xFFA855F7);
     } else if (letter.stage == 'drafting' || letter.stage == 'checking') {
-      bgColor = const Color(0xFFF1F5F9); // Slate 100
-      textColor = const Color(0xFF475569);
-      dotColor = const Color(0xFF64748B);
+      bgColor = WebPalette.neutral100; // Slate 100
+      textColor = WebPalette.neutral600;
+      dotColor = WebPalette.neutral500;
     }
 
     final label = letter.stageLabel.isNotEmpty ? letter.stageLabel : letter.stage;

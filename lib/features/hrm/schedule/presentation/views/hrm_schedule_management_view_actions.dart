@@ -133,9 +133,9 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                       children: [
                         Text(
                           'hrm_schedule.tong_quan_nha_ca'.tr(),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
-                        IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(ctx)),
+                        IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -145,9 +145,9 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFFECACA)),
+                        border: Border.all(color: WebPalette.danger100Xfecaca),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +164,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF991B1B),
+                              color: WebPalette.danger700X991b1b,
                             ),
                           ),
                           if (dryRun.keptProtected > 0) ...[
@@ -173,7 +173,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                               'hrm_schedule.ngay_ngoai_le_hoac_ngay_le_duoc_giu'.tr(
                                 args: {'keptProtected': dryRun.keptProtected},
                               ),
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C)),
+                              style: const TextStyle(fontSize: 11.5, color: WebPalette.danger600Xb91c1c),
                             ),
                           ],
                         ],
@@ -189,7 +189,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                           height: 24,
                           child: Checkbox(
                             value: isAgreed,
-                            activeColor: const Color(0xFFDC2626),
+                            activeColor: WebPalette.danger500, checkColor: Colors.white,
                             onChanged: (val) => setModalState(() => isAgreed = val ?? false),
                           ),
                         ),
@@ -197,7 +197,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                         Expanded(
                           child: Text(
                             'hrm_schedule.toi_da_xem_lai_pham_vi_va_dong_y_nha'.tr(),
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                           ),
                         ),
                       ],
@@ -238,7 +238,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                                               },
                                             ),
                                           ),
-                                          backgroundColor: const Color(0xFF059669),
+                                          backgroundColor: WebPalette.success600X059669,
                                           behavior: SnackBarBehavior.floating,
                                         ),
                                       );
@@ -253,7 +253,7 @@ extension _HrmScheduleManagementActionsExt on _HrmScheduleManagementViewState {
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFDC2626),
+                            backgroundColor: WebPalette.danger500,
                             foregroundColor: Colors.white,
                           ),
                           child: isSubmitting

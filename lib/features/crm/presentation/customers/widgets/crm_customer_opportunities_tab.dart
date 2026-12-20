@@ -10,6 +10,7 @@ import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../crm_routes.dart';
 import '../../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Dự án bán hàng" của hồ sơ khách (web `CustomerOpportunities`): danh sách theo trang, bấm mở dự án.
 class CrmCustomerOpportunitiesTab extends StatefulWidget {
@@ -73,7 +74,7 @@ class CrmCustomerOpportunitiesTabState extends State<CrmCustomerOpportunitiesTab
           if (_list.loading && _list.items.isEmpty)
             const CrmStateView(loading: true)
           else if (_list.items.isEmpty)
-            CrmStateView(emptyIcon: Icons.work_outline_rounded, emptyText: 'crm.customers.opportunities.empty'.tr())
+            CrmStateView(emptyIcon: LucideIcons.briefcase, emptyText: 'crm.customers.opportunities.empty'.tr())
           else
             ValueListenableBuilder<List<CrmPerson>>(
               valueListenable: CrmScope.instance.people,

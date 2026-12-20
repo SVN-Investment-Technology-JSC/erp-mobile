@@ -5,6 +5,8 @@ import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/report_center_models.dart';
 import '../searchable_dropdown_field.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong ô chọn (giá trị gửi server + nhãn + mô tả phụ).
 class ReportOption {
@@ -157,14 +159,14 @@ class ReportParamsForm extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected ? ReportToneColors.blue : Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: selected ? ReportToneColors.blue : const Color(0xFFCBD5E1)),
+              border: Border.all(color: selected ? ReportToneColors.blue : WebPalette.neutral300),
             ),
             child: Text(
               label,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                color: selected ? Colors.white : const Color(0xFF334155),
+                color: selected ? Colors.white : WebPalette.neutral700,
               ),
             ),
           ),
@@ -201,7 +203,7 @@ class ReportParamsForm extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(children: [
-            const Icon(Icons.calendar_month_outlined, size: 14, color: ReportToneColors.muted),
+            const Icon(LucideIcons.calendarDays, size: 14, color: ReportToneColors.muted),
             const SizedBox(width: 4),
             Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ReportToneColors.muted)),
           ]),

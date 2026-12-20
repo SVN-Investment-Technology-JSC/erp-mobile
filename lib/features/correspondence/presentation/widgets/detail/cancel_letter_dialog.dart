@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại xác nhận huỷ công văn đồng bộ 1:1 với Savina Web ReasonDialog
 class CancelLetterDialog extends StatefulWidget {
@@ -54,15 +56,15 @@ class _CancelLetterDialogState extends State<CancelLetterDialog> {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
+              color: WebPalette.danger50Xfee2e2,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(Icons.block_outlined, size: 18, color: Color(0xFFDC2626)),
+            child: const Icon(LucideIcons.ban, size: 18, color: WebPalette.danger500),
           ),
           const SizedBox(width: 10),
           Text(
             'correspondence.panel.cancel_letter'.tr(),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
           ),
         ],
       ),
@@ -73,12 +75,12 @@ class _CancelLetterDialogState extends State<CancelLetterDialog> {
           children: [
             Text(
               'correspondence.cancel_dialog.subtitle'.tr(args: {'no': widget.displayNo}),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral500, height: 1.4),
             ),
             const SizedBox(height: 16),
             Text(
               'correspondence.cancel_dialog.reason_label'.tr(),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -88,10 +90,10 @@ class _CancelLetterDialogState extends State<CancelLetterDialog> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'correspondence.cancel_dialog.reason_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  borderSide: const BorderSide(color: WebPalette.neutral300),
                 ),
                 contentPadding: const EdgeInsets.all(12),
               ),
@@ -102,14 +104,14 @@ class _CancelLetterDialogState extends State<CancelLetterDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('common.cancel'.tr(), style: const TextStyle(color: Color(0xFF64748B))),
+          child: Text('common.cancel'.tr(), style: const TextStyle(color: WebPalette.neutral500)),
         ),
         ElevatedButton(
           onPressed: _canSubmit ? () => Navigator.pop(context, _reasonController.text.trim()) : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             foregroundColor: Colors.white,
-            disabledBackgroundColor: const Color(0xFFFCA5A5),
+            disabledBackgroundColor: WebPalette.danger200Xfca5a5,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             elevation: 0,
           ),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/models/hrm_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại/BottomSheet điều chỉnh tay quỹ nghỉ bù (đồng bộ 1:1 với Web CompOffAdjustDialog)
 class CompOffAdjustSheet extends StatefulWidget {
@@ -129,7 +131,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                 ? 'Đã điều chỉnh. Số dư khả dụng còn $avail ngày.'
                 : 'Đã lưu điều chỉnh quỹ nghỉ bù.',
           ),
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: WebPalette.success500X10b981,
         ),
       );
     } else {
@@ -170,10 +172,10 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                       children: [
                         const Text(
                           'Chọn nhân viên',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20),
+                          icon: const Icon(LucideIcons.x, size: 20),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
@@ -187,18 +189,18 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                       onChanged: (_) => setSheetState(() {}),
                       decoration: InputDecoration(
                         hintText: 'Tìm theo tên, mã hoặc phòng ban...',
-                        hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search, size: 18),
+                        hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                        prefixIcon: const Icon(LucideIcons.search, size: 18),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: const BorderSide(color: WebPalette.neutral300),
                         ),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const Divider(height: 1, color: WebPalette.neutral100),
                   Expanded(
                     child: _isLoadingEmployees
                         ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
@@ -206,12 +208,12 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                             ? const Center(
                                 child: Text(
                                   'Không tìm thấy nhân viên',
-                                  style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                                  style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                                 ),
                               )
                             : ListView.separated(
                                 itemCount: filtered.length,
-                                separatorBuilder: (_, index) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                separatorBuilder: (_, index) => const Divider(height: 1, color: WebPalette.neutral100),
                                 itemBuilder: (c, i) {
                                   final emp = filtered[i];
                                   final isSel = _selectedEmployeeId == emp.id;
@@ -222,15 +224,15 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                                        color: isSel ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                                        color: isSel ? WebPalette.info500 : WebPalette.neutral900,
                                       ),
                                     ),
                                     subtitle: Text(
                                       '${emp.code} · ${emp.department.isNotEmpty ? emp.department : '—'}',
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     ),
                                     trailing: isSel
-                                        ? const Icon(Icons.check_circle_rounded, size: 20, color: Color(0xFF2563EB))
+                                        ? const Icon(LucideIcons.circleCheck, size: 20, color: WebPalette.info500)
                                         : null,
                                     onTap: () {
                                       setState(() {
@@ -274,7 +276,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: WebPalette.neutral300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -287,10 +289,10 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
+                    color: WebPalette.primary100Xfef3c7,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.tune_rounded, size: 20, color: Color(0xFFD97706)),
+                  child: const Icon(LucideIcons.slidersHorizontal, size: 20, color: WebPalette.warning600Xd97706),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
@@ -299,11 +301,11 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                     children: [
                       Text(
                         'Điều chỉnh quỹ nghỉ bù',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       Text(
                         'Số dương mở lô mới; số âm trừ lô gần hết hạn trước.',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -313,7 +315,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
             const SizedBox(height: 16),
 
             // Employee Picker Field
-            const Text('Nhân viên *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+            const Text('Nhân viên *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
             const SizedBox(height: 6),
             InkWell(
               onTap: widget.initialEmployee == null ? _showEmployeePicker : null,
@@ -321,13 +323,13 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 decoration: BoxDecoration(
-                  color: widget.initialEmployee == null ? const Color(0xFFF8FAFC) : const Color(0xFFF1F5F9),
+                  color: widget.initialEmployee == null ? WebPalette.neutral50 : WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.person_outline_rounded, size: 18, color: Color(0xFF64748B)),
+                    const Icon(LucideIcons.user, size: 18, color: WebPalette.neutral500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -337,12 +339,12 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: _selectedEmployeeName != null ? FontWeight.w600 : FontWeight.normal,
-                          color: _selectedEmployeeName != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                          color: _selectedEmployeeName != null ? WebPalette.neutral900 : WebPalette.neutral400,
                         ),
                       ),
                     ),
                     if (widget.initialEmployee == null)
-                      const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),
+                      const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -350,7 +352,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
             const SizedBox(height: 14),
 
             // Days Input
-            const Text('Số ngày (+ cộng, - trừ) *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+            const Text('Số ngày (+ cộng, - trừ) *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
             const SizedBox(height: 6),
             TextField(
               controller: _daysCtrl,
@@ -358,14 +360,14 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               decoration: InputDecoration(
                 hintText: 'Ví dụ: 1 hoặc -0.5',
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  borderSide: const BorderSide(color: WebPalette.neutral300),
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                 suffixText: 'ngày',
-                suffixStyle: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                suffixStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 6),
@@ -384,7 +386,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
 
             // Expiry Date (Optional, for positive adjustments)
             if ((_parsedDays ?? 0) > 0) ...[
-              const Text('Hạn dùng lô mới (không bắt buộc)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+              const Text('Hạn dùng lô mới (không bắt buộc)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               InkWell(
                 onTap: () async {
@@ -403,13 +405,13 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF64748B)),
+                      const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -418,14 +420,14 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                               : 'Theo quy định công ty (mặc định)',
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: _expiresOn != null ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                            color: _expiresOn != null ? WebPalette.neutral900 : WebPalette.neutral500,
                           ),
                         ),
                       ),
                       if (_expiresOn != null)
                         GestureDetector(
                           onTap: () => setState(() => _expiresOn = null),
-                          child: const Icon(Icons.clear, size: 16, color: Color(0xFF64748B)),
+                          child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                         ),
                     ],
                   ),
@@ -435,7 +437,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
             ],
 
             // Reason Input
-            const Text('Lý do điều chỉnh *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+            const Text('Lý do điều chỉnh *', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
             const SizedBox(height: 6),
             TextField(
               controller: _reasonCtrl,
@@ -443,10 +445,10 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Nhập lý do điều chỉnh quỹ (bắt buộc)...',
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  borderSide: const BorderSide(color: WebPalette.neutral300),
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
@@ -457,18 +459,18 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  border: Border.all(color: WebPalette.danger100Xfecaca),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 16, color: Color(0xFFDC2626)),
+                    const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger500),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500),
                       ),
                     ),
                   ],
@@ -488,7 +490,7 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Hủy', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                    child: const Text('Hủy', style: TextStyle(color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -496,14 +498,14 @@ class _CompOffAdjustSheetState extends State<CompOffAdjustSheet> {
                   child: ElevatedButton(
                     onPressed: _isSubmitting ? null : _submit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEAB308),
-                      foregroundColor: const Color(0xFF0F172A),
+                      backgroundColor: WebPalette.primary600Xeab308,
+                      foregroundColor: WebPalette.neutral900,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F172A)))
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900))
                         : const Text('Lưu điều chỉnh', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   ),
                 ),

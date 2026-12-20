@@ -6,6 +6,8 @@ import '../components/chat_search_clear_button.dart';
 import '../../../data/models/chat_models.dart';
 import '../../thread/chat_thread_backend.dart';
 import '../../../../../core/utils/user_resolver.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// BottomSheet tìm tin nhắn trong một hội thoại (`GET /conversations/:id/messages/search?q=`).
 /// Trả về `messageId` nếu người dùng chọn 1 kết quả để cuộn tới.
@@ -112,7 +114,7 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
             Container(
               width: 38,
               height: 4,
-              decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
@@ -121,11 +123,11 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                   const Expanded(
                     child: Text(
                       'Tìm tin nhắn trong hội thoại',
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -142,7 +144,7 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: 'Nhập từ khoá cần tìm...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _queryCtrl.text.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _queryCtrl,
@@ -152,12 +154,12 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                       : null,
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFFF1F5F9),
+                  fillColor: WebPalette.neutral100,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                 ),
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
@@ -165,20 +167,20 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                   ? const Center(
                       child: Text(
                         'Nhập từ khoá để tìm tin nhắn cũ trong cuộc trò chuyện.',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       ),
                     )
                   : _results.isEmpty
                   ? const Center(
                       child: Text(
                         'Không tìm thấy tin nhắn nào phù hợp.',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                       ),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.all(14),
                       itemCount: _results.length + (_hasMore ? 1 : 0),
-                      separatorBuilder: (_, _) => const Divider(height: 14, color: Color(0xFFF1F5F9)),
+                      separatorBuilder: (_, _) => const Divider(height: 14, color: WebPalette.neutral100),
                       itemBuilder: (_, i) {
                         if (i == _results.length) {
                           return Center(
@@ -212,13 +214,13 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                                         style: const TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF0F172A),
+                                          color: WebPalette.neutral900,
                                         ),
                                       ),
                                     ),
                                     Text(
                                       _fmtDateTime(msg.createdAt),
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                                     ),
                                   ],
                                 ),
@@ -227,7 +229,7 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                                   msg.body.isNotEmpty ? chatStickerSafeText(msg.body, sticker: msg.sticker) : '[Tệp đính kèm]',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.35),
+                                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700, height: 1.35),
                                 ),
                               ],
                             ),

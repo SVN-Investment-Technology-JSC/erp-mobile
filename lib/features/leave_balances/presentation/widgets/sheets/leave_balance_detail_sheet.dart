@@ -4,6 +4,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void showLeaveBalanceDetailSheet(
   BuildContext context, {
@@ -84,7 +86,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
             margin: const EdgeInsets.only(top: 10, bottom: 8),
             width: 40,
             height: 4,
-            decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
           ),
 
           // Header
@@ -98,57 +100,57 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                     children: [
                       Text(
                         b.employeeName,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       Text(
                         'leave.detail.subtitle'.tr(args: {'code': b.employeeCode, 'dept': b.department ?? 'leave.detail.no_department'.tr(), 'year': b.year}),
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: const Icon(LucideIcons.x, size: 20),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, thickness: 1, color: WebPalette.neutral200),
 
           // Balance Overview Strip
           Container(
             padding: const EdgeInsets.all(14),
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildHeaderMetric('leave.card.entitlement'.tr(), _formatNumber(b.totalEntitlement)),
-                _buildHeaderMetric('leave.card.seniority'.tr(), '+${_formatNumber(b.seniority)}', color: const Color(0xFF059669)),
+                _buildHeaderMetric('leave.card.seniority'.tr(), '+${_formatNumber(b.seniority)}', color: WebPalette.success600X059669),
                 _buildHeaderMetric('leave.detail.carryover'.tr(), _formatNumber(b.carryover)),
-                _buildHeaderMetric('leave.card.used'.tr(), _formatNumber(b.used), color: const Color(0xFFDC2626)),
+                _buildHeaderMetric('leave.card.used'.tr(), _formatNumber(b.used), color: WebPalette.danger500),
                 _buildHeaderMetric('leave.card.remaining'.tr(), 'leave.days_changed'.tr(args: {'days': _formatNumber(b.remaining)}),
-                    color: b.remaining > 0 ? const Color(0xFF059669) : const Color(0xFFDC2626), isBold: true),
+                    color: b.remaining > 0 ? WebPalette.success600X059669 : WebPalette.danger500, isBold: true),
               ],
             ),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, thickness: 1, color: WebPalette.neutral200),
 
           // Transactions title
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Row(
               children: [
-                const Icon(Icons.receipt_long_outlined, size: 16, color: Color(0xFF0F172A)),
+                const Icon(LucideIcons.receiptText, size: 16, color: WebPalette.neutral900),
                 const SizedBox(width: 6),
                 Text(
                   'leave.detail.history_title'.tr(),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const Spacer(),
                 Text(
                   'leave.detail.tx_count'.tr(args: {'count': _transactions.length}),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -157,15 +159,15 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
           // Transaction list
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFFD9AB00)))
+                ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xd9ab00))
                 : _transactions.isEmpty
                     ? Center(
-                        child: Text('leave.detail.history_empty'.tr(), style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5)),
+                        child: Text('leave.detail.history_empty'.tr(), style: TextStyle(color: WebPalette.neutral400, fontSize: 12.5)),
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.all(14),
                         itemCount: _transactions.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+                        separatorBuilder: (_, _) => const Divider(height: 1, thickness: 1, color: WebPalette.neutral100),
                         itemBuilder: (ctx, idx) {
                           final tx = _transactions[idx];
                           final isPositive = tx.isPositive;
@@ -176,11 +178,11 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                               children: [
                                 CircleAvatar(
                                   radius: 14,
-                                  backgroundColor: isPositive ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                                  backgroundColor: isPositive ? WebPalette.success50Xecfdf5 : WebPalette.danger50Xfef2f2,
                                   child: Icon(
-                                    isPositive ? Icons.add : Icons.remove,
+                                    isPositive ? LucideIcons.plus : LucideIcons.minus,
                                     size: 14,
-                                    color: isPositive ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                                    color: isPositive ? WebPalette.success600X059669 : WebPalette.danger500,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -190,18 +192,18 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                                     children: [
                                       Text(
                                         tx.typeLabel,
-                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                       ),
                                       if (tx.reason != null && tx.reason!.isNotEmpty)
                                         Text(
                                           tx.reason!,
-                                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                                          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                                         ),
                                       const SizedBox(height: 2),
                                       Text(
                                         '${tx.safeCreatedAt.day.toString().padLeft(2, '0')}/${tx.safeCreatedAt.month.toString().padLeft(2, '0')}/${tx.safeCreatedAt.year}'
                                         '${tx.createdByName != null ? ' · ${tx.createdByName}' : ''}',
-                                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                                        style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                                       ),
                                     ],
                                   ),
@@ -214,12 +216,12 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
-                                        color: isPositive ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                                        color: isPositive ? WebPalette.success600X059669 : WebPalette.danger500,
                                       ),
                                     ),
                                     Text(
                                       'leave.detail.balance'.tr(args: {'value': _formatNumber(tx.safeBalanceAfter)}),
-                                      style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ),
@@ -236,10 +238,10 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _openAnnualLeaveAdjustDialog,
-                  icon: const Icon(Icons.tune_rounded, size: 17),
+                  icon: const Icon(LucideIcons.slidersHorizontal, size: 17),
                   label: const Text('Điều chỉnh quỹ phép năm', style: TextStyle(fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: WebPalette.info500,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -268,7 +270,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
             children: [
               Text(
                 '${widget.balance.employeeName} (${widget.balance.employeeCode}) · Năm ${widget.balance.year}',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -316,7 +318,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
                       );
                       if (ctx.mounted) Navigator.pop(ctx, success);
                     },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2563EB), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info500, foregroundColor: Colors.white),
               child: submitting
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                   : const Text('Xác nhận'),
@@ -332,7 +334,7 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Đã điều chỉnh quỹ phép năm thành công'),
-          backgroundColor: Color(0xFF059669),
+          backgroundColor: WebPalette.success600X059669,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -351,14 +353,14 @@ class _LeaveBalanceDetailSheetState extends State<LeaveBalanceDetailSheet> {
   Widget _buildHeaderMetric(String label, String value, {Color? color, bool isBold = false}) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+        Text(label, style: const TextStyle(fontSize: 10, color: WebPalette.neutral500)),
         const SizedBox(height: 2),
         Text(
           value,
           style: TextStyle(
             fontSize: isBold ? 13 : 11.5,
             fontWeight: isBold ? FontWeight.w900 : FontWeight.bold,
-            color: color ?? const Color(0xFF0F172A),
+            color: color ?? WebPalette.neutral900,
           ),
         ),
       ],

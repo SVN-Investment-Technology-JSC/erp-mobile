@@ -10,6 +10,7 @@ import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
 import 'crm_opportunity_labels.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _orNotEntered(double? value) => value == null ? 'crm.opportunities.not_entered'.tr() : formatCrmMoney(value);
 
@@ -110,7 +111,7 @@ class CrmEstimateSection extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => _edit(context),
-                icon: const Icon(Icons.edit_outlined, size: 18),
+                icon: const Icon(LucideIcons.pencil, size: 18),
                 label: Text('crm.opportunities.estimate.edit'.tr()),
               ),
             ),
@@ -168,7 +169,7 @@ class CrmCompetitorSection extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => _edit(context),
-                icon: const Icon(Icons.edit_outlined, size: 18),
+                icon: const Icon(LucideIcons.pencil, size: 18),
                 label: Text('crm.opportunities.competitor.edit'.tr()),
               ),
             ),

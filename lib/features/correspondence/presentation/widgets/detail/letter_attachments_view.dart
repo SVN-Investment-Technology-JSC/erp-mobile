@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import 'letter_file_actions.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Section 6: Tệp của hồ sơ (Attachments) matching Savina Web 1:1
 /// Như web: chỉ hiện tệp của hồ sơ (kết quả từng phòng ban nằm ở mục Phòng ban xử lý)
@@ -27,10 +29,10 @@ class LetterAttachmentsView extends StatelessWidget {
   };
 
   static const Map<String, IconData> _uploadIcons = {
-    'incoming': Icons.upload_file_outlined,
-    'draft': Icons.edit_document,
-    'outgoing': Icons.verified_outlined,
-    'reference': Icons.note_add_outlined,
+    'incoming': LucideIcons.fileUp,
+    'draft': LucideIcons.filePen,
+    'outgoing': LucideIcons.badgeCheck,
+    'reference': LucideIcons.filePlus,
   };
 
   @override
@@ -45,7 +47,7 @@ class LetterAttachmentsView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -67,12 +69,12 @@ class LetterAttachmentsView extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               Text(
                 'correspondence.detail_view.attachments_subtitle'.tr(),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
               ),
             ],
           ),
@@ -86,7 +88,7 @@ class LetterAttachmentsView extends StatelessWidget {
                 letter.direction == 'incoming'
                     ? 'correspondence.attachments.empty_incoming'.tr()
                     : 'correspondence.attachments.empty'.tr(),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
             )
           else
@@ -129,15 +131,15 @@ class LetterAttachmentsView extends StatelessWidget {
   Widget _buildUploadButton(String kind) {
     return OutlinedButton.icon(
       onPressed: () => onUpload?.call(kind),
-      icon: Icon(_uploadIcons[kind] ?? Icons.upload_file_outlined, size: 16, color: const Color(0xFF475569)),
+      icon: Icon(_uploadIcons[kind] ?? LucideIcons.fileUp, size: 16, color: WebPalette.neutral600),
       label: Text(
         (_uploadLabelKeys[kind] ?? 'correspondence.attachments.upload_generic').tr(),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
       ),
       style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: Color(0xFFCBD5E1)),
+        side: const BorderSide(color: WebPalette.neutral300),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),

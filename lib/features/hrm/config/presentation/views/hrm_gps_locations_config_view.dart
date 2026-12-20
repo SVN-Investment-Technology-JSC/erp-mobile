@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Địa điểm GPS (GPS Locations Config View) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmGpsLocationsConfigView extends StatefulWidget {
@@ -70,12 +72,12 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                 children: [
                   Text(
                     'hrm_config.gps.title'.tr(),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'hrm_config.gps.subtitle'.tr(),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -85,19 +87,19 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0FDF4),
+                    color: WebPalette.neutral100Xf0fdf4,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                    border: Border.all(color: WebPalette.success100Xbbf7d0),
                   ),
                   child: Text(
                     'hrm_config.gps.active_badge'.tr(args: {'count': activeCount}),
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success500),
                   ),
                 ),
                 const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'hrm_config.gps.reload'.tr(),
-                  icon: const Icon(Icons.refresh_rounded, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(LucideIcons.refreshCw, size: 20, color: WebPalette.neutral500),
                   onPressed: widget.onRefreshGpsSites,
                 ),
                 const SizedBox(width: 4),
@@ -107,17 +109,17 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFBBF24),
+                      color: WebPalette.primary500Xfbbf24,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.add, size: 14, color: Color(0xFF78350F)),
+                        const Icon(LucideIcons.plus, size: 14, color: WebPalette.warning800X78350f),
                         const SizedBox(width: 4),
                         Text(
                           'hrm_config.gps.add'.tr(),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF78350F)),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.warning800X78350f),
                         ),
                       ],
                     ),
@@ -135,7 +137,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -155,12 +157,12 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   children: [
                     Text(
                       'hrm_config.gps.card_title'.tr(),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'hrm_config.gps.card_active'.tr(args: {'count': activeCount}),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
                     const SizedBox(height: 12),
 
@@ -173,7 +175,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: TextField(
                               controller: _searchCtrl,
@@ -181,11 +183,11 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                               style: const TextStyle(fontSize: 11.5),
                               decoration: InputDecoration(
                                 hintText: 'hrm_config.gps.search_hint'.tr(),
-                                hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                                prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFF94A3B8)),
+                                hintStyle: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
+                                prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                                 suffixIcon: _searchQuery.isNotEmpty
                                     ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 14, color: Color(0xFF94A3B8)),
+                                        icon: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                                         onPressed: () {
                                           _searchCtrl.clear();
                                           setState(() => _searchQuery = '');
@@ -215,7 +217,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: Row(
                               children: [
@@ -225,10 +227,10 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                                       : _statusFilter == 'INACTIVE'
                                           ? 'hrm_config.gps.filter.inactive'.tr()
                                           : 'hrm_config.gps.filter.all'.tr(),
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF64748B)),
+                                const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                               ],
                             ),
                           ),
@@ -238,42 +240,42 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
 
               // Table Column Header (1:1 Web: Địa điểm | Tọa độ | Bán kính | Trạng thái | Thao tác)
               Container(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Row(
                   children: [
                     Expanded(
                       flex: 7,
-                      child: Text('hrm_config.gps.col.site'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      child: Text('hrm_config.gps.col.site'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     ),
                     Expanded(
                       flex: 7,
-                      child: Text('hrm_config.gps.col.coords'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      child: Text('hrm_config.gps.col.coords'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     ),
                     Expanded(
                       flex: 5,
-                      child: Text('hrm_config.gps.col.radius'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      child: Text('hrm_config.gps.col.radius'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     ),
                     Expanded(
                       flex: 6,
-                      child: Text('common.status'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      child: Text('common.status'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                     ),
                     SizedBox(
                       width: 38,
                       child: Text(
                         'common.actions'.tr(),
                         textAlign: TextAlign.end,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
 
               // Table Body Rows
               if (filtered.isEmpty)
@@ -282,7 +284,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   child: Center(
                     child: Text(
                       'hrm_config.gps.empty'.tr(),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                     ),
                   ),
                 )
@@ -291,7 +293,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                   itemBuilder: (ctx, idx) {
                     final site = filtered[idx];
                     final name = site['name']?.toString() ?? 'hrm_config.gps.sample.name'.tr();
@@ -313,21 +315,21 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                             flex: 7,
                             child: Text(
                               name,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             ),
                           ),
                           Expanded(
                             flex: 7,
                             child: Text(
                               coords,
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                             ),
                           ),
                           Expanded(
                             flex: 5,
                             child: Text(
                               radius,
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155)),
+                              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700),
                             ),
                           ),
                           Expanded(
@@ -337,9 +339,9 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: isActive ? const Color(0xFFF0FDF4) : const Color(0xFFF1F5F9),
+                                  color: isActive ? WebPalette.neutral100Xf0fdf4 : WebPalette.neutral100,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: isActive ? const Color(0xFFBBF7D0) : const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: isActive ? WebPalette.success100Xbbf7d0 : WebPalette.neutral300),
                                 ),
                                 child: Text(
                                   isActive ? 'hrm_config.gps.status.active'.tr() : 'hrm_config.gps.status.stopped'.tr(),
@@ -348,7 +350,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
-                                    color: isActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                                    color: isActive ? WebPalette.success500 : WebPalette.neutral500,
                                   ),
                                 ),
                               ),
@@ -360,7 +362,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                               alignment: Alignment.centerRight,
                               child: PopupMenuButton<String>(
                                 padding: EdgeInsets.zero,
-                                icon: const Icon(Icons.more_horiz_rounded, size: 18, color: Color(0xFF64748B)),
+                                icon: const Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral500),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 onSelected: (action) {
                                   if (action == 'edit') {
@@ -398,14 +400,14 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                     );
                   },
                 ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
 
               // Table Footer (1:1 Web: Tổng X dòng)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Text(
                   'hrm_config.gps.total_rows'.tr(args: {'count': filtered.length}),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ),
             ],
@@ -455,10 +457,10 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   children: [
                     Text(
                       isEditing ? 'hrm_config.gps.modal.title_edit'.tr() : 'hrm_config.gps.modal.title_add'.tr(),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       onPressed: isSubmitting ? null : () => Navigator.pop(modalCtx),
                     ),
                   ],
@@ -467,7 +469,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   const SizedBox(height: 2),
                   Text(
                     'hrm_config.gps.modal.hint'.tr(),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
                 ],
                 const SizedBox(height: 16),
@@ -477,18 +479,18 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: WebPalette.danger50Xfef2f2,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFECACA)),
+                      border: Border.all(color: WebPalette.danger100Xfecaca),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline, size: 16, color: Color(0xFFDC2626)),
+                        const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger500),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             validationError!,
-                            style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.danger500),
                           ),
                         ),
                       ],
@@ -500,8 +502,8 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                 RichText(
                   text: TextSpan(
                     text: '${'hrm_config.gps.label.name'.tr()} ',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-                    children: [TextSpan(text: '*', style: TextStyle(color: Color(0xFFEF4444)))],
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
+                    children: [TextSpan(text: '*', style: TextStyle(color: WebPalette.danger400Xef4444))],
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -510,8 +512,8 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -527,8 +529,8 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                           RichText(
                             text: TextSpan(
                               text: '${'hrm_config.gps.label.lat'.tr()} ',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-                              children: [TextSpan(text: '*', style: TextStyle(color: Color(0xFFEF4444)))],
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
+                              children: [TextSpan(text: '*', style: TextStyle(color: WebPalette.danger400Xef4444))],
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -538,12 +540,12 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text('hrm_config.gps.hint.lat'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                          Text('hrm_config.gps.hint.lat'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                         ],
                       ),
                     ),
@@ -555,8 +557,8 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                           RichText(
                             text: TextSpan(
                               text: '${'hrm_config.gps.label.lng'.tr()} ',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-                              children: [TextSpan(text: '*', style: TextStyle(color: Color(0xFFEF4444)))],
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
+                              children: [TextSpan(text: '*', style: TextStyle(color: WebPalette.danger400Xef4444))],
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -566,12 +568,12 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text('hrm_config.gps.hint.lng'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                          Text('hrm_config.gps.hint.lng'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                         ],
                       ),
                     ),
@@ -583,8 +585,8 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                 RichText(
                   text: TextSpan(
                     text: '${'hrm_config.gps.label.radius'.tr()} ',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-                    children: [TextSpan(text: '*', style: TextStyle(color: Color(0xFFEF4444)))],
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
+                    children: [TextSpan(text: '*', style: TextStyle(color: WebPalette.danger400Xef4444))],
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -594,12 +596,12 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text('hrm_config.gps.hint.radius'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text('hrm_config.gps.hint.radius'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
 
                 // Lý do thay đổi * (1:1 Web: Chỉ hiển thị khi Cập nhật / Chỉnh sửa)
                 if (isEditing) ...[
@@ -607,8 +609,8 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   RichText(
                     text: TextSpan(
                       text: '${'hrm_config.gps.label.reason'.tr()} ',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-                      children: [TextSpan(text: '*', style: TextStyle(color: Color(0xFFEF4444)))],
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
+                      children: [TextSpan(text: '*', style: TextStyle(color: WebPalette.danger400Xef4444))],
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -617,10 +619,10 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'hrm_config.gps.reason_hint'.tr(),
-                      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                      hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
                     ),
                   ),
                 ],
@@ -632,18 +634,18 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                   children: [
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                       ),
                       onPressed: isSubmitting ? null : () => Navigator.pop(modalCtx),
-                      child: Text('common.cancel'.tr(), style: const TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.w600)),
+                      child: Text('common.cancel'.tr(), style: const TextStyle(color: WebPalette.neutral600, fontWeight: FontWeight.w600)),
                     ),
                     const SizedBox(width: 10),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFBBF24),
-                        foregroundColor: const Color(0xFF78350F),
+                        backgroundColor: WebPalette.primary500Xfbbf24,
+                        foregroundColor: WebPalette.warning800X78350f,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -743,7 +745,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                                         ? 'hrm_config.gps.saved_update'.tr(args: {'name': name})
                                         : 'hrm_config.gps.saved_new'.tr(args: {'name': name}),
                                   ),
-                                  backgroundColor: const Color(0xFF16A34A),
+                                  backgroundColor: WebPalette.success500,
                                 ),
                               );
                             },
@@ -751,7 +753,7 @@ class _HrmGpsLocationsConfigViewState extends State<HrmGpsLocationsConfigView> {
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF78350F)),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.warning800X78350f),
                             )
                           : Text(isEditing ? 'common.confirm'.tr() : 'hrm_config.gps.save'.tr(), style: const TextStyle(fontWeight: FontWeight.bold)),
                     ),

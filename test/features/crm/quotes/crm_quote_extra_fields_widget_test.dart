@@ -5,6 +5,7 @@ import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/crm/domain/quotes/crm_quote_models.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_extra_fields.dart';
 import 'package:power_quality_analysis/features/crm/presentation/quotes/crm_quote_extra_logic.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void main() {
   // Nạp chuỗi tiếng Việt thật để đo tràn chữ đúng như trên máy.
@@ -83,7 +84,7 @@ void main() {
     expect(rows[0].value, 'Dòng 1\nDòng 2');
 
     // Đưa dòng đầu xuống.
-    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await tester.tap(find.byIcon(LucideIcons.ellipsisVertical).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Đưa xuống'));
     await tester.pumpAndSettle();
@@ -97,7 +98,7 @@ void main() {
     expect(find.text('Nhập tên trước khi lưu dùng lại'), findsOneWidget);
 
     // Xoá dòng cuối.
-    await tester.tap(find.byIcon(Icons.more_vert_rounded).last);
+    await tester.tap(find.byIcon(LucideIcons.ellipsisVertical).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('crm.quotes.remove'.tr()));
     await tester.pumpAndSettle();

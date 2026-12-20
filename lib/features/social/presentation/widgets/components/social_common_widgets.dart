@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/models/social_extra_models.dart';
 import '../../../data/services/social_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Phần dùng chung của các màn Chờ duyệt, Nhóm, Báo cáo vi phạm của Mạng nội bộ.
 
@@ -76,7 +77,7 @@ Future<String?> socialAskText(
                   if (error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text(error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5)),
+                      child: Text(error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5)),
                     ),
                 ],
               ),
@@ -87,7 +88,7 @@ Future<String?> socialAskText(
                 child: const Text('Huỷ'),
               ),
               FilledButton(
-                style: danger ? FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)) : null,
+                style: danger ? FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white) : null,
                 onPressed: busy ? null : submit,
                 child: Text(busy ? 'Đang lưu…' : confirm),
               ),
@@ -107,7 +108,7 @@ class SocialNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? const Color(0xFFDC2626) : const Color(0xFFB45309);
+    final color = danger ? WebPalette.danger500 : WebPalette.warning700Xb45309;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(0, 6, 0, 6),
@@ -131,7 +132,7 @@ class SocialEmptyLine extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 32),
         child: Center(
-          child: Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: Color(0xFF64748B))),
+          child: Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral500)),
         ),
       );
 }
@@ -148,7 +149,7 @@ class SocialErrorView extends StatelessWidget {
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDC2626))),
+        Text(message, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger500)),
         const SizedBox(height: 8),
         OutlinedButton(onPressed: onRetry, child: const Text('Thử lại')),
       ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng Tải công việc (Workload) và Danh sách Công việc quá hạn (Overdue)
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -45,7 +47,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
 
   Widget _buildClickableCount(int count, VoidCallback? onTap, {bool isDanger = false}) {
     if (count <= 0) {
-      return const Text('0', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)));
+      return const Text('0', style: TextStyle(fontSize: 12, color: WebPalette.neutral400));
     }
     return InkWell(
       onTap: onTap,
@@ -57,7 +59,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+            color: isDanger ? WebPalette.danger500 : WebPalette.info500,
             decoration: TextDecoration.underline,
           ),
         ),
@@ -74,11 +76,11 @@ class _WorkspaceReportWorkloadOverdueSectionState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: const Center(
           child: Text('Không có việc nào đang mở trong phạm vi.',
-              style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+              style: TextStyle(color: WebPalette.neutral400, fontSize: 12)),
         ),
       );
     }
@@ -99,7 +101,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -113,7 +115,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
         children: [
           const Text(
             'Tải công việc',
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 12),
 
@@ -125,13 +127,13 @@ class _WorkspaceReportWorkloadOverdueSectionState
               dataRowMaxHeight: 50,
               horizontalMargin: 8,
               columnSpacing: 18,
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
+              headingRowColor: WidgetStateProperty.all(WebPalette.neutral50),
               columns: const [
-                DataColumn(label: Text('NGƯỜI PHỤ TRÁCH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('ĐANG MỞ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('ĐẾN HẠN TRONG TUẦN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('GIỜ ƯỚC LƯỢNG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
+                DataColumn(label: Text('NGƯỜI PHỤ TRÁCH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('ĐANG MỞ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('ĐẾN HẠN TRONG TUẦN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('GIỜ ƯỚC LƯỢNG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
               ],
               rows: pageItems.map((row) {
                 final name = _nameOf(row.userId);
@@ -144,7 +146,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
                         constraints: const BoxConstraints(maxWidth: 140),
                         child: Text(
                           name,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                         ),
                       ),
                     ),
@@ -159,8 +161,8 @@ class _WorkspaceReportWorkloadOverdueSectionState
                               child: LinearProgressIndicator(
                                 value: ratio,
                                 minHeight: 6,
-                                backgroundColor: const Color(0xFFE2E8F0),
-                                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2563EB)),
+                                backgroundColor: WebPalette.neutral200,
+                                valueColor: const AlwaysStoppedAnimation<Color>(WebPalette.info500),
                               ),
                             ),
                           ),
@@ -188,7 +190,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
                     DataCell(
                       Text(
                         row.estimatedHours.toStringAsFixed(row.estimatedHours.truncateToDouble() == row.estimatedHours ? 0 : 1),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral600),
                       ),
                     ),
                   ],
@@ -204,21 +206,21 @@ class _WorkspaceReportWorkloadOverdueSectionState
             children: [
               Text(
                 '${startIndex + 1}–$endIndex / ${list.length}',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(LucideIcons.chevronLeft, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _workloadPage > 1 ? () => setState(() => _workloadPage--) : null,
               ),
               Text(
                 '$_workloadPage / $totalPages',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, size: 18),
+                icon: const Icon(LucideIcons.chevronRight, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _workloadPage < totalPages ? () => setState(() => _workloadPage++) : null,
@@ -245,7 +247,7 @@ class _WorkspaceReportWorkloadOverdueSectionState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
         boxShadow: [
           BoxShadow(
             color: Colors.red.withValues(alpha: 0.02),
@@ -259,16 +261,16 @@ class _WorkspaceReportWorkloadOverdueSectionState
         children: [
           Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 18),
+              const Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 18),
               const SizedBox(width: 6),
               const Text(
                 'Công việc quá hạn',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.danger500),
               ),
               const Spacer(),
               Text(
                 '${list.length} công việc',
-                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
               ),
             ],
           ),
@@ -282,49 +284,49 @@ class _WorkspaceReportWorkloadOverdueSectionState
               dataRowMaxHeight: 50,
               horizontalMargin: 8,
               columnSpacing: 16,
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFFEF2F2)),
+              headingRowColor: WidgetStateProperty.all(WebPalette.danger50Xfef2f2),
               columns: const [
-                DataColumn(label: Text('MÃ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)))),
-                DataColumn(label: Text('CÔNG VIỆC', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)))),
-                DataColumn(label: Text('DỰ ÁN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)))),
-                DataColumn(label: Text('NGƯỜI PHỤ TRÁCH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)))),
-                DataColumn(label: Text('HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)))),
-                DataColumn(label: Text('TRỄ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)))),
-                DataColumn(label: Text('TRẠNG THÁI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)))),
+                DataColumn(label: Text('MÃ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b))),
+                DataColumn(label: Text('CÔNG VIỆC', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b))),
+                DataColumn(label: Text('DỰ ÁN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b))),
+                DataColumn(label: Text('NGƯỜI PHỤ TRÁCH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b))),
+                DataColumn(label: Text('HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b))),
+                DataColumn(label: Text('TRỄ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b))),
+                DataColumn(label: Text('TRẠNG THÁI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b))),
               ],
               rows: pageItems.map((row) {
                 return DataRow(
                   cells: [
-                    DataCell(Text(row.code, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)))),
+                    DataCell(Text(row.code, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600))),
                     DataCell(
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 160),
                         child: Text(
                           row.title,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
-                    DataCell(Text(row.projectCode, style: const TextStyle(fontSize: 11.5, color: Color(0xFF2563EB)))),
-                    DataCell(Text(_nameOf(row.assigneeUserId), style: const TextStyle(fontSize: 12, color: Color(0xFF334155)))),
-                    DataCell(Text(_formatDate(row.plannedEnd), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))),
+                    DataCell(Text(row.projectCode, style: const TextStyle(fontSize: 11.5, color: WebPalette.info500))),
+                    DataCell(Text(_nameOf(row.assigneeUserId), style: const TextStyle(fontSize: 12, color: WebPalette.neutral700))),
+                    DataCell(Text(_formatDate(row.plannedEnd), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500))),
                     DataCell(
                       Text(
                         '${row.daysLate} ngày',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.danger500),
                       ),
                     ),
                     DataCell(
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEE2E2),
+                          color: WebPalette.danger50Xfee2e2,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           row.status == 'blocked' ? 'Vướng mắc' : (row.status == 'in_progress' ? 'Đang làm' : 'Chưa làm'),
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.danger500),
                         ),
                       ),
                     ),
@@ -341,21 +343,21 @@ class _WorkspaceReportWorkloadOverdueSectionState
             children: [
               Text(
                 '${startIndex + 1}–$endIndex / ${list.length}',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(LucideIcons.chevronLeft, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _overduePage > 1 ? () => setState(() => _overduePage--) : null,
               ),
               Text(
                 '$_overduePage / $totalPages',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, size: 18),
+                icon: const Icon(LucideIcons.chevronRight, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _overduePage < totalPages ? () => setState(() => _overduePage++) : null,

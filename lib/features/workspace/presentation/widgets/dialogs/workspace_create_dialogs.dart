@@ -9,6 +9,8 @@ import '../searchable_dropdown_field.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'workspace_create_project_group_dialog.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void showWorkspaceCreateCustomerDialog(
   BuildContext context, {
@@ -47,7 +49,7 @@ void showWorkspaceCreateCustomerDialog(
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text('workspace.action.cancel'.tr())),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.neutral900, foregroundColor: Colors.white),
           onPressed: () async {
             if (codeCtrl.text.trim().isEmpty || nameCtrl.text.trim().isEmpty) return;
             final ok = await service.createCustomer(
@@ -345,9 +347,9 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFFEAB308),
-              onPrimary: Color(0xFF1E293B),
-              onSurface: Color(0xFF1E293B),
+              primary: WebPalette.primary600Xeab308,
+              onPrimary: WebPalette.neutral800,
+              onSurface: WebPalette.neutral800,
             ),
           ),
           child: child!,
@@ -483,7 +485,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -500,7 +502,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                         height: 38,
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: WebPalette.neutral100,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -508,7 +510,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                             Expanded(
                               child: _buildTabButton(
                                 title: 'Công việc mới',
-                                icon: Icons.assignment_outlined,
+                                icon: LucideIcons.clipboardList,
                                 isActive: _activeTab == 0,
                                 onTap: () => setState(() => _activeTab = 0),
                               ),
@@ -517,7 +519,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                             Expanded(
                               child: _buildTabButton(
                                 title: 'Dự án mới',
-                                icon: Icons.folder_open_outlined,
+                                icon: LucideIcons.folderOpen,
                                 isActive: _activeTab == 1,
                                 onTap: () => setState(() => _activeTab = 1),
                               ),
@@ -534,10 +536,10 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: const BoxDecoration(
-                          color: Color(0xFFF1F5F9),
+                          color: WebPalette.neutral100,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.close, size: 18, color: Color(0xFF64748B)),
+                        child: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
                       ),
                     ),
                   ],
@@ -555,7 +557,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -563,14 +565,14 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                       _activeTab == 0 ? 'Tạo ở cấp gốc của dự án.' : 'Người tạo tự thành chủ nhiệm.',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: WebPalette.neutral500,
                       ),
                     ),
                   ],
                 ),
               ),
 
-              const Divider(height: 12, thickness: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 12, thickness: 1, color: WebPalette.neutral200),
 
               // Scrollable Form Body
               Flexible(
@@ -580,7 +582,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                 ),
               ),
 
-              const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, thickness: 1, color: WebPalette.neutral200),
 
               // Bottom Action Buttons matching Web
               Padding(
@@ -593,14 +595,14 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                           _taskTitleCtrl.text = '';
                           AppToast.show(context, 'Đã sẵn sàng thêm công việc tiếp theo');
                         },
-                        icon: const Icon(Icons.add, size: 16, color: Color(0xFF334155)),
+                        icon: const Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral700),
                         label: const Text(
                           'Thêm việc',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                         ),
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          backgroundColor: const Color(0xFFF1F5F9),
+                          backgroundColor: WebPalette.neutral100,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         ),
                       ),
@@ -608,8 +610,8 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                     // Cancel button
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF334155),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        foregroundColor: WebPalette.neutral700,
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                       ),
@@ -620,8 +622,8 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                     // Submit button (Yellow color matching Web: #EAB308)
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFEAB308),
-                        foregroundColor: const Color(0xFF1E293B),
+                        backgroundColor: WebPalette.primary600Xeab308,
+                        foregroundColor: WebPalette.neutral800,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
@@ -639,7 +641,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                           ? const SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1E293B)),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral800),
                             )
                           : Text(
                               _activeTab == 0 ? 'Tạo công việc' : 'Tạo dự án',
@@ -669,7 +671,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         duration: const Duration(milliseconds: 180),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF0F172A) : Colors.transparent,
+          color: isActive ? WebPalette.neutral900 : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           boxShadow: isActive
               ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 4, offset: const Offset(0, 1))]
@@ -681,7 +683,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
             Icon(
               icon,
               size: 15,
-              color: isActive ? Colors.white : const Color(0xFF64748B),
+              color: isActive ? Colors.white : WebPalette.neutral500,
             ),
             const SizedBox(width: 6),
             Text(
@@ -689,7 +691,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
-                color: isActive ? Colors.white : const Color(0xFF64748B),
+                color: isActive ? Colors.white : WebPalette.neutral500,
               ),
             ),
           ],
@@ -723,8 +725,8 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            color: WebPalette.neutral50,
+            border: Border.all(color: WebPalette.neutral200),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Column(
@@ -738,10 +740,10 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                     margin: const EdgeInsets.only(top: 8, right: 8),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0),
+                      color: WebPalette.neutral200,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text('1', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                    child: const Text('1', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                   ),
                   Expanded(
                     child: Column(
@@ -772,7 +774,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                         _buildFieldSubLabel('NGƯỜI PHỤ TRÁCH'),
                         const SizedBox(height: 4),
                         _buildDropdownField(
-                          icon: Icons.person_outline,
+                          icon: LucideIcons.user,
                           value: _taskAssignee,
                           items: const ['Chưa giao', 'Tôi (Người tạo)', 'Nguyễn Đăng Khoa'],
                           onChanged: (val) => setState(() => _taskAssignee = val ?? 'Chưa giao'),
@@ -856,7 +858,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                         _buildFieldSubLabel('LOẠI'),
                         const SizedBox(height: 4),
                         _buildDropdownField(
-                          icon: Icons.checklist_outlined,
+                          icon: LucideIcons.listChecks,
                           value: _taskType,
                           items: const ['Công việc', 'Nhóm công việc', 'Cột mốc'],
                           onChanged: (val) => setState(() => _taskType = val ?? 'Công việc'),
@@ -872,7 +874,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                         _buildFieldSubLabel('ƯU TIÊN'),
                         const SizedBox(height: 4),
                         _buildDropdownField(
-                          icon: Icons.flag_outlined,
+                          icon: LucideIcons.flag,
                           value: _taskPriority,
                           items: const ['Bình thường', 'Cao', 'Khẩn cấp', 'Thấp'],
                           onChanged: (val) => setState(() => _taskPriority = val ?? 'Bình thường'),
@@ -895,7 +897,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                         _buildFieldSubLabel('CÔNG VIỆC CHA'),
                         const SizedBox(height: 4),
                         _buildDropdownField(
-                          icon: Icons.account_tree_outlined,
+                          icon: LucideIcons.network,
                           value: _taskParent,
                           items: const ['Gốc dự án'],
                           onChanged: (val) => setState(() => _taskParent = val ?? 'Gốc dự án'),
@@ -911,7 +913,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                         _buildFieldSubLabel('CÁCH THỰC HIỆN'),
                         const SizedBox(height: 4),
                         _buildDropdownField(
-                          icon: Icons.tune_outlined,
+                          icon: LucideIcons.slidersHorizontal,
                           value: _taskExecution,
                           items: const ['Thủ công', 'Tự động'],
                           onChanged: (val) => setState(() => _taskExecution = val ?? 'Thủ công'),
@@ -930,7 +932,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
               _buildTextInput(
                 controller: _taskCoAssigneeCtrl,
                 hintText: 'Tìm người theo tên, chức danh hoặc bộ phận',
-                prefixIcon: Icons.group_add_outlined,
+                prefixIcon: LucideIcons.userPlus,
               ),
 
               const SizedBox(height: 12),
@@ -941,7 +943,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
               _buildTextInput(
                 controller: _taskLabelCtrl,
                 hintText: 'Gõ để tìm hoặc tạo nhãn',
-                prefixIcon: Icons.label_outline,
+                prefixIcon: LucideIcons.tag,
               ),
 
               const SizedBox(height: 12),
@@ -961,7 +963,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         const SizedBox(height: 8),
         const Text(
           'Mỗi công việc có thông tin riêng. Nút nhân bản chép mọi trường trừ tên; dán nhiều dòng vào ô tên để tạo nhiều việc cùng thông tin.',
-          style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontStyle: FontStyle.italic),
+          style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontStyle: FontStyle.italic),
         ),
       ],
     );
@@ -997,14 +999,14 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.add, size: 14, color: Color(0xFF2563EB)),
+                    Icon(LucideIcons.plus, size: 14, color: WebPalette.info500),
                     SizedBox(width: 2),
                     Text(
                       'Thêm nhóm',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF2563EB),
+                        color: WebPalette.info500,
                       ),
                     ),
                   ],
@@ -1025,7 +1027,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         const SizedBox(height: 4),
         const Text(
           'Thêm hoặc sửa nhóm ở Cài đặt > Nhóm dự án.',
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
 
         const SizedBox(height: 14),
@@ -1044,20 +1046,20 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              color: WebPalette.danger50Xfef2f2,
+              border: Border.all(color: WebPalette.danger100Xfecaca),
               borderRadius: BorderRadius.circular(6),
             ),
             child: const Text(
               'Quy tắc mã dự án cần nhóm dự án: hãy chọn nhóm dự án trước.',
-              style: TextStyle(fontSize: 11.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 11.5, color: WebPalette.danger500, fontWeight: FontWeight.w500),
             ),
           ),
         ],
         const SizedBox(height: 4),
         const Text(
           'Cấp tự động khi lưu theo quy tắc ở Cài đặt > Mã dự án; không sửa được. Số có thể tăng nếu có người tạo dự án cùng dãy ngay trước bạn.',
-          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
         ),
 
         const SizedBox(height: 14),
@@ -1087,7 +1089,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         const SizedBox(height: 4),
         const Text(
           'Đơn vị trên cây tổ chức chịu trách nhiệm dự án; không ảnh hưởng tới thành viên dự án.',
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
 
         const SizedBox(height: 14),
@@ -1154,12 +1156,12 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         _buildTextInput(
           controller: _projectLabelCtrl,
           hintText: 'Gõ để tìm hoặc tạo nhãn',
-          prefixIcon: Icons.label_outline,
+          prefixIcon: LucideIcons.tag,
         ),
         const SizedBox(height: 4),
         const Text(
           'Gắn nhiều nhãn để lọc dự án trên trang Dự án.',
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
 
         const SizedBox(height: 14),
@@ -1191,7 +1193,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
               },
               child: const Text(
                 '+ Tạo khách hàng mới',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info500),
               ),
             ),
           ],
@@ -1199,7 +1201,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         const SizedBox(height: 2),
         const Text(
           'Khách hàng chủ quản của dự án. Bỏ trống nếu chưa gắn.',
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
 
         const SizedBox(height: 14),
@@ -1216,7 +1218,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         const SizedBox(height: 4),
         const Text(
           'Bỏ trống nếu chưa ký hợp đồng.',
-          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
 
         const SizedBox(height: 14),
@@ -1232,7 +1234,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
                 height: 22,
                 child: Checkbox(
                   value: _addMembersImmediately,
-                  activeColor: const Color(0xFF0F172A),
+                  activeColor: WebPalette.neutral900, checkColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                   onChanged: (val) => setState(() => _addMembersImmediately = val ?? false),
                 ),
@@ -1240,7 +1242,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
               const SizedBox(width: 8),
               const Text(
                 'Thêm người vào dự án ngay khi tạo',
-                style: TextStyle(fontSize: 13, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                style: TextStyle(fontSize: 13, color: WebPalette.neutral700, fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -1258,10 +1260,10 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
       children: [
         Text(
           text,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
         ),
         if (isRequired)
-          const Text(' *', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold, fontSize: 14)),
+          const Text(' *', style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold, fontSize: 14)),
       ],
     );
   }
@@ -1271,10 +1273,10 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
       children: [
         Text(
           text,
-          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B), letterSpacing: 0.3),
+          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.neutral500, letterSpacing: 0.3),
         ),
         if (isRequired)
-          const Text(' *', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold, fontSize: 12)),
+          const Text(' *', style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold, fontSize: 12)),
       ],
     );
   }
@@ -1296,30 +1298,30 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
       inputFormatters: inputFormatters,
       style: TextStyle(
         fontSize: 13,
-        color: readOnly ? const Color(0xFF334155) : const Color(0xFF0F172A),
+        color: readOnly ? WebPalette.neutral700 : WebPalette.neutral900,
         fontWeight: readOnly ? FontWeight.w500 : FontWeight.normal,
       ),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+        hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
         isDense: true,
         filled: true,
-        fillColor: readOnly ? const Color(0xFFF8FAFC) : Colors.white,
-        prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 16, color: const Color(0xFF94A3B8)) : null,
+        fillColor: readOnly ? WebPalette.neutral50 : Colors.white,
+        prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 16, color: WebPalette.neutral400) : null,
         prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 32),
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
           borderSide: BorderSide(
-            color: readOnly ? const Color(0xFFCBD5E1) : const Color(0xFFEAB308),
+            color: readOnly ? WebPalette.neutral300 : WebPalette.primary600Xeab308,
             width: readOnly ? 1.0 : 1.5,
           ),
         ),
@@ -1337,13 +1339,13 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 15, color: const Color(0xFF94A3B8)),
+            Icon(icon, size: 15, color: WebPalette.neutral400),
             const SizedBox(width: 6),
           ],
           Expanded(
@@ -1351,8 +1353,8 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
               child: DropdownButton<String>(
                 isExpanded: true,
                 value: items.contains(value) ? value : items.first,
-                icon: const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+                icon: const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                 onChanged: onChanged,
                 items: items.map((item) {
                   return DropdownMenuItem<String>(
@@ -1385,7 +1387,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Row(
@@ -1395,10 +1397,10 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
               value != null ? _dateFormat.format(value) : placeholder,
               style: TextStyle(
                 fontSize: 12.5,
-                color: value != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                color: value != null ? WebPalette.neutral900 : WebPalette.neutral400,
               ),
             ),
-            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF94A3B8)),
+            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral400),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Shown instead of a screen the signed-in user has no permission for.
 class NoAccessView extends StatelessWidget {
@@ -15,7 +16,7 @@ class NoAccessView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline_rounded, size: 44, color: AppColors.slate400),
+            const Icon(LucideIcons.lock, size: 44, color: AppColors.slate400),
             const SizedBox(height: 12),
             Text(
               'perm.no_access_title'.tr(),

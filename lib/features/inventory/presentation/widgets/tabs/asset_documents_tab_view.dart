@@ -7,6 +7,8 @@ import '../../../domain/assets/inventory_asset_models.dart';
 import '../../assets/inventory_asset_ui.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const Map<String, String> _kDocContentTypes = {
   'jpg': 'image/jpeg',
@@ -162,7 +164,7 @@ class _AssetDocumentsTabViewState extends State<AssetDocumentsTabView> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.insert_drive_file_outlined, size: 20, color: AppColors.slate500),
+                          const Icon(LucideIcons.file, size: 20, color: AppColors.slate500),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -180,7 +182,7 @@ class _AssetDocumentsTabViewState extends State<AssetDocumentsTabView> {
                           if (widget.canManage)
                             IconButton(
                               tooltip: 'inventory.assets.delete'.tr(),
-                              icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFFDC2626)),
+                              icon: const Icon(LucideIcons.trash2, size: 20, color: WebPalette.danger500),
                               onPressed: _working ? null : () => _remove(d),
                             ),
                         ],
@@ -191,7 +193,7 @@ class _AssetDocumentsTabViewState extends State<AssetDocumentsTabView> {
                   style: invOutlineStyle(),
                   icon: _working
                       ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.upload_file, size: 18),
+                      : const Icon(LucideIcons.fileUp, size: 18),
                   label: Text('inventory.assets.doc_pick'.tr()),
                   onPressed: !widget.canManage || _working ? null : _upload,
                 ),

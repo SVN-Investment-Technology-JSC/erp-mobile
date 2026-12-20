@@ -12,6 +12,8 @@ import '../../stocktake/stocktake_ui.dart';
 import '../../utils/inventory_sheet_io.dart';
 import '../../utils/inventory_scope.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một đợt kiểm kê (phần "Detail workspace" của web `stocktake-hub.tsx`):
 /// thao tác theo trạng thái/quyền, chỉ số tổng hợp, lọc và nhập số đếm từng dòng, Lô/Sê-ri.
@@ -434,7 +436,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
               style: const TextStyle(fontSize: 13),
               decoration: StocktakeUi.input(
                 hint: 'inventory.stocktake.grid_search'.tr(),
-                prefix: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
               ),
             ),
           ),
@@ -516,39 +518,39 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
       if (caps.canCreateStocktake && s.status == StocktakeStatuses.draft)
         _actionButton(
           label: 'inventory.stocktake.action_start'.tr(),
-          icon: Icons.auto_awesome,
+          icon: LucideIcons.sparkles,
           fill: StocktakeUi.blue600,
           onPressed: disabled ? null : _startCounting,
         ),
       if (!_isReadOnly)
         _actionButton(
           label: _dirty ? 'inventory.stocktake.action_save_dirty'.tr() : 'inventory.stocktake.action_save'.tr(),
-          icon: Icons.save_outlined,
+          icon: LucideIcons.save,
           fill: _dirty ? AppColors.amber : null,
           onPressed: disabled ? null : () => _saveDraft(),
         ),
       _actionButton(
         label: 'inventory.stocktake.action_export'.tr(),
-        icon: Icons.download_outlined,
+        icon: LucideIcons.download,
         onPressed: disabled ? null : _export,
       ),
       if (!_isReadOnly)
         _actionButton(
           label: 'inventory.stocktake.action_import'.tr(),
-          icon: Icons.upload_outlined,
+          icon: LucideIcons.upload,
           onPressed: disabled ? null : _importExcel,
         ),
       if (caps.canCreateStocktake && s.status == StocktakeStatuses.counting)
         _actionButton(
           label: 'inventory.stocktake.action_submit'.tr(),
-          icon: Icons.send_outlined,
+          icon: LucideIcons.send,
           fill: AppColors.emerald700,
           onPressed: disabled ? null : _submitApproval,
         ),
       if (caps.canApproveStocktake && s.status == StocktakeStatuses.pendingApproval) ...[
         _actionButton(
           label: 'inventory.stocktake.action_reject'.tr(),
-          icon: Icons.replay_rounded,
+          icon: LucideIcons.rotateCcw,
           outline: StocktakeUi.amber300,
           fg: StocktakeUi.amber700,
           onPressed: disabled ? null : _reject,
@@ -562,7 +564,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
         else
           _actionButton(
             label: 'inventory.stocktake.approve_post'.tr(),
-            icon: Icons.check_circle_outline,
+            icon: LucideIcons.circleCheck,
             fill: StocktakeUi.green700,
             onPressed: disabled ? null : () => _approveAndPost(),
           ),
@@ -570,7 +572,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
       if (caps.canApproveStocktake && s.status == StocktakeStatuses.approved)
         _actionButton(
           label: _posting ? 'inventory.stocktake.action_posting'.tr() : 'inventory.stocktake.action_post'.tr(),
-          icon: Icons.check_circle_outline,
+          icon: LucideIcons.circleCheck,
           fill: StocktakeUi.green700,
           onPressed: disabled ? null : () => _approveAndPost(retryOnly: true),
         ),
@@ -580,7 +582,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
         _actionButton(
           label: 'inventory.stocktake.action_cancel'.tr(),
           icon: null,
-          outline: const Color(0xFFFCA5A5),
+          outline: WebPalette.danger200Xfca5a5,
           fg: StocktakeUi.red600,
           onPressed: disabled ? null : _cancelSession,
         ),
@@ -710,7 +712,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
       decoration: BoxDecoration(
         color: isDiff ? StocktakeUi.amber50 : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDiff ? const Color(0xFFFDE68A) : AppColors.slate200),
+        border: Border.all(color: isDiff ? WebPalette.primary300Xfde68a : AppColors.slate200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,7 +725,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
                 if (line.isLotTracked)
                   StocktakeUi.tag('inventory.stocktake.tag_lot'.tr(), StocktakeUi.indigo100, StocktakeUi.indigo800),
                 if (line.isSerialized)
-                  StocktakeUi.tag('inventory.stocktake.tag_serial'.tr(), const Color(0xFFDCFCE7), const Color(0xFF166534)),
+                  StocktakeUi.tag('inventory.stocktake.tag_serial'.tr(), WebPalette.success50Xdcfce7, WebPalette.success700X166534),
               ]),
             ),
             if (lotSerial)
@@ -744,7 +746,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
                 tooltip: 'inventory.stocktake.line_history'.tr(),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => StocktakeDialogs.audits(context, line),
-                icon: const Icon(Icons.history, size: 18, color: AppColors.slate500),
+                icon: const Icon(LucideIcons.history, size: 18, color: AppColors.slate500),
               ),
           ]),
           const SizedBox(height: 3),

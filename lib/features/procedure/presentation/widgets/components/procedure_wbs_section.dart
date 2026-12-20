@@ -10,6 +10,8 @@ import '../../services/procedure_extras_api.dart';
 import '../../services/procedure_runtime_api.dart';
 import '../sheets/procedure_wbs_editor_sheet.dart';
 import 'procedure_option_picker.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phân rã công việc (WBS) của vai E trên điện thoại, như `SubtaskPanel` của web: nạp đầu việc từ thiết bị,
 /// tự nhập / sửa (tên, trọng số, người nhận, vật tư, song song hay tuần tự), chọn thiết bị, hoàn tất / bỏ
@@ -191,7 +193,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
         content: Text('procedure.wbs.cancel_confirm'.tr(args: {'name': item.title})),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('procedure.wbs.cancel_do'.tr(), style: const TextStyle(color: Color(0xFFDC2626)))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('procedure.wbs.cancel_do'.tr(), style: const TextStyle(color: WebPalette.danger500))),
         ],
       ),
     );
@@ -306,7 +308,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCBD5E1))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.neutral300)),
       child: Column(
         children: [
           InkWell(
@@ -320,24 +322,24 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                     width: 18,
                     height: 18,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(4)),
-                    child: const Text('E', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+                    decoration: BoxDecoration(color: WebPalette.info100Xdbeafe, borderRadius: BorderRadius.circular(4)),
+                    child: const Text('E', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text('procedure.detail.wbs_title'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)))),
+                  Expanded(child: Text('procedure.detail.wbs_title'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900))),
                   if (subtasks.isNotEmpty)
                     Text(
                       '(${sequential ? '${'procedure.wbs.sequential_short'.tr()} · ' : ''}$resolved/${subtasks.length} · ${(doneWeight * 100).round() / 100}%)',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info500),
                     ),
                   const SizedBox(width: 4),
-                  Icon(open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, size: 16, color: const Color(0xFF64748B)),
+                  Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                 ],
               ),
             ),
           ),
           if (open) ...[
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
@@ -350,7 +352,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                         template.isNotEmpty
                             ? 'procedure.wbs.asset_template'.tr(args: {'asset': _eAssignment?.eAssetCode ?? widget.instance.assetCode ?? '', 'count': template.length})
                             : 'procedure.wbs.no_template'.tr(),
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                       ),
                     ),
                   if (canEdit) _buildAssetPicker(),
@@ -361,19 +363,19 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           for (var i = 0; i < template.length; i++)
-                            Text('${i + 1}. ${ProcedureWbsLogic.templateLabel(template[i], i)}', style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                            Text('${i + 1}. ${ProcedureWbsLogic.templateLabel(template[i], i)}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
                         ],
                       ),
                     ),
                   if (subtasks.isEmpty && template.isEmpty && !canEdit)
-                    Text('procedure.detail.wbs_empty'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8))),
+                    Text('procedure.detail.wbs_empty'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400)),
                   for (final item in subtasks) _buildSubtask(item, sequential, subtasks, mine),
                   if (canEdit && pooled.isNotEmpty) _buildMaterialBox(pooled, remaining, shortLines, subtasks.length),
                   if (canEdit) _buildEditActions(subtasks, template),
                   if (!_canManage && mine.isEmpty && hasE)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('procedure.wbs.only_owner'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                      child: Text('procedure.wbs.only_owner'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                     ),
                 ],
               ),
@@ -392,11 +394,11 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('procedure.wbs.asset_label'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+          Text('procedure.wbs.asset_label'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           const SizedBox(height: 4),
           OutlinedButton.icon(
             onPressed: _working ? null : _pickAsset,
-            icon: _workingKey == 'asset' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.precision_manufacturing_outlined, size: 16),
+            icon: _workingKey == 'asset' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.factory, size: 16),
             label: Text(
               code == null ? 'procedure.wbs.pick_asset'.tr() : (name == null ? code : '$name ($code)'),
               maxLines: 1,
@@ -407,7 +409,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
           if (code != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('procedure.wbs.asset_change_hint'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+              child: Text('procedure.wbs.asset_change_hint'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
             ),
         ],
       ),
@@ -425,8 +427,8 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
     final blocker = sequential && pending ? _blockerOf(st, all) : null;
     final canFinish = (_canManage || isMine) && pending && blocker == null && _isCurrent;
     final evidence = widget.attachments.where((a) => a.subtaskId == st.id).toList();
-    final bg = st.isCompleted ? const Color(0xFFF0FDF4) : (st.isCancelled ? const Color(0xFFF8FAFC) : const Color(0xFFFFFBEB));
-    final border = st.isCompleted ? const Color(0xFFBBF7D0) : (st.isCancelled ? const Color(0xFFE2E8F0) : const Color(0xFFFDE68A));
+    final bg = st.isCompleted ? WebPalette.neutral100Xf0fdf4 : (st.isCancelled ? WebPalette.neutral50 : WebPalette.primary50);
+    final border = st.isCompleted ? WebPalette.success100Xbbf7d0 : (st.isCancelled ? WebPalette.neutral200 : WebPalette.primary300Xfde68a);
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -437,9 +439,9 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
           Row(
             children: [
               Icon(
-                st.isCompleted ? Icons.check_circle : (st.isCancelled ? Icons.cancel_outlined : Icons.radio_button_unchecked),
+                st.isCompleted ? LucideIcons.circleCheck : (st.isCancelled ? LucideIcons.circleX : LucideIcons.circle),
                 size: 16,
-                color: st.isCompleted ? const Color(0xFF16A34A) : (st.isCancelled ? const Color(0xFF94A3B8) : const Color(0xFFD97706)),
+                color: st.isCompleted ? WebPalette.success500 : (st.isCancelled ? WebPalette.neutral400 : WebPalette.warning600Xd97706),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -448,12 +450,12 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: st.isCancelled ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                    color: st.isCancelled ? WebPalette.neutral400 : WebPalette.neutral900,
                     decoration: st.isCancelled ? TextDecoration.lineThrough : null,
                   ),
                 ),
               ),
-              Text('${(st.weight * 100).round() / 100}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+              Text('${(st.weight * 100).round() / 100}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
             ],
           ),
           Padding(
@@ -465,7 +467,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                 if (blocker != null) 'procedure.wbs.waiting_for'.tr(args: {'name': blocker.title}),
                 if (evidence.isNotEmpty) 'procedure.wbs.docs'.tr(args: {'count': evidence.length}),
               ].join(' · '),
-              style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
             ),
           ),
           if (st.materials.isNotEmpty)
@@ -485,9 +487,9 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                 onTap: () => ProcedureRuntimeApi.openAttachmentPreview(context, widget.service.dio, instanceId: widget.instance.id, attachment: file),
                 child: Row(
                   children: [
-                    const Icon(Icons.attach_file, size: 14, color: Color(0xFF2563EB)),
+                    const Icon(LucideIcons.paperclip, size: 14, color: WebPalette.info500),
                     const SizedBox(width: 4),
-                    Expanded(child: Text(file.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF2563EB)))),
+                    Expanded(child: Text(file.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: WebPalette.info500))),
                   ],
                 ),
               ),
@@ -500,19 +502,19 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
                 children: [
                   TextButton.icon(
                     onPressed: _working || widget.busy ? null : () => _attach(st),
-                    icon: _workingKey == 'upload:${st.id}' ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.attach_file, size: 15),
+                    icon: _workingKey == 'upload:${st.id}' ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.paperclip, size: 15),
                     label: Text('procedure.wbs.attach'.tr(), style: const TextStyle(fontSize: 12)),
                   ),
                   TextButton.icon(
                     onPressed: _working || widget.busy ? null : () => _complete(st),
-                    icon: const Icon(Icons.check_circle_outline, size: 15, color: Color(0xFF16A34A)),
-                    label: Text('procedure.wbs.done'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF16A34A))),
+                    icon: const Icon(LucideIcons.circleCheck, size: 15, color: WebPalette.success500),
+                    label: Text('procedure.wbs.done'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.success500)),
                   ),
                   if (_canManage)
                     TextButton.icon(
                       onPressed: _working || widget.busy ? null : () => _cancel(st),
-                      icon: const Icon(Icons.close, size: 15, color: Color(0xFF94A3B8)),
-                      label: Text('procedure.wbs.skip'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      icon: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
+                      label: Text('procedure.wbs.skip'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                     ),
                 ],
               ),
@@ -529,7 +531,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
     return Text(
       '${line.displayName}: ${'procedure.wbs.need'.tr(args: {'qty': need, 'unit': line.unit ?? ''})}'
       '${stock?.available != null ? ' · ${'procedure.wbs.stock_short'.tr(args: {'qty': _n(stock!.available!)})}' : ''}',
-      style: TextStyle(fontSize: 11, color: short ? const Color(0xFFDC2626) : const Color(0xFF64748B), fontWeight: short ? FontWeight.w700 : FontWeight.normal),
+      style: TextStyle(fontSize: 11, color: short ? WebPalette.danger500 : WebPalette.neutral500, fontWeight: short ? FontWeight.w700 : FontWeight.normal),
     );
   }
 
@@ -538,13 +540,13 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
     return Container(
       margin: const EdgeInsets.only(top: 6, bottom: 4),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(color: WebPalette.neutral50, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.neutral200)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'procedure.wbs.pooled_title'.tr(args: {'codes': pooled.length, 'tasks': subtaskCount}),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 4),
           for (final line in pooled)
@@ -553,16 +555,16 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
               child: Text(
                 '${line.displayName}: ${_n(line.quantity)} ${line.unit ?? ''}'
                 '${line.available == null ? ' · ${'procedure.wbs.stock_unknown'.tr()}' : (line.short > 0 ? ' · ${'procedure.wbs.stock_short_lack'.tr(args: {'stock': _n(line.available!), 'lack': _n(line.short)})}' : ' · ${'procedure.wbs.stock_short'.tr(args: {'qty': _n(line.available!)})}')}',
-                style: TextStyle(fontSize: 11.5, color: line.short > 0 ? const Color(0xFFDC2626) : const Color(0xFF475569), fontWeight: line.short > 0 ? FontWeight.w700 : FontWeight.normal),
+                style: TextStyle(fontSize: 11.5, color: line.short > 0 ? WebPalette.danger500 : WebPalette.neutral600, fontWeight: line.short > 0 ? FontWeight.w700 : FontWeight.normal),
               ),
             ),
           const SizedBox(height: 6),
           if (remaining.isEmpty)
-            Text('procedure.wbs.order_all_done'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))
+            Text('procedure.wbs.order_all_done'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500))
           else
             ElevatedButton.icon(
               onPressed: _working ? null : () => _order(remaining),
-              icon: _workingKey == 'materials' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.shopping_cart_outlined, size: 16),
+              icon: _workingKey == 'materials' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.shoppingCart, size: 16),
               label: Text(
                 orders.isNotEmpty
                     ? 'procedure.wbs.order_more'.tr()
@@ -591,7 +593,7 @@ class _ProcedureWbsSectionState extends State<ProcedureWbsSection> {
             ),
           OutlinedButton.icon(
             onPressed: _working ? null : _openEditor,
-            icon: _workingKey == 'subtasks' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.edit_outlined, size: 16),
+            icon: _workingKey == 'subtasks' ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.pencil, size: 16),
             label: Text(subtasks.isEmpty ? 'procedure.wbs.manual'.tr() : 'procedure.wbs.edit'.tr(), style: const TextStyle(fontSize: 12.5)),
           ),
         ],
@@ -683,7 +685,7 @@ class _MaterialOrderSheetState extends State<_MaterialOrderSheet> {
               ),
             Text(
               _anyShort ? 'procedure.wbs.order_hint_two'.tr() : 'procedure.wbs.order_hint_one'.tr(),
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
             ),
             const SizedBox(height: 8),
             Text('procedure.wbs.order_issue_def'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),

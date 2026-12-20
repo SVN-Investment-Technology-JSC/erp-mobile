@@ -3,6 +3,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../data/models/procedure_models.dart';
 import '../../../utils/procedure_wbs_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khối "Hồ sơ liên quan" như `LinkedPanel` của web: hồ sơ mẹ đã mở ra hồ sơ này, nhánh rẽ (đơn vật tư mượn/xuất,
 /// mua sắm chạy song song) và hồ sơ nối tiếp (quy trình gắn vào bước). Không có hồ sơ liên quan thì không chiếm chỗ.
@@ -62,14 +64,14 @@ class _ProcedureLinkedPanelState extends State<ProcedureLinkedPanel> {
   static Color _statusColor(String status) {
     switch (status) {
       case 'completed':
-        return const Color(0xFF16A34A);
+        return WebPalette.success500;
       case 'rejected':
       case 'cancelled':
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       case 'reversed':
         return const Color(0xFF7C3AED);
       default:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
     }
   }
 
@@ -80,11 +82,11 @@ class _ProcedureLinkedPanelState extends State<ProcedureLinkedPanel> {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCBD5E1))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.neutral300)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('procedure.linked.title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+          Text('procedure.linked.title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.neutral900)),
           if (groups.parent != null) _group('procedure.linked.parent'.tr(), [groups.parent!], ordered: false),
           if (groups.branches.isNotEmpty) _group('procedure.linked.branches'.tr(), groups.branches, ordered: false),
           if (groups.sequential.isNotEmpty) _group('procedure.linked.sequential'.tr(), groups.sequential, ordered: true),
@@ -101,11 +103,11 @@ class _ProcedureLinkedPanelState extends State<ProcedureLinkedPanel> {
         children: [
           Row(
             children: [
-              Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+              Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.neutral600)),
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(8)),
                 child: Text('${items.length}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
               ),
             ],
@@ -125,21 +127,21 @@ class _ProcedureLinkedPanelState extends State<ProcedureLinkedPanel> {
                         height: 20,
                         alignment: Alignment.center,
                         margin: const EdgeInsets.only(right: 8),
-                        decoration: const BoxDecoration(color: Color(0xFFDBEAFE), shape: BoxShape.circle),
-                        child: Text('${i + 1}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+                        decoration: const BoxDecoration(color: WebPalette.info100Xdbeafe, shape: BoxShape.circle),
+                        child: Text('${i + 1}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: WebPalette.info600X1d4ed8)),
                       ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(items[i].code, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                          Text(items[i].code, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.neutral500)),
                           Text(items[i].title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(_statusLabel(items[i].status), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _statusColor(items[i].status))),
-                    const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
+                    const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
                   ],
                 ),
               ),

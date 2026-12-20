@@ -7,6 +7,8 @@ import '../../../chat/presentation/thread/chat_thread_parts.dart' show chatSende
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../call_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút **Gọi thoại / Gọi video** ở đầu hội thoại 1-1 và nhóm (giống `CallButtons` của web). Ẩn ở kênh chung toàn công ty và
 /// khi máy chủ chưa bật gọi; khoá khi đang trong một cuộc gọi khác hoặc nhóm vượt số người tối đa. Bấm chỉ mở màn xem trước.
@@ -45,21 +47,21 @@ class _CallHeaderButtonsState extends State<CallHeaderButtons> {
             final busy = controller.busy;
             final reason = busy ? 'Bạn đang trong một cuộc gọi' : tooMany ? 'Nhóm quá đông để gọi (tối đa $limit người)' : null;
             void start(CallMedia media) => CallService.instance.startCall(widget.conversation, media, widget.title);
-            const color = Color(0xFF475569);
+            const color = WebPalette.neutral600;
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.call_outlined, size: 21),
+                  icon: const Icon(LucideIcons.phone, size: 21),
                   color: color,
-                  disabledColor: const Color(0xFFCBD5E1),
+                  disabledColor: WebPalette.neutral300,
                   tooltip: reason ?? 'Gọi thoại',
                   onPressed: busy || tooMany ? null : () => start(CallMedia.audio),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.videocam_outlined, size: 23),
+                  icon: const Icon(LucideIcons.video, size: 23),
                   color: color,
-                  disabledColor: const Color(0xFFCBD5E1),
+                  disabledColor: WebPalette.neutral300,
                   tooltip: reason ?? 'Gọi video',
                   onPressed: busy || tooMany ? null : () => start(CallMedia.video),
                 ),

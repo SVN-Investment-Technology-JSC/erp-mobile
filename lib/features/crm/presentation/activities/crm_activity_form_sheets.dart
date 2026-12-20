@@ -9,6 +9,7 @@ import '../common/crm_pickers.dart';
 import '../common/crm_select.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở biểu mẫu thêm (khi [activity] null) / sửa hoạt động (web `ActivityFormDialog`). Trả true khi đã lưu.
 ///
@@ -66,11 +67,11 @@ class CrmDateTimeField extends StatelessWidget {
       },
       child: InputDecorator(
         decoration: crmInputDecoration().copyWith(
-          prefixIcon: const Icon(Icons.event_outlined, size: 18, color: CrmColors.muted),
+          prefixIcon: const Icon(LucideIcons.calendar, size: 18, color: CrmColors.muted),
           suffixIcon: has
               ? IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: CrmColors.faint),
+                  icon: const Icon(LucideIcons.x, size: 18, color: CrmColors.faint),
                   onPressed: () => onChanged(null),
                 )
               : null,

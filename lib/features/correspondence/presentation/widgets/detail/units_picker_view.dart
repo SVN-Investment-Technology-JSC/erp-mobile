@@ -3,6 +3,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../domain/models/correspondence_models.dart';
 import 'unit_member_picker_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Widget chọn danh sách nhiều phòng ban cho bước "Phòng ban xử lý" (khớp 1:1 với Savina Web)
 class UnitsPickerView extends StatelessWidget {
@@ -32,9 +34,9 @@ class UnitsPickerView extends StatelessWidget {
         RichText(
           text: TextSpan(
             text: 'correspondence.picker.units_label'.tr(),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             children: const [
-              TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold)),
+              TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold)),
             ],
           ),
         ),
@@ -57,7 +59,7 @@ class UnitsPickerView extends StatelessWidget {
           },
           itemLabel: (u) => u.name,
           hintText: 'correspondence.picker.units_hint'.tr(),
-          icon: Icons.search_rounded,
+          icon: LucideIcons.search,
           showClear: false,
         ),
 
@@ -81,7 +83,7 @@ class UnitsPickerView extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'correspondence.picker.lead_required'.tr(),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.danger500),
           ),
         ],
       ],
@@ -102,7 +104,7 @@ class UnitsPickerView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -128,13 +130,13 @@ class UnitsPickerView extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtext,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -171,7 +173,7 @@ class UnitsPickerView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 16, color: Color(0xFF94A3B8)),
+                  child: Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                 ),
               ),
             ],
@@ -205,13 +207,13 @@ class UnitsPickerView extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8.5),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.search_rounded, size: 15, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.search, size: 15, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -221,7 +223,7 @@ class UnitsPickerView extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: selectedMember != null ? FontWeight.w600 : FontWeight.w400,
-                        color: selectedMember != null ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                        color: selectedMember != null ? WebPalette.neutral900 : WebPalette.neutral500,
                       ),
                     ),
                   ),
@@ -241,11 +243,11 @@ class UnitsPickerView extends StatelessWidget {
                         }).toList();
                         onUnitsChanged(updated);
                       },
-                      child: const Icon(Icons.clear_rounded, size: 14, color: Color(0xFF94A3B8)),
+                      child: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                     ),
                     const SizedBox(width: 4),
                   ],
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                 ],
               ),
             ),
@@ -264,10 +266,10 @@ class UnitsPickerView extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+          color: isSelected ? WebPalette.info500 : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral200,
           ),
         ),
         child: Text(
@@ -275,7 +277,7 @@ class UnitsPickerView extends StatelessWidget {
           style: TextStyle(
             fontSize: 10.5,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : WebPalette.neutral600,
           ),
         ),
       ),

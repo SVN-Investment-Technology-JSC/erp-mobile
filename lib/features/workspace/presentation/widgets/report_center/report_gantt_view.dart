@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/report_center_models.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Vị trí tương đối (0-1) của một ngày trên trục [start, end]; ngoài trục thì kẹp vào hai đầu.
 double reportGanttFraction(String day, String start, String end) {
@@ -36,7 +37,7 @@ class ReportGanttView extends StatelessWidget {
         Text(ReportFormat.day(block.start), style: const TextStyle(fontSize: 10.5, color: ReportToneColors.muted)),
         if (todayInside)
           Text('workspace.report_center.today'.tr(args: {'day': ReportFormat.day(block.today)}),
-              style: const TextStyle(fontSize: 10.5, color: Color(0xFFDC2626), fontWeight: FontWeight.w600)),
+              style: const TextStyle(fontSize: 10.5, color: WebPalette.danger500, fontWeight: FontWeight.w600)),
         Text(ReportFormat.day(block.end), style: const TextStyle(fontSize: 10.5, color: ReportToneColors.muted)),
       ]),
       const SizedBox(height: 4),
@@ -77,7 +78,7 @@ class ReportGanttView extends StatelessWidget {
             return Stack(clipBehavior: Clip.none, children: [
               Positioned.fill(
                 child: Container(
-                  decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(3)),
+                  decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(3)),
                 ),
               ),
               if (row.kind == 'milestone')
@@ -104,7 +105,7 @@ class ReportGanttView extends StatelessWidget {
                   ),
                 ),
               if (today != null)
-                Positioned(left: today * w, top: -1, bottom: -1, child: Container(width: 1.5, color: const Color(0xFFDC2626))),
+                Positioned(left: today * w, top: -1, bottom: -1, child: Container(width: 1.5, color: WebPalette.danger500)),
             ]);
           }),
         ),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các mảnh giao diện nhỏ dùng chung trong form tạo công việc (nhãn ô, ô chọn, ô "không áp dụng").
-const Color kCreateItemBorder = Color(0xFFCBD5E1);
-const Color kCreateItemText = Color(0xFF0F172A);
-const Color kCreateItemMuted = Color(0xFF64748B);
+const Color kCreateItemBorder = WebPalette.neutral300;
+const Color kCreateItemText = WebPalette.neutral900;
+const Color kCreateItemMuted = WebPalette.neutral500;
 
 class CreateItemLabel extends StatelessWidget {
   final String text;
@@ -12,7 +14,7 @@ class CreateItemLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
       );
 }
 
@@ -52,7 +54,7 @@ class CreateItemBox extends StatelessWidget {
     super.key,
     required this.text,
     this.placeholder = false,
-    this.trailing = Icons.keyboard_arrow_down,
+    this.trailing = LucideIcons.chevronDown,
     this.leading,
   });
 
@@ -75,10 +77,10 @@ class CreateItemBox extends StatelessWidget {
                 text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: placeholder ? const Color(0xFF94A3B8) : kCreateItemText),
+                style: TextStyle(fontSize: 13, color: placeholder ? WebPalette.neutral400 : kCreateItemText),
               ),
             ),
-            Icon(trailing, size: trailing == Icons.keyboard_arrow_down ? 18 : 16, color: kCreateItemMuted),
+            Icon(trailing, size: trailing == LucideIcons.chevronDown ? 18 : 16, color: kCreateItemMuted),
           ],
         ),
       );
@@ -97,13 +99,13 @@ class CreateItemNone extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: kCreateItemBorder),
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
         ),
         child: Text(
           text,
           style: TextStyle(
             fontSize: 12.5,
-            color: const Color(0xFF94A3B8),
+            color: WebPalette.neutral400,
             fontStyle: italic ? FontStyle.italic : FontStyle.normal,
           ),
         ),
@@ -112,7 +114,7 @@ class CreateItemNone extends StatelessWidget {
 
 InputDecoration createItemInputDecoration({String? hint}) => InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: kCreateItemBorder)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     );
@@ -145,7 +147,7 @@ class CreateItemIconButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: kCreateItemBorder),
             ),
-            child: Icon(icon, size: 16, color: onTap == null ? const Color(0xFFCBD5E1) : color),
+            child: Icon(icon, size: 16, color: onTap == null ? WebPalette.neutral300 : color),
           ),
         ),
       );

@@ -20,12 +20,14 @@ import '../call_service.dart';
 import '../widgets/meeting_chat_share_sheet.dart';
 import '../widgets/meeting_people_sheet.dart';
 import '../widgets/meeting_share.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _green = AppColors.emerald600;
 const _greenStrong = AppColors.emerald700;
 const _line = AppColors.slate300;
 const _soft = AppColors.slate50;
-const _danger = Color(0xFFDC2626);
+const _danger = WebPalette.danger500;
 
 /// Màn "Họp trực tuyến" (một màn, cùng bố cục với web theo mẫu): Người tổ chức, Chức danh/Phòng ban CỦA NGƯỜI TỔ CHỨC (theo cây phòng ban của
 /// Lịch biểu; không có thì ẩn), tên + giờ BẮT ĐẦU (không có giờ kết thúc), khung "Đường dẫn phòng họp" (Tạo cuộc họp; hàng "N thành viên" + nút
@@ -258,7 +260,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                           trailing: IconButton(
                             key: Key('meetingGroupMemberRemove-$id'),
                             tooltip: 'meeting.setup.participant_remove'.tr(),
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 18),
                             onPressed: () {
                               _removePeople([id]);
                               setSheet(() {});
@@ -276,7 +278,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                     child: OutlinedButton.icon(
                       key: const Key('meetingGroupRemoveAll'),
                       style: OutlinedButton.styleFrom(foregroundColor: _danger),
-                      icon: const Icon(Icons.group_remove_rounded, size: 18),
+                      icon: const Icon(LucideIcons.userMinus, size: 18),
                       label: Text('meeting.people.remove_group'.tr()),
                       onPressed: () {
                         _removePeople(members);
@@ -377,7 +379,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _danger),
+            style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('meeting.delete'.tr()),
           ),
@@ -503,8 +505,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
           hint: hint,
           locked: locked,
           suffix: value != null && !locked
-              ? IconButton(tooltip: 'meeting.create.clear_time'.tr(), icon: const Icon(Icons.close_rounded, size: 20), onPressed: onClear)
-              : const Icon(Icons.calendar_month_rounded, size: 20, color: AppColors.primary),
+              ? IconButton(tooltip: 'meeting.create.clear_time'.tr(), icon: const Icon(LucideIcons.x, size: 20), onPressed: onClear)
+              : const Icon(LucideIcons.calendarDays, size: 20, color: AppColors.primary),
         ),
         child: Text(value == null ? '' : formatMeetingTime(value), style: const TextStyle(fontSize: 14.5)),
       ),
@@ -615,7 +617,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.groups_rounded, size: 24, color: AppColors.primary),
+                      const Icon(LucideIcons.users, size: 24, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -637,7 +639,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
               key: const Key('meetingParticipants'),
               style: _primaryStyle.copyWith(minimumSize: const WidgetStatePropertyAll(Size(88, 44))),
               onPressed: locked || _peopleLoading ? null : () => unawaited(_pickPeople()),
-              icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+              icon: const Icon(LucideIcons.userPlus, size: 18),
               label: Text('meeting.setup.invite'.tr()),
             ),
           ],
@@ -682,9 +684,9 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     final isGroup = group.kind != MeetingPeopleGroupKind.person;
     final detail = isGroup ? '' : (_directory?.detailOf(group.ids.first) ?? '');
     final icon = switch (group.kind) {
-      MeetingPeopleGroupKind.unit || MeetingPeopleGroupKind.unitPart => Icons.apartment_rounded,
-      MeetingPeopleGroupKind.position => Icons.badge_outlined,
-      MeetingPeopleGroupKind.person => Icons.person_rounded,
+      MeetingPeopleGroupKind.unit || MeetingPeopleGroupKind.unitPart => LucideIcons.building2,
+      MeetingPeopleGroupKind.position => LucideIcons.idCard,
+      MeetingPeopleGroupKind.person => LucideIcons.user,
     };
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
@@ -724,7 +726,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                   // Vùng chạm đủ 44 × 44 (không dùng mật độ gọn: nó thu nút còn 40).
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.close_rounded, size: 16, color: AppColors.slate500),
+                  icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate500),
                   onPressed: locked ? null : () => _removePeople(group.ids),
                 ),
               ],
@@ -844,7 +846,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         Checkbox(
           key: const Key('meetingAllowGuests'),
           value: value,
-          activeColor: _green,
+          activeColor: _green, checkColor: Colors.white,
           onChanged: disabled ? null : (v) => setState(() => _allowGuests = v ?? false),
         ),
         Flexible(
@@ -861,7 +863,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
           triggerMode: TooltipTriggerMode.tap,
           child: const Padding(
             padding: EdgeInsets.all(6),
-            child: Icon(Icons.help_outline_rounded, size: 18, color: AppColors.slate400),
+            child: Icon(LucideIcons.circleHelp, size: 18, color: AppColors.slate400),
           ),
         ),
       ],
@@ -942,7 +944,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: label),
-          Icon(_sort == desc ? Icons.arrow_drop_down_rounded : Icons.arrow_drop_up_rounded, size: 18, color: active ? AppColors.primary : AppColors.slate300),
+          Icon(_sort == desc ? LucideIcons.chevronDown : LucideIcons.chevronUp, size: 18, color: active ? AppColors.primary : AppColors.slate300),
         ],
       ),
     );
@@ -1045,7 +1047,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
           key: copyKey,
           tooltip: 'meeting.copy_link'.tr(),
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.slate500),
+          icon: const Icon(LucideIcons.copy, size: 18, color: AppColors.slate500),
           onPressed: () => unawaited(copyMeetingLink(context, link)),
         ),
       ],
@@ -1070,11 +1072,11 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     final status = meeting.statusAt(DateTime.now());
     final usable = status != MeetingStatus.revoked && status != MeetingStatus.expired;
     final (label, color) = switch (status) {
-      MeetingStatus.now => ('meeting.status.now'.tr(), const Color(0xFF059669)),
-      MeetingStatus.upcoming => ('meeting.status.upcoming'.tr(), const Color(0xFF2563EB)),
-      MeetingStatus.open => ('meeting.status.open'.tr(), const Color(0xFF64748B)),
-      MeetingStatus.expired => ('meeting.status.expired'.tr(), const Color(0xFF94A3B8)),
-      MeetingStatus.revoked => ('meeting.status.revoked'.tr(), const Color(0xFF94A3B8)),
+      MeetingStatus.now => ('meeting.status.now'.tr(), WebPalette.success600X059669),
+      MeetingStatus.upcoming => ('meeting.status.upcoming'.tr(), WebPalette.info500),
+      MeetingStatus.open => ('meeting.status.open'.tr(), WebPalette.neutral500),
+      MeetingStatus.expired => ('meeting.status.expired'.tr(), WebPalette.neutral400),
+      MeetingStatus.revoked => ('meeting.status.revoked'.tr(), WebPalette.neutral400),
     };
     final at = meeting.scheduledAt;
     final showGuestLink = mine && meeting.allowGuests && meeting.guestUrl.isNotEmpty;
@@ -1112,8 +1114,8 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                     _tag(
                       _roleText(meeting),
                       key: Key('meetingRole-${meeting.id}'),
-                      color: role == MeetingRole.owner ? _greenStrong : const Color(0xFF1D4ED8),
-                      background: role == MeetingRole.owner ? AppColors.emerald50 : const Color(0xFFEFF6FF),
+                      color: role == MeetingRole.owner ? _greenStrong : WebPalette.info600X1d4ed8,
+                      background: role == MeetingRole.owner ? AppColors.emerald50 : WebPalette.neutral100Xeff6ff,
                     ),
                     _tag(label, color: color, background: color.withValues(alpha: 0.1)),
                     if (meeting.allowGuests) _guestTag('meeting.setup.has_guests'.tr()),
@@ -1135,13 +1137,13 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
             child: PopupMenuButton<_Action>(
               key: Key('meetingMenu-${meeting.id}'),
               tooltip: 'meeting.list.detail'.tr(),
-              icon: const Icon(Icons.more_horiz_rounded, color: AppColors.primary),
+              icon: const Icon(LucideIcons.ellipsis, color: AppColors.primary),
               onSelected: (action) => unawaited(_onAction(meeting, action)),
               itemBuilder: (_) => [
-                _item(_Action.details, Icons.info_outline_rounded, 'meeting.list.view_details'.tr()),
-                if (usable) _item(_Action.join, Icons.videocam_rounded, 'meeting.join'.tr()),
-                _item(_Action.copy, Icons.copy_rounded, 'meeting.copy_link'.tr()),
-                _item(_Action.share, Icons.share_rounded, 'meeting.share.title'.tr()),
+                _item(_Action.details, LucideIcons.info, 'meeting.list.view_details'.tr()),
+                if (usable) _item(_Action.join, LucideIcons.video, 'meeting.join'.tr()),
+                _item(_Action.copy, LucideIcons.copy, 'meeting.copy_link'.tr()),
+                _item(_Action.share, LucideIcons.share2, 'meeting.share.title'.tr()),
                 // Người được mời: xem chi tiết, vào họp, sao chép, chia sẻ link của mình; khách và thu hồi chỉ chủ phòng.
                 if (mine && usable)
                   CheckedPopupMenuItem<_Action>(
@@ -1151,10 +1153,10 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                     child: Text('meeting.guest.allow'.tr()),
                   ),
                 if (showGuestLink) ...[
-                  _item(_Action.guestShare, Icons.person_add_alt_1_rounded, 'meeting.guest.share'.tr()),
-                  _item(_Action.guestCopy, Icons.copy_all_rounded, 'meeting.guest.copy'.tr()),
+                  _item(_Action.guestShare, LucideIcons.userPlus, 'meeting.guest.share'.tr()),
+                  _item(_Action.guestCopy, LucideIcons.copy, 'meeting.guest.copy'.tr()),
                 ],
-                if (mine) _item(_Action.revoke, Icons.link_off_rounded, 'meeting.delete'.tr(), color: _danger),
+                if (mine) _item(_Action.revoke, LucideIcons.unlink, 'meeting.delete'.tr(), color: _danger),
               ],
             ),
           ),
@@ -1255,7 +1257,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                         Navigator.pop(ctx);
                         unawaited(_openMeeting(meeting));
                       },
-                      icon: const Icon(Icons.videocam_rounded, size: 18),
+                      icon: const Icon(LucideIcons.video, size: 18),
                       label: Text('meeting.join'.tr()),
                     ),
                   ],

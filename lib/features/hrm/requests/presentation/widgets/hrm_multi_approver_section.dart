@@ -3,6 +3,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../data/hrm_approval_progress_service.dart';
 import '../../domain/approval_progress_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách người duyệt của đơn duyệt trực tiếp "tất cả phải duyệt": từng người đã duyệt (kèm giờ, ý kiến) hay đang chờ,
 /// đánh dấu "bạn"; tiêu đề "1/2 đã duyệt". Kèm `procedureApprovalNotes` của đơn đi qua quy trình.
@@ -81,11 +83,11 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
   Color _statusColor(String raw) {
     switch (raw.toLowerCase()) {
       case 'approved':
-        return const Color(0xFF059669);
+        return WebPalette.success600X059669;
       case 'rejected':
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       default:
-        return const Color(0xFFD97706);
+        return WebPalette.warning600Xd97706;
     }
   }
 
@@ -108,11 +110,11 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
               Expanded(
                 child: Text.rich(
                   TextSpan(children: [
-                    TextSpan(text: a.displayName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                    TextSpan(text: a.displayName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
                     if (a.isMe)
                       TextSpan(
                         text: '  (${'hrm_approval.you'.tr()})',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.info500),
                       ),
                   ]),
                 ),
@@ -124,11 +126,11 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
               ),
             ],
           ),
-          if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
           if ((a.comment ?? '').isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text('"${a.comment}"', style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: Color(0xFF334155))),
+              child: Text('"${a.comment}"', style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: WebPalette.neutral700)),
             ),
         ],
       ),
@@ -146,9 +148,9 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,12 +162,12 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
                 children: [
                   Expanded(
                     child: Text('hrm_approval.approvers_title'.tr(),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.neutral600)),
                   ),
                   if (progress != null)
                     Text(
                       'hrm_approval.progress'.tr(args: {'done': progress.done, 'total': progress.total}),
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8),
                     ),
                 ],
               ),
@@ -178,9 +180,9 @@ class _HrmMultiApproverSectionState extends State<HrmMultiApproverSection> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF2563EB)),
+                      const Icon(LucideIcons.info, size: 14, color: WebPalette.info500),
                       const SizedBox(width: 6),
-                      Expanded(child: Text(n, style: const TextStyle(fontSize: 12, color: Color(0xFF334155)))),
+                      Expanded(child: Text(n, style: const TextStyle(fontSize: 12, color: WebPalette.neutral700))),
                     ],
                   ),
                 )),

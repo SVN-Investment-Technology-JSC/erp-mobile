@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/datasources/workspace_documents_api.dart';
 import 'linked_docs_shared.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Web `UploadDialog` với `linkedTo={work_item}` và `autoPath={projectId, workItemId}`:
 /// chọn thư mục gốc → server dọn `<gốc>/<dự án>/<công việc>` → tạo tài liệu kèm `linkTo` → PUT → complete.
@@ -198,7 +200,7 @@ class _UploadDialogState extends State<_UploadDialog> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 12, color: Color(0xFF64748B));
+    const muted = TextStyle(fontSize: 12, color: WebPalette.neutral500);
     final progress = _progress;
     return AlertDialog(
       title: Text('workspace.linked_docs.upload_title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -228,7 +230,7 @@ class _UploadDialogState extends State<_UploadDialog> {
           const SizedBox(height: 6),
           OutlinedButton.icon(
             onPressed: _submitting ? null : _pick,
-            icon: const Icon(Icons.upload_file_rounded, size: 18),
+            icon: const Icon(LucideIcons.fileUp, size: 18),
             label: Text('workspace.linked_docs.pick_files'.tr()),
           ),
           for (final f in _files)
@@ -240,7 +242,7 @@ class _UploadDialogState extends State<_UploadDialog> {
               subtitle: Text(LinkedDocsUtils.formatBytes(_sizes[f] ?? 0), style: muted),
               trailing: IconButton(
                 tooltip: 'workspace.linked_docs.remove_file'.tr(args: {'name': f.name}),
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: const Icon(LucideIcons.x, size: 18),
                 onPressed: _submitting ? null : () => setState(() => _files.remove(f)),
               ),
             ),
@@ -249,7 +251,7 @@ class _UploadDialogState extends State<_UploadDialog> {
           if (_problem != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(_problem!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+              child: Text(_problem!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
             ),
           const SizedBox(height: 4),
           Text(
@@ -296,7 +298,7 @@ class _UploadDialogState extends State<_UploadDialog> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger500)),
             ),
         ]),
       ),
@@ -402,7 +404,7 @@ class _AttachDialogState extends State<_AttachDialog> {
         Text('workspace.linked_docs.attach_existing'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text('workspace.linked_docs.attach_subtitle'.tr(),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: Color(0xFF64748B))),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: WebPalette.neutral500)),
       ]),
       content: SizedBox(
         width: 420,
@@ -431,7 +433,7 @@ class _AttachDialogState extends State<_AttachDialog> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626))),
+              child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger500)),
             ),
         ]),
       ),

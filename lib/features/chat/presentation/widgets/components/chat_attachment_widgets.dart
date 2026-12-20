@@ -15,6 +15,9 @@ import 'chat_image_gallery_screen.dart';
 import 'chat_image_gallery_source.dart';
 
 export 'chat_image_gallery_screen.dart' show showChatImageGallery;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import '../../thread/chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
@@ -67,8 +70,8 @@ Future<void> previewChatAttachment(
     contentType: attachment.contentType,
     officePdfLoader: loadPdf == null ? null : () => loadPdf(attachment),
     actions: [
-      if (onReply != null) InAppFileAction(label: 'Trả lời', icon: Icons.reply_rounded, onSelected: onReply),
-      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', icon: Icons.forward_rounded, onSelected: onForward),
+      if (onReply != null) InAppFileAction(label: 'Trả lời', icon: LucideIcons.reply, onSelected: onReply),
+      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', icon: LucideIcons.forward, onSelected: onForward),
     ],
   );
 }
@@ -115,7 +118,7 @@ Future<int> downloadChatAttachmentsToDevice(
   void say(String text, {bool error = false}) {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? const Color(0xFFB91C1C) : null),
+      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? WebPalette.danger600Xb91c1c : null),
     );
   }
 
@@ -187,7 +190,7 @@ Future<bool> saveChatImageToGallery(
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   void say(String text, {bool error = false}) => messenger.showSnackBar(
-    SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? const Color(0xFFB91C1C) : null),
+    SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, backgroundColor: error ? WebPalette.danger600Xb91c1c : null),
   );
   try {
     final url = downloadUrlLoader != null
@@ -236,25 +239,25 @@ Future<bool> saveChatImageToGallery(
 IconData chatAttachmentIcon(ChatAttachment attachment) {
   switch (chatAttachmentKind(attachment)) {
     case InAppFileKind.image:
-      return Icons.image_outlined;
+      return LucideIcons.image;
     case InAppFileKind.video:
-      return Icons.movie_outlined;
+      return LucideIcons.film;
     case InAppFileKind.audio:
-      return Icons.audiotrack_outlined;
+      return LucideIcons.music;
     case InAppFileKind.pdf:
-      return Icons.picture_as_pdf_outlined;
+      return LucideIcons.fileText;
     case InAppFileKind.excel:
-      return Icons.table_chart_outlined;
+      return LucideIcons.table2;
     case InAppFileKind.docx:
     case InAppFileKind.text:
-      return Icons.description_outlined;
+      return LucideIcons.fileText;
     case InAppFileKind.officeLegacy:
-      return Icons.article_outlined;
+      return LucideIcons.fileText;
     case InAppFileKind.zip:
     case InAppFileKind.archive:
-      return Icons.folder_zip_outlined;
+      return LucideIcons.folderArchive;
     case InAppFileKind.other:
-      return Icons.insert_drive_file_outlined;
+      return LucideIcons.file;
   }
 }
 
@@ -332,7 +335,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF10B981),
+                  color: WebPalette.success500X10b981,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -347,11 +350,11 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
         width: widget.size,
         height: widget.size,
         decoration: BoxDecoration(
-          color: const Color(0xFFF59E0B),
+          color: WebPalette.warning500,
           borderRadius: BorderRadius.circular(widget.size * 0.28),
         ),
         alignment: Alignment.center,
-        child: Icon(Icons.apartment_rounded, color: Colors.white, size: widget.size * 0.52),
+        child: Icon(LucideIcons.building2, color: Colors.white, size: widget.size * 0.52),
       );
     }
 
@@ -360,7 +363,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       return Container(
         width: widget.size,
         height: widget.size,
-        decoration: const BoxDecoration(color: Color(0xFF0D9488), shape: BoxShape.circle),
+        decoration: const BoxDecoration(color: WebPalette.info800X0d9488, shape: BoxShape.circle),
         alignment: Alignment.center,
         child: Text(
           userInitials(widget.displayName),
@@ -375,11 +378,11 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
         width: widget.size,
         height: widget.size,
         decoration: BoxDecoration(
-          color: const Color(0xFF2563EB),
+          color: WebPalette.info500,
           borderRadius: BorderRadius.circular(widget.size * 0.28),
         ),
         alignment: Alignment.center,
-        child: Icon(Icons.assignment_outlined, color: Colors.white, size: widget.size * 0.52),
+        child: Icon(LucideIcons.clipboardList, color: Colors.white, size: widget.size * 0.52),
       );
     }
 
@@ -410,9 +413,9 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
     return Container(
       width: widget.size,
       height: widget.size,
-      decoration: const BoxDecoration(color: Color(0xFF6366F1), shape: BoxShape.circle),
+      decoration: const BoxDecoration(color: WebPalette.info400X6366f1, shape: BoxShape.circle),
       alignment: Alignment.center,
-      child: Icon(Icons.groups_rounded, color: Colors.white, size: widget.size * 0.5),
+      child: Icon(LucideIcons.users, color: Colors.white, size: widget.size * 0.5),
     );
   }
 }
@@ -468,7 +471,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (attachments.isEmpty) return const SizedBox.shrink();
     final images = attachments.where((a) => a.isImage).toList();
-    final files = attachments.where((a) => !a.isImage).toList();
+    final videos = attachments.where((a) => !a.isImage && chatAttachmentKind(a) == InAppFileKind.video).toList();
+    final files = attachments.where((a) => !a.isImage && chatAttachmentKind(a) != InAppFileKind.video).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -501,7 +505,18 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                 ),
             ],
           ),
-        if (images.isNotEmpty && files.isNotEmpty) const SizedBox(height: 6),
+        for (final video in videos)
+          Padding(
+            padding: EdgeInsets.only(top: images.isNotEmpty || video != videos.first ? 6 : 0),
+            child: ChatVideoTile(
+              attachment: video,
+              urlLoader: urlLoader,
+              downloadUrlLoader: downloadUrlLoader,
+              onReply: onReply,
+              onForward: onForward,
+            ),
+          ),
+        if ((images.isNotEmpty || videos.isNotEmpty) && files.isNotEmpty) const SizedBox(height: 6),
         ...files.map(
           (att) => _ChatFileCard(
             attachment: att,
@@ -616,7 +631,7 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
             child: Container(
               key: widget.single ? const Key('chatSingleImage') : null,
               width: box.width,
-              color: const Color(0xFFE2E8F0),
+              color: WebPalette.neutral200,
               child: _loading
                   ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
                   : provider != null
@@ -624,9 +639,92 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
                       image: provider,
                       fit: widget.single ? BoxFit.contain : BoxFit.cover,
                       errorBuilder: (_, _, _) =>
-                          const Center(child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8))),
+                          const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
                     )
-                  : const Center(child: Icon(Icons.image_not_supported_outlined, color: Color(0xFF94A3B8))),
+                  : const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ô video trong tin (như Zalo): khung 16:9 tối có nút phát và dung lượng. KHÔNG giải mã khung hình nào khi cuộn danh sách
+/// (không tốn CPU/pin, không đụng âm thanh của cuộc gọi); bấm mới mở trình phát trong app.
+class ChatVideoTile extends StatefulWidget {
+  final ChatAttachment attachment;
+  final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
+
+  const ChatVideoTile({super.key, required this.attachment, this.urlLoader, this.downloadUrlLoader, this.onReply, this.onForward});
+
+  @override
+  State<ChatVideoTile> createState() => _ChatVideoTileState();
+}
+
+class _ChatVideoTileState extends State<ChatVideoTile> {
+  bool _opening = false;
+
+  Future<void> _open() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    await previewChatAttachment(
+      context,
+      widget.attachment,
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+      onReply: widget.onReply,
+      onForward: widget.onForward,
+    );
+    if (mounted) setState(() => _opening = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Phát video ${widget.attachment.fileName}',
+      child: GestureDetector(
+        onTap: _open,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: 220,
+            height: 124,
+            color: const Color(0xFF18181B),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: Icon(LucideIcons.film, size: 56, color: Color(0xFF3F3F46))),
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(color: Color(0x8C000000), shape: BoxShape.circle),
+                    child: _opening
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(LucideIcons.play, size: 30, color: Colors.white),
+                  ),
+                ),
+                if (widget.attachment.sizeBytes > 0)
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(color: const Color(0x8C000000), borderRadius: BorderRadius.circular(6)),
+                      child: Text(
+                        formatChatFileSize(widget.attachment.sizeBytes),
+                        style: const TextStyle(fontSize: 10.5, color: Colors.white),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -691,8 +789,8 @@ class _ChatFileCardState extends State<_ChatFileCard> {
 
   @override
   Widget build(BuildContext context) {
-    final fg = widget.isMe ? Colors.white : const Color(0xFF0F172A);
-    final sub = widget.isMe ? Colors.white70 : const Color(0xFF64748B);
+    final fg = widget.isMe ? ChatMine.fg(context) : WebPalette.neutral900;
+    final sub = widget.isMe ? ChatMine.sub(context) : WebPalette.neutral500;
     final actionBg = widget.isMe ? Colors.white.withValues(alpha: 0.16) : Colors.white;
     return InkWell(
       onTap: _openFile,
@@ -701,7 +799,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
         margin: const EdgeInsets.only(top: 4),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: widget.isMe ? Colors.white.withValues(alpha: 0.14) : const Color(0xFFF1F5F9),
+          color: widget.isMe ? Colors.white.withValues(alpha: 0.14) : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -734,7 +832,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _opening
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(Icons.visibility_outlined, size: 16, color: fg),
+                    : Icon(LucideIcons.eye, size: 16, color: fg),
               ),
             ),
             const SizedBox(width: 5),
@@ -746,7 +844,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _downloading
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(Icons.download_rounded, size: 16, color: widget.isMe ? Colors.white : const Color(0xFF2563EB)),
+                    : Icon(LucideIcons.download, size: 16, color: widget.isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),
             ),
           ],
@@ -814,12 +912,12 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
       children: [
         const Text(
           'Kho lưu trữ chung',
-          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
           child: Row(children: [_kindTab('media', 'Ảnh/Video'), _kindTab('file', 'Tệp'), _kindTab('link', 'Liên kết')]),
         ),
         const SizedBox(height: 10),
@@ -831,7 +929,7 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Center(
-              child: Text('Chưa có mục nào được chia sẻ', style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
+              child: Text('Chưa có mục nào được chia sẻ', style: TextStyle(fontSize: 12.5, color: WebPalette.neutral400)),
             ),
           )
         else if (_activeKind == 'media')
@@ -880,12 +978,12 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
                   (it) => ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                    leading: const Icon(Icons.link_rounded, size: 18, color: Color(0xFF2563EB)),
+                    leading: const Icon(LucideIcons.link2, size: 18, color: WebPalette.info500),
                     title: Text(
                       it.url!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: 12.5, color: WebPalette.info500),
                     ),
                     onTap: () => launchUrl(Uri.parse(it.url!), mode: LaunchMode.externalApplication),
                   ),
@@ -931,7 +1029,7 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              color: active ? AppColors.emerald : const Color(0xFF64748B),
+              color: active ? AppColors.emerald : WebPalette.neutral500,
             ),
           ),
         ),

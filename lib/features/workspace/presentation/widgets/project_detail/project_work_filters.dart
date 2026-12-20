@@ -6,6 +6,7 @@ import '../../../domain/models/workspace_report_models.dart' show TagItem;
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'project_work_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bảng "Bộ lọc" của tab Công việc (web tab-work.tsx: panel lọc + mẫu lọc). Áp ngay khi đổi, như web.
 Future<void> showProjectWorkFilterSheet(
@@ -256,7 +257,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ],
               ),
               if (_savedError != null)
-                Text(_savedError!, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+                Text(_savedError!, style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c)),
             ],
           ),
         ),
@@ -272,7 +273,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         children: [
           SizedBox(
             width: 112,
-            child: Text(label, style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+            child: Text(label, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
           ),
           Expanded(
             child: DropdownButton<String>(

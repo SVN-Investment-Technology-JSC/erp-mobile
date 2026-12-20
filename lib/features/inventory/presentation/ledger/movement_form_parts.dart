@@ -9,6 +9,8 @@ import '../../domain/ledger/ledger_models.dart';
 import '../../domain/ledger/movement_models.dart';
 import 'ledger_format.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các hộp con của phiếu nhập/xuất/chuyển (web movement-form.tsx: modal Sê-ri, Lô, Vật tư mới).
 
@@ -80,7 +82,7 @@ Widget _sheetFrame(BuildContext context,
                   ),
               ]),
             ),
-            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.x)),
           ]),
         ),
         const Divider(height: 1),
@@ -122,8 +124,6 @@ Widget movementLabel(String text, {bool required = false}) => Padding(
     );
 
 ButtonStyle movementPrimaryStyle() => ElevatedButton.styleFrom(
-      backgroundColor: const Color(0xFF2563EB),
-      foregroundColor: Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     );
@@ -214,7 +214,7 @@ class _MovementSerialSheetState extends State<MovementSerialSheet> {
             style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
         if (parsed.length != need)
           Text('inventory.ledger.serial_sync_hint'.tr(),
-              style: const TextStyle(fontSize: 12, color: Color(0xFFD97706))),
+              style: const TextStyle(fontSize: 12, color: WebPalette.warning600Xd97706)),
       ],
       actions: [
         OutlinedButton(onPressed: () => Navigator.pop(context), child: Text('inventory.ledger.cancel'.tr())),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp thoại Trả lại dùng chung cho mọi bước, đồng bộ với `ReasonDialog` (withTarget) bên web:
 /// - chọn nơi trả về trong `actions.returnTargets` (mặc định `defaultReturnTarget`)
@@ -140,7 +141,7 @@ class _ReturnLetterDialogState extends State<ReturnLetterDialog> {
           children: [
             Text(
               'correspondence.return.subtitle'.tr(),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
             ),
             const SizedBox(height: 12),
             if (options.length > 1) ...[
@@ -218,7 +219,7 @@ class _ReturnLetterDialogState extends State<ReturnLetterDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: Text('common.cancel'.tr())),
         ElevatedButton(
           onPressed: _submit,
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706, foregroundColor: Colors.white),
           child: Text('correspondence.return.submit'.tr()),
         ),
       ],

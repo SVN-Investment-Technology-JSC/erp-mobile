@@ -5,6 +5,7 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/logic/rcsi_finance_step.dart';
 import '../../../domain/rcsi_definition_models.dart';
 import 'rcsi_option_picker_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Vai được phép ở bước Tài chính: không có pha nào cần người bấm hoàn thành.
 const Set<String> _financeAllowedRoles = {'R', 'I'};
@@ -146,7 +147,7 @@ class RcsiFinanceStepSection extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   onChanged: readOnly ? null : (value) => _toggle(value ?? false),
                 ),
-                const Icon(Icons.account_balance_outlined, size: 16, color: AppColors.slate700),
+                const Icon(LucideIcons.landmark, size: 16, color: AppColors.slate700),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -273,7 +274,7 @@ class RcsiConfigSelectField extends StatelessWidget {
                   ],
                 ),
               ),
-              if (enabled) const Icon(Icons.expand_more_rounded, size: 20, color: AppColors.slate400),
+              if (enabled) const Icon(LucideIcons.chevronDown, size: 20, color: AppColors.slate400),
             ],
           ),
         ),

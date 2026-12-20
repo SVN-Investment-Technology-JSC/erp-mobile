@@ -15,6 +15,8 @@ String guessChatMimeType(String fileName) {
       return 'image/webp';
     case 'heic':
       return 'image/heic';
+    case 'heif':
+      return 'image/heif';
     case 'mp4':
       return 'video/mp4';
     case 'mov':
@@ -108,7 +110,25 @@ const Set<String> kChatAllowedContentTypes = {
   'application/vnd.rar',
   'text/plain',
   'text/csv',
+  ...kChatVideoContentTypes,
+  // Ảnh HEIC gốc của iPhone: bộ chọn ảnh / màn chia sẻ đã đổi sang JPEG; còn sót thì vẫn gửi được như tệp.
+  'image/heic',
+  'image/heif',
 };
 
-bool isChatAllowedContentType(String contentType) => kChatAllowedContentTypes
-    .contains(contentType.split(';').first.trim().toLowerCase());
+/// Video chat nhận (web `CHAT_VIDEO_CONTENT_TYPES`).
+const Set<String> kChatVideoContentTypes = {'video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'video/x-m4v'};
+
+String _bareType(String contentType) => contentType.split(';').first.trim().toLowerCase();
+
+bool isChatAllowedContentType(String contentType) => kChatAllowedContentTypes.contains(_bareType(contentType));
+
+bool isChatVideoContentType(String contentType) => kChatVideoContentTypes.contains(_bareType(contentType));
+
+/// Loại tệp gửi lên máy chủ: ưu tiên đoán theo đuôi (ổn định giữa các máy), không đoán được thì dùng loại hệ điều hành báo.
+String chatUploadContentType(String fileName, [String? declared]) {
+  final guessed = guessChatMimeType(fileName);
+  if (guessed != 'application/octet-stream') return guessed;
+  final bare = _bareType(declared ?? '');
+  return bare.isEmpty ? guessed : bare;
+}

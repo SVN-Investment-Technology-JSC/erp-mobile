@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../shared/widgets/in_app_file_viewer_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Helper tiện ích tải tệp tin và lưu trữ trực tiếp vào bộ nhớ máy (Download directory)
 /// Giải quyết triệt để vấn đề: bấm tải chỉ mở trình duyệt web xem trước chứ không lưu vào máy.
@@ -51,7 +52,7 @@ class FileDownloadHelper {
         messenger.showSnackBar(
           const SnackBar(
             content: Text('Không thể lấy liên kết tải của tài liệu này!'),
-            backgroundColor: Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
           ),
         );
         return false;
@@ -98,7 +99,7 @@ class FileDownloadHelper {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          backgroundColor: const Color(0xFF16A34A),
+          backgroundColor: WebPalette.success500,
           duration: const Duration(seconds: 7),
           action: SnackBarAction(
             label: 'Xem ngay',
@@ -142,7 +143,7 @@ class FileDownloadHelper {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Lỗi khi tải xuống: $e'),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
         ),
       );
       return false;

@@ -50,6 +50,10 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../../core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomeMobileModulesView extends StatefulWidget {
   /// Modules of the signed-in user (the server filters the catalog by the user's roles).
@@ -217,6 +221,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     final page = crmPageOf(view);
     return {
       'title': page.label,
+      'slot': page.slot,
       'visible': _crmVisible(view),
       'icon': page.icon,
       'imageAsset': page.imageAsset,
@@ -268,9 +273,9 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: WebPalette.neutral200),
                           ),
-                          child: const Icon(Icons.menu_rounded, size: 20, color: Color(0xFF1E293B)),
+                          child: const Icon(LucideIcons.menu, size: 20, color: WebPalette.neutral800),
                         ),
                       ),
                     ),
@@ -279,7 +284,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -293,7 +298,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.02),
@@ -306,14 +311,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   controller: _moduleSearchController,
                   onChanged: (val) => setState(() => _moduleSearchQuery = val),
                   onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                  style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 14, color: WebPalette.neutral900),
                   decoration: InputDecoration(
                     hintText: 'Tìm kiếm phân hệ, chức năng...',
-                    hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 21),
+                    hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
+                    prefixIcon: const Icon(LucideIcons.search, color: WebPalette.neutral500, size: 21),
                     suffixIcon: _moduleSearchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, color: Color(0xFF94A3B8), size: 18),
+                            icon: const Icon(LucideIcons.x, color: WebPalette.neutral400, size: 18),
                             onPressed: () {
                               _moduleSearchController.clear();
                               setState(() => _moduleSearchQuery = '');
@@ -334,13 +339,13 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                     _buildCategoryPill(
                       id: 'APPS',
                       label: 'modules_menu.apps'.tr(),
-                      icon: Icons.grid_view_rounded,
+                      icon: LucideIcons.layoutGrid,
                     ),
                     const SizedBox(width: 8),
                     _buildCategoryPill(
                       id: 'LIST',
                       label: 'modules_menu.list'.tr(),
-                      icon: Icons.view_list_rounded,
+                      icon: LucideIcons.layoutList,
                     ),
                   ],
                 ),
@@ -368,56 +373,62 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Công việc của tôi',
+                  'slot': MobileIconSlots.sidebarWorkspaceMyWork,
                   'visible': _mod('workspace'),
-                  'icon': Icons.format_list_bulleted_rounded,
+                  'icon': LucideIcons.list,
                   'imageAsset': 'assets/images/icons/sidebar_workspace_tasks.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 0))),
                 },
                 {
                   'title': 'Công việc khác',
+                  'slot': MobileIconSlots.sidebarWorkspaceTasks,
                   'visible': _mod('workspace'),
-                  'icon': Icons.assignment_outlined,
+                  'icon': LucideIcons.clipboardList,
                   'imageAsset': 'assets/images/icons/dashboard_work_todo.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 1))),
                 },
                 {
                   'title': 'Dự án',
+                  'slot': MobileIconSlots.sidebarWorkspaceProjects,
                   'visible': _mod('workspace'),
-                  'icon': Icons.work_outline_rounded,
+                  'icon': LucideIcons.briefcase,
                   'imageAsset': 'assets/images/icons/sidebar_workspace_projects.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 2))),
                 },
                 {
                   'title': 'Tài liệu',
+                  'slot': MobileIconSlots.sidebarWorkspaceDocuments,
                   'visible': _mod('workspace'),
-                  'icon': Icons.description_outlined,
+                  'icon': LucideIcons.fileText,
                   'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 4))),
                 },
                 {
                   'title': 'Báo cáo',
+                  'slot': MobileIconSlots.workspaceReports,
                   'visible': _mod('workspace'),
-                  'icon': Icons.bar_chart_rounded,
+                  'icon': LucideIcons.chartColumn,
                   'imageAsset': 'assets/images/icons/nav_reports.png',
-                  'bg': const Color(0xFFFAF5FF), // Purple 50
+                  'bg': WebPalette.neutral50Xfaf5ff, // Purple 50
                   'iconColor': const Color(0xFF9333EA),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 5))),
                 },
                 {
                   'title': 'Khách hàng & HĐ',
+                  'slot': MobileIconSlots.workspaceCustomers,
                   'visible': _mod('workspace'),
-                  'icon': Icons.handshake_outlined,
+                  'icon': LucideIcons.handshake,
                   'imageAsset': 'assets/images/icons/sidebar_crm_leads.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspaceScreen(initialTab: 3))),
                 },
               ],
@@ -430,123 +441,136 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 // Tổng quan & Chấm công nhanh
                 {
                   'title': 'Bàn làm việc',
+                  'slot': MobileIconSlots.hrmDashboard,
                   'visible': _hrm('/'),
-                  'icon': Icons.grid_view_rounded,
+                  'icon': LucideIcons.layoutGrid,
                   'imageAsset': 'assets/images/icons/nav_dashboard.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'dashboard'))),
                 },
                 {
                   'title': 'Chấm công GPS',
+                  'slot': MobileIconSlots.hrmPunch,
                   'visible': _canPunch(auth, context.watch<HrmCapabilities>()),
-                  'icon': Icons.fingerprint_rounded,
+                  'icon': LucideIcons.fingerprint,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_gps.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 0))),
                 },
                 {
                   'title': 'Giám sát chấm công',
+                  'slot': MobileIconSlots.sidebarHrmAttendanceMonitor,
                   'visible': _hrm('/attendance-monitor'),
-                  'icon': Icons.monitor_heart_outlined,
+                  'icon': LucideIcons.activity,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_attendance_monitor.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceMonitorScreen())),
                 },
                 {
                   'title': 'Đơn từ cần xử lý',
+                  'slot': MobileIconSlots.sidebarHrmApprovals,
                   'visible': _hrm('/approvals'),
-                  'icon': Icons.fact_check_outlined,
+                  'icon': LucideIcons.clipboardCheck,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_approvals.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'requests'))),
                 },
 
                 // Cá nhân
                 {
                   'title': 'Bảng công của tôi',
+                  'slot': MobileIconSlots.sidebarHrmMyWork,
                   'visible': _hrm('/my-work'),
-                  'icon': Icons.access_time_rounded,
+                  'icon': LucideIcons.clock,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_my_work.png',
-                  'bg': const Color(0xFFF0FDF4), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceScreen(initialTabIndex: 1))),
                 },
                 {
                   'title': 'Phép của tôi',
+                  'slot': MobileIconSlots.hrmMyLeave,
                   'visible': context.watch<HrmCapabilities>().can('hrm.self.leave'),
-                  'icon': Icons.event_available_rounded,
+                  'icon': LucideIcons.calendarCheck,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_leave.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyLeaveScreen())),
                 },
                 {
                   'title': 'Đơn từ của tôi',
+                  'slot': MobileIconSlots.sidebarHrmRequests,
                   'visible': _hrm('/requests'),
-                  'icon': Icons.description_outlined,
+                  'icon': LucideIcons.fileText,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_requests.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen())),
                 },
                 {
                   'title': 'Hồ sơ & Thu nhập',
+                  'slot': MobileIconSlots.sidebarHrmProfile,
                   'visible': _hrm('/profile'),
-                  'icon': Icons.account_circle_outlined,
+                  'icon': LucideIcons.circleUser,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_profile.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileIncomeScreen())),
                 },
                 {
                   'title': 'Tài khoản & Mật khẩu',
+                  'slot': MobileIconSlots.navAccount,
                   'visible': _mod('hrm'),
-                  'icon': Icons.manage_accounts_outlined,
+                  'icon': LucideIcons.userCog,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_account.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
                 },
 
                 // Quản lý
                 {
                   'title': 'Nhân sự',
+                  'slot': MobileIconSlots.hrmEmployees,
                   'visible': _hrm('/employees'),
-                  'icon': Icons.people_outline_rounded,
+                  'icon': LucideIcons.users,
                   'imageAsset': 'assets/images/icons/nav_users.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'employees'))),
                 },
                 {
                   'title': 'Bảng công tổng hợp',
+                  'slot': MobileIconSlots.sidebarHrmTimekeeping,
                   'visible': _hrm('/timekeeping'),
-                  'icon': Icons.edit_calendar_outlined,
+                  'icon': LucideIcons.calendarCog,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_timekeeping.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'timesheet'))),
                 },
                 {
                   'title': 'Quỹ phép năm',
+                  'slot': MobileIconSlots.sidebarHrmLeave,
                   'visible': _hrm('/leave'),
-                  'icon': Icons.date_range_rounded,
+                  'icon': LucideIcons.calendarRange,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_leave.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaveBalancesScreen())),
                 },
                 {
                   'title': 'Lương và chi trả',
+                  'slot': MobileIconSlots.sidebarHrmPayroll,
                   'visible': _hrm('/payroll'),
-                  'icon': Icons.trending_up_rounded,
+                  'icon': LucideIcons.trendingUp,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_payroll.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'payroll'))),
                 },
               ],
@@ -558,28 +582,31 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.procedureOverview,
                   'visible': _modProcedure,
-                  'icon': Icons.space_dashboard_rounded,
+                  'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/sidebar_procedure_workspace.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProcedureScreen(initialTab: 0))),
                 },
                 {
                   'title': 'Hồ sơ xử lý',
+                  'slot': MobileIconSlots.sidebarProcedureWorkspace,
                   'visible': _modProcedure,
-                  'icon': Icons.assignment_outlined,
+                  'icon': LucideIcons.clipboardList,
                   'imageAsset': 'assets/images/icons/dashboard_procedure_tasks.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProcedureScreen(initialTab: 1))),
                 },
                 {
                   'title': 'procedure.rcsi.title'.tr(),
+                  'slot': MobileIconSlots.sidebarProcedureRaci,
                   'visible': _modProcedure,
-                  'icon': Icons.table_chart_outlined,
+                  'icon': LucideIcons.table2,
                   'imageAsset': 'assets/images/icons/sidebar_procedure_raci.png',
-                  'bg': const Color(0xFFF5F3FF), // Violet 50
+                  'bg': WebPalette.neutral100Xf5f3ff, // Violet 50
                   'iconColor': const Color(0xFF7C3AED),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RcsiScreen())),
                 },
@@ -592,56 +619,62 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'finance.nav.dashboard'.tr(),
+                  'slot': MobileIconSlots.financeOverview,
                   'visible': _financeVisible(FinancePage.dashboard),
-                  'icon': Icons.dashboard_outlined,
+                  'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/sidebar_finance_overview.png',
-                  'bg': const Color(0xFFF5F3FF), // Violet 50
+                  'bg': WebPalette.neutral100Xf5f3ff, // Violet 50
                   'iconColor': const Color(0xFF7C3AED), // Violet 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.dashboard),
                 },
                 {
                   'title': 'finance.nav.receipts'.tr(),
+                  'slot': MobileIconSlots.sidebarFinanceReceipts,
                   'visible': _financeVisible(FinancePage.receipts),
-                  'icon': Icons.arrow_downward_rounded,
+                  'icon': LucideIcons.arrowDown,
                   'imageAsset': 'assets/images/icons/sidebar_finance_receipts.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669), // Emerald 600
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669, // Emerald 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.receipts),
                 },
                 {
                   'title': 'finance.nav.payments'.tr(),
+                  'slot': MobileIconSlots.sidebarFinancePayments,
                   'visible': _financeVisible(FinancePage.payments),
-                  'icon': Icons.arrow_upward_rounded,
+                  'icon': LucideIcons.arrowUp,
                   'imageAsset': 'assets/images/icons/sidebar_finance_payments.png',
-                  'bg': const Color(0xFFFFF1F2), // Rose 50
-                  'iconColor': const Color(0xFFE11D48), // Rose 600
+                  'bg': WebPalette.danger50Xfff1f2, // Rose 50
+                  'iconColor': WebPalette.danger500Xe11d48, // Rose 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.payments),
                 },
                 {
                   'title': 'finance.nav.transfers'.tr(),
+                  'slot': MobileIconSlots.sidebarFinanceTransfers,
                   'visible': _financeVisible(FinancePage.transfers),
-                  'icon': Icons.swap_horiz_rounded,
+                  'icon': LucideIcons.arrowLeftRight,
                   'imageAsset': 'assets/images/icons/sidebar_finance_transfers.png',
-                  'bg': const Color(0xFFF0F9FF), // Sky 50
-                  'iconColor': const Color(0xFF0284C7), // Sky 600
+                  'bg': WebPalette.neutral100Xf0f9ff, // Sky 50
+                  'iconColor': WebPalette.info700X0284c7, // Sky 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.transfers),
                 },
                 {
                   'title': 'finance.nav.accounts'.tr(),
+                  'slot': MobileIconSlots.sidebarFinanceAccounts,
                   'visible': _financeVisible(FinancePage.accounts),
-                  'icon': Icons.account_balance_wallet_outlined,
+                  'icon': LucideIcons.wallet,
                   'imageAsset': 'assets/images/icons/sidebar_finance_accounts.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5), // Indigo 600
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5, // Indigo 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.accounts),
                 },
                 {
                   'title': 'finance.nav.reports'.tr(),
+                  'slot': MobileIconSlots.financeReports,
                   'visible': _financeVisible(FinancePage.reports),
-                  'icon': Icons.pie_chart_outline_rounded,
+                  'icon': LucideIcons.chartPie,
                   'imageAsset': 'assets/images/icons/sidebar_finance_reports.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706), // Amber 600
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706, // Amber 600
                   'onTap': () => FinanceRoutes.openPage(context, FinancePage.reports),
                 },
               ],
@@ -653,65 +686,72 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.correspondenceOverview,
                   'visible': true,
-                  'icon': Icons.space_dashboard_outlined,
+                  'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_overview.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceOverviewScreen())),
                 },
                 {
                   'title': 'Cần tôi xử lý',
+                  'slot': MobileIconSlots.sidebarCorrespondenceMine,
                   'visible': true,
-                  'icon': Icons.assignment_ind_outlined,
+                  'icon': LucideIcons.squareUser,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_mine.png',
-                  'bg': const Color(0xFFEFF6FF), // Sky 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Sky 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceMineScreen())),
                 },
                 {
                   'title': 'Theo dõi đôn đốc',
+                  'slot': MobileIconSlots.sidebarCorrespondenceTracking,
                   'visible': true,
-                  'icon': Icons.notifications_active_outlined,
+                  'icon': LucideIcons.bellRing,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_tracking.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceTrackingScreen())),
                 },
                 {
                   'title': 'Công văn đến',
+                  'slot': MobileIconSlots.sidebarCorrespondenceIncoming,
                   'visible': true,
-                  'icon': Icons.move_to_inbox_outlined,
+                  'icon': LucideIcons.inbox,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_incoming.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceIncomingScreen())),
                 },
                 {
                   'title': 'Công văn đi',
+                  'slot': MobileIconSlots.sidebarCorrespondenceOutgoing,
                   'visible': true,
-                  'icon': Icons.send_outlined,
+                  'icon': LucideIcons.send,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_outgoing.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceOutgoingScreen())),
                 },
                 {
                   'title': 'Kho lưu trữ',
+                  'slot': MobileIconSlots.sidebarCorrespondenceArchive,
                   'visible': true,
-                  'icon': Icons.archive_outlined,
+                  'icon': LucideIcons.archive,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_archive.png',
-                  'bg': const Color(0xFFFAF5FF), // Purple 50
+                  'bg': WebPalette.neutral50Xfaf5ff, // Purple 50
                   'iconColor': const Color(0xFF9333EA),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceArchiveScreen())),
                 },
                 {
                   'title': 'Báo cáo',
+                  'slot': MobileIconSlots.correspondenceReports,
                   'visible': true,
-                  'icon': Icons.bar_chart_rounded,
+                  'icon': LucideIcons.chartColumn,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_reports.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CorrespondenceReportScreen())),
                 },
               ],
@@ -723,56 +763,61 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.inventoryOverview,
                   'visible': canShowInventory,
-                  'icon': Icons.space_dashboard_rounded,
+                  'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/module_inventory.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryOverviewScreen())),
                 },
                 {
                   'title': 'Kho hàng',
+                  'slot': MobileIconSlots.sidebarInventoryStock,
                   'visible': canShowInventory,
-                  'icon': Icons.warehouse_outlined,
+                  'icon': LucideIcons.warehouse,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_stock.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryItemsScreen())),
                 },
                 {
                   'title': 'Cây tài sản',
+                  'slot': MobileIconSlots.sidebarInventoryAssetsTree,
                   'visible': canShowInventory,
-                  'icon': Icons.account_tree_outlined,
+                  'icon': LucideIcons.network,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_assets_tree.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryAssetsScreen(initialTab: 1))),
                 },
                 {
                   'title': 'Tài sản',
+                  'slot': MobileIconSlots.sidebarInventoryCustody,
                   'visible': canShowInventory,
-                  'icon': Icons.devices_other_rounded,
+                  'icon': LucideIcons.hardDrive,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_custody.png',
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryAssetsScreen(initialTab: 0))),
                 },
                 {
                   'title': 'Báo cáo kho',
+                  'slot': MobileIconSlots.inventoryReports,
                   'visible': canShowInventory,
-                  'icon': Icons.bar_chart_rounded,
+                  'icon': LucideIcons.chartColumn,
                   'imageAsset': 'assets/images/icons/nav_reports.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventoryReportsScreen())),
                 },
                 {
                   'title': 'Cài đặt',
                   'visible': false,
-                  'icon': Icons.tune_rounded,
+                  'icon': LucideIcons.slidersHorizontal,
                   'imageAsset': 'assets/images/icons/nav_settings.png',
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF475569),
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral600,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InventorySettingsScreen())),
                 },
               ],
@@ -795,46 +840,51 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.maintenanceOverview,
                   'visible': true,
-                  'icon': Icons.space_dashboard_rounded,
+                  'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/module_maintenance.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'dashboard'))),
                 },
                 {
                   'title': 'Ma trận bảo trì',
+                  'slot': MobileIconSlots.sidebarMaintenanceMatrix,
                   'visible': true,
-                  'icon': Icons.grid_view_rounded,
+                  'icon': LucideIcons.layoutGrid,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_matrix.png',
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'matrix'))),
                 },
                 {
                   'title': 'Lịch bảo trì',
+                  'slot': MobileIconSlots.sidebarMaintenanceSchedules,
                   'visible': true,
-                  'icon': Icons.calendar_month_outlined,
+                  'icon': LucideIcons.calendarDays,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_schedules.png',
-                  'bg': const Color(0xFFFFFBEB), // Amber 50
-                  'iconColor': const Color(0xFFD97706),
+                  'bg': WebPalette.primary50, // Amber 50
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'schedules'))),
                 },
                 {
                   'title': 'Phiếu phát sinh',
+                  'slot': MobileIconSlots.sidebarMaintenanceOccurrences,
                   'visible': true,
-                  'icon': Icons.warning_amber_rounded,
+                  'icon': LucideIcons.triangleAlert,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_occurrences.png',
-                  'bg': const Color(0xFFFFF1F2), // Rose 50
-                  'iconColor': const Color(0xFFE11D48),
+                  'bg': WebPalette.danger50Xfff1f2, // Rose 50
+                  'iconColor': WebPalette.danger500Xe11d48,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'occurrences'))),
                 },
                 {
                   'title': 'Lịch sử',
+                  'slot': MobileIconSlots.sidebarMaintenanceHistory,
                   'visible': true,
-                  'icon': Icons.history_rounded,
+                  'icon': LucideIcons.history,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_history.png',
-                  'bg': const Color(0xFFFAF5FF), // Purple 50
+                  'bg': WebPalette.neutral50Xfaf5ff, // Purple 50
                   'iconColor': const Color(0xFF9333EA),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen(view: 'history'))),
                 },
@@ -847,35 +897,39 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'home.modules.connect_inbox'.tr(),
+                  'slot': MobileIconSlots.connectInbox,
                   'visible': _connectVisible,
                   'dot': ConnectInboxAccess.unread.value > 0,
-                  'icon': Icons.support_agent_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.headset,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context),
                 },
                 {
                   'title': 'home.modules.connect_customers'.tr(),
+                  'slot': MobileIconSlots.connectCustomers,
                   'visible': _connectVisible,
-                  'icon': Icons.contacts_outlined,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.bookUser,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.customers),
                 },
                 {
                   'title': 'home.modules.connect_invite'.tr(),
+                  'slot': MobileIconSlots.connectInvite,
                   'visible': _connectVisible && ConnectInboxAccess.canInvite(auth),
-                  'icon': Icons.qr_code_2_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.qrCode,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.invite),
                 },
                 {
                   'title': 'home.modules.connect_settings'.tr(),
+                  'slot': MobileIconSlots.connectSettings,
                   'visible': _connectVisible && _connectConfigure,
-                  'icon': Icons.settings_outlined,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.settings,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.settings),
                 },
               ],
@@ -887,18 +941,20 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Trợ lý AI Savina',
-                  'icon': Icons.auto_awesome,
+                  'slot': MobileIconSlots.moduleAssistant,
+                  'icon': LucideIcons.sparkles,
                   'imageAsset': 'assets/images/icons/module_assistant.png',
-                  'bg': const Color(0xFFEFF6FF), // Sky 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Sky 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssistantChatScreen())),
                 },
                 {
                   'title': 'Ứng dụng phân hệ',
-                  'icon': Icons.inventory_2_outlined,
+                  'slot': MobileIconSlots.navApplications,
+                  'icon': LucideIcons.package,
                   'imageAsset': 'assets/images/icons/nav_applications.png',
-                  'bg': const Color(0xFFF0FDF4), // Green 50
-                  'iconColor': const Color(0xFF16A34A),
+                  'bg': WebPalette.neutral100Xf0fdf4, // Green 50
+                  'iconColor': WebPalette.success500,
                   'onTap': () => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -909,137 +965,145 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   // Phân hệ Hồ sơ & Tài liệu (web: tab Tài liệu công ty). Quyền trong từng thư mục do máy chủ quyết định.
                   'title': 'Tài liệu công ty',
+                  'slot': MobileIconSlots.sidebarSharedLibrary,
                   'visible': _mod('shared'),
-                  'icon': Icons.folder_open_outlined,
+                  'icon': LucideIcons.folderOpen,
                   'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF334155),
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral700,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedDocumentsScreen())),
                 },
                 {
                   // Như web: tab Kho NAS chỉ hiện khi NAS được bật cho công ty; tài khoản NAS và thư mục được vào do máy chủ trả.
                   'title': 'Kho NAS',
+                  'slot': MobileIconSlots.sidebarSharedNas,
                   'visible': _mod('shared') && _nasEnabled,
-                  'icon': Icons.dns_outlined,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.server,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedNasScreen())),
                 },
                 {
                   // Cỡ chữ + font chữ của riêng mình (mọi tài khoản đều có), tìm được bằng "cá nhân".
                   'title': 'personal.title'.tr(),
-                  'icon': Icons.text_fields_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'slot': MobileIconSlots.navAppearance,
+                  'icon': LucideIcons.type,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
                 },
                 {
                   'title': 'Tài khoản người dùng',
+                  'slot': MobileIconSlots.navUsers,
                   'visible': auth.canViewUsers,
-                  'icon': Icons.people_outline,
+                  'icon': LucideIcons.users,
                   'imageAsset': 'assets/images/icons/nav_users.png',
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF0F172A),
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral900,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen())),
                 },
                 {
                   'title': 'Vai trò & phân quyền',
+                  'slot': MobileIconSlots.navAuthorization,
                   'visible': auth.canViewRoles,
-                  'icon': Icons.verified_user_outlined,
+                  'icon': LucideIcons.shieldCheck,
                   'imageAsset': 'assets/images/icons/nav_authorization.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
                 },
                 {
                   'title': 'Lịch biểu',
+                  'slot': MobileIconSlots.moduleCalendar,
                   'visible': auth.canViewCalendar,
-                  'icon': Icons.calendar_month_rounded,
+                  'icon': LucideIcons.calendarDays,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_schedules.png',
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF0284C7),
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalendarScreen())),
                 },
                 {
                   // Ứng dụng lõi Mail (web `/mail`): đọc, gửi thư công ty qua IMAP/SMTP; cấu hình máy chủ chỉ ở web.
                   'title': 'Mail',
+                  'slot': MobileIconSlots.moduleMail,
                   'visible': MailScope.instance.status.value != null,
-                  'icon': Icons.mail_outline_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.mail,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MailScreen())),
                 },
                 {
                   // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): chỉ xem trên mobile.
                   'title': 'Báo cáo',
+                  'slot': MobileIconSlots.moduleReport,
                   'visible': ReportScope.instance.capabilities.value != null,
-                  'icon': Icons.insert_chart_outlined_rounded,
-                  'bg': const Color(0xFFF0F9FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.chartColumn,
+                  'bg': WebPalette.neutral100Xf0f9ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportListScreen())),
                 },
                 {
                   'title': 'Lịch & Thông báo',
                   'visible': false,
-                  'icon': Icons.event_note_outlined,
-                  'bg': const Color(0xFFEFF6FF),
-                  'iconColor': const Color(0xFF0284C7),
+                  'icon': LucideIcons.calendarClock,
+                  'bg': WebPalette.neutral100Xeff6ff,
+                  'iconColor': WebPalette.info700X0284c7,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'schedule'))),
                 },
                 {
                   'title': 'Người phụ thuộc',
                   'visible': false,
-                  'icon': Icons.family_restroom_outlined,
-                  'bg': const Color(0xFFFFFBEB),
-                  'iconColor': const Color(0xFFD97706),
+                  'icon': LucideIcons.users,
+                  'bg': WebPalette.primary50,
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'dependents'))),
                 },
                 {
                   'title': 'Quản lý Ca làm',
                   'visible': false,
-                  'icon': Icons.schedule_rounded,
-                  'bg': const Color(0xFFFFFBEB),
-                  'iconColor': const Color(0xFFD97706),
+                  'icon': LucideIcons.clock,
+                  'bg': WebPalette.primary50,
+                  'iconColor': WebPalette.warning600Xd97706,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'shifts'))),
                 },
                 {
                   'title': 'Xử lý Đơn từ',
                   'visible': false,
-                  'icon': Icons.fact_check_outlined,
-                  'bg': const Color(0xFFF5F3FF),
+                  'icon': LucideIcons.clipboardCheck,
+                  'bg': WebPalette.neutral100Xf5f3ff,
                   'iconColor': const Color(0xFF7C3AED),
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'approvals'))),
                 },
                 {
                   'title': 'Tiền lương & Chi trả',
                   'visible': false,
-                  'icon': Icons.account_balance_wallet_outlined,
-                  'bg': const Color(0xFFEFF6FF),
-                  'iconColor': const Color(0xFF2563EB),
+                  'icon': LucideIcons.wallet,
+                  'bg': WebPalette.neutral100Xeff6ff,
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'payroll'))),
                 },
                 {
                   'title': 'Ứng & Thu hồi lương',
                   'visible': false,
-                  'icon': Icons.price_change_outlined,
-                  'bg': const Color(0xFFFFF7ED),
-                  'iconColor': const Color(0xFFEA580C),
+                  'icon': LucideIcons.receiptText,
+                  'bg': WebPalette.warning50Xfff7ed,
+                  'iconColor': WebPalette.warning500Xea580c,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'advances'))),
                 },
                 {
                   'title': 'Chính sách & Cấu hình',
                   'visible': false,
-                  'icon': Icons.tune_rounded,
-                  'bg': const Color(0xFFF8FAFC),
-                  'iconColor': const Color(0xFF475569),
+                  'icon': LucideIcons.slidersHorizontal,
+                  'bg': WebPalette.neutral50,
+                  'iconColor': WebPalette.neutral600,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'config'))),
                 },
                 {
                   'title': 'Hệ thống & Tích hợp',
                   'visible': false,
-                  'icon': Icons.hub_outlined,
-                  'bg': const Color(0xFFEEF2FF),
-                  'iconColor': const Color(0xFF4F46E5),
+                  'icon': LucideIcons.network,
+                  'bg': WebPalette.neutral100Xeef2ff,
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'integrations'))),
                 },
               ],
@@ -1056,25 +1120,25 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   'title': 'Sơ đồ tổ chức',
                   'visible': auth.canViewOrganization,
-                  'icon': Icons.alt_route_rounded,
-                  'bg': const Color(0xFFECFDF5), // Emerald 50
-                  'iconColor': const Color(0xFF059669),
+                  'icon': LucideIcons.workflow,
+                  'bg': WebPalette.success50Xecfdf5, // Emerald 50
+                  'iconColor': WebPalette.success600X059669,
                   'onTap': widget.onSelectOrgChart,
                 },
                 {
                   'title': 'Cây cơ cấu phòng ban',
                   'visible': auth.canViewOrganization,
-                  'icon': Icons.account_tree_outlined,
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'icon': LucideIcons.network,
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': widget.onSelectOrgChart,
                 },
                 {
                   'title': 'Bổ nhiệm nhân sự',
                   'visible': _hrmTab('/employees', 'decisions'),
-                  'icon': Icons.people_alt_outlined,
-                  'bg': const Color(0xFFEEF2FF), // Indigo 50
-                  'iconColor': const Color(0xFF4F46E5),
+                  'icon': LucideIcons.users,
+                  'bg': WebPalette.neutral100Xeef2ff, // Indigo 50
+                  'iconColor': WebPalette.info500X4f46e5,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HrmHubScreen(initialView: 'employees'))),
                 },
               ],
@@ -1091,17 +1155,17 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   'title': 'Tài khoản người dùng',
                   'visible': auth.canViewUsers,
-                  'icon': Icons.people_outline,
-                  'bg': const Color(0xFFF1F5F9), // Slate 50
-                  'iconColor': const Color(0xFF0F172A),
+                  'icon': LucideIcons.users,
+                  'bg': WebPalette.neutral100, // Slate 50
+                  'iconColor': WebPalette.neutral900,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen())),
                 },
                 {
                   'title': 'Vai trò & phân quyền',
                   'visible': auth.canViewRoles,
-                  'icon': Icons.verified_user_outlined,
-                  'bg': const Color(0xFFEFF6FF), // Blue 50
-                  'iconColor': const Color(0xFF2563EB),
+                  'icon': LucideIcons.shieldCheck,
+                  'bg': WebPalette.neutral100Xeff6ff, // Blue 50
+                  'iconColor': WebPalette.info500,
                   'onTap': () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen())),
                 },
               ],
@@ -1130,10 +1194,10 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral200,
           ),
           boxShadow: isSelected
               ? [
@@ -1151,7 +1215,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
             Icon(
               icon,
               size: 14,
-              color: isSelected ? Colors.white : const Color(0xFF64748B),
+              color: isSelected ? Colors.white : WebPalette.neutral500,
             ),
             const SizedBox(width: 6),
             Text(
@@ -1159,7 +1223,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF334155),
+                color: isSelected ? Colors.white : WebPalette.neutral700,
               ),
             ),
           ],
@@ -1202,7 +1266,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1223,14 +1287,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               if (isListView)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -1238,7 +1302,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                 ),
@@ -1279,7 +1343,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+                          border: Border.all(color: WebPalette.neutral200, width: 0.8),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.04),
@@ -1291,17 +1355,16 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: item['imageAsset'] != null
-                              ? Image.asset(
-                                  item['imageAsset'] as String,
-                                  width: 54,
-                                  height: 54,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => Center(
-                                    child: Icon(icon, color: iconColor, size: 26),
-                                  ),
+                              // Ô ảnh đóng gói; web gán icon cho vị trí của ô (Vị trí sử dụng icon) thì vẽ icon web.
+                              ? BrandAssetTile(
+                                  slot: item['slot'] as String?,
+                                  asset: item['imageAsset'] as String,
+                                  size: 54,
+                                  color: iconColor,
+                                  fallback: Center(child: Icon(icon, color: iconColor, size: 26)),
                                 )
                               : Center(
-                                  child: Icon(icon, color: iconColor, size: 26),
+                                  child: BrandSlotIcon.lucide(item['slot'] as String?, icon, color: iconColor, size: 26),
                                 ),
                         ),
                       ),
@@ -1318,7 +1381,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                            color: WebPalette.neutral700,
                             height: 1.25,
                           ),
                         ),
@@ -1336,7 +1399,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               separatorBuilder: (_, index) => const Divider(
                 height: 1,
                 thickness: 1,
-                color: Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
               ),
               itemBuilder: (context, index) {
                 final item = filteredItems[index];
@@ -1358,7 +1421,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0), width: 0.8),
+                            border: Border.all(color: WebPalette.neutral200, width: 0.8),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.03),
@@ -1370,17 +1433,15 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(10),
                             child: item['imageAsset'] != null
-                                ? Image.asset(
-                                    item['imageAsset'] as String,
-                                    width: 38,
-                                    height: 38,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) => Center(
-                                      child: Icon(icon, color: iconColor, size: 20),
-                                    ),
+                                ? BrandAssetTile(
+                                    slot: item['slot'] as String?,
+                                    asset: item['imageAsset'] as String,
+                                    size: 38,
+                                    color: iconColor,
+                                    fallback: Center(child: Icon(icon, color: iconColor, size: 20)),
                                   )
                                 : Center(
-                                    child: Icon(icon, color: iconColor, size: 20),
+                                    child: BrandSlotIcon.lucide(item['slot'] as String?, icon, color: iconColor, size: 20),
                                   ),
                           ),
                         ),
@@ -1391,15 +1452,15 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E293B),
+                              color: WebPalette.neutral800,
                             ),
                           ),
                         ),
                         if (item['dot'] == true) Container(key: const Key('moduleDot'), margin: const EdgeInsets.only(right: 6), width: 10, height: 10, decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle)),
                         const Icon(
-                          Icons.chevron_right_rounded,
+                          LucideIcons.chevronRight,
                           size: 20,
-                          color: Color(0xFF94A3B8),
+                          color: WebPalette.neutral400,
                         ),
                       ],
                     ),

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_finance_api.dart';
 import 'finance_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const Color financePositive = Color(0xFF047857);
-const Color financeNegative = Color(0xFFB91C1C);
+const Color financePositive = WebPalette.success700X047857;
+const Color financeNegative = WebPalette.danger600Xb91c1c;
 
 /// Khối "Tổng quan tài chính dự án" của web `tab-finance.tsx`: 4 thẻ KPI, tiến độ thu tiền, phiếu chờ, chi phí ghi tay cũ.
 class FinanceSummary extends StatelessWidget {
@@ -39,7 +41,7 @@ class FinanceSummary extends StatelessWidget {
           sub: contract == null ? 'workspace.finance.no_contract'.tr() : formatVnd(contract),
           action: TextButton.icon(
             onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined, size: 13),
+            icon: const Icon(LucideIcons.pencil, size: 13),
             label: Text('workspace.finance.edit'.tr(), style: const TextStyle(fontSize: 12)),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -155,13 +157,13 @@ class FinanceSummary extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
+                color: WebPalette.primary50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(color: WebPalette.primary300Xfde68a),
               ),
               child: Text(
                 'workspace.finance.legacy_cost'.tr(args: {'amount': formatVnd(actualCost)}),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                style: const TextStyle(fontSize: 12, color: WebPalette.warning800X92400e),
               ),
             ),
           ],

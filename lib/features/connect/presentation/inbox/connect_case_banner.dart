@@ -5,6 +5,7 @@ import '../../data/api/connect_http.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Trạng thái một cuộc trò chuyện với khách theo cách nhân viên làm việc: Chờ nhận -> Đang xử lý -> Đã xong.
 /// Suy từ dữ liệu hộp thư hiện có: chưa có người phụ trách = Chờ nhận; `resolved` = Đã xong; còn lại = Đang xử lý.
@@ -25,7 +26,7 @@ Color connectCaseColor(BuildContext context, ConnectCaseState s) {
   final p = ConnectPalette.of(context);
   return switch (s) {
     ConnectCaseState.waiting => p.warn,
-    ConnectCaseState.handling => const Color(0xFF2563EB),
+    ConnectCaseState.handling => WebPalette.info500,
     ConnectCaseState.done => p.ok,
   };
 }

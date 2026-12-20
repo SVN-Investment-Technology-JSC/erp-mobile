@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// 1. Cấu hình Quyền và vai trò
 class HrmPermissionsConfigView extends StatelessWidget {
@@ -15,7 +17,7 @@ class HrmPermissionsConfigView extends StatelessWidget {
         'desc': 'hrm_config.static.role.admin.desc',
         'users': 2,
         'badge': 'hrm_config.static.role.admin.badge',
-        'badgeColor': const Color(0xFFEF4444),
+        'badgeColor': WebPalette.danger400Xef4444,
       },
       {
         'title': 'hrm_config.static.role.hr.title',
@@ -23,7 +25,7 @@ class HrmPermissionsConfigView extends StatelessWidget {
         'desc': 'hrm_config.static.role.hr.desc',
         'users': 4,
         'badge': 'hrm_config.static.role.hr.badge',
-        'badgeColor': const Color(0xFF2563EB),
+        'badgeColor': WebPalette.info500,
       },
       {
         'title': 'hrm_config.static.role.lead.title',
@@ -31,7 +33,7 @@ class HrmPermissionsConfigView extends StatelessWidget {
         'desc': 'hrm_config.static.role.lead.desc',
         'users': 8,
         'badge': 'hrm_config.static.role.lead.badge',
-        'badgeColor': const Color(0xFFD97706),
+        'badgeColor': WebPalette.warning600Xd97706,
       },
       {
         'title': 'hrm_config.static.role.emp.title',
@@ -39,7 +41,7 @@ class HrmPermissionsConfigView extends StatelessWidget {
         'desc': 'hrm_config.static.role.emp.desc',
         'users': 45,
         'badge': 'hrm_config.static.role.emp.badge',
-        'badgeColor': const Color(0xFF059669),
+        'badgeColor': WebPalette.success600X059669,
       },
     ];
 
@@ -50,7 +52,7 @@ class HrmPermissionsConfigView extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            side: const BorderSide(color: WebPalette.neutral200),
           ),
           elevation: 0,
           color: Colors.white,
@@ -65,7 +67,7 @@ class HrmPermissionsConfigView extends StatelessWidget {
                     Expanded(
                       child: Text(
                         (r['title'] as String).tr(),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ),
                     Container(
@@ -84,16 +86,16 @@ class HrmPermissionsConfigView extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   (r['desc'] as String).tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.3),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.3),
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.people_outline, size: 14, color: Color(0xFF64748B)),
+                    const Icon(LucideIcons.users, size: 14, color: WebPalette.neutral500),
                     const SizedBox(width: 4),
                     Text(
                       'hrm_config.static.role.users_assigned'.tr(args: {'count': r['users']}),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
@@ -116,36 +118,36 @@ class HrmRequestTypesReasonsView extends StatelessWidget {
       {
         'title': 'hrm_config.static.type.leave.title',
         'code': 'LEAVE',
-        'icon': Icons.beach_access_rounded,
-        'color': const Color(0xFF2563EB),
+        'icon': LucideIcons.umbrella,
+        'color': WebPalette.info500,
         'reasons': ['hrm_config.static.type.leave.r1', 'hrm_config.static.type.leave.r2', 'hrm_config.static.type.leave.r3', 'hrm_config.static.type.leave.r4', 'hrm_config.static.type.leave.r5'],
       },
       {
         'title': 'hrm_config.static.type.ot.title',
         'code': 'OVERTIME',
-        'icon': Icons.more_time_rounded,
-        'color': const Color(0xFFD97706),
+        'icon': LucideIcons.clockPlus,
+        'color': WebPalette.warning600Xd97706,
         'reasons': ['hrm_config.static.type.ot.r1', 'hrm_config.static.type.ot.r2', 'hrm_config.static.type.ot.r3', 'hrm_config.static.type.ot.r4'],
       },
       {
         'title': 'hrm_config.static.type.adv.title',
         'code': 'ADVANCE',
-        'icon': Icons.payments_outlined,
-        'color': const Color(0xFF059669),
+        'icon': LucideIcons.banknote,
+        'color': WebPalette.success600X059669,
         'reasons': ['hrm_config.static.type.adv.r1', 'hrm_config.static.type.adv.r2', 'hrm_config.static.type.adv.r3'],
       },
       {
         'title': 'hrm_config.static.type.cor.title',
         'code': 'CORRECTION',
-        'icon': Icons.edit_calendar_rounded,
+        'icon': LucideIcons.calendarCog,
         'color': const Color(0xFF7C3AED),
         'reasons': ['hrm_config.static.type.cor.r1', 'hrm_config.static.type.cor.r2', 'hrm_config.static.type.cor.r3', 'hrm_config.static.type.cor.r4'],
       },
       {
         'title': 'hrm_config.static.type.trip.title',
         'code': 'BUSINESS_TRIP',
-        'icon': Icons.directions_car_outlined,
-        'color': const Color(0xFF0284C7),
+        'icon': LucideIcons.car,
+        'color': WebPalette.info700X0284c7,
         'reasons': ['hrm_config.static.type.trip.r1', 'hrm_config.static.type.trip.r2', 'hrm_config.static.type.trip.r3'],
       },
     ];
@@ -157,7 +159,7 @@ class HrmRequestTypesReasonsView extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            side: const BorderSide(color: WebPalette.neutral200),
           ),
           elevation: 0,
           color: Colors.white,
@@ -180,21 +182,21 @@ class HrmRequestTypesReasonsView extends StatelessWidget {
                     Expanded(
                       child: Text(
                         (t['title'] as String).tr(),
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: WebPalette.neutral100,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Text(t['code'] as String, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                      child: Text(t['code'] as String, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral500)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text('hrm_config.static.types.valid_reasons'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                Text('hrm_config.static.types.valid_reasons'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral500)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
@@ -202,11 +204,11 @@ class HrmRequestTypesReasonsView extends StatelessWidget {
                   children: (t['reasons'] as List<String>).map((r) => Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
-                    child: Text(r.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF334155))),
+                    child: Text(r.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral700)),
                   )).toList(),
                 ),
               ],
@@ -256,7 +258,7 @@ class HrmApprovalFlowsConfigView extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            side: const BorderSide(color: WebPalette.neutral200),
           ),
           elevation: 0,
           color: Colors.white,
@@ -267,12 +269,12 @@ class HrmApprovalFlowsConfigView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.alt_route_rounded, size: 18, color: Color(0xFF2563EB)),
+                    const Icon(LucideIcons.workflow, size: 18, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         (f['name'] as String).tr(),
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ),
                   ],
@@ -285,16 +287,16 @@ class HrmApprovalFlowsConfigView extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: Text(s['step']!.tr(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                        child: Text(s['step']!.tr(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(s['role']!.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+                        child: Text(s['role']!.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
                       ),
-                      Text('hrm_config.static.flow.sla_label'.tr(args: {'value': s['sla']!.tr()}), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                      Text('hrm_config.static.flow.sla_label'.tr(args: {'value': s['sla']!.tr()}), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                     ],
                   ),
                 )),
@@ -324,10 +326,10 @@ class HrmPayrollSettingsConfigView extends StatelessWidget {
         children: [
           SizedBox(
             width: 150,
-            child: Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+            child: Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.w500)),
           ),
           Expanded(
-            child: Text(value, style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.w600)),
+            child: Text(value, style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -344,7 +346,7 @@ class HrmPayrollSettingsConfigView extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,18 +356,18 @@ class HrmPayrollSettingsConfigView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: WebPalette.primary50,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.payments_outlined, size: 20, color: Color(0xFFD97706)),
+                    child: const Icon(LucideIcons.banknote, size: 20, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('hrm_config.static.payroll.title'.tr(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                        Text('hrm_config.static.payroll.subtitle'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                        Text('hrm_config.static.payroll.title'.tr(), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+                        Text('hrm_config.static.payroll.subtitle'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                       ],
                     ),
                   ),
@@ -383,10 +385,10 @@ class HrmPayrollSettingsConfigView extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: onOpenPayroll,
-                  icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                  icon: const Icon(LucideIcons.receiptText, size: 16),
                   label: Text('hrm_config.static.payroll.view_payroll'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD97706),
+                    backgroundColor: WebPalette.warning600Xd97706,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
@@ -426,12 +428,12 @@ class HrmSystemIntegrationsConfigView extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('hrm_config.static.integ.title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                  Text('hrm_config.static.integ.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                  Text('hrm_config.static.integ.title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+                  Text('hrm_config.static.integ.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.sync, color: Color(0xFF2563EB)),
+                icon: const Icon(LucideIcons.refreshCw, color: WebPalette.info500),
                 tooltip: 'hrm_config.static.integ.sync'.tr(),
                 onPressed: onSyncDevices,
               ),
@@ -452,7 +454,7 @@ class HrmSystemIntegrationsConfigView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
@@ -460,12 +462,12 @@ class HrmSystemIntegrationsConfigView extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: isOnline ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                        color: isOnline ? WebPalette.success50Xecfdf5 : WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
-                        isOnline ? Icons.router_rounded : Icons.signal_wifi_off_rounded,
-                        color: isOnline ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                        isOnline ? LucideIcons.router : LucideIcons.wifiOff,
+                        color: isOnline ? WebPalette.success600X059669 : WebPalette.danger500,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -473,21 +475,21 @@ class HrmSystemIntegrationsConfigView extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(dev.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                          Text(dev.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                           const SizedBox(height: 2),
-                          Text('hrm_config.static.integ.device_loc'.tr(args: {'location': dev.location, 'ip': dev.ipAddress}), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                          Text('hrm_config.static.integ.device_loc'.tr(args: {'location': dev.location, 'ip': dev.ipAddress}), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                         ],
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isOnline ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                        color: isOnline ? WebPalette.success50Xecfdf5 : WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         isOnline ? 'ONLINE' : 'OFFLINE',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isOnline ? const Color(0xFF059669) : const Color(0xFFDC2626)),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isOnline ? WebPalette.success600X059669 : WebPalette.danger500),
                       ),
                     ),
                   ],

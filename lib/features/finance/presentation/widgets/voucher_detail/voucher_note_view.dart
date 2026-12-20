@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ghi chú phiếu (web `ui/note-view.tsx`), chỉ đọc: chữ theo đoạn và ảnh dán vào ghi chú.
 /// Ảnh lưu bằng marker `voucher-note-image://<id>` → lấy link tải tạm thời rồi hiện ảnh.
@@ -83,7 +84,7 @@ class _VoucherNoteViewState extends State<VoucherNoteView> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: p.text != null
-                ? SelectableText(p.text!, style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155), height: 1.4))
+                ? SelectableText(p.text!, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral700, height: 1.4))
                 : _image(p.imageSrc!),
           ),
       ],

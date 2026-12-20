@@ -4,6 +4,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/logic/vietnamese_text.dart';
 import '../components/rcsi_common.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong [showRcsiOptionPicker].
 class RcsiOption<T> {
@@ -110,7 +111,7 @@ class _RcsiOptionPickerState<T> extends State<_RcsiOptionPicker<T>> {
                           subtitle: option.subtitle == null
                               ? null
                               : Text(option.subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-                          trailing: active ? const Icon(Icons.check_rounded, color: AppColors.primary, size: 20) : null,
+                          trailing: active ? const Icon(LucideIcons.check, color: AppColors.primary, size: 20) : null,
                           onTap: () => Navigator.of(context).pop(RcsiPicked<T>(option.value)),
                         );
                       },

@@ -4,6 +4,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bottom Sheet: Tạo hoặc chỉnh sửa phân công / bổ nhiệm người dùng vào đơn vị tổ chức
 void showOrgAppointmentDialog({
@@ -58,7 +60,7 @@ void showOrgAppointmentDialog({
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: WebPalette.neutral300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -77,19 +79,19 @@ void showOrgAppointmentDialog({
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           const SizedBox(height: 3),
                           Text(
                             'home.org.saved_to_db'.tr(),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                      icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -99,7 +101,7 @@ void showOrgAppointmentDialog({
                 // 1. Chức danh (Org Node / Position)
                 Text(
                   'home.org.job_title'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 Container(
@@ -107,19 +109,19 @@ void showOrgAppointmentDialog({
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: selectedNodeId.isNotEmpty ? selectedNodeId : null,
                       isExpanded: true,
-                      hint: Text('home.org.select_job_title'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+                      hint: Text('home.org.select_job_title'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral400)),
                       items: snapshot.nodes.map((n) {
                         return DropdownMenuItem(
                           value: n.id,
                           child: Text(
                             '${n.name} (${n.code})',
-                            style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                             overflow: TextOverflow.ellipsis,
                           ),
                         );
@@ -135,7 +137,7 @@ void showOrgAppointmentDialog({
                 // 2. Người dùng
                 Text(
                   'home.org.user'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 Container(
@@ -143,19 +145,19 @@ void showOrgAppointmentDialog({
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: selectedUserId.isNotEmpty ? selectedUserId : null,
                       isExpanded: true,
-                      hint: Text('home.org.select_user'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+                      hint: Text('home.org.select_user'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral400)),
                       items: snapshot.users.map((u) {
                         return DropdownMenuItem(
                           value: u.id,
                           child: Text(
                             u.fullName,
-                            style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                           ),
                         );
                       }).toList(),
@@ -176,7 +178,7 @@ void showOrgAppointmentDialog({
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('common.from_date'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                          Text('common.from_date'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: () async {
@@ -197,7 +199,7 @@ void showOrgAppointmentDialog({
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -208,10 +210,10 @@ void showOrgAppointmentDialog({
                                         : 'dd/mm/yyyy',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: startDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                      color: startDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                  const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),
@@ -224,7 +226,7 @@ void showOrgAppointmentDialog({
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('common.to_date'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                          Text('common.to_date'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: () async {
@@ -245,7 +247,7 @@ void showOrgAppointmentDialog({
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -256,10 +258,10 @@ void showOrgAppointmentDialog({
                                         : 'dd/mm/yyyy',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: endDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                      color: endDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                     ),
                                   ),
-                                  const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                  const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                 ],
                               ),
                             ),
@@ -274,7 +276,7 @@ void showOrgAppointmentDialog({
                 // 4. Ghi chú
                 Text(
                   'common.note'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 TextField(
@@ -283,20 +285,20 @@ void showOrgAppointmentDialog({
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'home.org.note_hint'.tr(),
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFF2563EB)),
+                      borderSide: const BorderSide(color: WebPalette.info500),
                     ),
                     contentPadding: const EdgeInsets.all(12),
                   ),
@@ -319,14 +321,14 @@ void showOrgAppointmentDialog({
                             value: isPrimary,
                             onChanged: (val) => setDialogState(() => isPrimary = val ?? false),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                            activeColor: const Color(0xFF0F172A),
-                            side: const BorderSide(color: Color(0xFF94A3B8)),
+                            activeColor: WebPalette.neutral900, checkColor: Colors.white,
+                            side: const BorderSide(color: WebPalette.neutral400),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           'home.org.primary_position'.tr(),
-                          style: const TextStyle(fontSize: 13, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                          style: const TextStyle(fontSize: 13, color: WebPalette.neutral700, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -337,7 +339,7 @@ void showOrgAppointmentDialog({
                 // 6. Trạng thái
                 Text(
                   'common.status'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 6),
                 Container(
@@ -345,7 +347,7 @@ void showOrgAppointmentDialog({
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: WebPalette.neutral300),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
@@ -354,15 +356,15 @@ void showOrgAppointmentDialog({
                       items: [
                         DropdownMenuItem(
                           value: 'active',
-                          child: Text('home.org.status_active'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
+                          child: Text('home.org.status_active'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
                         ),
                         DropdownMenuItem(
                           value: 'inactive',
-                          child: Text('home.org.status_inactive'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
+                          child: Text('home.org.status_inactive'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
                         ),
                         DropdownMenuItem(
                           value: 'ended',
-                          child: Text('home.org.status_ended'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
+                          child: Text('home.org.status_ended'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
                         ),
                       ],
                       onChanged: (val) {
@@ -382,8 +384,8 @@ void showOrgAppointmentDialog({
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        foregroundColor: const Color(0xFF334155),
+                        side: const BorderSide(color: WebPalette.neutral300),
+                        foregroundColor: WebPalette.neutral700,
                       ),
                       child: Text('common.cancel'.tr(), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     ),
@@ -429,14 +431,14 @@ void showOrgAppointmentDialog({
                           messenger.showSnackBar(
                             SnackBar(
                               content: Text(isEditing ? 'home.org.updated'.tr() : 'home.org.created'.tr()),
-                              backgroundColor: const Color(0xFF059669),
+                              backgroundColor: WebPalette.success600X059669,
                             ),
                           );
                           onRefresh();
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F172A),
+                        backgroundColor: WebPalette.neutral900,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -474,12 +476,12 @@ void confirmDeleteOrgAssignment({
       title: Text('home.org.revoke_title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       content: Text(
         'home.org.revoke_confirm'.tr(args: {'user': userName, 'node': nodeName}),
-        style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+        style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text('common.cancel'.tr(), style: const TextStyle(color: Color(0xFF64748B))),
+          child: Text('common.cancel'.tr(), style: const TextStyle(color: WebPalette.neutral500)),
         ),
         ElevatedButton(
           onPressed: () async {
@@ -488,13 +490,13 @@ void confirmDeleteOrgAssignment({
             final success = await platformService.deleteAssignment(assignment.id);
             if (success) {
               messenger.showSnackBar(
-                SnackBar(content: Text('home.org.revoked'.tr()), backgroundColor: const Color(0xFFEF4444)),
+                SnackBar(content: Text('home.org.revoked'.tr()), backgroundColor: WebPalette.danger400Xef4444),
               );
               onRefresh();
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFEF4444),
+            backgroundColor: WebPalette.danger400Xef4444,
             foregroundColor: Colors.white,
           ),
           child: Text('home.org.delete_assignment'.tr()),

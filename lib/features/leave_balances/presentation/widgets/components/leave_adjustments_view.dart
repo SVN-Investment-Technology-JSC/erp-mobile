@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class LeaveAdjustmentCard extends StatelessWidget {
   final HrmLeaveTransactionItem tx;
@@ -27,9 +29,9 @@ class LeaveAdjustmentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
-          BoxShadow(color: Color(0x050F172A), blurRadius: 3, offset: Offset(0, 1)),
+          BoxShadow(color: WebPalette.neutral900A05, blurRadius: 3, offset: Offset(0, 1)),
         ],
       ),
       child: Padding(
@@ -43,13 +45,13 @@ class LeaveAdjustmentCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 16,
-                  backgroundColor: const Color(0xFFEFF6FF),
+                  backgroundColor: WebPalette.neutral100Xeff6ff,
                   child: Text(
                     tx.employeeInitials,
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1D4ED8),
+                      color: WebPalette.info600X1d4ed8,
                     ),
                   ),
                 ),
@@ -63,7 +65,7 @@ class LeaveAdjustmentCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       const SizedBox(height: 1),
@@ -71,7 +73,7 @@ class LeaveAdjustmentCard extends StatelessWidget {
                         '${tx.safeEmployeeCode}${tx.department != null && tx.department!.isNotEmpty ? ' · ${tx.department}' : ''}',
                         style: const TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -86,10 +88,10 @@ class LeaveAdjustmentCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isReversal ? const Color(0xFFEDE9FE) : const Color(0xFFFEF3C7),
+                        color: isReversal ? WebPalette.info50Xede9fe : WebPalette.primary100Xfef3c7,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                          color: isReversal ? const Color(0xFFDDD6FE) : const Color(0xFFFDE68A),
+                          color: isReversal ? WebPalette.info100Xddd6fe : WebPalette.primary300Xfde68a,
                         ),
                       ),
                       child: Text(
@@ -97,7 +99,7 @@ class LeaveAdjustmentCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: isReversal ? const Color(0xFF6D28D9) : const Color(0xFFB45309),
+                          color: isReversal ? const Color(0xFF6D28D9) : WebPalette.warning700Xb45309,
                         ),
                       ),
                     ),
@@ -108,8 +110,8 @@ class LeaveAdjustmentCard extends StatelessWidget {
                         fontSize: 13.5,
                         fontWeight: FontWeight.w900,
                         color: isNegative
-                            ? const Color(0xFFDC2626)
-                            : (isPositive ? const Color(0xFF059669) : const Color(0xFF64748B)),
+                            ? WebPalette.danger500
+                            : (isPositive ? WebPalette.success600X059669 : WebPalette.neutral500),
                       ),
                     ),
                   ],
@@ -122,44 +124,44 @@ class LeaveAdjustmentCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFF1F5F9)),
+                border: Border.all(color: WebPalette.neutral100),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, size: 12, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.clock, size: 12, color: WebPalette.neutral500),
                   const SizedBox(width: 4),
                   Text(
                     formatDateTime(tx.safeCreatedAt),
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF475569),
+                      color: WebPalette.neutral600,
                     ),
                   ),
                   if (tx.balanceYear != null) ...[
-                    const Text(' · ', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                    const Text(' · ', style: TextStyle(color: WebPalette.neutral400, fontSize: 11)),
                     Text(
                       'leave.year_label'.tr(args: {'year': tx.balanceYear}),
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
+                        color: WebPalette.neutral600,
                       ),
                     ),
                   ],
                   const Spacer(),
                   Text(
                     'leave.adj.balance_after'.tr(),
-                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   ),
                   Text(
                     'leave.days_changed'.tr(args: {'days': tx.formattedBalanceAfter}),
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                 ],
@@ -173,11 +175,11 @@ class LeaveAdjustmentCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: RichText(
                   text: TextSpan(
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), height: 1.3),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700, height: 1.3),
                     children: [
                       TextSpan(
                         text: 'leave.adj.reason'.tr(),
-                        style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                        style: TextStyle(fontWeight: FontWeight.w700, color: WebPalette.neutral600),
                       ),
                       TextSpan(text: reasonText),
                     ],
@@ -187,20 +189,20 @@ class LeaveAdjustmentCard extends StatelessWidget {
             ],
 
             const SizedBox(height: 6),
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, thickness: 1, color: WebPalette.neutral100),
             const SizedBox(height: 5),
 
             // Row 4: Người thực hiện
             Row(
               children: [
-                const Icon(Icons.account_circle_outlined, size: 14, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.circleUser, size: 14, color: WebPalette.neutral500),
                 const SizedBox(width: 5),
                 Text(
                   'leave.adj.performed_by'.tr(),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                   ),
                 ),
                 Expanded(
@@ -211,7 +213,7 @@ class LeaveAdjustmentCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF1E293B),
+                      color: WebPalette.neutral800,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -264,7 +266,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: WebPalette.neutral300),
             ),
             child: TextField(
               controller: searchCtrl,
@@ -272,11 +274,11 @@ class LeaveAdjustmentsView extends StatelessWidget {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'leave.adj.search_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                         onPressed: onClearSearch,
                       )
                     : null,
@@ -294,23 +296,23 @@ class LeaveAdjustmentsView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.history_rounded, size: 20, color: Color(0xFF0F172A)),
+                        Icon(LucideIcons.history, size: 20, color: WebPalette.neutral900),
                         SizedBox(width: 8),
                         Text(
                           'leave.adj.title'.tr(),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                       ],
@@ -318,7 +320,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'leave.adj.subtitle'.tr(),
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.3),
+                      style: TextStyle(fontSize: 12, color: WebPalette.neutral500, height: 1.3),
                     ),
                     const SizedBox(height: 10),
 
@@ -333,7 +335,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: WebPalette.neutral300),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<int>(
@@ -341,8 +343,8 @@ class LeaveAdjustmentsView extends StatelessWidget {
                           isExpanded: true,
                           menuMaxHeight: 280,
                           borderRadius: BorderRadius.circular(10),
-                          icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+                          icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                           items: [
                             DropdownMenuItem<int>(
                               value: 0,
@@ -370,7 +372,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: WebPalette.neutral300),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
@@ -378,8 +380,8 @@ class LeaveAdjustmentsView extends StatelessWidget {
                           isExpanded: true,
                           menuMaxHeight: 280,
                           borderRadius: BorderRadius.circular(10),
-                          icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+                          icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                           items: [
                             DropdownMenuItem(value: 'ALL', child: Text('leave.adj.all_types'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis)),
                             DropdownMenuItem(value: 'ADJUSTMENT', child: Text('leave.adj.adjustment'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -410,7 +412,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF475569),
+                  color: WebPalette.neutral600,
                 ),
               ),
               const Spacer(),
@@ -422,7 +424,7 @@ class LeaveAdjustmentsView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF2563EB),
+                      color: WebPalette.info500,
                     ),
                   ),
                 ),
@@ -438,17 +440,17 @@ class LeaveAdjustmentsView extends StatelessWidget {
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.history_toggle_off_rounded, size: 48, color: Color(0xFF94A3B8)),
+                const Icon(LucideIcons.history, size: 48, color: WebPalette.neutral400),
                 const SizedBox(height: 10),
                 Text(
                   'leave.adj.empty_title'.tr(),
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.w500),
+                  style: TextStyle(color: WebPalette.neutral500, fontSize: 13, fontWeight: FontWeight.w500),
                 ),
                 if (searchQuery.isNotEmpty || selectedType != 'ALL') ...[
                   const SizedBox(height: 6),
                   Text(
                     'leave.adj.empty_desc'.tr(),
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                    style: TextStyle(color: WebPalette.neutral400, fontSize: 12),
                   ),
                 ],
               ],

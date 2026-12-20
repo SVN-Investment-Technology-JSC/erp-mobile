@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/permissions/hrm_permissions.dart';
 import '../../../shared/utils/search_match.dart';
 import '../../../shared/widgets/search_pick_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tên đơn vị/phòng ban có trong dữ liệu đã tải (bỏ trống, bỏ trùng), xếp theo chữ cái không dấu.
 List<String> hrmUnitOptions(Iterable<String?> names) {
@@ -60,17 +62,17 @@ class HrmUnitFilterButton extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFEFF6FF) : Colors.white,
+          color: active ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: active ? const Color(0xFF93C5FD) : const Color(0xFFCBD5E1)),
+          border: Border.all(color: active ? WebPalette.info300X93c5fd : WebPalette.neutral300),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.account_tree_outlined,
+              LucideIcons.network,
               size: 15,
-              color: active ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+              color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
             ),
             const SizedBox(width: 6),
             ConstrainedBox(
@@ -82,15 +84,15 @@ class HrmUnitFilterButton extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: active ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
+                  color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
                 ),
               ),
             ),
             const SizedBox(width: 2),
             Icon(
-              Icons.arrow_drop_down_rounded,
+              LucideIcons.chevronDown,
               size: 18,
-              color: active ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+              color: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
             ),
           ],
         ),

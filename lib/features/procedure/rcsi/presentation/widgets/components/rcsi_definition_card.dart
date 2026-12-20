@@ -4,6 +4,7 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/rcsi_definition_models.dart';
 import 'rcsi_common.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "{n} bước · {g} rẽ nhánh · v{x}" — dòng phụ dưới tên quy trình như web.
 String rcsiDefinitionSubtitle(ProcedureDefinition definition) {
@@ -77,12 +78,12 @@ class RcsiDefinitionCard extends StatelessWidget {
                     ),
                     if (groupLabel != null) ...[
                       const SizedBox(height: 6),
-                      RcsiTag(groupLabel!, icon: Icons.folder_outlined),
+                      RcsiTag(groupLabel!, icon: LucideIcons.folder),
                     ],
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.slate400),
+              const Icon(LucideIcons.chevronRight, color: AppColors.slate400),
             ],
           ),
         ),

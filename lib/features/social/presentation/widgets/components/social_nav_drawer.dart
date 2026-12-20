@@ -3,6 +3,10 @@ import '../../../data/models/social_directory_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import 'social_user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class SocialNavDrawer extends StatelessWidget {
   final String activeSection; // 'feed', 'wall', 'pending', 'groups', 'scheduled'
@@ -30,7 +34,7 @@ class SocialNavDrawer extends StatelessWidget {
     );
 
     return Drawer(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       child: SafeArea(
         top: false,
         child: ListView(
@@ -42,7 +46,7 @@ class SocialNavDrawer extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x06000000),
@@ -59,7 +63,7 @@ class SocialNavDrawer extends StatelessWidget {
                     height: 55,
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFFDBEAFE), Color(0xFFEFF6FF)],
+                        colors: [WebPalette.info100Xdbeafe, WebPalette.neutral100Xeff6ff],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -96,7 +100,7 @@ class SocialNavDrawer extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -104,11 +108,11 @@ class SocialNavDrawer extends StatelessWidget {
                                 'Thành viên · Doanh nghiệp Savina',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF64748B),
+                                  color: WebPalette.neutral500,
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                              const Divider(height: 1, color: WebPalette.neutral100),
                               const SizedBox(height: 8),
                               InkWell(
                                 onTap: () {
@@ -125,10 +129,10 @@ class SocialNavDrawer extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF2563EB),
+                                          color: WebPalette.info500,
                                         ),
                                       ),
-                                      Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.blue[600]),
+                                      Icon(LucideIcons.chevronRight, size: 12, color: Colors.blue[600]),
                                     ],
                                   ),
                                 ),
@@ -149,56 +153,64 @@ class SocialNavDrawer extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Column(
                 children: [
                   _buildNavItem(
                     title: 'Bảng tin',
+                    slot: MobileIconSlots.sidebarSocialFeed,
                     section: 'feed',
-                    icon: Icons.dynamic_feed_rounded,
+                    icon: LucideIcons.newspaper,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Tường công ty',
+                    slot: MobileIconSlots.socialWall,
                     section: 'wall',
-                    icon: Icons.apartment_rounded,
+                    icon: LucideIcons.building2,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết chờ duyệt',
+                    slot: MobileIconSlots.socialPending,
                     section: 'pending',
-                    icon: Icons.hourglass_top_rounded,
+                    icon: LucideIcons.hourglass,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Nhóm, thảo luận',
+                    slot: MobileIconSlots.sidebarSocialGroups,
                     section: 'groups',
-                    icon: Icons.groups_rounded,
+                    icon: LucideIcons.users,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết hẹn giờ',
+                    slot: MobileIconSlots.socialScheduled,
                     section: 'scheduled',
-                    icon: Icons.schedule_rounded,
+                    icon: LucideIcons.clock,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết đã lưu',
+                    slot: MobileIconSlots.sidebarSocialSaved,
                     section: 'saved',
-                    icon: Icons.bookmark_border_rounded,
+                    icon: LucideIcons.bookmark,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Sinh nhật',
+                    slot: MobileIconSlots.sidebarSocialBirthday,
                     section: 'birthdays',
-                    icon: Icons.cake_outlined,
+                    icon: LucideIcons.cake,
                     context: context,
                   ),
                   _buildNavItem(
                     title: socialDirectoryTitle,
+                    slot: MobileIconSlots.socialDirectory,
                     section: 'directory',
-                    icon: Icons.perm_contact_calendar_outlined,
+                    icon: LucideIcons.bookUser,
                     context: context,
                   ),
                 ],
@@ -213,7 +225,7 @@ class SocialNavDrawer extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,22 +235,22 @@ class SocialNavDrawer extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
-                        const Icon(Icons.segment_rounded, size: 18, color: Color(0xFFEF4444)),
+                        const Icon(LucideIcons.alignLeft, size: 18, color: WebPalette.danger400Xef4444),
                         const SizedBox(width: 8),
                         const Text(
                           'Chuyên mục',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFEF4444),
+                            color: WebPalette.danger400Xef4444,
                           ),
                         ),
                         const Spacer(),
-                        const Icon(Icons.tune_rounded, size: 16, color: Color(0xFF94A3B8)),
+                        const Icon(LucideIcons.slidersHorizontal, size: 16, color: WebPalette.neutral400),
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const Divider(height: 1, color: WebPalette.neutral100),
 
                   // "Tất cả" item
                   _buildTopicItem(
@@ -273,6 +285,7 @@ class SocialNavDrawer extends StatelessWidget {
   Widget _buildNavItem({
     required String title,
     required String section,
+    required String slot,
     required IconData icon,
     required BuildContext context,
   }) {
@@ -280,24 +293,25 @@ class SocialNavDrawer extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFFEF9C3) : Colors.transparent, // Cream yellow on active
+        color: isSelected ? WebPalette.primary200Xfef9c3 : Colors.transparent, // Cream yellow on active
         borderRadius: BorderRadius.circular(10),
       ),
       margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         dense: true,
-        leading: Icon(
+        leading: BrandSlotIcon.lucide(
+          slot,
           icon,
           size: 19,
-          color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+          color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,
         ),
         title: Text(
           title,
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF334155),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral700,
           ),
         ),
         onTap: () {
@@ -316,7 +330,7 @@ class SocialNavDrawer extends StatelessWidget {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFFEF9C3) : Colors.transparent,
+        color: isSelected ? WebPalette.primary200Xfef9c3 : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
       ),
       margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -328,7 +342,7 @@ class SocialNavDrawer extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF334155),
+            color: isSelected ? WebPalette.neutral900 : WebPalette.neutral700,
           ),
         ),
         trailing: count != null
@@ -336,7 +350,7 @@ class SocialNavDrawer extends StatelessWidget {
                 '$count',
                 style: const TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF94A3B8),
+                  color: WebPalette.neutral400,
                   fontWeight: FontWeight.w500,
                 ),
               )

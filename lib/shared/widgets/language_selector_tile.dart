@@ -2,6 +2,8 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _LangOption {
   final Locale locale;
@@ -20,7 +22,7 @@ const _options = [
 class LanguageSelectorTile extends StatelessWidget {
   const LanguageSelectorTile({super.key});
 
-  static const _cyan = Color(0xFF06B6D4);
+  static const _cyan = WebPalette.info600X06b6d4;
 
   static Future<void> _openSheet(BuildContext context) {
     return showAppModalBottomSheet<void>(
@@ -49,7 +51,7 @@ class LanguageSelectorTile extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(sheetContext),
-                        icon: const Icon(Icons.close_rounded, color: AppColors.slate500),
+                        icon: const Icon(LucideIcons.x, color: AppColors.slate500),
                       ),
                     ],
                   ),
@@ -77,7 +79,7 @@ class LanguageSelectorTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFFFEDE3) : Colors.transparent,
+            color: selected ? WebPalette.warning50Xffede3 : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
@@ -97,8 +99,8 @@ class LanguageSelectorTile extends StatelessWidget {
               if (selected)
                 Container(
                   padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(color: Color(0xFFF97316), shape: BoxShape.circle),
-                  child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                  decoration: const BoxDecoration(color: WebPalette.warning500Xf97316, shape: BoxShape.circle),
+                  child: const Icon(LucideIcons.check, size: 16, color: Colors.white),
                 ),
             ],
           ),
@@ -135,7 +137,7 @@ class LanguageSelectorTile extends StatelessWidget {
                     color: _cyan.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.language_rounded, color: _cyan, size: 22),
+                  child: const Icon(LucideIcons.globe, color: _cyan, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

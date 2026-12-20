@@ -6,6 +6,8 @@ import '../../../../auth/data/services/platform_service.dart';
 import 'package:provider/provider.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget buildOrgCategoryOption({
   required String label,
@@ -18,10 +20,10 @@ Widget buildOrgCategoryOption({
     child: Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
       decoration: BoxDecoration(
-        color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+        color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+          color: isSelected ? WebPalette.info500 : WebPalette.neutral300,
           width: isSelected ? 1.5 : 1,
         ),
       ),
@@ -29,9 +31,9 @@ Widget buildOrgCategoryOption({
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+            isSelected ? LucideIcons.circleDot : LucideIcons.circle,
             size: 16,
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral400,
           ),
           const SizedBox(width: 8),
           Text(
@@ -39,7 +41,7 @@ Widget buildOrgCategoryOption({
             style: TextStyle(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
+              color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
             ),
           ),
         ],
@@ -51,20 +53,20 @@ Widget buildOrgCategoryOption({
 InputDecoration buildOrgInputDecoration(String hint) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
     filled: true,
     fillColor: Colors.white,
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      borderSide: const BorderSide(color: WebPalette.neutral300),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      borderSide: const BorderSide(color: WebPalette.neutral300),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+      borderSide: const BorderSide(color: WebPalette.info500, width: 1.5),
     ),
     contentPadding: const EdgeInsets.all(12),
   );
@@ -131,7 +133,7 @@ void showOrgNodeDetailBottomSheet(
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -144,7 +146,7 @@ void showOrgNodeDetailBottomSheet(
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.tune_rounded, size: 17, color: Color(0xFF2563EB)),
+                      Icon(LucideIcons.slidersHorizontal, size: 17, color: WebPalette.info500),
                       SizedBox(width: 8),
                       Text(
                         'org_chart.props_title'.tr(),
@@ -152,7 +154,7 @@ void showOrgNodeDetailBottomSheet(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.5,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                     ],
@@ -160,10 +162,10 @@ void showOrgNodeDetailBottomSheet(
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: selectedCategory == 'unit' ? const Color(0xFFEFF6FF) : const Color(0xFFF0FDF4),
+                      color: selectedCategory == 'unit' ? WebPalette.neutral100Xeff6ff : WebPalette.neutral100Xf0fdf4,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: selectedCategory == 'unit' ? const Color(0xFFBFDBFE) : const Color(0xFFBBF7D0),
+                        color: selectedCategory == 'unit' ? WebPalette.info200Xbfdbfe : WebPalette.success100Xbbf7d0,
                       ),
                     ),
                     child: Text(
@@ -171,7 +173,7 @@ void showOrgNodeDetailBottomSheet(
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
-                        color: selectedCategory == 'unit' ? const Color(0xFF2563EB) : const Color(0xFF16A34A),
+                        color: selectedCategory == 'unit' ? WebPalette.info500 : WebPalette.success500,
                       ),
                     ),
                   ),
@@ -180,14 +182,14 @@ void showOrgNodeDetailBottomSheet(
               const SizedBox(height: 4),
               Text(
                 'org_chart.props_desc'.tr(),
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
               const SizedBox(height: 16),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              const Divider(height: 1, color: WebPalette.neutral200),
               const SizedBox(height: 14),
 
               // 1. Phân loại đối tượng (Radio Switch Web-matched)
-              Text('org_chart.category_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.category_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -211,7 +213,7 @@ void showOrgNodeDetailBottomSheet(
               const SizedBox(height: 14),
 
               // 2. Tên đơn vị / Chức danh
-              Text('org_chart.name_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.name_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               TextField(
                 controller: nameCtrl,
@@ -221,7 +223,7 @@ void showOrgNodeDetailBottomSheet(
               const SizedBox(height: 14),
 
               // 3. Mã định danh
-              Text('org_chart.code_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.code_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               TextField(
                 controller: codeCtrl,
@@ -231,24 +233,24 @@ void showOrgNodeDetailBottomSheet(
               const SizedBox(height: 14),
 
               // 4. Node cha trực thuộc
-              Text('org_chart.parent_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.parent_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String?>(
                     value: selectedParentId,
                     isExpanded: true,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                     items: [
                       DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('org_chart.root_option'.tr(), style: TextStyle(color: Color(0xFF64748B))),
+                        child: Text('org_chart.root_option'.tr(), style: TextStyle(color: WebPalette.neutral500)),
                       ),
                       ...availableParents.map((p) {
                         return DropdownMenuItem<String?>(
@@ -266,7 +268,7 @@ void showOrgNodeDetailBottomSheet(
               const SizedBox(height: 14),
 
               // 5. Mô tả bổ sung
-              Text('org_chart.extra_desc'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.extra_desc'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               TextField(
                 controller: descCtrl,
@@ -285,11 +287,11 @@ void showOrgNodeDetailBottomSheet(
                       Navigator.pop(ctx);
                       onConfirmDeleteNode(node);
                     },
-                    icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFFEF4444)),
-                    label: Text('org_chart.delete_node'.tr(), style: TextStyle(color: Color(0xFFEF4444), fontSize: 13, fontWeight: FontWeight.w600)),
+                    icon: const Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger400Xef4444),
+                    label: Text('org_chart.delete_node'.tr(), style: TextStyle(color: WebPalette.danger400Xef4444, fontSize: 13, fontWeight: FontWeight.w600)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                      side: const BorderSide(color: Color(0xFFFECACA)),
+                      side: const BorderSide(color: WebPalette.danger100Xfecaca),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
@@ -319,16 +321,14 @@ void showOrgNodeDetailBottomSheet(
 
                         if (success) {
                           messenger.showSnackBar(
-                            SnackBar(content: Text('org_chart.props_saved'.tr()), backgroundColor: Color(0xFF059669)),
+                            SnackBar(content: Text('org_chart.props_saved'.tr()), backgroundColor: WebPalette.success600X059669),
                           );
                           onRefreshSnapshot();
                         }
                       },
-                      icon: const Icon(Icons.save_outlined, size: 16),
+                      icon: const Icon(LucideIcons.save, size: 16),
                       label: Text('org_chart.save_changes'.tr(), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         elevation: 0,
@@ -341,7 +341,7 @@ void showOrgNodeDetailBottomSheet(
               // 7. CHỨC DANH TRỰC THUỘC (SUBORDINATE POSITIONS SECTION)
               if (selectedCategory == 'unit') ...[
                 const SizedBox(height: 24),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const Divider(height: 1, color: WebPalette.neutral200),
                 const SizedBox(height: 16),
 
                 Row(
@@ -349,7 +349,7 @@ void showOrgNodeDetailBottomSheet(
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.badge_outlined, size: 17, color: Color(0xFF2563EB)),
+                        Icon(LucideIcons.idCard, size: 17, color: WebPalette.info500),
                         SizedBox(width: 8),
                         Text(
                           'org_chart.sub_positions_caps'.tr(),
@@ -357,7 +357,7 @@ void showOrgNodeDetailBottomSheet(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.3,
-                            color: Color(0xFF1E293B),
+                            color: WebPalette.neutral800,
                           ),
                         ),
                       ],
@@ -365,16 +365,16 @@ void showOrgNodeDetailBottomSheet(
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: WebPalette.neutral100Xeff6ff,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                        border: Border.all(color: WebPalette.info200Xbfdbfe),
                       ),
                       child: Text(
                         'org_chart.position_count'.tr(args: {'count': subordinatePositions.length}),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2563EB),
+                          color: WebPalette.info500,
                         ),
                       ),
                     ),
@@ -387,22 +387,22 @@ void showOrgNodeDetailBottomSheet(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.badge_outlined, size: 28, color: Color(0xFF94A3B8)),
+                        Icon(LucideIcons.idCard, size: 28, color: WebPalette.neutral400),
                         SizedBox(height: 6),
                         Text(
                           'org_chart.no_sub_positions'.tr(),
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'org_chart.no_sub_positions_hint'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -419,7 +419,7 @@ void showOrgNodeDetailBottomSheet(
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: isLead ? const Color(0xFFBFDBFE) : const Color(0xFFE2E8F0)),
+                        border: Border.all(color: isLead ? WebPalette.info200Xbfdbfe : WebPalette.neutral200),
                       ),
                       child: Row(
                         children: [
@@ -427,13 +427,13 @@ void showOrgNodeDetailBottomSheet(
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: isLead ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                              color: isLead ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              isLead ? Icons.stars_rounded : Icons.person_outline,
+                              isLead ? LucideIcons.crown : LucideIcons.user,
                               size: 18,
-                              color: isLead ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                              color: isLead ? WebPalette.info500 : WebPalette.neutral500,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -446,7 +446,7 @@ void showOrgNodeDetailBottomSheet(
                                     Flexible(
                                       child: Text(
                                         pos.name,
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -456,11 +456,11 @@ void showOrgNodeDetailBottomSheet(
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFEFF6FF),
+                                          color: WebPalette.neutral100Xeff6ff,
                                           borderRadius: BorderRadius.circular(4),
-                                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                                          border: Border.all(color: WebPalette.info200Xbfdbfe),
                                         ),
-                                        child: Text('org_chart.leader'.tr(), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                                        child: Text('org_chart.leader'.tr(), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                                       ),
                                     ],
                                   ],
@@ -472,7 +472,7 @@ void showOrgNodeDetailBottomSheet(
                                       : 'org_chart.no_assigned_personnel'.tr(),
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: posAssignments.isNotEmpty ? const Color(0xFF059669) : const Color(0xFF94A3B8),
+                                    color: posAssignments.isNotEmpty ? WebPalette.success600X059669 : WebPalette.neutral400,
                                     fontWeight: posAssignments.isNotEmpty ? FontWeight.w500 : FontWeight.normal,
                                   ),
                                   maxLines: 1,
@@ -483,7 +483,7 @@ void showOrgNodeDetailBottomSheet(
                           ),
                           if (canUpdateOrg)
                           IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 16, color: Color(0xFF64748B)),
+                            icon: const Icon(LucideIcons.pencil, size: 16, color: WebPalette.neutral500),
                             onPressed: () {
                               Navigator.pop(ctx);
                               onSelectNode(pos);
@@ -513,14 +513,14 @@ void showOrgNodeDetailBottomSheet(
                       Navigator.pop(ctx);
                       onOpenAddOrEditDialog(parentNodeId: node.id, defaultCategory: 'position');
                     },
-                    icon: const Icon(Icons.add, size: 16, color: Color(0xFF2563EB)),
+                    icon: const Icon(LucideIcons.plus, size: 16, color: WebPalette.info500),
                     label: Text(
                       'org_chart.add_sub_position'.tr(),
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      side: const BorderSide(color: Color(0xFFBFDBFE)),
+                      side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
@@ -530,7 +530,7 @@ void showOrgNodeDetailBottomSheet(
               // 8. NHÂN SỰ ĐƯỢC BỔ NHIỆM (WHEN INSPECTING A POSITION NODE)
               if (selectedCategory == 'position') ...[
                 const SizedBox(height: 24),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const Divider(height: 1, color: WebPalette.neutral200),
                 const SizedBox(height: 16),
 
                 Row(
@@ -538,7 +538,7 @@ void showOrgNodeDetailBottomSheet(
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.people_alt_outlined, size: 17, color: Color(0xFF059669)),
+                        Icon(LucideIcons.users, size: 17, color: WebPalette.success600X059669),
                         SizedBox(width: 8),
                         Text(
                           'org_chart.assigned_personnel_caps'.tr(),
@@ -546,7 +546,7 @@ void showOrgNodeDetailBottomSheet(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.3,
-                            color: Color(0xFF1E293B),
+                            color: WebPalette.neutral800,
                           ),
                         ),
                       ],
@@ -554,16 +554,16 @@ void showOrgNodeDetailBottomSheet(
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
+                        color: WebPalette.success50Xecfdf5,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFA7F3D0)),
+                        border: Border.all(color: WebPalette.success200Xa7f3d0),
                       ),
                       child: Text(
                         'org_chart.personnel_count'.tr(args: {'count': positionAssignments.length}),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF059669),
+                          color: WebPalette.success600X059669,
                         ),
                       ),
                     ),
@@ -576,22 +576,22 @@ void showOrgNodeDetailBottomSheet(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.person_outline, size: 28, color: Color(0xFF94A3B8)),
+                        Icon(LucideIcons.user, size: 28, color: WebPalette.neutral400),
                         SizedBox(height: 6),
                         Text(
                           'org_chart.position_vacant'.tr(),
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'org_chart.position_vacant_desc'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -609,7 +609,7 @@ void showOrgNodeDetailBottomSheet(
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Row(
                         children: [
@@ -617,8 +617,8 @@ void showOrgNodeDetailBottomSheet(
                             userId: asg.userId,
                             name: assignedUser?.fullName,
                             size: 36,
-                            background: const Color(0xFFEFF6FF),
-                            foreground: const Color(0xFF2563EB),
+                            background: WebPalette.neutral100Xeff6ff,
+                            foreground: WebPalette.info500,
                             fontSize: 14,
                           ),
                           const SizedBox(width: 12),
@@ -631,7 +631,7 @@ void showOrgNodeDetailBottomSheet(
                                     Flexible(
                                       child: Text(
                                         name,
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -641,13 +641,13 @@ void showOrgNodeDetailBottomSheet(
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFEFF6FF),
+                                          color: WebPalette.neutral100Xeff6ff,
                                           borderRadius: BorderRadius.circular(4),
-                                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                                          border: Border.all(color: WebPalette.info200Xbfdbfe),
                                         ),
                                         child: Text(
                                           'org_chart.official'.tr(),
-                                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.info500),
                                         ),
                                       ),
                                     ],
@@ -656,7 +656,7 @@ void showOrgNodeDetailBottomSheet(
                                 if (email.isNotEmpty)
                                   Text(
                                     email,
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -666,12 +666,12 @@ void showOrgNodeDetailBottomSheet(
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
+                              color: WebPalette.success50Xecfdf5,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               'org_chart.holding_position'.tr(),
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                             ),
                           ),
                         ],
@@ -739,7 +739,7 @@ void showOrgNodeAddOrEditDialog(
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -748,16 +748,16 @@ void showOrgNodeAddOrEditDialog(
 
               Text(
                 isEditing ? 'org_chart.edit_node'.tr() : (selectedCategory == 'position' ? 'org_chart.add_position'.tr() : 'org_chart.add_unit'.tr()),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               const SizedBox(height: 14),
 
-              Text('org_chart.name_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.name_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               TextField(controller: nameCtrl, style: const TextStyle(fontSize: 13), decoration: buildOrgInputDecoration('org_chart.enter_name'.tr())),
               const SizedBox(height: 14),
 
-              Text('org_chart.category_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.category_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -780,29 +780,29 @@ void showOrgNodeAddOrEditDialog(
               ),
               const SizedBox(height: 14),
 
-              Text('org_chart.identifier_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.identifier_label'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               TextField(controller: codeCtrl, style: const TextStyle(fontSize: 13), decoration: buildOrgInputDecoration('org_chart.enter_code'.tr())),
               const SizedBox(height: 14),
 
-              Text('org_chart.parent_node'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('org_chart.parent_node'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String?>(
                     value: selectedParentId,
                     isExpanded: true,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                     items: [
                       DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('org_chart.root_option'.tr(), style: TextStyle(color: Color(0xFF64748B))),
+                        child: Text('org_chart.root_option'.tr(), style: TextStyle(color: WebPalette.neutral500)),
                       ),
                       ...snapshot.nodes.where((n) => existingNode == null || n.id != existingNode.id).map((p) {
                         return DropdownMenuItem<String?>(
@@ -819,7 +819,7 @@ void showOrgNodeAddOrEditDialog(
               ),
               const SizedBox(height: 14),
 
-              Text('common.description'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('common.description'.tr(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               const SizedBox(height: 6),
               TextField(controller: descCtrl, maxLines: 2, style: const TextStyle(fontSize: 13), decoration: buildOrgInputDecoration('org_chart.enter_desc'.tr())),
               const SizedBox(height: 20),
@@ -829,7 +829,7 @@ void showOrgNodeAddOrEditDialog(
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx),
-                    child: Text('common.cancel'.tr(), style: TextStyle(color: Color(0xFF64748B))),
+                    child: Text('common.cancel'.tr(), style: TextStyle(color: WebPalette.neutral500)),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
@@ -870,15 +870,13 @@ void showOrgNodeAddOrEditDialog(
                         messenger.showSnackBar(
                           SnackBar(
                             content: Text(isEditing ? 'org_chart.node_updated'.tr() : 'org_chart.node_added'.tr()),
-                            backgroundColor: const Color(0xFF059669),
+                            backgroundColor: WebPalette.success600X059669,
                           ),
                         );
                         onRefreshSnapshot();
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       elevation: 0,
@@ -912,12 +910,12 @@ void confirmDeleteOrgNode(
       title: Text('org_chart.delete_node_title'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       content: Text(
         'org_chart.delete_node_confirm'.tr(args: {'name': node.name}),
-        style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+        style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text('common.cancel'.tr(), style: TextStyle(color: Color(0xFF64748B))),
+          child: Text('common.cancel'.tr(), style: TextStyle(color: WebPalette.neutral500)),
         ),
         ElevatedButton(
           onPressed: () async {
@@ -926,13 +924,13 @@ void confirmDeleteOrgNode(
             final success = await platformService.deleteNode(node.id);
             if (success) {
               messenger.showSnackBar(
-                SnackBar(content: Text('org_chart.node_deleted'.tr()), backgroundColor: Color(0xFFEF4444)),
+                SnackBar(content: Text('org_chart.node_deleted'.tr()), backgroundColor: WebPalette.danger400Xef4444),
               );
               onRefreshSnapshot();
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFEF4444),
+            backgroundColor: WebPalette.danger400Xef4444,
             foregroundColor: Colors.white,
           ),
           child: Text('org_chart.delete_node'.tr()),

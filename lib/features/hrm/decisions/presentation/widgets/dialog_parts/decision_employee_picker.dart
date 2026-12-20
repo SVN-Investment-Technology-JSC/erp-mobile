@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../data/models/hrm_models.dart';
 import 'decision_dialog_helpers.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class DecisionEmployeePicker extends StatefulWidget {
   final List<HrmEmployeeItem> employees;
@@ -107,16 +109,16 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: widget.hasError
-                  ? const Color(0xFFEF4444)
+                  ? WebPalette.danger400Xef4444
                   : _isOpen
-                      ? const Color(0xFF3B82F6)
-                      : const Color(0xFFCBD5E1),
+                      ? WebPalette.info400X3b82f6
+                      : WebPalette.neutral300,
               width: _isOpen ? 1.5 : 1.0,
             ),
             boxShadow: _isOpen
                 ? [
                     BoxShadow(
-                      color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                      color: WebPalette.info400X3b82f6.withValues(alpha: 0.12),
                       blurRadius: 4,
                       offset: const Offset(0, 1),
                     ),
@@ -127,7 +129,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
             children: [
               const Padding(
                 padding: EdgeInsets.only(left: 10, right: 6),
-                child: Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                child: Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
               ),
               Expanded(
                 child: TextField(
@@ -146,14 +148,14 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                   decoration: InputDecoration(
                     hintText: 'hrm_decisions.employee_hint'.tr(),
                     hintStyle: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.normal,
-                      color: Color(0xFF94A3B8),
+                      color: WebPalette.neutral400,
                     ),
                     border: InputBorder.none,
                     isDense: true,
@@ -171,7 +173,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                   },
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: Icon(Icons.cancel, size: 16, color: Color(0xFF94A3B8)),
+                    child: Icon(LucideIcons.circleX, size: 16, color: WebPalette.neutral400),
                   ),
                 ),
               InkWell(
@@ -189,9 +191,9 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   child: Icon(
-                    _isOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                     size: 20,
-                    color: const Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                   ),
                 ),
               ),
@@ -205,7 +207,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -220,7 +222,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                     child: Center(
                       child: Text(
                         'hrm_decisions.employee_not_found'.tr(),
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ),
                   )
@@ -228,7 +230,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                     thumbVisibility: true,
                     radius: const Radius.circular(4),
                     thickness: 4,
-                    thumbColor: const Color(0xFFCBD5E1),
+                    thumbColor: WebPalette.neutral300,
                     child: ListView.builder(
                       shrinkWrap: true,
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -247,7 +249,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                            color: isChosen ? const Color(0xFFF1F5F9) : Colors.transparent,
+                            color: isChosen ? WebPalette.neutral100 : Colors.transparent,
                             child: Row(
                               children: [
                                 Expanded(
@@ -261,8 +263,8 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
                                             color: isChosen
-                                                ? const Color(0xFF1D4ED8)
-                                                : const Color(0xFF0F172A),
+                                                ? WebPalette.info600X1d4ed8
+                                                : WebPalette.neutral900,
                                           ),
                                         ),
                                         TextSpan(
@@ -271,8 +273,8 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
                                             color: isChosen
-                                                ? const Color(0xFF1D4ED8)
-                                                : const Color(0xFF64748B),
+                                                ? WebPalette.info600X1d4ed8
+                                                : WebPalette.neutral500,
                                           ),
                                         ),
                                         TextSpan(
@@ -281,8 +283,8 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                                             fontSize: 13,
                                             fontWeight: isChosen ? FontWeight.w700 : FontWeight.w500,
                                             color: isChosen
-                                                ? const Color(0xFF1D4ED8)
-                                                : const Color(0xFF0F172A),
+                                                ? WebPalette.info600X1d4ed8
+                                                : WebPalette.neutral900,
                                           ),
                                         ),
                                       ],
@@ -290,7 +292,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
                                   ),
                                 ),
                                 if (isChosen)
-                                  const Icon(Icons.check, size: 16, color: Color(0xFF1D4ED8)),
+                                  const Icon(LucideIcons.check, size: 16, color: WebPalette.info600X1d4ed8),
                               ],
                             ),
                           ),
@@ -306,7 +308,7 @@ class _DecisionEmployeePickerState extends State<DecisionEmployeePicker> {
             padding: EdgeInsets.only(left: 4),
             child: Text(
               'hrm_decisions.employee_required'.tr(),
-              style: TextStyle(fontSize: 11, color: Color(0xFFEF4444)),
+              style: TextStyle(fontSize: 11, color: WebPalette.danger400Xef4444),
             ),
           ),
         ],

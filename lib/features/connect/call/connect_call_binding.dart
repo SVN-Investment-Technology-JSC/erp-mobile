@@ -87,7 +87,7 @@ class ConnectCallBinding extends CallBinding {
   static ConnectCallBinding? forActive() {
     final auth = AuthProvider.instance;
     final s = auth?.customerSession;
-    if (auth == null || s == null || !AppEnvironment.connectEnabled || AppEnvironment.connectUseMock) return null;
+    if (auth == null || s == null || !AppEnvironment.connectStaffEnabled || AppEnvironment.connectUseMock) return null;
     final services = ConnectServices.instance..ensureReady();
     return ConnectCallBinding(
       session: s,

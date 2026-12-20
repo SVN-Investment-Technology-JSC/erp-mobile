@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../data/models/self_service_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Mức lương" (web `my-salary-screen.tsx`): mức đang áp dụng hôm nay, thay đổi sắp tới và lịch sử lương của mình.
 /// Chỉ xem; dữ liệu từ `GET /hrm/v1/my-salary` (quyền `hrm.self.salary`).
@@ -41,12 +43,12 @@ class ProfileSalaryTabContent extends StatelessWidget {
           children: [
             Text(
               'profile.salary.title'.tr(),
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
             ),
             const SizedBox(height: 2),
             Text(
               'profile.salary.subtitle'.tr(),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.3),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.3),
             ),
             const SizedBox(height: 12),
             if (error != null) ...[
@@ -54,13 +56,13 @@ class ProfileSalaryTabContent extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  border: Border.all(color: WebPalette.danger100Xfecaca),
                 ),
                 child: Text(
                   error!.isNotEmpty ? error! : 'profile.salary.load_error'.tr(),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c),
                 ),
               ),
               const SizedBox(height: 12),
@@ -68,12 +70,12 @@ class ProfileSalaryTabContent extends StatelessWidget {
 
             // 1. Mức lương đang áp dụng
             _SummaryCard(
-              icon: Icons.account_balance_wallet_outlined,
-              iconColor: const Color(0xFF2563EB),
+              icon: LucideIcons.wallet,
+              iconColor: WebPalette.info500,
               label: 'profile.salary.current_title'.tr(),
-              background: const Color(0xFFEFF6FF),
-              border: const Color(0xFFDBEAFE),
-              amountColor: const Color(0xFF1D4ED8),
+              background: WebPalette.neutral100Xeff6ff,
+              border: WebPalette.info100Xdbeafe,
+              amountColor: WebPalette.info600X1d4ed8,
               amount: current != null ? money(current.baseSalary) : null,
               detail: current == null
                   ? null
@@ -84,12 +86,12 @@ class ProfileSalaryTabContent extends StatelessWidget {
 
             // 2. Thay đổi sắp tới
             _SummaryCard(
-              icon: Icons.event_repeat_rounded,
-              iconColor: const Color(0xFFD97706),
+              icon: LucideIcons.calendarSync,
+              iconColor: WebPalette.warning600Xd97706,
               label: 'profile.salary.upcoming_title'.tr(),
-              background: upcoming != null ? const Color(0xFFFFFBEB) : Colors.white,
-              border: upcoming != null ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
-              amountColor: const Color(0xFF92400E),
+              background: upcoming != null ? WebPalette.primary50 : Colors.white,
+              border: upcoming != null ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
+              amountColor: WebPalette.warning800X92400e,
               amount: upcoming != null ? money(upcoming.baseSalary) : null,
               detail: upcoming == null
                   ? null
@@ -101,7 +103,7 @@ class ProfileSalaryTabContent extends StatelessWidget {
             // 3. Lịch sử lương
             Text(
               'profile.salary.history_title'.tr(args: {'count': history.length}),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF475569), letterSpacing: 0.3),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral600, letterSpacing: 0.3),
             ),
             const SizedBox(height: 8),
             if (history.isEmpty)
@@ -111,12 +113,12 @@ class ProfileSalaryTabContent extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Center(
                   child: Text(
                     loading ? 'profile.salary.loading'.tr() : 'profile.salary.history_empty'.tr(),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                   ),
                 ),
               )
@@ -172,7 +174,7 @@ class _SummaryCard extends StatelessWidget {
               children: [
                 Icon(icon, size: 16, color: iconColor),
                 const SizedBox(width: 6),
-                Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
               ],
             ),
             if (amount != null) ...[
@@ -180,11 +182,11 @@ class _SummaryCard extends StatelessWidget {
               Text(amount!, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: amountColor)),
               if (detail != null) ...[
                 const SizedBox(height: 2),
-                Text(detail!, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                Text(detail!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
               ],
             ] else ...[
               const SizedBox(height: 8),
-              Text(empty, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+              Text(empty, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
             ],
           ],
         ),
@@ -208,7 +210,7 @@ class _HistoryRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,13 +221,13 @@ class _HistoryRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${ProfileSalaryTabContent.formatDate(entry.effectiveFrom)} - $to',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 ProfileSalaryTabContent.money(entry.baseSalary),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
               ),
             ],
           ),
@@ -233,7 +235,7 @@ class _HistoryRow extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'profile.salary.reason'.tr(args: {'reason': reason}),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
             ),
           ],
         ],

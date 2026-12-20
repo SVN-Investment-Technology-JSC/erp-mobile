@@ -9,6 +9,7 @@ import 'crm_quote_export_pdf.dart';
 import 'crm_quote_layout_data.dart';
 import 'crm_quote_layout_view.dart';
 import 'crm_quote_template_layout.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chọn bố cục theo trạng thái (web `previewLayoutChoice`): đã gửi khách trở đi mà có bản chụp thì dùng bản chụp.
 ({CrmQuoteLayout? snapshot, bool missingSnapshot}) crmPreviewLayoutChoice(CrmQuoteVersion? version) {
@@ -187,7 +188,7 @@ class _CrmQuotePreviewPaneState extends State<CrmQuotePreviewPane> {
                   value: 'pdf',
                   child: Row(
                     children: [
-                      const Icon(Icons.print_outlined, size: 18),
+                      const Icon(LucideIcons.printer, size: 18),
                       const SizedBox(width: 8),
                       Text('crm.quotes.export.pdf'.tr()),
                     ],
@@ -197,7 +198,7 @@ class _CrmQuotePreviewPaneState extends State<CrmQuotePreviewPane> {
                   value: 'docx',
                   child: Row(
                     children: [
-                      const Icon(Icons.description_outlined, size: 18),
+                      const Icon(LucideIcons.fileText, size: 18),
                       const SizedBox(width: 8),
                       Text('crm.quotes.export.docx'.tr()),
                     ],
@@ -216,7 +217,7 @@ class _CrmQuotePreviewPaneState extends State<CrmQuotePreviewPane> {
                   children: [
                     _busy != null
                         ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.download_rounded, size: 16, color: CrmColors.primary),
+                        : const Icon(LucideIcons.download, size: 16, color: CrmColors.primary),
                     const SizedBox(width: 6),
                     Text(
                       _busy != null ? 'crm.quotes.export.busy'.tr() : 'crm.quotes.export.label'.tr(),
@@ -249,7 +250,7 @@ class _CrmQuotePreviewPaneState extends State<CrmQuotePreviewPane> {
                 ),
                 TextButton.icon(
                   onPressed: () => _sync(force: true),
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  icon: const Icon(LucideIcons.refreshCw, size: 16),
                   label: Text('common.retry'.tr()),
                 ),
               ],

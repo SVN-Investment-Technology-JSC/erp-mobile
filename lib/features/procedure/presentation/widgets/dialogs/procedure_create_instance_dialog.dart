@@ -8,6 +8,8 @@ import '../../../../../core/services/module_business_service.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../services/procedure_workspace_api.dart';
 import '../components/procedure_project_allocation_editor.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hiển thị Modal "Tạo Đơn / Yêu cầu Mới" (Đồng bộ 1:1 với Web `StartInstanceForm`).
 Future<void> showCreateProcedureInstanceDialog({
@@ -431,13 +433,13 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF334155),
+            color: WebPalette.neutral700,
           ),
           children: isRequired
               ? const [
                   TextSpan(
                     text: ' *',
-                    style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold),
+                    style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold),
                   ),
                 ]
               : null,
@@ -470,7 +472,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: WebPalette.neutral200,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -490,7 +492,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -498,20 +500,20 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                           'procedure.create.modal_subtitle'.tr(),
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: WebPalette.neutral500,
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
 
             // Form Content
             Flexible(
@@ -527,11 +529,11 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                       maxLength: 255,
                       decoration: InputDecoration(
                         hintText: 'procedure.create.job_title_hint'.tr(),
-                        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                         counterText: '',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: const BorderSide(color: WebPalette.neutral300),
                         ),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                       ),
@@ -624,10 +626,10 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                           maxLines: 2,
                           decoration: InputDecoration(
                             hintText: 'procedure.create.description_hint'.tr(),
-                            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                            hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                              borderSide: const BorderSide(color: WebPalette.neutral300),
                             ),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           ),
@@ -645,7 +647,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12),
                                     decoration: BoxDecoration(
-                                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      border: Border.all(color: WebPalette.neutral300),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: DropdownButtonHideUnderline(
@@ -680,7 +682,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12),
                                     decoration: BoxDecoration(
-                                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      border: Border.all(color: WebPalette.neutral300),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: DropdownButtonHideUnderline(
@@ -702,7 +704,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                                           ),
                                           DropdownMenuItem(
                                             value: 'urgent',
-                                            child: Text('procedure.create.priority_urgent'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFFEF4444), fontWeight: FontWeight.bold)),
+                                            child: Text('procedure.create.priority_urgent'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold)),
                                           ),
                                         ],
                                         onChanged: (val) {
@@ -749,10 +751,10 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     decoration: InputDecoration(
                                       hintText: 'procedure.create.estimate_hours_hint'.tr(),
-                                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                                      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
-                                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                        borderSide: const BorderSide(color: WebPalette.neutral300),
                                       ),
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                                     ),
@@ -795,7 +797,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             'procedure.create.cannot_add_submitter'.tr(args: {'code': _selectedProject!.code}),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFFEF4444)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.danger400Xef4444),
                           ),
                         )
                       else if (_isSubmitterOutsideProject)
@@ -803,7 +805,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             'procedure.create.outside_project_note'.tr(args: {'code': _selectedProject!.code}),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF0284C7)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.info700X0284c7),
                           ),
                         ),
                     ],
@@ -847,7 +849,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           'procedure.create.schedule_error'.tr(),
-                          style: const TextStyle(fontSize: 12, color: Color(0xFFEF4444)),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.danger400Xef4444),
                         ),
                       ),
 
@@ -857,22 +859,22 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                         margin: const EdgeInsets.only(top: 14),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF2F2),
+                          color: WebPalette.danger50Xfef2f2,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFECACA)),
+                          border: Border.all(color: WebPalette.danger100Xfecaca),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Padding(
                               padding: EdgeInsets.only(top: 1),
-                              child: Icon(Icons.error_outline, size: 18, color: Color(0xFFDC2626)),
+                              child: Icon(LucideIcons.circleAlert, size: 18, color: WebPalette.danger500),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _errorMessage!,
-                                style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C), height: 1.3),
+                                style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c, height: 1.3),
                               ),
                             ),
                           ],
@@ -883,7 +885,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
               ),
             ),
 
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: WebPalette.neutral100),
 
             // Footer Actions: Đóng & Tạo đơn
             Padding(
@@ -894,8 +896,8 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                   OutlinedButton(
                     onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF64748B),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: WebPalette.neutral500,
+                      side: const BorderSide(color: WebPalette.neutral300),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     ),
@@ -905,9 +907,9 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                   ElevatedButton(
                     onPressed: _isSubmitting || _cannotAddSubmitter || _isScheduleInvalid ? null : _submit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: WebPalette.info500,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFF93C5FD),
+                      disabledBackgroundColor: WebPalette.info300X93c5fd,
                       disabledForegroundColor: Colors.white70,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
@@ -942,14 +944,14 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('$hour:$min', style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
-            const Icon(Icons.access_time, size: 16, color: Color(0xFF64748B)),
+            Text('$hour:$min', style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
+            const Icon(LucideIcons.clock, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),
@@ -963,14 +965,14 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(_dateFormat.format(date), style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
-            const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+            Text(_dateFormat.format(date), style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
+            const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
           ],
         ),
       ),

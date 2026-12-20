@@ -7,24 +7,24 @@ part of 'attendance_day_modals.dart';
         padding: const EdgeInsets.only(top: 8, left: 4),
         child: Text(
           'attendance.day.no_requests'.tr(),
-          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
         ),
       );
     }
 
     return Column(
       children: requests.map((req) {
-        Color badgeBg = const Color(0xFFFEF3C7);
-        Color badgeColor = const Color(0xFFD97706);
+        Color badgeBg = WebPalette.primary100Xfef3c7;
+        Color badgeColor = WebPalette.warning600Xd97706;
         String badgeText = 'attendance.day.req_status.pending'.tr();
 
         if (req.status == 'APPROVED') {
-          badgeBg = const Color(0xFFECFDF5);
-          badgeColor = const Color(0xFF059669);
+          badgeBg = WebPalette.success50Xecfdf5;
+          badgeColor = WebPalette.success600X059669;
           badgeText = 'attendance.day.req_status.approved'.tr();
         } else if (req.status == 'REJECTED') {
-          badgeBg = const Color(0xFFFEF2F2);
-          badgeColor = const Color(0xFFDC2626);
+          badgeBg = WebPalette.danger50Xfef2f2;
+          badgeColor = WebPalette.danger500;
           badgeText = 'attendance.day.req_status.rejected'.tr();
         }
 
@@ -34,7 +34,7 @@ part of 'attendance_day_modals.dart';
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,13 +45,13 @@ part of 'attendance_day_modals.dart';
                   children: [
                     Text(
                       req.label ?? (req.reasonName ?? req.kind),
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     if (req.fromAt != null) ...[
                       const SizedBox(height: 2),
                       Text(
                         req.fromAt!.length >= 10 ? req.fromAt!.substring(0, 10) : req.fromAt!,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                       ),
                     ],
                   ],
@@ -184,20 +184,20 @@ part of 'attendance_day_modals.dart';
     final letter = _getRequestLetter(req.kind);
     final summary = _getRequestSummary(req);
 
-    Color badgeBg = const Color(0xFFFEF3C7);
-    Color badgeColor = const Color(0xFFD97706);
-    Color badgeBorder = const Color(0xFFFDE68A);
+    Color badgeBg = WebPalette.primary100Xfef3c7;
+    Color badgeColor = WebPalette.warning600Xd97706;
+    Color badgeBorder = WebPalette.primary300Xfde68a;
     String badgeText = 'attendance.day.req_status.pending'.tr();
 
     if (req.status == 'APPROVED') {
-      badgeBg = const Color(0xFFECFDF5);
-      badgeColor = const Color(0xFF059669);
-      badgeBorder = const Color(0xFFA7F3D0);
+      badgeBg = WebPalette.success50Xecfdf5;
+      badgeColor = WebPalette.success600X059669;
+      badgeBorder = WebPalette.success200Xa7f3d0;
       badgeText = 'attendance.day.req_status.approved'.tr();
     } else if (req.status == 'REJECTED') {
-      badgeBg = const Color(0xFFFEF2F2);
-      badgeColor = const Color(0xFFDC2626);
-      badgeBorder = const Color(0xFFFECACA);
+      badgeBg = WebPalette.danger50Xfef2f2;
+      badgeColor = WebPalette.danger500;
+      badgeBorder = WebPalette.danger100Xfecaca;
       badgeText = 'attendance.day.req_status.rejected'.tr();
     }
 
@@ -224,7 +224,7 @@ part of 'attendance_day_modals.dart';
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,7 +236,7 @@ part of 'attendance_day_modals.dart';
                 margin: const EdgeInsets.only(top: 2),
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
+                  color: WebPalette.neutral800,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -253,7 +253,7 @@ part of 'attendance_day_modals.dart';
                   children: [
                     Text(
                       summary,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -277,10 +277,10 @@ part of 'attendance_day_modals.dart';
                   children: [
                     Text(
                       'attendance.day.open_request'.tr(),
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info500),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(Icons.open_in_new_rounded, size: 12, color: Color(0xFF2563EB)),
+                    const Icon(LucideIcons.externalLink, size: 12, color: WebPalette.info500),
                   ],
                 ),
               ),
@@ -297,13 +297,13 @@ part of 'attendance_day_modals.dart';
                         width: 140,
                         child: Text(
                           entry.key,
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                       ),
                       Expanded(
                         child: Text(
                           entry.value,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: WebPalette.neutral800),
                         ),
                       ),
                     ],
@@ -336,7 +336,7 @@ part of 'attendance_day_modals.dart';
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -344,23 +344,23 @@ part of 'attendance_day_modals.dart';
               const SizedBox(height: 16),
               Text(
                 _getRequestSummary(req),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               const SizedBox(height: 12),
               if (req.fromAt != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('attendance.day.detail_modal.time'.tr(args: {'value': _formatRequestTimeRange(req)}), style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
+                  child: Text('attendance.day.detail_modal.time'.tr(args: {'value': _formatRequestTimeRange(req)}), style: const TextStyle(fontSize: 13, color: WebPalette.neutral700)),
                 ),
               if (req.label != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('attendance.day.detail_modal.type'.tr(args: {'value': req.label}), style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
+                  child: Text('attendance.day.detail_modal.type'.tr(args: {'value': req.label}), style: const TextStyle(fontSize: 13, color: WebPalette.neutral700)),
                 ),
               if (req.description != null && req.description!.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('attendance.day.detail_modal.reason'.tr(args: {'value': req.description}), style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
+                  child: Text('attendance.day.detail_modal.reason'.tr(args: {'value': req.description}), style: const TextStyle(fontSize: 13, color: WebPalette.neutral700)),
                 ),
               const SizedBox(height: 16),
               SizedBox(
@@ -452,7 +452,7 @@ part of 'attendance_day_modals.dart';
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: WebPalette.neutral300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -463,10 +463,10 @@ part of 'attendance_day_modals.dart';
                 children: [
                   Text(
                     'attendance.day.punch.title'.tr(args: {'date': _formatDate(dateStr)}),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const Icon(LucideIcons.x, size: 20),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -479,7 +479,7 @@ part of 'attendance_day_modals.dart';
                   child: Center(
                     child: Text(
                       'attendance.day.punch.empty'.tr(),
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                     ),
                   ),
                 )
@@ -501,9 +501,9 @@ part of 'attendance_day_modals.dart';
                       return Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Row(
                           children: [
@@ -511,13 +511,13 @@ part of 'attendance_day_modals.dart';
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: isCheckIn ? const Color(0xFFECFDF5) : const Color(0xFFEFF6FF),
+                                color: isCheckIn ? WebPalette.success50Xecfdf5 : WebPalette.neutral100Xeff6ff,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
-                                isCheckIn ? Icons.login_rounded : Icons.logout_rounded,
+                                isCheckIn ? LucideIcons.logIn : LucideIcons.logOut,
                                 size: 18,
-                                color: isCheckIn ? const Color(0xFF059669) : const Color(0xFF2563EB),
+                                color: isCheckIn ? WebPalette.success600X059669 : WebPalette.info500,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -527,12 +527,12 @@ part of 'attendance_day_modals.dart';
                                 children: [
                                   Text(
                                     isCheckIn ? 'attendance.day.punch.in'.tr() : 'attendance.day.punch.out'.tr(),
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                   ),
                                   if (deviceOrMethod != null)
                                     Text(
                                       'attendance.day.punch.method'.tr(args: {'value': deviceOrMethod}),
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     ),
                                 ],
                               ),
@@ -543,7 +543,7 @@ part of 'attendance_day_modals.dart';
                                 fontFamily: 'monospace',
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: WebPalette.neutral900,
                               ),
                             ),
                           ],
@@ -571,7 +571,7 @@ part of 'attendance_day_modals.dart';
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
@@ -580,10 +580,10 @@ part of 'attendance_day_modals.dart';
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: iconBg ?? const Color(0xFFECFDF5),
+                color: iconBg ?? WebPalette.success50Xecfdf5,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 16, color: iconColor ?? const Color(0xFF059669)),
+              child: Icon(icon, size: 16, color: iconColor ?? WebPalette.success600X059669),
             ),
             const SizedBox(width: 8),
           ],
@@ -591,7 +591,7 @@ part of 'attendance_day_modals.dart';
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 const SizedBox(height: 2),
                 Text(
                   value,
@@ -599,7 +599,7 @@ part of 'attendance_day_modals.dart';
                     fontFamily: 'monospace',
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
               ],
@@ -618,14 +618,14 @@ part of 'attendance_day_modals.dart';
     bool isSuccess = false,
     required bool isLast,
   }) {
-    Color dotColor = const Color(0xFF94A3B8);
-    Color dotBorder = const Color(0xFFCBD5E1);
+    Color dotColor = WebPalette.neutral400;
+    Color dotBorder = WebPalette.neutral300;
     if (isAlert) {
-      dotColor = const Color(0xFFEA580C);
-      dotBorder = const Color(0xFFEA580C);
+      dotColor = WebPalette.warning500Xea580c;
+      dotBorder = WebPalette.warning500Xea580c;
     } else if (isSuccess) {
-      dotColor = const Color(0xFF059669);
-      dotBorder = const Color(0xFF059669);
+      dotColor = WebPalette.success600X059669;
+      dotBorder = WebPalette.success600X059669;
     }
 
     return IntrinsicHeight(
@@ -650,7 +650,7 @@ part of 'attendance_day_modals.dart';
                   Expanded(
                     child: Container(
                       width: 1.5,
-                      color: const Color(0xFFE2E8F0),
+                      color: WebPalette.neutral200,
                     ),
                   ),
               ],
@@ -668,14 +668,14 @@ part of 'attendance_day_modals.dart';
                     children: [
                       Text(
                         label,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
                       ),
                       if (note != null) ...[
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
-                            color: isAlert ? const Color(0xFFFFF7ED) : const Color(0xFFECFDF5),
+                            color: isAlert ? WebPalette.warning50Xfff7ed : WebPalette.success50Xecfdf5,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -683,7 +683,7 @@ part of 'attendance_day_modals.dart';
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: isAlert ? const Color(0xFFEA580C) : const Color(0xFF059669),
+                              color: isAlert ? WebPalette.warning500Xea580c : WebPalette.success600X059669,
                             ),
                           ),
                         ),
@@ -696,7 +696,7 @@ part of 'attendance_day_modals.dart';
                       fontFamily: 'monospace',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                 ],
@@ -716,16 +716,16 @@ part of 'attendance_day_modals.dart';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15, color: const Color(0xFF64748B)),
+        Icon(icon, size: 15, color: WebPalette.neutral500),
         const SizedBox(width: 8),
         Text(
           '$label: ',
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
           ),
         ),
       ],

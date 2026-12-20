@@ -3,6 +3,8 @@ import '../../data/models/inventory_models.dart';
 import '../../../../core/services/module_business_service.dart';
 import '../../../../core/theme/colors.dart';
 import '../widgets/components/inventory_overview_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventoryTransactionsScreen extends StatefulWidget {
   final String title;
@@ -95,7 +97,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'Làm mới',
             onPressed: _loadData,
           ),
@@ -111,7 +113,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.02),
@@ -122,14 +124,14 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                     ),
                     child: TextField(
                       onChanged: (val) => setState(() => _searchQuery = val),
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                       decoration: InputDecoration(
                         hintText: 'Tìm kiếm mã phiếu, tên vật tư, người lập...',
-                        hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF64748B)),
+                        hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                        prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral500),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                                icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                                 onPressed: () => setState(() => _searchQuery = ''),
                               )
                             : null,
@@ -174,18 +176,18 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: const Column(
                           children: [
-                            Icon(Icons.receipt_long_outlined, size: 40, color: Color(0xFF94A3B8)),
+                            Icon(LucideIcons.receiptText, size: 40, color: WebPalette.neutral400),
                             SizedBox(height: 10),
                             Text(
                               'Không tìm thấy giao dịch nào',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF334155),
+                                color: WebPalette.neutral700,
                               ),
                             ),
                           ],
@@ -221,15 +223,15 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB) : Colors.white,
+          color: isSelected ? WebPalette.info500 : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral200,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.25),
+                    color: WebPalette.info500.withValues(alpha: 0.25),
                     blurRadius: 4,
                     offset: const Offset(0, 1),
                   ),
@@ -241,7 +243,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF334155),
+            color: isSelected ? Colors.white : WebPalette.neutral700,
           ),
         ),
       ),
@@ -250,16 +252,16 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
 
   Widget _buildTransactionCard(StockTransaction tx) {
     final isPositive = tx.quantity > 0 || tx.isReceipt;
-    final badgeBg = isPositive ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2);
-    final badgeFg = isPositive ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
-    final typeIcon = isPositive ? Icons.arrow_downward : Icons.arrow_upward;
+    final badgeBg = isPositive ? WebPalette.success50Xdcfce7 : WebPalette.danger50Xfee2e2;
+    final badgeFg = isPositive ? WebPalette.success600X15803d : WebPalette.danger600Xb91c1c;
+    final typeIcon = isPositive ? LucideIcons.arrowDown : LucideIcons.arrowUp;
 
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -293,7 +295,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF2563EB),
+                          color: WebPalette.info500,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -321,7 +323,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
                 if (tx.materialName.isNotEmpty) ...[
@@ -330,7 +332,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                     tx.materialName,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -351,11 +353,11 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                     if (tx.date.isNotEmpty)
                       Row(
                         children: [
-                          const Icon(Icons.access_time_rounded, size: 12, color: Color(0xFF94A3B8)),
+                          const Icon(LucideIcons.clock, size: 12, color: WebPalette.neutral400),
                           const SizedBox(width: 4),
                           Text(
                             tx.date,
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                           ),
                         ],
                       ),
@@ -365,11 +367,11 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.person_outline, size: 12, color: Color(0xFF94A3B8)),
+                      const Icon(LucideIcons.user, size: 12, color: WebPalette.neutral400),
                       const SizedBox(width: 4),
                       Text(
                         tx.createdBy,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                       ),
                     ],
                   ),

@@ -5,6 +5,7 @@ import '../searchable_dropdown_field.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
 import 'workspace_activity_labels.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Thứ tự loại phụ thuộc như web `DEPENDENCY_TYPES`.
 const List<String> _kDependencyTypes = ['FS', 'SS', 'FF', 'SF'];
@@ -249,7 +250,7 @@ class _WorkspaceDependenciesPanelState extends State<WorkspaceDependenciesPanel>
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: open != null ? theme.colorScheme.primary : null,
+                      color: open != null ? WebPalette.info700 : null,
                     ),
                   ),
                   const SizedBox(height: 2),

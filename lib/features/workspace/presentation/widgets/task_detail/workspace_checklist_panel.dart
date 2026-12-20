@@ -9,6 +9,8 @@ import '../../../../../core/utils/app_toast.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'workspace_checklist_access.dart';
 import 'workspace_checklist_manage_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card "Checklist tiến độ" (web `checklist-panel.tsx`): tích để hoàn thành, % theo đầu việc, "Hoàn thành bởi …";
 /// thêm / sửa tên / xoá nằm trong hộp "Quản lý checklist". Việc dự án dùng `/work-items/:id/checklist`, Công việc
@@ -240,7 +242,7 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
     final doneCount = items?.where((e) => e.done).length ?? 0;
     final percent = checklistPercent(doneCount, total);
     final switchNotice = state.canAdd && _method == 'manual' && total == 0;
-    const muted = TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4);
+    const muted = TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -248,7 +250,7 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -257,14 +259,14 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
             children: [
               Text(
                 'workspace.checklist.title'.tr(),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
               ),
               if (total > 0) ...[const SizedBox(width: 8), _countBadge('$doneCount/$total')],
               const Spacer(),
               if (state.canAdd && items != null)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
-                  icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                  icon: const Icon(LucideIcons.listPlus, size: 18),
                   label: Text((total > 0 ? 'workspace.checklist.manage' : 'workspace.checklist.add_first').tr()),
                   onPressed: _openManage,
                 ),
@@ -285,8 +287,8 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
                       child: LinearProgressIndicator(
                         value: percent / 100,
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFE2E8F0),
-                        valueColor: const AlwaysStoppedAnimation(Color(0xFF16A34A)),
+                        backgroundColor: WebPalette.neutral200,
+                        valueColor: const AlwaysStoppedAnimation(WebPalette.success500),
                       ),
                     ),
                   ),
@@ -326,11 +328,11 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
   Widget _countBadge(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: WebPalette.neutral100,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600)),
       );
 
   Widget _note(String text) => Row(
@@ -338,10 +340,10 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFF64748B)),
+            child: Icon(LucideIcons.info, size: 14, color: WebPalette.neutral500),
           ),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4))),
         ],
       );
 
@@ -366,7 +368,7 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
               Checkbox(
                 value: entry.done,
                 visualDensity: VisualDensity.compact,
-                activeColor: const Color(0xFF16A34A),
+                activeColor: WebPalette.success500, checkColor: Colors.white,
                 onChanged: enabled ? (v) => _toggle(entry, v ?? false) : null,
               ),
               Expanded(
@@ -378,12 +380,12 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.35,
-                        color: entry.done ? const Color(0xFF64748B) : const Color(0xFF0F172A),
+                        color: entry.done ? WebPalette.neutral500 : WebPalette.neutral900,
                         decoration: entry.done ? TextDecoration.lineThrough : null,
                       ),
                     ),
                     if (doneNote.isNotEmpty)
-                      Text(doneNote, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                      Text(doneNote, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                   ],
                 ),
               ),

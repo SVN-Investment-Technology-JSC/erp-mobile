@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màn chọn vùng cắt ảnh đại diện: ảnh nằm trong khung vuông có vòng tròn đánh dấu phần sẽ thành ảnh đại diện;
 /// kéo để di chuyển, chụm hai ngón để phóng to/thu nhỏ; ảnh luôn phủ kín khung. Trả vùng vuông đã chọn theo điểm ảnh
@@ -168,8 +169,8 @@ class _AvatarCropScreenState extends State<_AvatarCropScreen> {
                   child: FilledButton(
                     onPressed: image == null ? null : _confirm,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFACC15),
-                      foregroundColor: const Color(0xFF0F172A),
+                      backgroundColor: WebPalette.primary500Xfacc15,
+                      foregroundColor: WebPalette.neutral900,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     child: Text('account.avatar.crop_use'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../data/shared_repository.dart';
 import '../domain/shared_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ai được vào một thư mục và bằng quyền gì (xem chỉ đọc; chỉnh chia sẻ làm trên web). Web `ShareDialog`.
 class SharedFolderShareSheet extends StatefulWidget {
@@ -52,7 +53,7 @@ class _SharedFolderShareSheetState extends State<SharedFolderShareSheet> {
       contentPadding: EdgeInsets.zero,
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text([type, if (extra.isNotEmpty) extra].where((e) => e.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 12)),
-      trailing: Text(role, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1D4ED8))),
+      trailing: Text(role, style: const TextStyle(fontWeight: FontWeight.w800, color: WebPalette.info600X1d4ed8)),
     );
   }
 
@@ -68,20 +69,20 @@ class _SharedFolderShareSheetState extends State<SharedFolderShareSheet> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('shared.share.title'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          Text(widget.folder.name, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+          Text(widget.folder.name, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
           const SizedBox(height: 8),
           Expanded(
             child: _error != null
-                ? Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))
+                ? Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))
                 : d == null
                     ? const Center(child: CircularProgressIndicator())
                     : ListView(children: [
                         if (owner != null) _line({'label': owner['name'] ?? '—', 'principalType': 'user', 'role': 'manager'}, from: 'shared.share.owner'.tr()),
                         for (final s in shares) if (s is Map) _line(s),
                         for (final s in inherited) if (s is Map) _line(s, from: s['fromFolderName']?.toString()),
-                        if (shares.isEmpty && inherited.isEmpty && owner == null) Text('shared.share.none'.tr(), style: const TextStyle(color: Color(0xFF64748B))),
+                        if (shares.isEmpty && inherited.isEmpty && owner == null) Text('shared.share.none'.tr(), style: const TextStyle(color: WebPalette.neutral500)),
                         const SizedBox(height: 10),
-                        Text('shared.share.web_hint'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        Text('shared.share.web_hint'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                       ]),
           ),
         ]),

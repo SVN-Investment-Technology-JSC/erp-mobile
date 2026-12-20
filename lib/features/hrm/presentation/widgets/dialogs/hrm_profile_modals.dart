@@ -9,6 +9,8 @@ import '../../../../../core/services/pdf_export_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part 'hrm_profile_modals_forms.dart';
 part 'hrm_profile_modals_contract_upload.dart';
@@ -77,7 +79,7 @@ class HrmProfileModals {
               Container(
                 padding: const EdgeInsets.fromLTRB(18, 14, 14, 12),
                 decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                  border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                 ),
                 child: Row(
                   children: [
@@ -90,13 +92,13 @@ class HrmProfileModals {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: WebPalette.neutral100Xeff6ff,
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                                  border: Border.all(color: WebPalette.info200Xbfdbfe),
                                 ),
                                 child: Text(
                                   emp.code,
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -106,18 +108,18 @@ class HrmProfileModals {
                           const SizedBox(height: 4),
                           Text(
                             emp.fullName,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: WebPalette.neutral900),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${emp.position} • ${emp.department}',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFF64748B)),
+                      icon: const Icon(LucideIcons.x, size: 22, color: WebPalette.neutral500),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -129,12 +131,12 @@ class HrmProfileModals {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  color: feedbackIsError ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                  color: feedbackIsError ? WebPalette.danger50Xfef2f2 : WebPalette.success50Xecfdf5,
                   child: Row(
                     children: [
                       Icon(
-                        feedbackIsError ? Icons.error_outline : Icons.check_circle_outline,
-                        color: feedbackIsError ? const Color(0xFFDC2626) : const Color(0xFF059669),
+                        feedbackIsError ? LucideIcons.circleAlert : LucideIcons.circleCheck,
+                        color: feedbackIsError ? WebPalette.danger500 : WebPalette.success600X059669,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -144,7 +146,7 @@ class HrmProfileModals {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: feedbackIsError ? const Color(0xFF991B1B) : const Color(0xFF065F46),
+                            color: feedbackIsError ? WebPalette.danger700X991b1b : WebPalette.success800X065f46,
                           ),
                         ),
                       ),
@@ -160,7 +162,7 @@ class HrmProfileModals {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Section 1: HỒ SƠ CÁ NHÂN
-                      _buildSectionHeader(Icons.description_outlined, 'hrm_modals.profile.1_ho_so_ca_nhan'.tr()),
+                      _buildSectionHeader(LucideIcons.fileText, 'hrm_modals.profile.1_ho_so_ca_nhan'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.so_dien_thoai'.tr(), emp.phone.isNotEmpty ? emp.phone : '----'),
                         _buildDataRow('Email:', emp.email.isNotEmpty ? emp.email : '----'),
@@ -174,7 +176,7 @@ class HrmProfileModals {
                       const SizedBox(height: 14),
 
                       // Section 2: LIÊN HỆ KHẨN CẤP
-                      _buildSectionHeader(Icons.favorite_border_rounded, 'hrm_modals.profile.2_lien_he_khan_cap'.tr()),
+                      _buildSectionHeader(LucideIcons.heart, 'hrm_modals.profile.2_lien_he_khan_cap'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.nguoi_lien_he'.tr(), emp.emergencyContactName ?? 'hrm_modals.profile.chua_thiet_lap'.tr()),
                         _buildDataRow('hrm_modals.profile.moi_quan_he'.tr(), emp.emergencyContactRelationship ?? '----'),
@@ -183,10 +185,10 @@ class HrmProfileModals {
                       const SizedBox(height: 14),
 
                       // Section 3: QUAN HỆ LAO ĐỘNG
-                      _buildSectionHeader(Icons.business_center_outlined, 'hrm_modals.profile.3_quan_he_lao_dong'.tr()),
+                      _buildSectionHeader(LucideIcons.briefcase, 'hrm_modals.profile.3_quan_he_lao_dong'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.ngay_gia_nhap'.tr(), _formatDate(emp.joinDate)),
-                        _buildDataRow('hrm_modals.profile.hop_dong'.tr(), emp.contractType ?? 'hrm_modals.profile.chinh_thuc'.tr(), valueColor: const Color(0xFF059669)),
+                        _buildDataRow('hrm_modals.profile.hop_dong'.tr(), emp.contractType ?? 'hrm_modals.profile.chinh_thuc'.tr(), valueColor: WebPalette.success600X059669),
                         _buildDataRow(
                           'hrm_modals.profile.trang_thai_hien_tai'.tr(),
                           '',
@@ -197,10 +199,10 @@ class HrmProfileModals {
                       const SizedBox(height: 14),
 
                       // Section 4: TÀI CHÍNH NHÂN SỰ & THUẾ
-                      _buildSectionHeader(Icons.account_balance_wallet_outlined, 'hrm_modals.profile.4_tai_chinh_nhan_su_thue'.tr()),
+                      _buildSectionHeader(LucideIcons.wallet, 'hrm_modals.profile.4_tai_chinh_nhan_su_thue'.tr()),
                       _buildSectionCard([
                         _buildDataRow('hrm_modals.profile.ma_so_thue_tncn'.tr(), emp.taxCode ?? 'hrm_modals.profile.chua_cap_nhat'.tr()),
-                        _buildDataRow('hrm_modals.profile.so_tai_khoan_nhan_luong'.tr(), emp.bankAccountNumber ?? 'hrm_modals.profile.chua_lien_ket'.tr(), valueColor: const Color(0xFF2563EB)),
+                        _buildDataRow('hrm_modals.profile.so_tai_khoan_nhan_luong'.tr(), emp.bankAccountNumber ?? 'hrm_modals.profile.chua_lien_ket'.tr(), valueColor: WebPalette.info500),
                         _buildDataRow('hrm_modals.profile.ngan_hang_thu_huong'.tr(), emp.bankName ?? '----'),
                         _buildDataRow(
                           'hrm_modals.profile.quan_ly_truc_tiep'.tr(),
@@ -226,18 +228,18 @@ class HrmProfileModals {
                                         children: [
                                           Text(
                                             mgrName,
-                                            style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.bold),
+                                            style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.bold),
                                           ),
                                           if (mgrCode != null && mgrCode.isNotEmpty) ...[
                                             const SizedBox(width: 4),
-                                            Text('($mgrCode)', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                                            Text('($mgrCode)', style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
                                           ],
                                         ],
                                       ),
                                       if (mgrTitle != null && mgrTitle.isNotEmpty)
                                         Text(
                                           mgrTitle,
-                                          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontStyle: FontStyle.italic),
+                                          style: const TextStyle(fontSize: 10, color: WebPalette.neutral500, fontStyle: FontStyle.italic),
                                         ),
                                     ],
                                   ),
@@ -246,11 +248,11 @@ class HrmProfileModals {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF0FDF4),
+                                        color: WebPalette.neutral100Xf0fdf4,
                                         borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                                        border: Border.all(color: WebPalette.success100Xbbf7d0),
                                       ),
-                                      child: Text('hrm_modals.profile.so_do_core'.tr(), style: TextStyle(fontSize: 9, color: Color(0xFF15803D), fontWeight: FontWeight.bold)),
+                                      child: Text('hrm_modals.profile.so_do_core'.tr(), style: TextStyle(fontSize: 9, color: WebPalette.success600X15803d, fontWeight: FontWeight.bold)),
                                     ),
                                   ],
                                 ],
@@ -268,32 +270,32 @@ class HrmProfileModals {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('hrm_modals.profile.anh_va_giay_to'.tr(), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                            Text('hrm_modals.profile.anh_va_giay_to'.tr(), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                             const SizedBox(height: 2),
-                            Text('hrm_modals.profile.cccd_la_bat_buoc_bang_cap'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                            Text('hrm_modals.profile.cccd_la_bat_buoc_bang_cap'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                             const SizedBox(height: 10),
 
                             // Warning Banner
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFFBEB),
+                                color: WebPalette.primary50,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFFDE68A)),
+                                border: Border.all(color: WebPalette.primary300Xfde68a),
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706)),
+                                  Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.warning600Xd97706),
                                   SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       'hrm_modals.profile.ho_so_chua_du_giay_to'.tr(),
-                                      style: TextStyle(fontSize: 10.5, color: Color(0xFF92400E), height: 1.3),
+                                      style: TextStyle(fontSize: 10.5, color: WebPalette.warning800X92400e, height: 1.3),
                                     ),
                                   ),
                                 ],
@@ -363,7 +365,7 @@ class HrmProfileModals {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            Text('hrm_modals.profile.ngay_het_han_cccd_khong_ghi'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                            Text('hrm_modals.profile.ngay_het_han_cccd_khong_ghi'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral600)),
                           ],
                         ),
                       ),
@@ -447,7 +449,7 @@ class HrmProfileModals {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -459,9 +461,9 @@ class HrmProfileModals {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('hrm_modals.profile.hop_dong_va_phu_luc'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                                      Text('hrm_modals.profile.hop_dong_va_phu_luc'.tr(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: WebPalette.neutral900)),
                                       SizedBox(height: 2),
-                                      Text('hrm_modals.profile.luu_ho_so_ky_ket_va'.tr(), style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                                      Text('hrm_modals.profile.luu_ho_so_ky_ket_va'.tr(), style: TextStyle(fontSize: 10, color: WebPalette.neutral500)),
                                     ],
                                   ),
                                 ),
@@ -490,7 +492,7 @@ class HrmProfileModals {
                                     );
                                   },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF2563EB),
+                                    backgroundColor: WebPalette.info500,
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     minimumSize: const Size(0, 28),
@@ -506,7 +508,7 @@ class HrmProfileModals {
                               Padding(
                                 padding: EdgeInsets.symmetric(vertical: 14),
                                 child: Center(
-                                  child: Text('hrm_modals.profile.chua_co_hop_dong'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                                  child: Text('hrm_modals.profile.chua_co_hop_dong'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                                 ),
                               )
                             else
@@ -541,10 +543,10 @@ class HrmProfileModals {
                                   return Container(
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: isDraft ? const Color(0xFFFFFBEB) : const Color(0xFFF8FAFC),
+                                      color: isDraft ? WebPalette.primary50 : WebPalette.neutral50,
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: isDraft ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                                        color: isDraft ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
                                       ),
                                     ),
                                     child: Column(
@@ -558,24 +560,24 @@ class HrmProfileModals {
                                                 children: [
                                                   Text(
                                                     code,
-                                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                                   ),
                                                   const SizedBox(width: 8),
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                     decoration: BoxDecoration(
                                                       color: isActive
-                                                          ? const Color(0xFFDCFCE7)
+                                                          ? WebPalette.success50Xdcfce7
                                                           : isDraft
-                                                              ? const Color(0xFFFEF3C7)
-                                                              : const Color(0xFFF1F5F9),
+                                                              ? WebPalette.primary100Xfef3c7
+                                                              : WebPalette.neutral100,
                                                       borderRadius: BorderRadius.circular(4),
                                                       border: Border.all(
                                                         color: isActive
-                                                            ? const Color(0xFF86EFAC)
+                                                            ? WebPalette.success300X86efac
                                                             : isDraft
-                                                                ? const Color(0xFFFCD34D)
-                                                                : const Color(0xFFCBD5E1),
+                                                                ? WebPalette.primary400Xfcd34d
+                                                                : WebPalette.neutral300,
                                                       ),
                                                     ),
                                                     child: Text(
@@ -588,10 +590,10 @@ class HrmProfileModals {
                                                         fontSize: 9.5,
                                                         fontWeight: FontWeight.bold,
                                                         color: isActive
-                                                            ? const Color(0xFF15803D)
+                                                            ? WebPalette.success600X15803d
                                                             : isDraft
-                                                                ? const Color(0xFFB45309)
-                                                                : const Color(0xFF475569),
+                                                                ? WebPalette.warning700Xb45309
+                                                                : WebPalette.neutral600,
                                                       ),
                                                     ),
                                                   ),
@@ -610,7 +612,7 @@ class HrmProfileModals {
                                                       actions: [
                                                         TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text('common.cancel'.tr())),
                                                         ElevatedButton(
-                                                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669)),
+                                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
                                                           onPressed: () => Navigator.pop(dCtx, true),
                                                           child: Text('hrm_modals.profile.ban_hanh'.tr(), style: TextStyle(color: Colors.white)),
                                                         ),
@@ -640,16 +642,16 @@ class HrmProfileModals {
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0xFFDCFCE7),
+                                                    color: WebPalette.success50Xdcfce7,
                                                     borderRadius: BorderRadius.circular(4),
-                                                    border: Border.all(color: const Color(0xFF86EFAC)),
+                                                    border: Border.all(color: WebPalette.success300X86efac),
                                                   ),
                                                   child: Row(
                                                     mainAxisSize: MainAxisSize.min,
                                                     children: [
-                                                      Icon(Icons.check_circle_outline, size: 12, color: Color(0xFF15803D)),
+                                                      Icon(LucideIcons.circleCheck, size: 12, color: WebPalette.success600X15803d),
                                                       SizedBox(width: 4),
-                                                      Text('hrm_modals.profile.ban_hanh'.tr(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                                                      Text('hrm_modals.profile.ban_hanh'.tr(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success600X15803d)),
                                                     ],
                                                   ),
                                                 ),
@@ -665,7 +667,7 @@ class HrmProfileModals {
                                                       actions: [
                                                         TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text('common.cancel'.tr())),
                                                         ElevatedButton(
-                                                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+                                                          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
                                                           onPressed: () => Navigator.pop(dCtx, true),
                                                           child: Text('common.delete'.tr(), style: TextStyle(color: Colors.white)),
                                                         ),
@@ -692,11 +694,11 @@ class HrmProfileModals {
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0xFFFEE2E2),
+                                                    color: WebPalette.danger50Xfee2e2,
                                                     borderRadius: BorderRadius.circular(4),
-                                                    border: Border.all(color: const Color(0xFFFECACA)),
+                                                    border: Border.all(color: WebPalette.danger100Xfecaca),
                                                   ),
-                                                  child: const Icon(Icons.delete_outline, size: 14, color: Color(0xFFDC2626)),
+                                                  child: const Icon(LucideIcons.trash2, size: 14, color: WebPalette.danger500),
                                                 ),
                                               ),
                                             ],
@@ -705,12 +707,12 @@ class HrmProfileModals {
                                         const SizedBox(height: 6),
                                         Row(
                                           children: [
-                                            Text(typeLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                                            Text(typeLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                                             if (range.isNotEmpty) ...[
                                               const SizedBox(width: 8),
-                                              const Text('•', style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                                              const Text('•', style: TextStyle(fontSize: 10, color: WebPalette.neutral400)),
                                               const SizedBox(width: 8),
-                                              Text(range, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                                              Text(range, style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
                                             ],
                                           ],
                                         ),
@@ -740,7 +742,7 @@ class HrmProfileModals {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                  border: Border(top: BorderSide(color: WebPalette.neutral200)),
                 ),
                 child: Row(
                   children: [
@@ -763,10 +765,10 @@ class HrmProfileModals {
                             dependents: dependents,
                           );
                         },
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                        icon: const Icon(LucideIcons.fileText, size: 16),
                         label: Text('hrm_modals.profile.in_xuat_pdf_ho_so'.tr()),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F172A),
+                          backgroundColor: WebPalette.neutral900,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -779,10 +781,10 @@ class HrmProfileModals {
                       onPressed: () => Navigator.pop(ctx),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      child: Text('hrm_modals.profile.dong_ho_so'.tr(), style: TextStyle(color: Color(0xFF334155), fontWeight: FontWeight.bold)),
+                      child: Text('hrm_modals.profile.dong_ho_so'.tr(), style: TextStyle(color: WebPalette.neutral700, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),

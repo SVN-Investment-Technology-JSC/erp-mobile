@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/logic/procedure_host_attributes.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Port `components/rcsi/host-attribute-hint.tsx` (web).
 
@@ -57,7 +58,7 @@ class _RcsiHostAttributeReferenceState extends State<RcsiHostAttributeReference>
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: () => setState(() => _open = !_open),
-            icon: Icon(_open ? Icons.expand_less_rounded : Icons.info_outline_rounded, size: 18),
+            icon: Icon(_open ? LucideIcons.chevronUp : LucideIcons.info, size: 18),
             label: Text('procedure.rcsi.attribute.host.toggle'.tr()),
           ),
         ),

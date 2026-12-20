@@ -5,6 +5,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../providers/analysis_provider.dart';
 import '../../../data/models/models.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class UploadControlsPanel extends StatelessWidget {
   const UploadControlsPanel({super.key});
@@ -45,7 +46,7 @@ class UploadControlsPanel extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(
-                          Icons.cloud_upload_outlined,
+                          LucideIcons.cloudUpload,
                           color: AppColors.amber,
                           size: 48,
                         ),
@@ -126,7 +127,7 @@ class UploadControlsPanel extends StatelessWidget {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.description_outlined,
+                        LucideIcons.fileText,
                         color: isExisting ? AppColors.emerald : AppColors.slate400,
                         size: 24,
                       ),
@@ -157,7 +158,7 @@ class UploadControlsPanel extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: Colors.redAccent, size: 18),
+                        icon: const Icon(LucideIcons.x, color: Colors.redAccent, size: 18),
                         onPressed: () {
                           if (isExisting) {
                             provider.removeExistingInputMedia(item);

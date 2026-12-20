@@ -9,6 +9,8 @@ import '../../../data/datasources/workspace_api_base.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'chat_timeline_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình đính kèm của ô soạn (chỉ chat chung của dự án có).
 class ChatAttachConfig {
@@ -44,7 +46,7 @@ class _MentionController extends TextEditingController {
         for (final p in parts)
           TextSpan(
             text: p.text,
-            style: p.mention ? const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w600) : null,
+            style: p.mention ? const TextStyle(color: WebPalette.info500, fontWeight: FontWeight.w600) : null,
           ),
       ],
     );
@@ -269,14 +271,14 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Text('workspace.chat_timeline.no_documents'.tr(),
-                        style: const TextStyle(color: Color(0xFF64748B))),
+                        style: const TextStyle(color: WebPalette.neutral500)),
                   )
                 else ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
                       'workspace.chat_timeline.project_documents'.tr(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                     ),
                   ),
                   Flexible(
@@ -284,7 +286,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                         ? Padding(
                             padding: const EdgeInsets.all(16),
                             child: Text('workspace.chat_timeline.all_selected'.tr(),
-                                style: const TextStyle(color: Color(0xFF64748B))),
+                                style: const TextStyle(color: WebPalette.neutral500)),
                           )
                         : ListView(
                             shrinkWrap: true,
@@ -292,7 +294,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                               for (final d in available)
                                 ListTile(
                                   dense: true,
-                                  leading: const Icon(Icons.description_outlined, size: 18),
+                                  leading: const Icon(LucideIcons.fileText, size: 18),
                                   title: Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                                   onTap: () => Navigator.pop(ctx, d.id),
                                 ),
@@ -304,7 +306,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.attach_file, size: 16),
+                      icon: const Icon(LucideIcons.paperclip, size: 16),
                       label: Text('workspace.chat_timeline.upload_new'.tr()),
                       onPressed: () => Navigator.pop(ctx, '__upload__'),
                     ),
@@ -341,7 +343,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
               children: [
                 for (final id in _attachmentIds)
                   InputChip(
-                    avatar: const Icon(Icons.attach_file, size: 14),
+                    avatar: const Icon(LucideIcons.paperclip, size: 14),
                     label: Text(_docName(id), style: const TextStyle(fontSize: 12)),
                     visualDensity: VisualDensity.compact,
                     onDeleted: _busy ? null : () => setState(() => _attachmentIds.remove(id)),
@@ -358,7 +360,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
               boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2))],
             ),
             child: ListView(
@@ -374,7 +376,7 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                         TextSpan(text: '${widget.nameOf(m.userId)} ', style: const TextStyle(fontSize: 13)),
                         TextSpan(
                           text: '@${widget.handles[m.userId] ?? m.userId}',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                         ),
                       ])),
                     ),
@@ -390,8 +392,8 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                 tooltip: _attachmentIds.isNotEmpty
                     ? 'workspace.chat_timeline.attach_count'.tr(args: {'count': _attachmentIds.length})
                     : 'workspace.chat_timeline.attach'.tr(),
-                icon: Icon(Icons.attach_file,
-                    size: 20, color: _attachmentIds.isNotEmpty ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                icon: Icon(LucideIcons.paperclip,
+                    size: 20, color: _attachmentIds.isNotEmpty ? WebPalette.info500 : WebPalette.neutral500),
                 onPressed: _busy ? null : _openAttachSheet,
               ),
             Expanded(
@@ -404,22 +406,22 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
                 maxLines: 5,
                 maxLength: kMaxChatBodyLength,
                 textInputAction: TextInputAction.newline,
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
                 decoration: InputDecoration(
                   hintText: '${widget.label}…',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                   counterText: '',
                   isDense: true,
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: WebPalette.neutral50,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: const BorderSide(color: WebPalette.neutral200),
                   ),
                 ),
               ),
@@ -430,7 +432,8 @@ class _ChatMessageBoxState extends State<ChatMessageBox> with WidgetsBindingObse
               builder: (_, value, _) => FilledButton(
                 onPressed: _busy || value.text.trim().isEmpty ? null : _submit,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: WebPalette.neutral900,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   minimumSize: const Size(0, 40),
                 ),

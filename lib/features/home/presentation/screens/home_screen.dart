@@ -1,3 +1,4 @@
+import '../../../../core/share/incoming_share_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -58,6 +59,10 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../../core/app_update/app_update_service.dart';
 import '../../../../core/app_update/app_update_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -117,6 +122,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ApprovalHiddenStore.instance.addListener(_onApprovalHiddenChanged);
     _hydrateCachedCoreData();
     _loadAllPlatformData();
+    // Tệp chia sẻ từ app khác: chỉ mở màn chọn người nhận khi Trang chủ đã dựng xong (đăng nhập xong màn đăng nhập thay cả
+    // ngăn xếp bằng Trang chủ, mở sớm hơn là bị xoá mất).
+    WidgetsBinding.instance.addPostFrameCallback((_) => IncomingShareService.instance.homeReady());
   }
 
   /// Nạp nhanh dữ liệu đã cache trên máy để Trang chủ hiện ngay lập tức (0ms) trước khi đồng bộ mạng.
@@ -435,7 +443,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     // Mobile / Tablet layout
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: WebPalette.neutral100,
       drawer: _buildMobileDrawer(authProvider, userName, userInitials, tenantDisplay),
       body: SafeArea(
         child: _isLoadingData
@@ -481,8 +489,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   // Tab 0: Trang chủ
                   _buildBottomNavItem(
-                    icon: Icons.home_outlined,
-                    activeIcon: Icons.home,
+                    slot: MobileIconSlots.shellHome,
+                    icon: LucideIcons.house,
+                    activeIcon: LucideIcons.house,
                     label: 'home_shell.nav.home'.tr(),
                     isSelected: _mobileNavIndex == 0,
                     onTap: () => setState(() => _mobileNavIndex = 0),
@@ -490,8 +499,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tab 1: Phân hệ
                   _buildBottomNavItem(
-                    icon: Icons.apps_outlined,
-                    activeIcon: Icons.apps,
+                    slot: MobileIconSlots.navApplications,
+                    icon: LucideIcons.layoutGrid,
+                    activeIcon: LucideIcons.layoutGrid,
                     label: 'home_shell.nav.modules'.tr(),
                     isSelected: _mobileNavIndex == 1,
                     onTap: () => setState(() => _mobileNavIndex = 1),
@@ -506,8 +516,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tab 2: Mạng nội bộ (Social Feed - Enterprise Social Network)
                   _buildBottomNavItem(
-                    icon: Icons.newspaper_outlined,
-                    activeIcon: Icons.newspaper_rounded,
+                    slot: MobileIconSlots.sidebarSocialFeed,
+                    icon: LucideIcons.newspaper,
+                    activeIcon: LucideIcons.newspaper,
                     label: 'home_shell.nav.social'.tr(),
                     isSelected: _mobileNavIndex == 2,
                     onTap: () => setState(() => _mobileNavIndex = 2),
@@ -515,8 +526,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tài khoản
                   _buildBottomNavItem(
-                    icon: Icons.person_outline,
-                    activeIcon: Icons.person,
+                    slot: MobileIconSlots.navAccount,
+                    icon: LucideIcons.user,
+                    activeIcon: LucideIcons.user,
                     label: 'home_shell.nav.account'.tr(),
                     isSelected: _mobileNavIndex == 3,
                     onTap: () => setState(() => _mobileNavIndex = 3),
@@ -541,26 +553,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         height: 54,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
+                          // Màu chủ đạo của công ty (như nút chính trên web), chữ/icon màu tương phản.
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              Color(0xFF2563EB), // Blue 600
-                              Color(0xFF1D4ED8), // Blue 700
+                              WebPalette.primary500,
+                              WebPalette.primary600,
                             ],
                           ),
                           border: Border.all(color: Colors.white, width: 3.5),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                              color: WebPalette.primary500.withValues(alpha: 0.35),
                               blurRadius: 12,
                               offset: const Offset(0, 5),
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.fingerprint_rounded,
-                          color: Colors.white,
+                        child: BrandSlotIcon.lucide(
+                          MobileIconSlots.hrmPunch,
+                          LucideIcons.fingerprint,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           size: 30,
                         ),
                       ),
@@ -570,7 +584,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2563EB),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                     ],
@@ -586,6 +600,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildBottomNavItem({
+    required String slot,
     required IconData icon,
     required IconData activeIcon,
     required String label,
@@ -593,11 +608,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     required VoidCallback onTap,
     bool updateDot = false,
   }) {
-    final iconWidget = Icon(
+    final scheme = Theme.of(context).colorScheme;
+    final glyph = BrandSlotIcon.lucide(
+      slot,
       isSelected ? activeIcon : icon,
       size: 22,
-      color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+      color: isSelected ? scheme.onPrimary : WebPalette.neutral400,
     );
+    // Mục đang chọn: viên nền màu chủ đạo của công ty, icon màu tương phản (như mục đang chọn trên web).
+    final Widget iconWidget = isSelected
+        ? DecoratedBox(
+            decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(999)),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), child: glyph),
+          )
+        : glyph;
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -619,7 +643,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                    color: isSelected ? WebPalette.neutral900 : WebPalette.neutral400,
                   ),
                 ),
               ),
@@ -708,7 +732,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // ==========================================
   Widget _buildMobileDrawer(AuthProvider auth, String userName, String userInitials, String tenantDisplay) {
     return Drawer(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: WebPalette.neutral900,
       child: SafeArea(
         child: Column(
           children: [
@@ -716,7 +740,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
               decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFF1E293B))),
+                border: Border(bottom: BorderSide(color: WebPalette.neutral800)),
               ),
               child: Row(
                 children: [
@@ -724,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     userId: auth.userId,
                     name: userName,
                     size: 42,
-                    background: const Color(0xFF2563EB),
+                    background: WebPalette.info500,
                     foreground: Colors.white,
                     fontSize: 18,
                   ),
@@ -740,7 +764,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         const SizedBox(height: 2),
                         Text(
                           'Quản trị viên · $tenantDisplay',
-                          style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+                          style: const TextStyle(color: WebPalette.neutral400, fontSize: 11.5),
                         ),
                       ],
                     ),
@@ -758,7 +782,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   _buildDrawerSectionTitle('TỔNG QUAN & ỨNG DỤNG'),
                   _buildDrawerItem(
                     title: 'Bảng điều khiển',
-                    icon: Icons.grid_view_outlined,
+                    slot: MobileIconSlots.navDashboard,
+                    icon: LucideIcons.layoutGrid,
                     isSelected: _mobileNavIndex == 0,
                     onTap: () {
                       Navigator.pop(context);
@@ -767,7 +792,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildDrawerItem(
                     title: 'Mạng nội bộ',
-                    icon: Icons.newspaper_outlined,
+                    slot: MobileIconSlots.sidebarSocialFeed,
+                    icon: LucideIcons.newspaper,
                     isSelected: _mobileNavIndex == 2,
                     onTap: () {
                       Navigator.pop(context);
@@ -776,7 +802,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildDrawerItem(
                     title: 'Ứng dụng phân hệ',
-                    icon: Icons.inventory_2_outlined,
+                    slot: MobileIconSlots.navApplications,
+                    icon: LucideIcons.package,
                     isSelected: _mobileNavIndex == 1,
                     onTap: () {
                       Navigator.pop(context);
@@ -791,7 +818,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _buildDrawerSectionTitle('TỔ CHỨC & BỘ MÁY'),
                     _buildDrawerItem(
                       title: 'Sơ đồ tổ chức',
-                      icon: Icons.alt_route_rounded,
+                      slot: MobileIconSlots.navOrganization,
+                      icon: LucideIcons.workflow,
                       onTap: () {
                         Navigator.pop(context);
                         if (_orgSnapshot != null) {
@@ -824,7 +852,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (auth.canViewUsers)
                       _buildDrawerItem(
                         title: 'Tài khoản người dùng',
-                        icon: Icons.people_outline,
+                        slot: MobileIconSlots.navUsers,
+                        icon: LucideIcons.users,
                         onTap: () {
                           Navigator.pop(context);
                           Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen()));
@@ -833,7 +862,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (auth.canViewRoles)
                       _buildDrawerItem(
                         title: 'Vai trò & phân quyền',
-                        icon: Icons.shield_outlined,
+                        slot: MobileIconSlots.navAuthorization,
+                        icon: LucideIcons.shield,
                         onTap: () {
                           Navigator.pop(context);
                           Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen()));
@@ -845,7 +875,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
 
             // Logout Footer
-            const Divider(color: Color(0xFF1E293B), height: 1),
+            const Divider(color: WebPalette.neutral800, height: 1),
             Padding(
               padding: const EdgeInsets.all(16),
               child: InkWell(
@@ -863,15 +893,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFF1E293B)),
+                    border: Border.all(color: WebPalette.neutral800),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.logout, color: Colors.white60, size: 18),
-                      SizedBox(width: 8),
-                      Text(
+                      BrandSlotIcon.lucide(MobileIconSlots.shellLogout, LucideIcons.logOut, color: Colors.white60, size: 18),
+                      const SizedBox(width: 8),
+                      const Text(
                         'Đăng xuất',
                         style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
                       ),
@@ -892,7 +922,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: Text(
         title,
         style: const TextStyle(
-          color: Color(0xFF64748B),
+          color: WebPalette.neutral500,
           fontSize: 11,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.8,
@@ -903,6 +933,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _buildDrawerItem({
     required String title,
+    required String slot,
     required IconData icon,
     bool isSelected = false,
     required VoidCallback onTap,
@@ -915,21 +946,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF1E293B) : Colors.transparent,
+            color: isSelected ? WebPalette.neutral800 : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [
-              Icon(
+              BrandSlotIcon.lucide(
+                slot,
                 icon,
                 size: 20,
-                color: isSelected ? Colors.white : const Color(0xFF94A3B8),
+                color: isSelected ? Colors.white : WebPalette.neutral400,
               ),
               const SizedBox(width: 12),
               Text(
                 title,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFFCBD5E1),
+                  color: isSelected ? Colors.white : WebPalette.neutral300,
                   fontSize: 13.5,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),
@@ -1047,11 +1079,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
-                _buildDesktopMenuItem('Dashboard', Icons.dashboard_outlined),
-                _buildDesktopMenuItem('Ứng dụng', Icons.apps_outlined),
-                if (auth.canViewOrganization) _buildDesktopMenuItem('Sơ đồ tổ chức', Icons.account_tree_outlined),
-                if (auth.canViewUsers) _buildDesktopMenuItem('Người dùng', Icons.people_outline),
-                if (auth.canViewRoles) _buildDesktopMenuItem('Vai trò & Phân quyền', Icons.verified_user_outlined),
+                _buildDesktopMenuItem('Dashboard', LucideIcons.layoutDashboard),
+                _buildDesktopMenuItem('Ứng dụng', LucideIcons.layoutGrid),
+                if (auth.canViewOrganization) _buildDesktopMenuItem('Sơ đồ tổ chức', LucideIcons.network),
+                if (auth.canViewUsers) _buildDesktopMenuItem('Người dùng', LucideIcons.users),
+                if (auth.canViewRoles) _buildDesktopMenuItem('Vai trò & Phân quyền', LucideIcons.shieldCheck),
 
                 const SizedBox(height: 8),
                 Padding(
@@ -1061,18 +1093,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     style: TextStyle(color: AppColors.slate500, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                   ),
                 ),
-                if (_hasModule('workspace')) _buildModuleShortcut('home_shell.shortcut.workspace'.tr(), Icons.work_outline, 'workspace'),
-                if (_hasModule('procedure-engine') || _hasModule('procedure')) _buildModuleShortcut('home_shell.shortcut.procedure'.tr(), Icons.account_tree, 'procedure'),
-                if (_hasModule('inventory')) _buildModuleShortcut('home_shell.shortcut.inventory'.tr(), Icons.inventory_2, 'inventory'),
-                if (_hasModule('maintenance')) _buildModuleShortcut('home_shell.shortcut.maintenance'.tr(), Icons.build, 'maintenance'),
-                _buildModuleShortcut('home_shell.shortcut.analysis'.tr(), Icons.analytics, 'power-quality'),
+                if (_hasModule('workspace')) _buildModuleShortcut('home_shell.shortcut.workspace'.tr(), LucideIcons.briefcase, 'workspace'),
+                if (_hasModule('procedure-engine') || _hasModule('procedure')) _buildModuleShortcut('home_shell.shortcut.procedure'.tr(), LucideIcons.network, 'procedure'),
+                if (_hasModule('inventory')) _buildModuleShortcut('home_shell.shortcut.inventory'.tr(), LucideIcons.package, 'inventory'),
+                if (_hasModule('maintenance')) _buildModuleShortcut('home_shell.shortcut.maintenance'.tr(), LucideIcons.wrench, 'maintenance'),
+                _buildModuleShortcut('home_shell.shortcut.analysis'.tr(), LucideIcons.chartColumn, 'power-quality'),
 
                 const SizedBox(height: 8),
                 const Divider(color: AppColors.slate800, height: 1),
                 const SizedBox(height: 8),
 
-                _buildDesktopMenuItem('Báo cáo', Icons.assessment_outlined),
-                _buildDesktopMenuItem('Cài đặt', Icons.settings_outlined),
+                _buildDesktopMenuItem('Báo cáo', LucideIcons.chartColumn),
+                _buildDesktopMenuItem('Cài đặt', LucideIcons.settings),
               ],
             ),
           ),
@@ -1100,7 +1132,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.logout, color: Colors.white60, size: 18),
+                    Icon(LucideIcons.logOut, color: Colors.white60, size: 18),
                     SizedBox(width: 8),
                     Text(
                       'home_shell.logout'.tr(),
@@ -1167,7 +1199,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         dense: true,
         leading: Icon(icon, color: AppColors.emerald, size: 18),
         title: Text(title, style: const TextStyle(color: AppColors.slate300, fontSize: 12.5)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 10, color: AppColors.slate500),
+        trailing: const Icon(LucideIcons.chevronRight, size: 10, color: AppColors.slate500),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         onTap: () => _openModule(moduleKey),
       ),
@@ -1197,7 +1229,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.refresh, color: AppColors.slate600, size: 20),
+                icon: const Icon(LucideIcons.refreshCw, color: AppColors.slate600, size: 20),
                 tooltip: 'home_shell.reload_data'.tr(),
                 onPressed: _loadAllPlatformData,
               ),
@@ -1261,7 +1293,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(height: 40),
-          Icon(Icons.settings_outlined, size: 48, color: AppColors.slate300),
+          Icon(LucideIcons.settings, size: 48, color: AppColors.slate300),
           const SizedBox(height: 12),
           Text('home_shell.settings.title'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.slate800)),
           const SizedBox(height: 4),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../data/models/social_extra_models.dart';
 import '../../../data/services/social_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp "Báo cáo vi phạm" bài viết, bình luận hoặc nhóm (máy chủ `POST /api/social/v1/reports`).
 ///
@@ -102,7 +103,7 @@ class _ReportDialogState extends State<_ReportDialog> {
           children: [
             Text(
               widget.description ?? 'Báo cáo được gửi tới người quản trị xem xét; người bị báo cáo không biết ai gửi.',
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -140,7 +141,7 @@ class _ReportDialogState extends State<_ReportDialog> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5)),
+                child: Text(_error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5)),
               ),
           ],
         ),
@@ -148,7 +149,7 @@ class _ReportDialogState extends State<_ReportDialog> {
       actions: [
         TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: const Text('Huỷ')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
           onPressed: _busy ? null : _submit,
           child: Text(_busy ? 'Đang gửi…' : 'Gửi báo cáo'),
         ),

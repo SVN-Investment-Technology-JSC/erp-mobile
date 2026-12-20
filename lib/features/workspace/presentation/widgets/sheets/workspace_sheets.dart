@@ -8,6 +8,8 @@ import '../dialogs/workspace_complete_work_item_dialog.dart';
 import '../dialogs/workspace_cancel_work_item_dialog.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 export 'workspace_project_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void showWorkspaceProjectDetailSheet(
   BuildContext context, {
@@ -132,7 +134,7 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
             margin: const EdgeInsets.only(top: 10, bottom: 6),
             width: 40,
             height: 4,
-            decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -142,16 +144,16 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(c.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                      Text('workspace.contract.code_note'.tr(args: {'code': c.code, 'note': c.note ?? 'workspace.contract.no_note'.tr()}), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                      Text(c.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+                      Text('workspace.contract.code_note'.tr(args: {'code': c.code, 'note': c.note ?? 'workspace.contract.no_note'.tr()}), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                     ],
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, thickness: 1, color: WebPalette.neutral200),
 
           // Header with Add Contract button
           Padding(
@@ -159,9 +161,9 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('workspace.contract.list_title'.tr(args: {'count': _contracts.length}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text('workspace.contract.list_title'.tr(args: {'count': _contracts.length}), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                 TextButton.icon(
-                  icon: const Icon(Icons.add, size: 16),
+                  icon: const Icon(LucideIcons.plus, size: 16),
                   label: Text('workspace.action.add_contract'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   onPressed: _showCreateContractDialog,
                 ),
@@ -172,9 +174,9 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
           // Contracts List
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFFD9AB00)))
+                ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xd9ab00))
                 : _contracts.isEmpty
-                    ? Center(child: Text('workspace.contract.empty'.tr(), style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)))
+                    ? Center(child: Text('workspace.contract.empty'.tr(), style: TextStyle(color: WebPalette.neutral400, fontSize: 13)))
                     : ListView.separated(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         itemCount: _contracts.length,
@@ -184,9 +186,9 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
                           return Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,30 +198,30 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFEFF6FF),
+                                        color: WebPalette.neutral100Xeff6ff,
                                         borderRadius: BorderRadius.circular(4),
                                       ),
-                                      child: Text(ct.code, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+                                      child: Text(ct.code, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
                                     ),
                                     const Spacer(),
-                                    Text(ct.statusLabel, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                                    Text(ct.statusLabel, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669)),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                Text(ct.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                                Text(ct.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                                 const SizedBox(height: 4),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text('workspace.contract.value'.tr(args: {'value': _formatVnd(ct.value)}), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF047857))),
+                                    Text('workspace.contract.value'.tr(args: {'value': _formatVnd(ct.value)}), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.success700X047857)),
                                     if (ct.projectName != null && ct.projectName!.isNotEmpty)
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFFEF3C7),
+                                          color: WebPalette.primary100Xfef3c7,
                                           borderRadius: BorderRadius.circular(4),
                                         ),
-                                        child: Text('workspace.contract.project'.tr(args: {'name': ct.projectName}), style: const TextStyle(fontSize: 10, color: Color(0xFFB45309), fontWeight: FontWeight.bold)),
+                                        child: Text('workspace.contract.project'.tr(args: {'name': ct.projectName}), style: const TextStyle(fontSize: 10, color: WebPalette.warning700Xb45309, fontWeight: FontWeight.bold)),
                                       ),
                                   ],
                                 ),
@@ -265,7 +267,7 @@ class _CustomerContractsSheetState extends State<CustomerContractsSheet> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('workspace.action.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.neutral900, foregroundColor: Colors.white),
             onPressed: () async {
               if (codeCtrl.text.trim().isEmpty || nameCtrl.text.trim().isEmpty) return;
               final ok = await widget.service.createContract(
@@ -319,18 +321,18 @@ class TaskStatusSheet extends StatelessWidget {
             child: Container(
               width: 40,
               height: 4,
-              decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
             ),
           ),
           const SizedBox(height: 12),
-          Text(task.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-          Text('workspace.task.code_status_priority'.tr(args: {'code': task.code, 'status': task.statusLabel, 'priority': task.priorityLabel}), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          Text(task.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+          Text('workspace.task.code_status_priority'.tr(args: {'code': task.code, 'status': task.statusLabel, 'priority': task.priorityLabel}), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
           if (task.description != null && task.description!.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(task.description!, style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+            Text(task.description!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
           ],
           const SizedBox(height: 16),
-          Text('workspace.task.update_status'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+          Text('workspace.task.update_status'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral500)),
           const SizedBox(height: 10),
 
           // Primary Actions
@@ -340,21 +342,21 @@ class TaskStatusSheet extends StatelessWidget {
             children: [
               if (task.status == 'todo')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.play_arrow, size: 16),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
+                  icon: const Icon(LucideIcons.play, size: 16),
+                  style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'in_progress'),
                   label: Text('workspace.task.start'.tr()),
                 ),
               if (task.status == 'in_progress') ...[
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.rate_review_outlined, size: 16),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD97706), foregroundColor: Colors.white),
+                  icon: const Icon(LucideIcons.messageSquareText, size: 16),
+                  style: ElevatedButton.styleFrom(backgroundColor: WebPalette.warning600Xd97706, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'review'),
                   label: Text('workspace.task.submit_review'.tr()),
                 ),
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.check_circle_outline, size: 16),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669), foregroundColor: Colors.white),
+                  icon: const Icon(LucideIcons.circleCheck, size: 16),
+                  style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
                   onPressed: () async {
                     final completed = await showCompleteWorkItemDialog(
                       context,
@@ -371,24 +373,24 @@ class TaskStatusSheet extends StatelessWidget {
                   label: Text('workspace.status.done'.tr()),
                 ),
                 OutlinedButton.icon(
-                  icon: const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFDC2626)),
-                  style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                  icon: const Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.danger500),
+                  style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger500),
                   onPressed: () => _updateStatus(context, 'blocked'),
                   label: const Text('Báo vướng mắc'),
                 ),
               ],
               if (task.status == 'blocked') ...[
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.play_arrow, size: 16),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
+                  icon: const Icon(LucideIcons.play, size: 16),
+                  style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'in_progress'),
                   label: const Text('Tiếp tục thực hiện'),
                 ),
               ],
               if (task.status == 'review')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.check_circle_outline, size: 16),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669), foregroundColor: Colors.white),
+                  icon: const Icon(LucideIcons.circleCheck, size: 16),
+                  style: ElevatedButton.styleFrom(backgroundColor: WebPalette.success600X059669, foregroundColor: Colors.white),
                   onPressed: () async {
                     final completed = await showCompleteWorkItemDialog(
                       context,
@@ -406,22 +408,22 @@ class TaskStatusSheet extends StatelessWidget {
                 ),
               if (task.status == 'done')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.replay, size: 16),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF475569), foregroundColor: Colors.white),
+                  icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                  style: ElevatedButton.styleFrom(backgroundColor: WebPalette.neutral600, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'in_progress'),
                   label: const Text('Mở lại công việc'),
                 ),
               if (task.status == 'cancelled' || task.status == 'canceled' || task.status == 'da_huy')
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.replay, size: 16),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
+                  icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                  style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
                   onPressed: () => _updateStatus(context, 'todo'),
                   label: const Text('Khôi phục công việc'),
                 ),
               if (task.status != 'cancelled' && task.status != 'canceled' && task.status != 'da_huy' && task.status != 'done')
                 TextButton.icon(
-                  icon: const Icon(Icons.cancel_outlined, size: 15, color: Color(0xFF64748B)),
-                  label: const Text('Huỷ công việc', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                  icon: const Icon(LucideIcons.circleX, size: 15, color: WebPalette.neutral500),
+                  label: const Text('Huỷ công việc', style: TextStyle(color: WebPalette.neutral500, fontSize: 12)),
                   onPressed: () async {
                     final cancelled = await showCancelWorkItemDialog(
                       context,

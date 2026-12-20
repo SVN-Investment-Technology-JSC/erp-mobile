@@ -17,6 +17,7 @@ import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'crm_warranty_labels.dart';
 import 'crm_warranty_sheets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảo hành, đổi trả (web `warranty/warranty-page.tsx`): tra cứu hạn bảo hành theo serial, tiếp nhận yêu cầu, danh
 /// sách yêu cầu trong phạm vi dữ liệu, kho bảo hành (quản trị bán hàng).
@@ -117,7 +118,7 @@ class _CrmWarrantyScreenState extends State<CrmWarrantyScreen> {
                 if (caps.isManager) ...[
                   CrmButton(
                     label: 'crm.warranty.settings_title'.tr(),
-                    icon: Icons.settings_outlined,
+                    icon: LucideIcons.settings,
                     outlined: true,
                     onPressed: () => showCrmSheet<void>(context, builder: (_) => const CrmWarrantySettingsSheet()),
                   ),
@@ -273,7 +274,7 @@ class _SerialLookupState extends State<_SerialLookup> {
               const SizedBox(width: 8),
               CrmButton(
                 label: _loading ? 'crm.warranty.looking_up'.tr() : 'crm.warranty.lookup'.tr(),
-                icon: Icons.search_rounded,
+                icon: LucideIcons.search,
                 outlined: true,
                 busy: _loading,
                 onPressed: _lookup,
@@ -346,7 +347,7 @@ class _SerialLookupState extends State<_SerialLookup> {
                     ? CrmButton(
                         label: (r.coverage.expired ? 'crm.warranty.intake_chargeable' : 'crm.warranty.intake_button')
                             .tr(),
-                        icon: Icons.add_rounded,
+                        icon: LucideIcons.plus,
                         onPressed: () => widget.onIntake(r.serial ?? ''),
                       )
                     : Text(

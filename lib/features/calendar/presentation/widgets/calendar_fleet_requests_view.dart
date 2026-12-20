@@ -6,14 +6,16 @@ import '../../data/calendar_service.dart';
 import 'calendar_fleet_history_view.dart';
 import '../../domain/calendar_fleet_request.dart';
 import '../../domain/calendar_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Đăng ký xe và duyệt trên mobile (cùng luồng với web, tab Điều xe): biểu mẫu đăng ký gọn, "Đăng ký của tôi" kèm trạng thái, và với người
 /// có quyền duyệt: danh sách chờ duyệt (ưu tiên cao trước), đăng ký trùng giờ xếp dọc để so sánh, duyệt (chọn xe, tài xế) một hoặc nhiều
 /// đăng ký, từ chối hoặc trả lại kèm lý do. Quyền thật do máy chủ kiểm; nút ẩn theo quyền chỉ để gọn.
 
-const _ink = Color(0xFF0F172A);
-const _muted = Color(0xFF64748B);
-const _line = Color(0xFFE2E8F0);
+const _ink = WebPalette.neutral900;
+const _muted = WebPalette.neutral500;
+const _line = WebPalette.neutral200;
 
 class _Tone {
   final Color bg;
@@ -22,17 +24,17 @@ class _Tone {
 }
 
 _Tone _statusTone(CalendarFleetRequest r) {
-  if (r.status == 'APPROVED') return r.tripCancelled ? const _Tone(Color(0xFFF1F5F9), Color(0xFF475569)) : const _Tone(Color(0xFFDCFCE7), Color(0xFF166534));
-  if (r.status == 'PENDING') return const _Tone(Color(0xFFDBEAFE), Color(0xFF1D4ED8));
-  if (r.status == 'RETURNED') return const _Tone(Color(0xFFFEF3C7), Color(0xFF92400E));
-  if (r.status == 'REJECTED') return const _Tone(Color(0xFFFEE2E2), Color(0xFFB91C1C));
-  return const _Tone(Color(0xFFF1F5F9), Color(0xFF475569));
+  if (r.status == 'APPROVED') return r.tripCancelled ? const _Tone(WebPalette.neutral100, WebPalette.neutral600) : const _Tone(WebPalette.success50Xdcfce7, WebPalette.success700X166534);
+  if (r.status == 'PENDING') return const _Tone(WebPalette.info100Xdbeafe, WebPalette.info600X1d4ed8);
+  if (r.status == 'RETURNED') return const _Tone(WebPalette.primary100Xfef3c7, WebPalette.warning800X92400e);
+  if (r.status == 'REJECTED') return const _Tone(WebPalette.danger50Xfee2e2, WebPalette.danger600Xb91c1c);
+  return const _Tone(WebPalette.neutral100, WebPalette.neutral600);
 }
 
 _Tone _priorityTone(String priority) {
-  if (priority == 'URGENT') return const _Tone(Color(0xFFFEE2E2), Color(0xFFB91C1C));
-  if (priority == 'HIGH') return const _Tone(Color(0xFFFEF3C7), Color(0xFF92400E));
-  return const _Tone(Color(0xFFF1F5F9), Color(0xFF475569));
+  if (priority == 'URGENT') return const _Tone(WebPalette.danger50Xfee2e2, WebPalette.danger600Xb91c1c);
+  if (priority == 'HIGH') return const _Tone(WebPalette.primary100Xfef3c7, WebPalette.warning800X92400e);
+  return const _Tone(WebPalette.neutral100, WebPalette.neutral600);
 }
 
 Widget _chip(String text, _Tone tone) => Container(
@@ -56,7 +58,7 @@ Widget _kv(String label, String value) => value.trim().isEmpty
 
 void _snack(BuildContext context, String message, {bool error = false}) {
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: error ? const Color(0xFFDC2626) : null, behavior: SnackBarBehavior.floating),
+    SnackBar(content: Text(message), backgroundColor: error ? WebPalette.danger500 : null, behavior: SnackBarBehavior.floating),
   );
 }
 
@@ -99,7 +101,7 @@ Future<Set<String>?> _pickMany(
                     child: TextField(
                       decoration: InputDecoration(
                         hintText: 'Tìm',
-                        prefixIcon: const Icon(Icons.search, size: 20),
+                        prefixIcon: const Icon(LucideIcons.search, size: 20),
                         isDense: true,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -346,13 +348,13 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)),
-                child: Text('${e.decisionByName ?? 'Người duyệt'} trả lại để chỉnh sửa: ${e.decisionNote}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                decoration: BoxDecoration(color: WebPalette.primary100Xfef3c7, borderRadius: BorderRadius.circular(10)),
+                child: Text('${e.decisionByName ?? 'Người duyệt'} trả lại để chỉnh sửa: ${e.decisionNote}', style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e)),
               ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5)),
+              Text(_error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5)),
             ],
             const SizedBox(height: 12),
             Wrap(
@@ -401,7 +403,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             ] else
               OutlinedButton.icon(
                 onPressed: _pickStartDay,
-                icon: const Icon(Icons.event_outlined, size: 18),
+                icon: const Icon(LucideIcons.calendar, size: 18),
                 label: Text('Ngày đi: ${fmtDay.format(_draft.start)} (${DateFormat('HH:mm').format(_draft.start)} - ${DateFormat('HH:mm').format(_draft.end)})', style: const TextStyle(fontSize: 12.5)),
               ),
             const SizedBox(height: 10),
@@ -413,7 +415,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _pickProjects,
-              icon: const Icon(Icons.folder_open_outlined, size: 18),
+              icon: const Icon(LucideIcons.folderOpen, size: 18),
               label: Text(_draft.projects.isEmpty ? 'Dự án liên quan' : 'Dự án liên quan (${_draft.projects.length})'),
             ),
             _chips<Map<String, String>>(_draft.projects, fleetProjectLabel, (p) => _draft.projects.remove(p)),
@@ -436,7 +438,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _people.isEmpty ? null : () => _pickPeople(passengers: true),
-              icon: const Icon(Icons.group_outlined, size: 18),
+              icon: const Icon(LucideIcons.users, size: 18),
               label: Text(_draft.passengerUserIds.isEmpty ? 'Người đi cùng (không bắt buộc)' : 'Người đi cùng (${_draft.passengerUserIds.length})'),
             ),
             _chips<String>(_draft.passengerUserIds, _personName, (id) => _draft.passengerUserIds.remove(id)),
@@ -453,7 +455,7 @@ class _FleetRequestFormSheetState extends State<FleetRequestFormSheet> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _people.isEmpty ? null : () => _pickPeople(passengers: false),
-              icon: const Icon(Icons.notifications_none_rounded, size: 18),
+              icon: const Icon(LucideIcons.bell, size: 18),
               label: Text(_draft.notifyUserIds.isEmpty ? 'Báo thêm cho người khác (không bắt buộc)' : 'Báo thêm cho người khác (${_draft.notifyUserIds.length})'),
             ),
             _chips<String>(_draft.notifyUserIds, _personName, (id) => _draft.notifyUserIds.remove(id)),
@@ -501,7 +503,7 @@ class FleetRequestDetailSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.assignment_outlined, color: Color(0xFF0284C7)),
+                  const Icon(LucideIcons.clipboardList, color: WebPalette.info700X0284c7),
                   const SizedBox(width: 8),
                   const Expanded(child: Text('Đăng ký xe', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink))),
                   _chip(r.statusLabel, tone),
@@ -546,15 +548,15 @@ class FleetRequestDetailSheet extends StatelessWidget {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.pop(context, 'cancel'),
-                        icon: const Icon(Icons.cancel_outlined, size: 18, color: Color(0xFFDC2626)),
-                        label: const Text('Huỷ đăng ký', style: TextStyle(color: Color(0xFFDC2626))),
+                        icon: const Icon(LucideIcons.circleX, size: 18, color: WebPalette.danger500),
+                        label: const Text('Huỷ đăng ký', style: TextStyle(color: WebPalette.danger500)),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => Navigator.pop(context, 'edit'),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        icon: const Icon(LucideIcons.pencil, size: 18),
                         label: Text(r.status == 'RETURNED' ? 'Sửa, gửi lại' : 'Sửa'),
                       ),
                     ),
@@ -664,8 +666,8 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
         children: [
           Row(children: [Expanded(child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))), ?trailing]),
           const SizedBox(height: 2),
-          Text(line1, style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155))),
-          if (line2.isNotEmpty) Text(line2, style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155))),
+          Text(line1, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700)),
+          if (line2.isNotEmpty) Text(line2, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700)),
           const SizedBox(height: 2),
           Text(note, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: noteColor ?? _muted)),
         ],
@@ -721,8 +723,8 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                   line1: fleetRequestWhen(r.startAt, r.endAt),
                   line2: [r.destination, r.projectCodes].where((s) => s.isNotEmpty).join(' · '),
                   note: 'Đăng ký đang xem',
-                  border: const Color(0xFF2563EB),
-                  fill: const Color(0xFFEFF6FF),
+                  border: WebPalette.info500,
+                  fill: WebPalette.neutral100Xeff6ff,
                 ),
                 for (final x in r.rivals)
                   _versus(
@@ -731,7 +733,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                     line1: fleetRequestWhen(x.startAt, x.endAt),
                     line2: [x.destination, x.projects.join(', ')].where((s) => s.isNotEmpty).join(' · '),
                     note: x.sameVehicle ? 'Cùng chọn một xe mong muốn' : 'Đăng ký khác đang chờ duyệt',
-                    noteColor: x.sameVehicle ? const Color(0xFFB45309) : _muted,
+                    noteColor: x.sameVehicle ? WebPalette.warning700Xb45309 : _muted,
                   ),
                 for (final b in r.busy)
                   _versus(
@@ -739,13 +741,13 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                     line1: fleetRequestWhen(b.startAt, b.endAt),
                     line2: [b.destination, b.requesterName].where((s) => s.isNotEmpty).join(' · '),
                     note: 'Chuyến đã xếp, xe này đang bận',
-                    border: const Color(0xFFFCD34D),
-                    fill: const Color(0xFFFFFBEB),
-                    noteColor: const Color(0xFFB45309),
+                    border: WebPalette.primary400Xfcd34d,
+                    fill: WebPalette.primary50,
+                    noteColor: WebPalette.warning700Xb45309,
                   ),
               ],
               const Divider(height: 20),
-              if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5))),
+              if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5))),
               if (_mode == 'idle') ...[
                 DropdownButtonFormField<String>(
                   initialValue: _vehicleId.isEmpty ? null : _vehicleId,
@@ -765,15 +767,15 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                   items: [for (final d in drivers) DropdownMenuItem(value: d.id, child: Text('${d.name}${busyDrivers.contains(d.id) ? ' - đang bận' : ''}', overflow: TextOverflow.ellipsis))],
                   onChanged: (v) => setState(() => _driverId = v ?? ''),
                 ),
-                if (seatsShort != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(seatsShort, style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
+                if (seatsShort != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(seatsShort, style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309))),
                 if (_vehicleId.isNotEmpty && busyVehicles.contains(_vehicleId))
-                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Xe này trùng giờ, chọn xe khác.', style: TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
+                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Xe này trùng giờ, chọn xe khác.', style: TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309))),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: _busy ? null : _approve,
-                    icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.check_rounded, size: 18),
+                    icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.check, size: 18),
                     label: const Text('Duyệt và xếp xe'),
                   ),
                 ),
@@ -790,7 +792,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                     Expanded(
                       child: OutlinedButton(
                         onPressed: _busy ? null : () => setState(() => _mode = 'reject'),
-                        child: const Text('Từ chối', style: TextStyle(color: Color(0xFFDC2626))),
+                        child: const Text('Từ chối', style: TextStyle(color: WebPalette.danger500)),
                       ),
                     ),
                   ],
@@ -813,7 +815,7 @@ class _FleetRequestReviewSheetState extends State<FleetRequestReviewSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: _mode == 'reject' ? const Color(0xFFDC2626) : null),
+                        style: FilledButton.styleFrom(backgroundColor: _mode == 'reject' ? WebPalette.danger500 : null, foregroundColor: _mode == 'reject' ? Colors.white : null),
                         onPressed: _busy ? null : _decide,
                         child: Text(_mode == 'reject' ? 'Xác nhận từ chối' : 'Xác nhận trả lại'),
                       ),
@@ -1001,7 +1003,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
         content: const Text('Người duyệt sẽ không còn thấy đăng ký này.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Giữ lại')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)), onPressed: () => Navigator.pop(ctx, true), child: const Text('Huỷ đăng ký')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white), onPressed: () => Navigator.pop(ctx, true), child: const Text('Huỷ đăng ký')),
         ],
       ),
     );
@@ -1091,15 +1093,15 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
                           ],
                         ),
                         const SizedBox(height: 3),
-                        Text(fleetRequestWhen(r.startAt, r.endAt), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0369A1))),
-                        Text([if (tab != 'mine') r.destination, r.purpose, r.projectCodes].where((s) => s.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
-                        if (r.dispatchPlateNo != null) Text('Xe ${r.dispatchPlateNo}${(r.dispatchDriverName ?? '').isNotEmpty ? ' · ${r.dispatchDriverName}' : ''}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF166534))),
+                        Text(fleetRequestWhen(r.startAt, r.endAt), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info800X0369a1)),
+                        Text([if (tab != 'mine') r.destination, r.purpose, r.projectCodes].where((s) => s.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
+                        if (r.dispatchPlateNo != null) Text('Xe ${r.dispatchPlateNo}${(r.dispatchDriverName ?? '').isNotEmpty ? ' · ${r.dispatchDriverName}' : ''}', style: const TextStyle(fontSize: 12.5, color: WebPalette.success700X166534)),
                         if (!queue && r.decisionNote.isNotEmpty) Text('Lý do: ${r.decisionNote}', style: const TextStyle(fontSize: 12, color: _muted)),
                         if (tab == 'all') Padding(padding: const EdgeInsets.only(top: 3), child: _chip(r.statusLabel, _statusTone(r))),
                         if (queue && r.conflictCount > 0)
                           Padding(
                             padding: const EdgeInsets.only(top: 3),
-                            child: Text('${r.conflictCount} trùng giờ', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB45309))),
+                            child: Text('${r.conflictCount} trùng giờ', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.warning700Xb45309)),
                           ),
                       ],
                     ),
@@ -1171,12 +1173,12 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
             onRefresh: () => _ensureLoaded(tab, force: true),
             child: error != null
                 ? ListView(padding: const EdgeInsets.all(20), children: [
-                    Text(error, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDC2626))),
+                    Text(error, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger500)),
                     const SizedBox(height: 10),
                     OutlinedButton(onPressed: () => _ensureLoaded(tab, force: true), child: const Text('Thử lại')),
                   ])
                 : (rows ?? const []).isEmpty
-                    ? ListView(children: [const SizedBox(height: 40), Center(child: Text(empty, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13)))])
+                    ? ListView(children: [const SizedBox(height: 40), Center(child: Text(empty, style: const TextStyle(color: WebPalette.neutral400, fontSize: 13)))])
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(14, 10, 14, 90),
                         children: [for (final r in rows!) _card(r, tab)],
@@ -1210,7 +1212,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
         floatingActionButton: widget.canRequest && widget.enabled && !showBatch
             ? FloatingActionButton.extended(
                 onPressed: () => _openForm(),
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(LucideIcons.plus),
                 label: const Text('Đăng ký xe', style: TextStyle(fontWeight: FontWeight.w700)),
               )
             : null,
@@ -1220,7 +1222,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
                   child: FilledButton.icon(
                     onPressed: _batchBusy ? null : _approveSelected,
-                    icon: _batchBusy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.done_all_rounded, size: 18),
+                    icon: _batchBusy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(LucideIcons.checkCheck, size: 18),
                     label: Text('Duyệt đã chọn (${_selected.length})'),
                   ),
                 ),
@@ -1233,9 +1235,9 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
                   if (!widget.enabled)
                     Container(
                       width: double.infinity,
-                      color: const Color(0xFFFEF3C7),
+                      color: WebPalette.primary100Xfef3c7,
                       padding: const EdgeInsets.all(10),
-                      child: const Text('Đang tắt nhận đăng ký xe mới.', style: TextStyle(fontSize: 12.5, color: Color(0xFF92400E))),
+                      child: const Text('Đang tắt nhận đăng ký xe mới.', style: TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e)),
                     ),
                   Expanded(
                     child: _tabs.length > 1

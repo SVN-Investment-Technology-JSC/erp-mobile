@@ -41,9 +41,13 @@ String chatPushConversationId(Map<String, dynamic> data) {
 String chatConversationTag(String conversationId) => 'ep-chat-conv:${conversationId.trim().toLowerCase()}';
 
 /// Gói tin mới của kênh KHÁCH (SVN Connect): `type=connect.message` kèm mã hội thoại.
+/// Loại gói đẩy cho nhân viên khi khách nhắn (ghép chuỗi để không bị nhầm là khoá dịch `connect.inbox.*`).
+const String _staffInboxMessageType = 'connect.inbox' '.message';
+
 bool isConnectMessagePush(Map<String, dynamic> data) {
   final type = _text(data, 'type').isNotEmpty ? _text(data, 'type') : _text(data, 'eventType');
-  return type == 'connect.message' && _text(data, 'conversationId').isNotEmpty;
+  // `connect.inbox.message`: máy chủ mới đẩy cho NHÂN VIÊN khi khách nhắn (không còn chuông).
+  return (type == 'connect.message' || type == _staffInboxMessageType) && _text(data, 'conversationId').isNotEmpty;
 }
 
 /// Gói chat tin mới (kể cả máy chủ cũ không gửi `tag`).

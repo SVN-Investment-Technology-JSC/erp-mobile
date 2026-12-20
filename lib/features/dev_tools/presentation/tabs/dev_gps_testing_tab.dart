@@ -5,6 +5,8 @@ import '../../../../core/location/device_location_service.dart';
 import '../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../core/utils/error_handler.dart';
 import '../../data/dev_toolkit_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab 1 của Developer Toolkit:
 /// - Chuyển đổi Real GPS / Mock GPS
@@ -222,10 +224,10 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppEnvironment.isPointingToProduction ? const Color(0xFFFFFBEB) : const Color(0xFFECFDF5),
+              color: AppEnvironment.isPointingToProduction ? WebPalette.primary50 : WebPalette.success50Xecfdf5,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppEnvironment.isPointingToProduction ? const Color(0xFFFDE68A) : const Color(0xFFA7F3D0),
+                color: AppEnvironment.isPointingToProduction ? WebPalette.primary300Xfde68a : WebPalette.success200Xa7f3d0,
               ),
             ),
             child: Column(
@@ -233,14 +235,14 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
               children: [
                 Text(
                   'Môi trường: ${AppEnvironment.name.toUpperCase()} • ${AppEnvironment.apiBaseUrl}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   AppEnvironment.isPointingToProduction
                       ? 'Đang trỏ vào máy chủ Production: Mock GPS vẫn được phép gửi lên API chấm công thật.'
                       : 'Mock GPS sẵn sàng cho môi trường Dev/Staging và gọi API chấm công thật.',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                 ),
               ],
             ),
@@ -260,7 +262,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                     _dev.devModeEnabled
                         ? 'Đang bật (API Inspector & Mock GPS testing sẵn sàng)'
                         : 'Đang tắt (dùng GPS thật, không ghi API log)',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
                   value: _dev.devModeEnabled,
                   onChanged: (v) => _dev.setDevModeEnabled(v),
@@ -273,7 +275,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                     !_dev.devModeEnabled
                         ? 'Hãy bật Developer Mode trước để dùng Mock GPS'
                         : (useMock ? 'Đang dùng MockLocationProvider' : 'Đang dùng RealLocationProvider (GPS thật)'),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                   ),
                   value: useMock,
                   onChanged: _dev.devModeEnabled ? (v) => _dev.setMockGpsEnabled(v) : null,
@@ -286,14 +288,14 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                         _realFix?.isOk == true
                             ? 'GPS thật: ${_realFix!.latitude!.toStringAsFixed(6)}, ${_realFix!.longitude!.toStringAsFixed(6)}'
                             : 'GPS thật: Chưa đọc',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
                       ),
                     ),
                     OutlinedButton.icon(
                       onPressed: _loadingRealGps ? null : _readRealGps,
                       icon: _loadingRealGps
                           ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.my_location_rounded, size: 15),
+                          : const Icon(LucideIcons.locateFixed, size: 15),
                       label: const Text('Đọc GPS thật', style: TextStyle(fontSize: 12)),
                     ),
                   ],
@@ -325,7 +327,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                   controlAffinity: ListTileControlAffinity.leading,
                   title: const Text(
                     'Ghi nhớ tọa độ khi tắt/mở lại app',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: Color(0xFF334155)),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: WebPalette.neutral700),
                   ),
                   value: _dev.rememberMockPosition,
                   onChanged: (v) => _dev.setRememberMockPosition(v ?? false),
@@ -335,10 +337,10 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: _applyMockCoords,
-                    icon: const Icon(Icons.save_outlined, size: 16),
+                    icon: const Icon(LucideIcons.save, size: 16),
                     label: const Text('Lưu tọa độ mock', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: WebPalette.info500,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -349,7 +351,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                   const SizedBox(height: 12),
                   const Text(
                     'Địa điểm đã lưu gần đây (tối đa 5)',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.neutral600),
                   ),
                   const SizedBox(height: 6),
                   ListView.separated(
@@ -367,18 +369,18 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                            color: isSelected ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: isSelected ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                              color: isSelected ? WebPalette.info300X93c5fd : WebPalette.neutral200,
                             ),
                           ),
                           child: Row(
                             children: [
                               Icon(
-                                Icons.location_on_outlined,
+                                LucideIcons.mapPin,
                                 size: 16,
-                                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -392,12 +394,12 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+                                        color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
                                       ),
                                     ),
                                     Text(
                                       '${item.latitude.toStringAsFixed(6)}, ${item.longitude.toStringAsFixed(6)}',
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ),
@@ -407,7 +409,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                                 onTap: () => _dev.removeMockHistoryAt(idx),
                                 child: const Padding(
                                   padding: EdgeInsets.all(4),
-                                  child: Icon(Icons.close, size: 15, color: Color(0xFF94A3B8)),
+                                  child: Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                                 ),
                               ),
                             ],
@@ -437,17 +439,17 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: WebPalette.info200Xbfdbfe),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Icon(
-                          Icons.cloud_upload_outlined,
+                          LucideIcons.cloudUpload,
                           size: 16,
-                          color: Color(0xFF1D4ED8),
+                          color: WebPalette.info600X1d4ed8,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -456,7 +458,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E3A8A),
+                              color: WebPalette.info800X1e3a8a,
                             ),
                           ),
                         ),
@@ -475,10 +477,10 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                                   height: 14,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Icon(Icons.login_rounded, size: 16),
+                              : const Icon(LucideIcons.logIn, size: 16),
                           label: const Text('Check-in thật (API)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF059669),
+                            backgroundColor: WebPalette.success600X059669,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 11),
@@ -495,10 +497,10 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                                   height: 14,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Icon(Icons.logout_rounded, size: 16),
+                              : const Icon(LucideIcons.logOut, size: 16),
                           label: const Text('Check-out thật (API)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
+                            backgroundColor: WebPalette.info500,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 11),
@@ -513,10 +515,10 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: _livePunchIsError ? const Color(0xFFFEF2F2) : const Color(0xFFECFDF5),
+                        color: _livePunchIsError ? WebPalette.danger50Xfef2f2 : WebPalette.success50Xecfdf5,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: _livePunchIsError ? const Color(0xFFFCA5A5) : const Color(0xFFA7F3D0),
+                          color: _livePunchIsError ? WebPalette.danger200Xfca5a5 : WebPalette.success200Xa7f3d0,
                         ),
                       ),
                       child: SelectableText(
@@ -524,7 +526,7 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: _livePunchIsError ? const Color(0xFF991B1B) : const Color(0xFF065F46),
+                          color: _livePunchIsError ? WebPalette.danger700X991b1b : WebPalette.success800X065f46,
                         ),
                       ),
                     ),
@@ -545,13 +547,13 @@ class _DevGpsTestingTabState extends State<DevGpsTestingTab> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (title != null && title.isNotEmpty) ...[
-            Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+            Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
             const SizedBox(height: 10),
           ],
           child,

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialVideoPlayer extends StatefulWidget {
   final SocialAttachment attachment;
@@ -165,17 +167,17 @@ class _SocialVideoPlayerState extends State<SocialVideoPlayer> with WidgetsBindi
                     fit: BoxFit.cover,
                     headers: _getHeaders(),
                     errorBuilder: (_, error, stackTrace) => Container(
-                      color: const Color(0xFF1E293B),
+                      color: WebPalette.neutral800,
                       child: const Center(
-                        child: Icon(Icons.videocam_rounded, color: Color(0xFF94A3B8), size: 48),
+                        child: Icon(LucideIcons.video, color: WebPalette.neutral400, size: 48),
                       ),
                     ),
                   )
                 else
                   Container(
-                    color: const Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                     child: const Center(
-                      child: Icon(Icons.play_circle_outline, color: Colors.white70, size: 54),
+                      child: Icon(LucideIcons.circlePlay, color: Colors.white70, size: 54),
                     ),
                   ),
 
@@ -218,7 +220,7 @@ class _SocialVideoPlayerState extends State<SocialVideoPlayer> with WidgetsBindi
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white70, width: 2),
                         ),
-                        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 36),
+                        child: const Icon(LucideIcons.play, color: Colors.white, size: 36),
                       ),
                     ),
                   ),
@@ -236,7 +238,7 @@ class _SocialVideoPlayerState extends State<SocialVideoPlayer> with WidgetsBindi
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                          _isPlaying ? LucideIcons.pause : LucideIcons.play,
                           color: Colors.white,
                           size: 32,
                         ),
@@ -263,7 +265,7 @@ class _SocialVideoPlayerState extends State<SocialVideoPlayer> with WidgetsBindi
                         _controller!,
                         allowScrubbing: true,
                         colors: const VideoProgressColors(
-                          playedColor: Color(0xFF2563EB),
+                          playedColor: WebPalette.info500,
                           bufferedColor: Colors.white30,
                           backgroundColor: Colors.white12,
                         ),

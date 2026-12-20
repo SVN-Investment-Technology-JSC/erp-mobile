@@ -5,6 +5,7 @@ import '../../utils/finance_format.dart';
 import '../../utils/finance_external_links.dart';
 import '../common/finance_ui.dart';
 import 'voucher_detail_parts.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const _k = 'finance.voucher_detail';
 
@@ -100,7 +101,7 @@ class VoucherSourcePanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: FinanceColors.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
+        border: Border.all(color: WebPalette.info200Xbae6fd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,7 +147,7 @@ class VoucherSourcePanel extends StatelessWidget {
                   if (_has(s.handlingSince))
                     TextSpan(text: '$_k.source.handling_since'.tr(args: {'time': formatFinanceDateTime(s.handlingSince)})),
                 ]),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral700),
               ),
             ),
           if (s.status == 'OPEN' && s.canAct == null && _has(s.canActReason))

@@ -29,6 +29,8 @@ import 'workspace_standalone_task_detail_sheet.dart';
 import 'workspace_sheet_registry.dart';
 import '../../../data/datasources/workspace_task_detail_api.dart';
 import '../components/workspace_tab_chats.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Trang chi tiết dự án (web projects-view.tsx): điều phối tải dữ liệu, tab, menu "⋯" và các lệnh cấp dự án.
 /// Phần hiển thị nằm trong `project_detail/` (header, tab Công việc, cây WBS, bộ lọc, menu).
@@ -449,7 +451,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.92,
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: SafeArea(
@@ -528,27 +530,27 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
                     _project.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                   ),
                   Text(
                     '# ${_project.code} • ${_members.length} thành viên',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   ),
                 ],
               ),
             ),
             IconButton(
               onPressed: _openMembers,
-              icon: const Icon(Icons.group_outlined, size: 18, color: Color(0xFF475569)),
+              icon: const Icon(LucideIcons.users, size: 18, color: WebPalette.neutral600),
               tooltip: 'Thành viên',
               visualDensity: VisualDensity.compact,
             ),
             if (showExpand)
               IconButton(
                 onPressed: () => setState(() => _headerCollapsed = false),
-                icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: Color(0xFF64748B)),
+                icon: const Icon(LucideIcons.chevronDown, size: 22, color: WebPalette.neutral500),
                 visualDensity: VisualDensity.compact,
               ),
           ],
@@ -568,7 +570,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
           Container(
             width: 40,
             height: 4,
-            decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
           ),
           Positioned(
             right: 8,
@@ -579,18 +581,18 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
               children: [
                 if (_tab != _kChatsTab && !_headerCollapsed)
                   IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 22, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.chevronUp, size: 22, color: WebPalette.neutral500),
                     onPressed: () => setState(() => _headerCollapsed = true),
                     visualDensity: VisualDensity.compact,
                   ),
                 IconButton(
-                  icon: const Icon(Icons.more_horiz, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(LucideIcons.ellipsis, size: 20, color: WebPalette.neutral500),
                   tooltip: 'workspace.project_menu.title'.tr(),
                   onPressed: _openMenu,
                   visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   tooltip: 'common.close'.tr(),
                   onPressed: () => Navigator.pop(context),
                   visualDensity: VisualDensity.compact,
@@ -611,14 +613,14 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
   }
 
   static const Map<String, IconData> _tabIcons = {
-    'work': Icons.checklist_rounded,
-    'calendar': Icons.calendar_month_outlined,
-    'documents': Icons.folder_outlined,
-    'finance': Icons.account_balance_wallet_outlined,
-    'requests': Icons.description_outlined,
-    'related': Icons.link_rounded,
-    'activity': Icons.history_rounded,
-    _kChatsTab: Icons.chat_bubble_outline_rounded,
+    'work': LucideIcons.listChecks,
+    'calendar': LucideIcons.calendarDays,
+    'documents': LucideIcons.folder,
+    'finance': LucideIcons.wallet,
+    'requests': LucideIcons.fileText,
+    'related': LucideIcons.link2,
+    'activity': LucideIcons.history,
+    _kChatsTab: LucideIcons.messageCircle,
   };
 
   /// Mục luôn hiện trên hàng; các mục còn lại nằm trong ô "Thêm".
@@ -644,7 +646,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(children: [
@@ -652,10 +654,10 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
         if (more.isNotEmpty)
           Expanded(
             child: _tabItem(
-              icon: inMore ? _tabIcons[_tab]! : Icons.more_horiz_rounded,
+              icon: inMore ? _tabIcons[_tab]! : LucideIcons.ellipsis,
               label: inMore ? _tabLabel(_tab) : 'workspace.work_tab.tab_more'.tr(),
               selected: inMore,
-              trailing: const Icon(Icons.arrow_drop_down_rounded, size: 16),
+              trailing: const Icon(LucideIcons.chevronDown, size: 16),
               onTap: _openMoreTabs,
             ),
           ),
@@ -675,12 +677,12 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
             const SizedBox(height: 8),
             for (final id in _moreTabs)
               ListTile(
-                leading: Icon(_tabIcons[id], color: _tab == id ? const Color(0xFFB45309) : const Color(0xFF475569)),
+                leading: Icon(_tabIcons[id], color: _tab == id ? WebPalette.warning700Xb45309 : WebPalette.neutral600),
                 title: Text(
                   _tabLabel(id),
                   style: TextStyle(fontWeight: _tab == id ? FontWeight.w700 : FontWeight.w500),
                 ),
-                trailing: _tab == id ? const Icon(Icons.check_rounded, color: Color(0xFFEAB308)) : null,
+                trailing: _tab == id ? const Icon(LucideIcons.check, color: WebPalette.primary600Xeab308) : null,
                 onTap: () => Navigator.pop(ctx, id),
               ),
             const SizedBox(height: 8),
@@ -718,14 +720,14 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
     int? count,
     Widget? trailing,
   }) {
-    final color = selected ? const Color(0xFF0F172A) : const Color(0xFF64748B);
+    final color = selected ? WebPalette.neutral900 : WebPalette.neutral500;
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.only(top: 7, bottom: 5),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: selected ? const Color(0xFFEAB308) : Colors.transparent, width: 2.5),
+            bottom: BorderSide(color: selected ? WebPalette.primary600Xeab308 : Colors.transparent, width: 2.5),
           ),
         ),
         child: Column(
@@ -739,7 +741,7 @@ class _ProjectDetailSheetState extends State<ProjectDetailSheet> {
                   right: -12,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
-                    decoration: BoxDecoration(color: const Color(0xFF2563EB), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: WebPalette.info500, borderRadius: BorderRadius.circular(8)),
                     child: Text(
                       count > 99 ? '99+' : '$count',
                       style: const TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700),

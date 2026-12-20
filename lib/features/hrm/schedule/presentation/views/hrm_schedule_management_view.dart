@@ -6,6 +6,8 @@ import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../data/models/hrm_work_schedule_models.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 part 'hrm_schedule_management_view_assign.dart';
 part 'hrm_schedule_management_view_release.dart';
@@ -152,7 +154,7 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
   void _showErrorSnackBar(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFDC2626), behavior: SnackBarBehavior.floating),
+      SnackBar(content: Text(msg), backgroundColor: WebPalette.danger500, behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -179,14 +181,14 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                       letterSpacing: -0.3,
                     ),
                   ),
                   SizedBox(height: 3),
                   Text(
                     'hrm_schedule.phan_cong_hoac_nha_ca_lam_viec_cho'.tr(),
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.3),
+                    style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.3),
                   ),
                 ],
               ),
@@ -203,11 +205,11 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.tune_rounded, size: 13),
+                  icon: const Icon(LucideIcons.slidersHorizontal, size: 13),
                   label: Text('hrm_schedule.cong_cu'.tr(), style: TextStyle(fontSize: 11)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF334155),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: WebPalette.neutral700,
+                    side: const BorderSide(color: WebPalette.neutral300),
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -217,11 +219,11 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
                 const SizedBox(width: 6),
                 OutlinedButton.icon(
                   onPressed: _showScheduleHistoryBottomSheet,
-                  icon: const Icon(Icons.history_rounded, size: 13),
+                  icon: const Icon(LucideIcons.history, size: 13),
                   label: Text('hrm_schedule.lich_su'.tr(), style: TextStyle(fontSize: 11)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF334155),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: WebPalette.neutral700,
+                    side: const BorderSide(color: WebPalette.neutral300),
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -242,19 +244,19 @@ class _HrmScheduleManagementViewState extends State<HrmScheduleManagementView> {
               _buildScheduleTabPill(
                 id: 'ASSIGN',
                 label: 'hrm_schedule.phan_ca'.tr(),
-                icon: Icons.person_add_alt_1_outlined,
+                icon: LucideIcons.userPlus,
               ),
               const SizedBox(width: 8),
               _buildScheduleTabPill(
                 id: 'RELEASE',
                 label: 'hrm_schedule.nha_ca'.tr(),
-                icon: Icons.person_remove_alt_1_outlined,
+                icon: LucideIcons.userMinus,
               ),
               const SizedBox(width: 8),
               _buildScheduleTabPill(
                 id: 'CALENDAR',
                 label: 'hrm_schedule.lich_lam_viec'.tr(),
-                icon: Icons.calendar_month_outlined,
+                icon: LucideIcons.calendarDays,
               ),
             ],
           ),

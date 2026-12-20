@@ -7,6 +7,8 @@ import '../../domain/repositories/i_correspondence_repository.dart';
 import '../widgets/correspondence_letter_detail_bottom_sheet.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceMineScreen extends StatefulWidget {
   const CorrespondenceMineScreen({super.key});
@@ -99,13 +101,13 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC), // Slate 50
+      backgroundColor: WebPalette.neutral50, // Slate 50
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -116,16 +118,16 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.list.mine_breadcrumb'.tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -133,7 +135,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             onPressed: _loadData,
           ),
         ],
@@ -146,7 +148,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              color: const Color(0xFF0284C7),
+              color: WebPalette.info700X0284c7,
               onRefresh: _loadData,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -187,17 +189,17 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           if (canCreateOutgoing) ...[
             OutlinedButton.icon(
               onPressed: () => _onActionTap('Soạn công văn đi'),
-              icon: const Icon(Icons.edit_document, size: 16, color: Color(0xFF0284C7)),
+              icon: const Icon(LucideIcons.filePen, size: 16, color: WebPalette.info700X0284c7),
               label: Text(
                 'correspondence.list.compose_outgoing'.tr(),
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0284C7),
+                  color: WebPalette.info700X0284c7,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFF0284C7)),
+                side: const BorderSide(color: WebPalette.info700X0284c7),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 backgroundColor: Colors.white,
@@ -210,7 +212,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           if (canRegister)
             ElevatedButton.icon(
               onPressed: () => _onActionTap('Tiếp nhận công văn đến'),
-              icon: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
+              icon: const Icon(LucideIcons.plus, size: 18, color: Colors.white),
               label: Text(
                 'correspondence.list.register_incoming'.tr(),
                 style: const TextStyle(
@@ -220,7 +222,8 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: WebPalette.info700X0284c7,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 elevation: 0,
@@ -236,10 +239,10 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x040F172A),
+            color: WebPalette.neutral900A04,
             blurRadius: 4,
             offset: Offset(0, 1),
           ),
@@ -248,14 +251,14 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
       child: TextField(
         controller: _searchController,
         onChanged: _onSearchChanged,
-        style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+        style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral900),
         decoration: InputDecoration(
           hintText: 'correspondence.list.mine_search_hint'.tr(),
-          hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF64748B)),
+          hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+          prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral500),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 18, color: Color(0xFF94A3B8)),
+                  icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                   onPressed: () {
                     _searchController.clear();
                     _onSearchChanged('');
@@ -278,11 +281,11 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0284C7)),
+            const CircularProgressIndicator(strokeWidth: 2.5, color: WebPalette.info700X0284c7),
             const SizedBox(height: 12),
             Text(
               'correspondence.list.mine_loading'.tr(),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
             ),
           ],
         ),
@@ -295,26 +298,26 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 40, color: Color(0xFFEF4444)),
+              const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 10),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 14),
               ElevatedButton.icon(
                 onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: WebPalette.info700X0284c7,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -332,10 +335,10 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x030F172A),
+              color: WebPalette.neutral900A03,
               blurRadius: 4,
               offset: Offset(0, 1),
             ),
@@ -349,7 +352,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 14,
-              color: Color(0xFF64748B),
+              color: WebPalette.neutral500,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -361,10 +364,10 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x030F172A),
+            color: WebPalette.neutral900A03,
             blurRadius: 4,
             offset: Offset(0, 1),
           ),
@@ -379,7 +382,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
             itemCount: _letters.length,
             separatorBuilder: (_, index) => const Divider(
               height: 1,
-              color: Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
             ),
             itemBuilder: (context, index) {
               final letter = _letters[index];
@@ -396,7 +399,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
+                    color: WebPalette.neutral500,
                   ),
                 ),
               ],
@@ -442,7 +445,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -450,7 +453,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                         '${isIncoming ? 'correspondence.list.direction_in'.tr() : 'correspondence.list.direction_out'.tr()} · $dateStr',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                       ),
                     ],
@@ -469,7 +472,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
+                color: WebPalette.neutral800,
                 height: 1.3,
               ),
             ),
@@ -483,7 +486,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF64748B),
+                  color: WebPalette.neutral500,
                 ),
               ),
             const SizedBox(height: 10),
@@ -504,7 +507,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                             letter.currentAssigneeNames.first,
                             style: const TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                             ),
                           ),
                         ),
@@ -525,7 +528,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.schedule_rounded,
+                          LucideIcons.clock,
                           size: 13,
                           color: due.color,
                         ),
@@ -546,7 +549,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                     CorrespondenceDateUtils.formatDay(letter.dueOn),
                     style: const TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
               ],
@@ -559,8 +562,8 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
 
   Widget _buildUrgencyChip(LetterSummary letter) {
     final isHighlight = letter.urgencyHighlight;
-    final color = isHighlight ? const Color(0xFFDC2626) : const Color(0xFF2563EB);
-    final bgColor = isHighlight ? const Color(0xFFFEE2E2) : const Color(0xFFEFF6FF);
+    final color = isHighlight ? WebPalette.danger500 : WebPalette.info500;
+    final bgColor = isHighlight ? WebPalette.danger50Xfee2e2 : WebPalette.neutral100Xeff6ff;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
@@ -594,15 +597,15 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
   }
 
   Widget _buildStageChip(LetterSummary letter) {
-    Color textColor = const Color(0xFF2563EB);
-    Color bgColor = const Color(0xFFEFF6FF);
+    Color textColor = WebPalette.info500;
+    Color bgColor = WebPalette.neutral100Xeff6ff;
 
     if (letter.stage == 'reviewing') {
-      textColor = const Color(0xFFD97706);
-      bgColor = const Color(0xFFFEF3C7);
+      textColor = WebPalette.warning600Xd97706;
+      bgColor = WebPalette.primary100Xfef3c7;
     } else if (letter.stage == 'archived') {
-      textColor = const Color(0xFF16A34A);
-      bgColor = const Color(0xFFF0FDF4);
+      textColor = WebPalette.success500;
+      bgColor = WebPalette.neutral100Xf0fdf4;
     }
 
     final label = letter.stageLabel.isNotEmpty

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../domain/logic/rcsi_board_helpers.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng màu vai trò, khớp `.roleS…roleI` của `rcsi-board.module.scss`.
 class RcsiRolePalette {
@@ -14,12 +16,12 @@ class RcsiRolePalette {
   const RcsiRolePalette(this.foreground, this.background, this.border);
 
   static const Map<String, RcsiRolePalette> _byRole = {
-    'S': RcsiRolePalette(Color(0xFF854D0E), Color(0xFFFEF9C3), Color(0xFFFDE68A)),
-    'R': RcsiRolePalette(Color(0xFF1E40AF), Color(0xFFDBEAFE), Color(0xFFBFDBFE)),
-    'E': RcsiRolePalette(Color(0xFF9A3412), Color(0xFFFFEDD5), Color(0xFFFED7AA)),
-    'C': RcsiRolePalette(Color(0xFF5B21B6), Color(0xFFEDE9FE), Color(0xFFDDD6FE)),
-    'A': RcsiRolePalette(Color(0xFF166534), Color(0xFFDCFCE7), Color(0xFFBBF7D0)),
-    'I': RcsiRolePalette(Color(0xFF374151), Color(0xFFF3F4F6), Color(0xFFE5E7EB)),
+    'S': RcsiRolePalette(WebPalette.warning800X854d0e, WebPalette.primary200Xfef9c3, WebPalette.primary300Xfde68a),
+    'R': RcsiRolePalette(WebPalette.info700X1e40af, WebPalette.info100Xdbeafe, WebPalette.info200Xbfdbfe),
+    'E': RcsiRolePalette(WebPalette.warning700X9a3412, WebPalette.warning100Xffedd5, WebPalette.warning200Xfed7aa),
+    'C': RcsiRolePalette(Color(0xFF5B21B6), WebPalette.info50Xede9fe, WebPalette.info100Xddd6fe),
+    'A': RcsiRolePalette(WebPalette.success700X166534, WebPalette.success50Xdcfce7, WebPalette.success100Xbbf7d0),
+    'I': RcsiRolePalette(WebPalette.neutral700X374151, WebPalette.neutral100Xf3f4f6, WebPalette.neutral200Xe5e7eb),
   };
 
   static RcsiRolePalette of(String role) => _byRole[role] ?? _byRole['I']!;
@@ -61,9 +63,9 @@ class RcsiStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg, border) = switch (status) {
-      'draft' => (const Color(0xFF92400E), const Color(0xFFFEF3C7), const Color(0xFFFDE68A)),
-      'published' => (const Color(0xFF166534), const Color(0xFFDCFCE7), const Color(0xFFBBF7D0)),
-      _ => (const Color(0xFF475569), const Color(0xFFF1F5F9), const Color(0xFFCBD5E1)),
+      'draft' => (WebPalette.warning800X92400e, WebPalette.primary100Xfef3c7, WebPalette.primary300Xfde68a),
+      'published' => (WebPalette.success700X166534, WebPalette.success50Xdcfce7, WebPalette.success100Xbbf7d0),
+      _ => (WebPalette.neutral600, WebPalette.neutral100, WebPalette.neutral300),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -140,7 +142,7 @@ class RcsiBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(isError ? Icons.error_outline_rounded : Icons.info_outline_rounded, size: 18, color: fg),
+          Icon(isError ? LucideIcons.circleAlert : LucideIcons.info, size: 18, color: fg),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -159,7 +161,7 @@ class RcsiBanner extends StatelessWidget {
             TextButton(onPressed: onRetry, child: Text('procedure.rcsi.common.retry'.tr())),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.close_rounded, size: 18, color: fg),
+            icon: Icon(LucideIcons.x, size: 18, color: fg),
             onPressed: onClose,
           ),
         ],
@@ -226,7 +228,7 @@ class RcsiSheetFrame extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.slate500),
+                    icon: const Icon(LucideIcons.x, color: AppColors.slate500),
                     tooltip: 'procedure.rcsi.common.close'.tr(),
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
@@ -286,11 +288,11 @@ class RcsiSearchField extends StatelessWidget {
         isDense: true,
         hintText: hint,
         hintStyle: const TextStyle(color: AppColors.slate400, fontSize: 13.5),
-        prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.slate400),
+        prefixIcon: const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.slate400),
+                icon: const Icon(LucideIcons.x, size: 18, color: AppColors.slate400),
                 tooltip: 'procedure.rcsi.common.clear_search'.tr(),
                 onPressed: () {
                   controller.clear();

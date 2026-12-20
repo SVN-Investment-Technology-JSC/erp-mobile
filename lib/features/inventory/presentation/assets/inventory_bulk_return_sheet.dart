@@ -4,6 +4,8 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng gỡ hàng loạt (web `BulkReturnItemEntry`).
 class InvBulkReturnEntry {
@@ -100,7 +102,7 @@ class _InventoryBulkReturnSheetState extends State<InventoryBulkReturnSheet> {
               ),
               if (missing && _items.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                InvNoticeBox('inventory.assets.bulk_missing_wh'.tr(), icon: Icons.warning_amber_rounded),
+                InvNoticeBox('inventory.assets.bulk_missing_wh'.tr(), icon: LucideIcons.triangleAlert),
               ],
             ],
           ),
@@ -112,7 +114,7 @@ class _InventoryBulkReturnSheetState extends State<InventoryBulkReturnSheet> {
             child: Text('inventory.assets.cancel'.tr()),
           ),
           ElevatedButton(
-            style: invPrimaryStyle(color: const Color(0xFFDC2626)),
+            style: invPrimaryStyle(color: WebPalette.danger500),
             onPressed: !valid || _busy ? null : _submit,
             child: Text(
               _busy ? 'inventory.assets.processing'.tr() : 'inventory.assets.bulk_submit'.tr(args: {'n': _items.length}),
@@ -132,7 +134,7 @@ class _InventoryBulkReturnSheetState extends State<InventoryBulkReturnSheet> {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: missing ? const Color(0xFFDC2626) : const Color(0xFF15803D),
+                color: missing ? WebPalette.danger500 : WebPalette.success600X15803d,
               ),
             ),
             if (_error != null) ...[const SizedBox(height: 10), InvErrorBox(_error!)],
@@ -149,7 +151,7 @@ class _InventoryBulkReturnSheetState extends State<InventoryBulkReturnSheet> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: missing ? const Color(0xFFFFFBEB) : Colors.white,
+        color: missing ? WebPalette.primary50 : Colors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.slate200),
       ),
@@ -176,7 +178,7 @@ class _InventoryBulkReturnSheetState extends State<InventoryBulkReturnSheet> {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: 'inventory.assets.bulk_remove_row'.tr(),
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.slate400),
+                icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.slate400),
                 onPressed: _busy
                     ? null
                     : () {

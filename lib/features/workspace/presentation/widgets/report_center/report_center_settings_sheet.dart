@@ -6,6 +6,7 @@ import '../../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../data/datasources/workspace_report_center_api.dart';
 import '../../../domain/models/report_center_models.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Cài đặt Trung tâm báo cáo của tenant (web `ReportCenterSettings`): bật/tắt từng báo cáo và giới hạn người xem
 /// (theo nhóm đối tượng hoặc chỉ quản trị). Chỉ người có quyền mới sửa được; máy chủ kiểm lại bằng `canEdit`.
@@ -106,7 +107,7 @@ class _SettingsBodyState extends State<_SettingsBody> {
               padding: const EdgeInsets.all(28),
               child: _error != null
                   ? Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))),
+                      Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)),
                       TextButton(onPressed: _load, child: Text('workspace.report_center.retry'.tr())),
                     ])
                   : const CircularProgressIndicator(),
@@ -126,7 +127,7 @@ class _SettingsBodyState extends State<_SettingsBody> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+                    child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
                   ),
               ]),
             ),

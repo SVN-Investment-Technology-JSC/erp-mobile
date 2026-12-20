@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../providers/analysis_provider.dart';
 import '../../../data/models/models.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProjectTestingSidebar extends StatefulWidget {
   const ProjectTestingSidebar({super.key});
@@ -58,7 +59,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.analytics_outlined, color: AppColors.amber, size: 28),
+                const Icon(LucideIcons.chartColumn, color: AppColors.amber, size: 28),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
@@ -72,7 +73,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.refresh, color: AppColors.slate400),
+                  icon: const Icon(LucideIcons.refreshCw, color: AppColors.slate400),
                   onPressed: () => provider.fetchProjects(),
                   tooltip: 'common.refresh'.tr(),
                 ),
@@ -104,7 +105,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
                         onTap: () => _showAddProjectDialog(context),
                         child: Row(
                           children: [
-                            Icon(Icons.add, color: AppColors.amber, size: 16),
+                            Icon(LucideIcons.plus, color: AppColors.amber, size: 16),
                             SizedBox(width: 4),
                             Text(
                               'widgets.sidebar.add_new'.tr(),
@@ -129,7 +130,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
                     decoration: InputDecoration(
                       hintText: 'widgets.sidebar.search_projects'.tr(),
                       hintStyle: const TextStyle(color: AppColors.slate400, fontSize: 13),
-                      prefixIcon: const Icon(Icons.search, color: AppColors.slate400, size: 18),
+                      prefixIcon: const Icon(LucideIcons.search, color: AppColors.slate400, size: 18),
                       isDense: true,
                       fillColor: AppColors.slate900,
                       filled: true,
@@ -184,14 +185,14 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           IconButton(
-                                            icon: const Icon(Icons.edit, color: AppColors.amber, size: 16),
+                                            icon: const Icon(LucideIcons.pencil, color: AppColors.amber, size: 16),
                                             onPressed: () => _showEditProjectDialog(context, project),
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(),
                                           ),
                                           const SizedBox(width: 8),
                                           IconButton(
-                                            icon: const Icon(Icons.delete, color: Colors.redAccent, size: 16),
+                                            icon: const Icon(LucideIcons.trash2, color: Colors.redAccent, size: 16),
                                             onPressed: () => _showDeleteProjectDialog(context, project),
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(),
@@ -246,7 +247,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
                               onTap: () => _showAddTestingDialog(context),
                               child: Row(
                                 children: [
-                                  Icon(Icons.add, color: AppColors.emeraldAccent, size: 16),
+                                  Icon(LucideIcons.plus, color: AppColors.emeraldAccent, size: 16),
                                   SizedBox(width: 4),
                                   Text(
                                     'widgets.sidebar.add_new'.tr(),
@@ -271,7 +272,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
                           decoration: InputDecoration(
                             hintText: 'widgets.sidebar.search_testings'.tr(),
                             hintStyle: const TextStyle(color: AppColors.slate400, fontSize: 13),
-                            prefixIcon: const Icon(Icons.search, color: AppColors.slate400, size: 18),
+                            prefixIcon: const Icon(LucideIcons.search, color: AppColors.slate400, size: 18),
                             isDense: true,
                             fillColor: AppColors.slate900,
                             filled: true,
@@ -348,14 +349,14 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 IconButton(
-                                                  icon: const Icon(Icons.edit, color: AppColors.emeraldAccent, size: 16),
+                                                  icon: const Icon(LucideIcons.pencil, color: AppColors.emeraldAccent, size: 16),
                                                   onPressed: () => _showEditTestingDialog(context, testing),
                                                   padding: EdgeInsets.zero,
                                                   constraints: const BoxConstraints(),
                                                 ),
                                                 const SizedBox(width: 8),
                                                 IconButton(
-                                                  icon: const Icon(Icons.delete, color: AppColors.roseAccent, size: 16),
+                                                  icon: const Icon(LucideIcons.trash2, color: AppColors.roseAccent, size: 16),
                                                   onPressed: () => _showDeleteTestingDialog(context, testing),
                                                   padding: EdgeInsets.zero,
                                                   constraints: const BoxConstraints(),
@@ -466,7 +467,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () async {
               if (project.projectId != null) {
                 await context.read<AnalysisProvider>().deleteProject(project.projectId!);
@@ -543,7 +544,7 @@ class _ProjectTestingSidebarState extends State<ProjectTestingSidebar> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () async {
               if (testing.testingId != null) {
                 await context.read<AnalysisProvider>().deleteTesting(testing.testingId!);

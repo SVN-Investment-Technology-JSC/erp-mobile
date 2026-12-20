@@ -11,6 +11,10 @@ import '../../../../../shared/widgets/user_avatar.dart';
 import '../../../../../core/theme/text_scale.dart';
 import '../../../../../core/app_update/app_update_service.dart';
 import '../../../../../core/app_update/app_update_widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../../core/theme/web_theme/mobile_icon_slots.dart';
 
 class HomeMobileProfileView extends StatelessWidget {
   final String userName;
@@ -93,19 +97,19 @@ class HomeMobileProfileView extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: WebPalette.info200Xbfdbfe),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: const BoxDecoration(
-                      color: Color(0xFF2563EB),
+                      color: WebPalette.info500,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.key_rounded, color: Colors.white, size: 18),
+                    child: BrandSlotIcon.lucide(MobileIconSlots.navAccount, LucideIcons.keyRound, color: Colors.white, size: 18),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -114,17 +118,17 @@ class HomeMobileProfileView extends StatelessWidget {
                       children: [
                         Text(
                           'home.profile.my_account'.tr(),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.info800X1e3a8a),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'home.profile.my_account_desc'.tr(),
-                          style: TextStyle(fontSize: 11, color: Color(0xFF3B82F6)),
+                          style: TextStyle(fontSize: 11, color: WebPalette.info400X3b82f6),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Color(0xFF2563EB), size: 20),
+                  const Icon(LucideIcons.chevronRight, color: WebPalette.info500, size: 20),
                 ],
               ),
             ),
@@ -144,11 +148,11 @@ class HomeMobileProfileView extends StatelessWidget {
               children: [
                 Text('home.profile.sec_company'.tr(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.slate400)),
                 const SizedBox(height: 12),
-                _buildProfileItem(Icons.domain, 'home.profile.tenant_code'.tr(), tenantDisplay),
+                _buildProfileItem(LucideIcons.building, 'home.profile.tenant_code'.tr(), tenantDisplay),
                 const Divider(height: 1, color: AppColors.slate100),
-                _buildProfileItem(Icons.card_membership, 'home.profile.plan'.tr(), 'Enterprise Unlimited'),
+                _buildProfileItem(LucideIcons.badgeCheck, 'home.profile.plan'.tr(), 'Enterprise Unlimited'),
                 const Divider(height: 1, color: AppColors.slate100),
-                _buildProfileItem(Icons.security, 'home.profile.security_policy'.tr(), 'home.profile.auth_standard'.tr()),
+                _buildProfileItem(LucideIcons.shield, 'home.profile.security_policy'.tr(), 'home.profile.auth_standard'.tr()),
               ],
             ),
           ),
@@ -170,7 +174,7 @@ class HomeMobileProfileView extends StatelessWidget {
                 // Phiên bản thật (PackageInfo) + trạng thái cập nhật + nút "Kiểm tra cập nhật".
                 AppUpdateVersionTile(controller: AppUpdateService.instance.controller),
                 const Divider(height: 1, color: AppColors.slate100),
-                _buildProfileItem(Icons.support_agent, 'home.profile.tech_support'.tr(), 'support@savina.vn'),
+                _buildProfileItem(LucideIcons.headset, 'home.profile.tech_support'.tr(), 'support@savina.vn', slot: MobileIconSlots.accountSupport),
               ],
             ),
           ),
@@ -186,10 +190,10 @@ class HomeMobileProfileView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 side: const BorderSide(color: AppColors.slate200),
               ),
-              leading: const Icon(Icons.text_fields_rounded, color: Color(0xFF2563EB)),
+              leading: BrandSlotIcon.lucide(MobileIconSlots.navAppearance, LucideIcons.type, color: WebPalette.info500),
               title: Text('personal.title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               subtitle: Text('account.personal_desc'.tr(), style: const TextStyle(fontSize: 12)),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(LucideIcons.chevronRight),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
             ),
           ),
@@ -214,7 +218,7 @@ class HomeMobileProfileView extends StatelessWidget {
                   );
                 }
               },
-              icon: const Icon(Icons.logout, size: 18),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.shellLogout, LucideIcons.logOut, size: 18),
               label: Text('home.profile.logout'.tr(), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red.shade50,
@@ -231,7 +235,7 @@ class HomeMobileProfileView extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileItem(IconData icon, String title, String val) {
+  Widget _buildProfileItem(IconData icon, String title, String val, {String? slot}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -239,7 +243,7 @@ class HomeMobileProfileView extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 18, color: AppColors.slate400),
+            child: BrandSlotIcon.lucide(slot, icon, size: 18, color: AppColors.slate400),
           ),
           const SizedBox(width: 12),
           Text(title, style: const TextStyle(fontSize: 13, color: AppColors.slate700)),

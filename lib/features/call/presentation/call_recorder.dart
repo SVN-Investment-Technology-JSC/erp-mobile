@@ -11,6 +11,7 @@ import '../domain/call_controller.dart';
 import '../domain/call_recording_logic.dart';
 import 'call_recording_native.dart';
 import 'call_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ghi âm cuộc gọi/cuộc họp, lưu về máy người ghi (không tải lên máy chủ, không báo cho người khác).
 ///
@@ -222,7 +223,7 @@ class CallRecorder extends ChangeNotifier {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Bỏ', style: TextStyle(color: Color(0xFFDC2626))),
+            child: const Text('Bỏ', style: TextStyle(color: WebPalette.danger500)),
           ),
           FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Lưu')),
         ],

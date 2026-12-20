@@ -16,6 +16,8 @@ import 'procedure_settings_screen.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProcedureScreen extends StatefulWidget {
   final int initialTab;
@@ -206,7 +208,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg, style: const TextStyle(fontSize: 12.5)),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+        backgroundColor: isError ? WebPalette.danger500 : WebPalette.success500,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -219,12 +221,12 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('procedure.action.withdraw'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFD97706))),
+          title: Text('procedure.action.withdraw'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.warning600Xd97706)),
           content: Text('procedure.detail.withdraw_confirm_message'.tr(args: {'stepName': stepName})),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.close'.tr())),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF59E0B), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: WebPalette.warning500, foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, true),
               child: Text('procedure.action.withdraw'.tr()),
             ),
@@ -435,13 +437,13 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
         : 'procedure.screen.subtitle_instances'.tr();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: AppColors.slate900,
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -462,18 +464,18 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
             IconButton(
               icon: _isExporting
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.file_download_outlined),
+                  : const Icon(LucideIcons.download),
               tooltip: 'procedure.export.tooltip'.tr(),
               onPressed: _isExporting || _filteredList.isEmpty ? null : _exportVisible,
             ),
           if (_permissions['canManageDefinitions'] == true)
             IconButton(
-              icon: const Icon(Icons.settings_outlined),
+              icon: const Icon(LucideIcons.settings),
               tooltip: 'procedure.settings.title'.tr(),
               onPressed: _openSettings,
             ),
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -588,25 +590,25 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: WebPalette.neutral100Xeff6ff,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
+              border: Border.all(color: WebPalette.info200Xbfdbfe),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.assignment_outlined, size: 18, color: Color(0xFF2563EB)),
+                const Icon(LucideIcons.clipboardList, size: 18, color: WebPalette.info500),
                 const SizedBox(width: 8),
                 Text(
                   'procedure.screen.view_all_instances'.tr(args: {'count': _instances.length}),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF2563EB),
+                    color: WebPalette.info500,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFF2563EB)),
+                const Icon(LucideIcons.arrowRight, size: 16, color: WebPalette.info500),
               ],
             ),
           ),
@@ -686,21 +688,21 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
               selected: _groupByProject,
               onSelected: (v) => setState(() => _groupByProject = v),
               avatar: Icon(
-                Icons.folder_outlined,
+                LucideIcons.folder,
                 size: 15,
-                color: _groupByProject ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                color: _groupByProject ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
               ),
               label: Text(
                 'procedure.group.by_project'.tr(),
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: _groupByProject ? const Color(0xFF1D4ED8) : const Color(0xFF475569),
+                  color: _groupByProject ? WebPalette.info600X1d4ed8 : WebPalette.neutral600,
                 ),
               ),
-              selectedColor: const Color(0xFFEFF6FF),
+              selectedColor: WebPalette.neutral100Xeff6ff,
               backgroundColor: Colors.white,
-              side: BorderSide(color: _groupByProject ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
+              side: BorderSide(color: _groupByProject ? WebPalette.info300X93c5fd : WebPalette.neutral200),
               showCheckmark: false,
               visualDensity: VisualDensity.compact,
             ),
@@ -713,28 +715,28 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                   if (!v) _selectedIds.clear();
                 }),
                 avatar: Icon(
-                  Icons.checklist_rounded,
+                  LucideIcons.listChecks,
                   size: 15,
-                  color: _bulkMode ? const Color(0xFFB45309) : const Color(0xFF64748B),
+                  color: _bulkMode ? WebPalette.warning700Xb45309 : WebPalette.neutral500,
                 ),
                 label: Text(
                   _bulkMode ? 'common.close'.tr() : 'procedure.bulk.select_mode'.tr(),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: _bulkMode ? const Color(0xFFB45309) : const Color(0xFF475569),
+                    color: _bulkMode ? WebPalette.warning700Xb45309 : WebPalette.neutral600,
                   ),
                 ),
-                selectedColor: const Color(0xFFFFFBEB),
+                selectedColor: WebPalette.primary50,
                 backgroundColor: Colors.white,
-                side: BorderSide(color: _bulkMode ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0)),
+                side: BorderSide(color: _bulkMode ? WebPalette.warning500 : WebPalette.neutral200),
                 showCheckmark: false,
                 visualDensity: VisualDensity.compact,
               ),
             const Spacer(),
             Text(
               '$displayTotalCount',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
             ),
           ],
         ),
@@ -745,7 +747,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF0F172A),
+              color: WebPalette.neutral900,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -758,8 +760,8 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                 OutlinedButton(
                   onPressed: _isBusyAction ? null : () => _handleBulkAction('reject'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFFCA5A5),
-                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    foregroundColor: WebPalette.danger200Xfca5a5,
+                    side: const BorderSide(color: WebPalette.danger200Xfca5a5),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -770,7 +772,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                 ElevatedButton(
                   onPressed: _isBusyAction ? null : () => _handleBulkAction('approve'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
+                    backgroundColor: WebPalette.success500,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     minimumSize: Size.zero,
@@ -829,14 +831,14 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              const Icon(Icons.history_rounded, size: 16, color: Color(0xFF475569)),
+              const Icon(LucideIcons.history, size: 16, color: WebPalette.neutral600),
               const SizedBox(width: 6),
               Text(
                 '$total hồ sơ lịch sử 1Office',
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               if (_historyLoading) ...[
@@ -855,13 +857,13 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(color: WebPalette.danger100Xfecaca),
             ),
             child: Text(
               _historyData.errorMessage!,
-              style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)),
+              style: const TextStyle(fontSize: 12, color: WebPalette.danger500),
             ),
           )
         else if (items.isNotEmpty) ...[
@@ -905,18 +907,18 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
           Text(
             '$from–$to / $totalItems',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
           ),
           const Spacer(),
           IconButton(
             onPressed: (isLoading || currentPage <= 0) ? null : () => onPageChanged(currentPage - 1),
-            icon: const Icon(Icons.chevron_left_rounded, size: 20),
+            icon: const Icon(LucideIcons.chevronLeft, size: 20),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             tooltip: 'Trang trước',
@@ -925,12 +927,12 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
               '${currentPage + 1} / $totalPages',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
             ),
           ),
           IconButton(
             onPressed: (isLoading || currentPage + 1 >= totalPages) ? null : () => onPageChanged(currentPage + 1),
-            icon: const Icon(Icons.chevron_right_rounded, size: 20),
+            icon: const Icon(LucideIcons.chevronRight, size: 20),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             tooltip: 'Trang sau',
@@ -975,15 +977,15 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        isCollapsed ? Icons.keyboard_arrow_right : Icons.keyboard_arrow_down,
+                        isCollapsed ? LucideIcons.chevronRight : LucideIcons.chevronDown,
                         size: 16,
-                        color: const Color(0xFFDC2626),
+                        color: WebPalette.danger500,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -992,7 +994,7 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFB91C1C),
+                            color: WebPalette.danger600Xb91c1c,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

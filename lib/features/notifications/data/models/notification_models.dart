@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum NotificationPriority {
   required,
@@ -32,22 +35,22 @@ enum NotificationPriority {
   Color get badgeColor {
     switch (this) {
       case NotificationPriority.required:
-        return const Color(0xFFEF4444);
+        return WebPalette.danger400Xef4444;
       case NotificationPriority.actionable:
-        return const Color(0xFFF59E0B);
+        return WebPalette.warning500;
       case NotificationPriority.informational:
-        return const Color(0xFF3B82F6);
+        return WebPalette.info400X3b82f6;
     }
   }
 
   Color get badgeBg {
     switch (this) {
       case NotificationPriority.required:
-        return const Color(0xFFFEE2E2);
+        return WebPalette.danger50Xfee2e2;
       case NotificationPriority.actionable:
-        return const Color(0xFFFEF3C7);
+        return WebPalette.primary100Xfef3c7;
       case NotificationPriority.informational:
-        return const Color(0xFFEFF6FF);
+        return WebPalette.neutral100Xeff6ff;
     }
   }
 }
@@ -129,58 +132,88 @@ enum NotificationModule {
   IconData get icon {
     switch (this) {
       case NotificationModule.hrm:
-        return Icons.people_alt_outlined;
+        return LucideIcons.users;
       case NotificationModule.procedure:
-        return Icons.account_tree_outlined;
+        return LucideIcons.network;
       case NotificationModule.workspace:
-        return Icons.dashboard_outlined;
+        return LucideIcons.layoutDashboard;
       case NotificationModule.maintenance:
-        return Icons.build_circle_outlined;
+        return LucideIcons.wrench;
       case NotificationModule.inventory:
-        return Icons.inventory_2_outlined;
+        return LucideIcons.package;
       case NotificationModule.identity:
-        return Icons.security_outlined;
+        return LucideIcons.shield;
       case NotificationModule.correspondence:
-        return Icons.mark_email_read_outlined;
+        return LucideIcons.mailOpen;
       case NotificationModule.finance:
-        return Icons.account_balance_wallet_outlined;
+        return LucideIcons.wallet;
       case NotificationModule.calendar:
-        return Icons.calendar_month_outlined;
+        return LucideIcons.calendarDays;
       case NotificationModule.mail:
-        return Icons.mail_outline_rounded;
+        return LucideIcons.mail;
       case NotificationModule.social:
-        return Icons.forum_outlined;
+        return LucideIcons.messagesSquare;
       case NotificationModule.chat:
-        return Icons.chat_bubble_outline_rounded;
+        return LucideIcons.messageCircle;
+    }
+  }
+
+  /// Vị trí icon web của nhóm thông báo (Super admin → Vị trí sử dụng icon); chưa gán thì vẽ [icon].
+  String get slot {
+    switch (this) {
+      case NotificationModule.hrm:
+        return MobileIconSlots.notificationHrm;
+      case NotificationModule.procedure:
+        return MobileIconSlots.notificationProcedure;
+      case NotificationModule.workspace:
+        return MobileIconSlots.notificationWorkspace;
+      case NotificationModule.maintenance:
+        return MobileIconSlots.notificationMaintenance;
+      case NotificationModule.inventory:
+        return MobileIconSlots.notificationInventory;
+      case NotificationModule.identity:
+        return MobileIconSlots.notificationIdentity;
+      case NotificationModule.correspondence:
+        return MobileIconSlots.moduleCorrespondence;
+      case NotificationModule.finance:
+        return MobileIconSlots.notificationFinance;
+      case NotificationModule.calendar:
+        return MobileIconSlots.moduleCalendar;
+      case NotificationModule.mail:
+        return MobileIconSlots.moduleMail;
+      case NotificationModule.social:
+        return MobileIconSlots.notificationSocial;
+      case NotificationModule.chat:
+        return MobileIconSlots.moduleChat;
     }
   }
 
   Color get color {
     switch (this) {
       case NotificationModule.hrm:
-        return const Color(0xFF0284C7);
+        return WebPalette.info700X0284c7;
       case NotificationModule.procedure:
         return const Color(0xFF8B5CF6);
       case NotificationModule.workspace:
-        return const Color(0xFF0D9488);
+        return WebPalette.info800X0d9488;
       case NotificationModule.maintenance:
-        return const Color(0xFFD97706);
+        return WebPalette.warning600Xd97706;
       case NotificationModule.inventory:
-        return const Color(0xFF059669);
+        return WebPalette.success600X059669;
       case NotificationModule.identity:
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       case NotificationModule.correspondence:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case NotificationModule.finance:
         return const Color(0xFF7C3AED);
       case NotificationModule.calendar:
-        return const Color(0xFF0EA5E9);
+        return WebPalette.info600X0ea5e9;
       case NotificationModule.mail:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case NotificationModule.social:
         return const Color(0xFFEC4899);
       case NotificationModule.chat:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
     }
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../data/models/hrm_personnel_decision_model.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class PersonnelDecisionDetailSheet extends StatefulWidget {
   final HrmPersonnelDecision decision;
@@ -130,7 +132,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -145,10 +147,10 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.description_outlined, color: Color(0xFF2563EB), size: 20),
+                  child: const Icon(LucideIcons.fileText, color: WebPalette.info500, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -163,7 +165,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                               fontFamily: 'monospace',
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E3A8A),
+                              color: WebPalette.info800X1e3a8a,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -188,14 +190,14 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                       const SizedBox(height: 2),
                       Text(
                         'hrm_decisions.detail_title'.tr(args: {'type': decision.typeLabel.toLowerCase()}),
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),
@@ -203,7 +205,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
 
           // Scrollable Content
           Expanded(
@@ -218,13 +220,13 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                     _buildDataRow('hrm_decisions.row_employee'.tr(), decision.peopleText),
                     if (!decision.isMemberType)
                       _buildDataRow('hrm_decisions.row_employee_code'.tr(), decision.employeeCode ?? '----'),
-                    _buildDataRow('hrm_decisions.row_type'.tr(), decision.typeLabel, valueColor: const Color(0xFF2563EB)),
+                    _buildDataRow('hrm_decisions.row_type'.tr(), decision.typeLabel, valueColor: WebPalette.info500),
                     if (decision.formLabel != null) _buildDataRow('hrm_decisions.row_form'.tr(), decision.formLabel!),
                     if (decision.payrollModeLabel != null)
                       _buildDataRow('hrm_decisions.row_payment'.tr(), decision.payrollModeLabel!),
                     if (decision.totalAmount != null)
                       _buildDataRow('hrm_decisions.row_total'.tr(), _formatMoney(decision.totalAmount),
-                          valueColor: const Color(0xFF059669)),
+                          valueColor: WebPalette.success600X059669),
                     _buildDataRow('hrm_decisions.row_effective_date'.tr(), _formatDate(decision.effectiveDate), isLast: true),
                   ]),
                   const SizedBox(height: 14),
@@ -256,7 +258,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                         padding: const EdgeInsets.all(12),
                         child: Text(
                           'hrm_decisions.termination_effect'.tr(),
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), height: 1.4),
+                          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700, height: 1.4),
                         ),
                       ),
                     ]),
@@ -293,7 +295,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                   _buildSectionHeader('hrm_decisions.sec_salary'.tr()),
                   _buildCard([
                     _buildDataRow('hrm_decisions.row_salary_changed'.tr(), decision.salaryChanged ? 'hrm_decisions.salary_adjusted'.tr() : 'hrm_decisions.salary_unchanged'.tr(),
-                        valueColor: decision.salaryChanged ? const Color(0xFF059669) : const Color(0xFF64748B)),
+                        valueColor: decision.salaryChanged ? WebPalette.success600X059669 : WebPalette.neutral500),
                     if (decision.salaryChanged) ...[
                       _buildComparisonRow(
                         label: 'hrm_decisions.row_base_salary'.tr(),
@@ -330,13 +332,13 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Text(
                       decision.reason.trim().isNotEmpty ? decision.reason : 'hrm_decisions.no_reason_note'.tr(),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF334155), height: 1.4),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral700, height: 1.4),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -370,7 +372,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                     if (decision.approvedAt != null) _buildDataRow('hrm_decisions.row_approved_at'.tr(), _formatDate(decision.approvedAt)),
                     if (decision.appliedAt != null) _buildDataRow('hrm_decisions.row_applied_at'.tr(), _formatDate(decision.appliedAt)),
                     if (decision.rejectedReason != null && decision.rejectedReason!.isNotEmpty)
-                      _buildDataRow('hrm_decisions.row_rejected_reason'.tr(), decision.rejectedReason!, valueColor: const Color(0xFFDC2626)),
+                      _buildDataRow('hrm_decisions.row_rejected_reason'.tr(), decision.rejectedReason!, valueColor: WebPalette.danger500),
                   ]),
                   const SizedBox(height: 20),
                 ],
@@ -383,7 +385,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
             padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).padding.bottom + 12),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              border: Border(top: BorderSide(color: WebPalette.neutral200)),
             ),
             child: Row(
               children: [
@@ -396,7 +398,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                       },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       child: Text('common.edit'.tr(), style: TextStyle(fontWeight: FontWeight.bold)),
@@ -413,8 +415,8 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                       },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
-                        foregroundColor: const Color(0xFFDC2626),
+                        side: const BorderSide(color: WebPalette.danger200Xfca5a5),
+                        foregroundColor: WebPalette.danger500,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       child: Text('common.reject'.tr(), style: TextStyle(fontWeight: FontWeight.bold)),
@@ -431,7 +433,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                         onApprove.call();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF059669),
+                        backgroundColor: WebPalette.success600X059669,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -449,12 +451,12 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                       },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
-                        backgroundColor: const Color(0xFFFEF2F2),
-                        foregroundColor: const Color(0xFFDC2626),
+                        side: const BorderSide(color: WebPalette.danger200Xfca5a5),
+                        backgroundColor: WebPalette.danger50Xfef2f2,
+                        foregroundColor: WebPalette.danger500,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      child: Text('hrm_decisions.cancel_decision'.tr(), style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                      child: Text('hrm_decisions.cancel_decision'.tr(), style: TextStyle(fontWeight: FontWeight.bold, color: WebPalette.danger500)),
                     ),
                   ),
                 ],
@@ -466,7 +468,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
                         onRetry.call();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD97706),
+                        backgroundColor: WebPalette.warning600Xd97706,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -492,7 +494,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
           fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
-          color: Color(0xFF64748B),
+          color: WebPalette.neutral500,
         ),
       ),
     );
@@ -503,7 +505,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(children: children),
     );
@@ -513,12 +515,12 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        border: isLast ? null : const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+        border: isLast ? null : const Border(bottom: BorderSide(color: WebPalette.neutral100)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -527,7 +529,7 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.bold,
-                color: valueColor ?? const Color(0xFF0F172A),
+                color: valueColor ?? WebPalette.neutral900,
                 height: 1.35,
               ),
             ),
@@ -546,14 +548,14 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        border: isLast ? null : const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+        border: isLast ? null : const Border(bottom: BorderSide(color: WebPalette.neutral100)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
             width: 100,
-            child: Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+            child: Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -562,19 +564,19 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
               children: [
                 Text(
                   before,
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
                 const SizedBox(height: 1),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.arrow_forward_rounded, size: 12, color: Color(0xFF2563EB)),
+                    const Icon(LucideIcons.arrowRight, size: 12, color: WebPalette.info500),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
                         after,
                         textAlign: TextAlign.right,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
                       ),
                     ),
                   ],
@@ -591,24 +593,24 @@ class _PersonnelDecisionDetailSheetState extends State<PersonnelDecisionDetailSh
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        border: isLast ? null : const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+        border: isLast ? null : const Border(bottom: BorderSide(color: WebPalette.neutral100)),
       ),
       child: Row(
         children: [
           Icon(
-            isApplied ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+            isApplied ? LucideIcons.circleCheck : LucideIcons.circle,
             size: 16,
-            color: isApplied ? const Color(0xFF059669) : const Color(0xFF94A3B8),
+            color: isApplied ? WebPalette.success600X059669 : WebPalette.neutral400,
           ),
           const SizedBox(width: 8),
-          Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155))),
+          Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700)),
           const Spacer(),
           Text(
             isApplied ? 'hrm_decisions.step_done'.tr() : 'hrm_decisions.step_not_applied'.tr(),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
-              color: isApplied ? const Color(0xFF059669) : const Color(0xFF94A3B8),
+              color: isApplied ? WebPalette.success600X059669 : WebPalette.neutral400,
             ),
           ),
         ],

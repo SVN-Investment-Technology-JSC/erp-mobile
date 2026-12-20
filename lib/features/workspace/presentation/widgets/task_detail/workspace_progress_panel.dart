@@ -8,6 +8,7 @@ import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'workspace_report_progress_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tab "Tiến độ" (web `tab-overview.tsx` + `progress-history-panel.tsx`): khối "Đã hoàn thành N / T đơn vị" với nút
 /// "Báo khối lượng" khi việc tính theo khối lượng, rồi lịch sử báo cáo mới nhất trước ("N%  dd/mm/yyyy · Tên" + mô tả).
@@ -86,7 +87,7 @@ class _WorkspaceProgressPanelState extends State<WorkspaceProgressPanel> {
         widget.canReport &&
         item.status != 'done' &&
         item.status != 'cancelled';
-    const muted = TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4);
+    const muted = TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4);
     final reports = _reports;
 
     return Column(
@@ -96,16 +97,16 @@ class _WorkspaceProgressPanelState extends State<WorkspaceProgressPanel> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: Text.rich(
                     TextSpan(
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral700),
                       children: [
                         TextSpan(text: 'workspace.progress.quantity_done_prefix'.tr()),
                         TextSpan(
@@ -149,7 +150,7 @@ class _WorkspaceProgressPanelState extends State<WorkspaceProgressPanel> {
     final description = report.description?.trim() ?? '';
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral100))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -160,14 +161,14 @@ class _WorkspaceProgressPanelState extends State<WorkspaceProgressPanel> {
               Expanded(
                 child: Text(
                   '${_date(report.reportedOn)} · ${UserResolver.resolveName(report.reportedBy)}',
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                 ),
               ),
             ],
           ),
           if (description.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(description, style: const TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.4)),
+            Text(description, style: const TextStyle(fontSize: 13, color: WebPalette.neutral700, height: 1.4)),
           ],
         ],
       ),

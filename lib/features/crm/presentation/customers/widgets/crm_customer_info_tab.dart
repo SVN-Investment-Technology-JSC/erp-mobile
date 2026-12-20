@@ -7,6 +7,7 @@ import '../../common/crm_dialogs.dart';
 import '../../common/crm_format.dart';
 import '../../common/crm_ui.dart';
 import '../../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Thông tin" của hồ sơ khách (web `tab === 'info'` + `ProfileNotePanel` + `CustomerAside`).
 class CrmCustomerInfoTab extends StatelessWidget {
@@ -144,7 +145,7 @@ class CrmCustomerInfoTab extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Row(
                             children: [
-                              const Icon(Icons.phone_outlined, size: 15, color: CrmColors.primary),
+                              const Icon(LucideIcons.phone, size: 15, color: CrmColors.primary),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
@@ -158,7 +159,7 @@ class CrmCustomerInfoTab extends StatelessWidget {
                       if ((primary.email ?? '').isNotEmpty)
                         Row(
                           children: [
-                            const Icon(Icons.mail_outline_rounded, size: 15, color: CrmColors.primary),
+                            const Icon(LucideIcons.mail, size: 15, color: CrmColors.primary),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
@@ -184,7 +185,7 @@ class CrmCustomerInfoTab extends StatelessWidget {
                             color: CrmColors.bg,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.person_outline_rounded, size: 20, color: CrmColors.muted),
+                          child: const Icon(LucideIcons.user, size: 20, color: CrmColors.muted),
                         ),
                         const SizedBox(height: 8),
                         Text(

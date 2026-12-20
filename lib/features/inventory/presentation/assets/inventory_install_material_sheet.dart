@@ -6,6 +6,8 @@ import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
 import 'inventory_serial_lot_pickers.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Lắp vật tư từ kho vào một thiết bị — một lệnh XUẤT (web `InstallMaterialDialog`).
 /// [parent] trống = xuất làm thiết bị / cụm gốc. [onConfirm] ném lỗi để form hiện lý do, giữ dữ liệu.
@@ -178,10 +180,10 @@ class _InventoryInstallMaterialSheetState extends State<InventoryInstallMaterial
               borderRadius: BorderRadius.circular(8),
               child: InputDecorator(
                 decoration: invInputDecoration(
-                  prefix: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+                  prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
                   suffix: _materialCode.isEmpty
-                      ? const Icon(Icons.keyboard_arrow_down_rounded)
-                      : IconButton(icon: const Icon(Icons.close, size: 16), onPressed: () => _selectMaterial('')),
+                      ? const Icon(LucideIcons.chevronDown)
+                      : IconButton(icon: const Icon(LucideIcons.x, size: 16), onPressed: () => _selectMaterial('')),
                 ),
                 child: Text(
                   picked != null ? '${picked.name} (${picked.code})' : 'inventory.assets.install_material_hint'.tr(),
@@ -227,7 +229,7 @@ class _InventoryInstallMaterialSheetState extends State<InventoryInstallMaterial
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: short ? const Color(0xFFDC2626) : const Color(0xFF166534),
+                        color: short ? WebPalette.danger500 : WebPalette.success700X166534,
                       ),
                     )
                   : null,
@@ -247,7 +249,7 @@ class _InventoryInstallMaterialSheetState extends State<InventoryInstallMaterial
               ),
               OutlinedButton.icon(
                 style: invOutlineStyle(),
-                icon: Icon(serialized ? Icons.qr_code_2 : Icons.layers_outlined, size: 16),
+                icon: Icon(serialized ? LucideIcons.qrCode : LucideIcons.layers, size: 16),
                 label: Text(serialized
                     ? 'inventory.assets.pick_serial_count'.tr(args: {'n': _serials.length, 'total': invFormatQty(amount)})
                     : 'inventory.assets.pick_lot'.tr()),
@@ -287,7 +289,7 @@ class _InventoryInstallMaterialSheetState extends State<InventoryInstallMaterial
                     : (_lots.isNotEmpty
                         ? _lots.map((l) => '${l.lotNo}: ${invFormatQty(l.quantity)}').join('; ')
                         : 'inventory.assets.install_lot_hint'.tr()),
-                style: TextStyle(fontSize: 12.5, color: serialsMissing ? const Color(0xFFB91C1C) : AppColors.slate600),
+                style: TextStyle(fontSize: 12.5, color: serialsMissing ? WebPalette.danger600Xb91c1c : AppColors.slate600),
               ),
             ],
             if (short) ...[

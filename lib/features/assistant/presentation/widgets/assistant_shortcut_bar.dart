@@ -5,24 +5,26 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/assistant_models.dart';
 import '../../data/services/assistant_service.dart';
 import '../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Biểu tượng của phím tắt (web `bB`, lucide → Material).
 const Map<String, IconData> assistantShortcutIcons = {
-  'calendar-days': Icons.calendar_month_outlined,
-  'alarm-clock': Icons.alarm,
-  'list-checks': Icons.checklist,
-  'hourglass': Icons.hourglass_empty,
-  'file-text': Icons.description_outlined,
-  'package-minus': Icons.inventory_2_outlined,
-  'wrench': Icons.build_outlined,
-  'calendar-plus': Icons.event_available_outlined,
-  'clock': Icons.schedule,
-  'plane': Icons.flight_takeoff,
-  'file-pen': Icons.edit_document,
-  'folder-plus': Icons.create_new_folder_outlined,
-  'calendar-clock': Icons.pending_actions_outlined,
-  'list-plus': Icons.playlist_add,
-  'triangle-alert': Icons.warning_amber_rounded,
+  'calendar-days': LucideIcons.calendarDays,
+  'alarm-clock': LucideIcons.alarmClock,
+  'list-checks': LucideIcons.listChecks,
+  'hourglass': LucideIcons.hourglass,
+  'file-text': LucideIcons.fileText,
+  'package-minus': LucideIcons.package,
+  'wrench': LucideIcons.wrench,
+  'calendar-plus': LucideIcons.calendarCheck,
+  'clock': LucideIcons.clock,
+  'plane': LucideIcons.plane,
+  'file-pen': LucideIcons.filePen,
+  'folder-plus': LucideIcons.folderPlus,
+  'calendar-clock': LucideIcons.clipboardClock,
+  'list-plus': LucideIcons.listPlus,
+  'triangle-alert': LucideIcons.triangleAlert,
 };
 
 const List<String> _groups = ['view', 'create'];
@@ -140,7 +142,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
-                      color: g == active ? const Color(0xFFFEF3C7) : null,
+                      color: g == active ? WebPalette.primary100Xfef3c7 : null,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
@@ -148,7 +150,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: g == active ? FontWeight.w600 : FontWeight.w500,
-                        color: g == active ? const Color(0xFF92400E) : const Color(0xFF6B7280),
+                        color: g == active ? WebPalette.warning800X92400e : WebPalette.neutral500X6b7280,
                       ),
                     ),
                   ),
@@ -160,7 +162,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                 visualDensity: VisualDensity.compact,
                 tooltip: 'assistant.shortcuts.settings'.tr(),
                 onPressed: _openSettings,
-                icon: const Icon(Icons.settings_outlined, size: 18, color: Color(0xFF6B7280)),
+                icon: const Icon(LucideIcons.settings, size: 18, color: WebPalette.neutral500X6b7280),
               ),
           ]),
           const SizedBox(height: 6),
@@ -191,7 +193,7 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
               IconButton(
                 tooltip: 'assistant.cancel'.tr(),
                 onPressed: () => setState(() => _asking = null),
-                icon: const Icon(Icons.close, size: 18),
+                icon: const Icon(LucideIcons.x, size: 18),
               ),
             ])
           else
@@ -208,8 +210,8 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                         style: OutlinedButton.styleFrom(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          side: const BorderSide(color: Color(0xFFE5E7EB)),
-                          foregroundColor: const Color(0xFF374151),
+                          side: const BorderSide(color: WebPalette.neutral200Xe5e7eb),
+                          foregroundColor: WebPalette.neutral700X374151,
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           if (assistantShortcutIcons[s.icon] != null) ...[
@@ -222,12 +224,12 @@ class _AssistantShortcutBarState extends State<AssistantShortcutBar> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 widget.counts[s.key]! > 99 ? '99+' : '${widget.counts[s.key]}',
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.warning800X92400e, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -305,7 +307,7 @@ class _ShortcutSettingsSheetState extends State<_ShortcutSettingsSheet> {
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               ),
               TextButton(onPressed: all == null || _saving ? null : _save, child: Text('assistant.save'.tr())),
-              IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, size: 20)),
+              IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.x, size: 20)),
             ]),
             if (all == null)
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
@@ -319,7 +321,7 @@ class _ShortcutSettingsSheetState extends State<_ShortcutSettingsSheet> {
                         Padding(
                           padding: const EdgeInsets.only(top: 10, bottom: 6),
                           child: Text('assistant.shortcuts.group.$g'.tr(),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF6B7280))),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral500X6b7280)),
                         ),
                         Wrap(spacing: 8, runSpacing: 8, children: [
                           for (final s in all.where((s) => s.group == g))

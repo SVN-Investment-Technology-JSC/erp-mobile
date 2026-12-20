@@ -4,6 +4,8 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'stocktake_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chọn thành viên tổ kiểm kê (web `AuditorPicker` trong create-stocktake-dialog).
 class StocktakeAuditorPicker extends StatefulWidget {
@@ -64,7 +66,7 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          const Icon(Icons.groups_outlined, size: 17, color: StocktakeUi.blue600),
+          const Icon(LucideIcons.users, size: 17, color: StocktakeUi.blue600),
           const SizedBox(width: 6),
           Expanded(
             child: Text('inventory.stocktake.auditors_title'.tr(),
@@ -105,14 +107,14 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 150),
                     child: Text(name,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E40AF))),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.info700X1e40af)),
                   ),
                   if (cand?.hasWarehouseAccess == true) ...[
                     const SizedBox(width: 4),
-                    const Icon(Icons.verified_user_outlined, size: 13, color: Color(0xFF16A34A)),
+                    const Icon(LucideIcons.shieldCheck, size: 13, color: WebPalette.success500),
                   ],
                 ]),
-                deleteIcon: const Icon(Icons.close, size: 14),
+                deleteIcon: const Icon(LucideIcons.x, size: 14),
                 deleteButtonTooltipMessage: 'inventory.stocktake.auditor_remove'.tr(args: {'name': name}),
                 onDeleted: () => widget.onToggleName(name),
               );
@@ -137,13 +139,13 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
           },
           decoration: StocktakeUi.input(
             hint: 'inventory.stocktake.auditors_search'.tr(),
-            prefix: const Icon(Icons.search, size: 18, color: AppColors.slate400),
+            prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate400),
           ).copyWith(
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'inventory.stocktake.clear_search'.tr(),
-                    icon: const Icon(Icons.cancel, size: 18, color: AppColors.slate400),
+                    icon: const Icon(LucideIcons.circleX, size: 18, color: AppColors.slate400),
                     onPressed: () => _setQuery(''),
                   ),
           ),
@@ -178,12 +180,12 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
                       textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
                 ),
               if (wh.isNotEmpty) ...[
-                _groupHeader(Icons.verified_user_outlined, const Color(0xFF16A34A),
+                _groupHeader(LucideIcons.shieldCheck, WebPalette.success500,
                     'inventory.stocktake.auditors_group_wh'.tr(), wh.length),
                 ...wh.map(_row),
               ],
               if (ext.isNotEmpty) ...[
-                _groupHeader(Icons.groups_outlined, AppColors.slate500, 'inventory.stocktake.auditors_group_ext'.tr(),
+                _groupHeader(LucideIcons.users, AppColors.slate500, 'inventory.stocktake.auditors_group_ext'.tr(),
                     ext.length),
                 ...ext.map(_row),
               ],
@@ -194,15 +196,15 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
                     _setQuery('');
                   },
                   child: Container(
-                    color: const Color(0xFFF0FDF4),
+                    color: WebPalette.neutral100Xf0fdf4,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     child: Row(children: [
-                      const Icon(Icons.add, size: 16, color: Color(0xFF16A34A)),
+                      const Icon(LucideIcons.plus, size: 16, color: WebPalette.success500),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text('inventory.stocktake.auditors_add_custom'.tr(args: {'name': q}),
                             style: const TextStyle(
-                                fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF166534))),
+                                fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.success700X166534)),
                       ),
                     ]),
                   ),
@@ -240,13 +242,13 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
     return InkWell(
       onTap: isLead ? null : () => widget.onToggleName(c.name),
       child: Container(
-        color: isLead ? AppColors.slate50 : (isSel ? const Color(0x0D2563EB) : null),
+        color: isLead ? AppColors.slate50 : (isSel ? WebPalette.info500A0d : null),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(children: [
           Icon(
             isLead
-                ? Icons.how_to_reg_outlined
-                : (isSel ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded),
+                ? LucideIcons.userCheck
+                : (isSel ? LucideIcons.squareCheckBig : LucideIcons.square),
             size: 20,
             color: isLead ? StocktakeUi.blue700 : (isSel ? StocktakeUi.blue600 : AppColors.slate300),
           ),
@@ -270,8 +272,8 @@ class _StocktakeAuditorPickerState extends State<StocktakeAuditorPicker> {
                 if (isLead)
                   StocktakeUi.tag('inventory.stocktake.auditor_lead_badge'.tr(), StocktakeUi.blue50, StocktakeUi.blue700),
                 if (c.hasWarehouseAccess)
-                  StocktakeUi.tag('inventory.stocktake.auditor_has_access'.tr(), const Color(0xFFF0FDF4),
-                      const Color(0xFF166534)),
+                  StocktakeUi.tag('inventory.stocktake.auditor_has_access'.tr(), WebPalette.neutral100Xf0fdf4,
+                      WebPalette.success700X166534),
               ]),
               Text(sub,
                   maxLines: 1,

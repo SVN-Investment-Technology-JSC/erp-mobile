@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../data/shared_repository.dart';
 import '../domain/shared_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các trường thông tin hồ sơ dùng chung cho thư mục và tài liệu (web `RecordFields`).
 class RecordDraft {
@@ -65,7 +67,7 @@ class _RecordFieldsViewState extends State<RecordFieldsView> {
               labelText: label,
               border: const OutlineInputBorder(),
               isDense: true,
-              suffixIcon: value.isEmpty ? const Icon(Icons.calendar_today_outlined, size: 18) : IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => onChanged(''))),
+              suffixIcon: value.isEmpty ? const Icon(LucideIcons.calendar, size: 18) : IconButton(icon: const Icon(LucideIcons.x, size: 18), onPressed: () => setState(() => onChanged(''))),
             ),
             child: Text(value.isEmpty ? '—' : formatSharedDate(value)),
           ),
@@ -102,7 +104,7 @@ Widget _sheetFrame(BuildContext context, String title, List<Widget> children, {S
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)))),
+          if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500))),
           const SizedBox(height: 14),
           ...children,
         ]),
@@ -199,7 +201,7 @@ class _SharedFolderSheetState extends State<SharedFolderSheet> {
           TextField(controller: _note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: 'shared.field.note'.tr(), border: const OutlineInputBorder(), isDense: true)),
           const SizedBox(height: 10),
           RecordFieldsView(draft: _record),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _name.text.trim().isNotEmpty, okLabel: 'common.save'.tr(), onOk: _save),
         ],
@@ -299,7 +301,7 @@ class _SharedUploadSheetState extends State<SharedUploadSheet> {
         [
           OutlinedButton.icon(
             onPressed: _busy ? null : _pick,
-            icon: const Icon(Icons.attach_file, size: 18),
+            icon: const Icon(LucideIcons.paperclip, size: 18),
             label: Text(_file == null ? 'shared.upload.pick'.tr() : '${_file!.name} · ${formatBytes(_size)}', overflow: TextOverflow.ellipsis),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), alignment: Alignment.centerLeft),
           ),
@@ -318,7 +320,7 @@ class _SharedUploadSheetState extends State<SharedUploadSheet> {
           TextField(controller: _tags, decoration: InputDecoration(labelText: 'shared.field.tags'.tr(), helperText: 'shared.field.tags_hint'.tr(), border: const OutlineInputBorder(), isDense: true)),
           const SizedBox(height: 10),
           RecordFieldsView(draft: _record, document: true),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _file != null && _name.text.trim().isNotEmpty, okLabel: 'shared.upload.action'.tr(), onOk: _upload),
         ],
@@ -397,13 +399,13 @@ class _SharedVersionSheetState extends State<SharedVersionSheet> {
         [
           OutlinedButton.icon(
             onPressed: _busy ? null : _pick,
-            icon: const Icon(Icons.attach_file, size: 18),
+            icon: const Icon(LucideIcons.paperclip, size: 18),
             label: Text(_file == null ? 'shared.upload.pick'.tr() : '${_file!.name} · ${formatBytes(_size)}', overflow: TextOverflow.ellipsis),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), alignment: Alignment.centerLeft),
           ),
           const SizedBox(height: 10),
           TextField(controller: _note, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: 'shared.version.note'.tr(), border: const OutlineInputBorder(), isDense: true), onChanged: (_) => setState(() {})),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _file != null, okLabel: 'shared.upload.action'.tr(), onOk: _upload),
         ],
@@ -488,7 +490,7 @@ class _SharedDocumentEditSheetState extends State<SharedDocumentEditSheet> {
           TextField(controller: _tags, decoration: InputDecoration(labelText: 'shared.field.tags'.tr(), helperText: 'shared.field.tags_hint'.tr(), border: const OutlineInputBorder(), isDense: true)),
           const SizedBox(height: 10),
           RecordFieldsView(draft: _record, document: true),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))),
           const SizedBox(height: 16),
           _actions(context, busy: _busy, enabled: _name.text.trim().isNotEmpty, okLabel: 'common.save'.tr(), onOk: _save),
         ],

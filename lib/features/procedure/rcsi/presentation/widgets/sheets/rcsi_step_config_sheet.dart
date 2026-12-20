@@ -17,6 +17,7 @@ import '../components/rcsi_common.dart';
 import '../dialogs/rcsi_confirm_dialog.dart';
 import 'rcsi_finance_step_section.dart';
 import 'rcsi_option_picker_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hook `stepConfig` — "Cấu hình bước" (web `StepConfigDialog` + `saveStepConfig` của
 /// `rcsi-board.tsx`): SLA, quy trình nối tiếp, nhánh chứa bước, lối vào thuộc tính
@@ -363,7 +364,7 @@ class _StepConfigSheetState extends State<_StepConfigSheet> {
                   child: TextButton.icon(
                     style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
                     onPressed: _openAttributes,
-                    icon: const Icon(Icons.checklist_rounded, size: 16),
+                    icon: const Icon(LucideIcons.listChecks, size: 16),
                     label: Text(
                       attributeCount > 0
                           ? 'procedure.rcsi.step_config.attributes_count'.tr(args: {'count': attributeCount})
@@ -440,7 +441,7 @@ class _BranchChooser extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+              selected ? LucideIcons.circleDot : LucideIcons.circle,
               size: 20,
               color: selected ? AppColors.primary : (enabled ? AppColors.slate400 : AppColors.slate300),
             ),

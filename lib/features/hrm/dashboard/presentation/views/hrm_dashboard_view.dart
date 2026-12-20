@@ -18,6 +18,8 @@ import '../../../requests/data/hrm_approval_progress_service.dart';
 import '../widgets/hrm_dashboard_personal_cards.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bàn làm việc HRM đồng bộ 1:1 với Web `dashboard-screen.tsx` + `my-dashboard.tsx`
 /// (theo đúng phân quyền `dashboardPlan`, bỏ khối "Thao tác nhanh" theo yêu cầu).
@@ -382,13 +384,13 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  border: Border.all(color: WebPalette.danger100Xfecaca),
                 ),
                 child: Text(
                   _boardError!,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.danger600Xb91c1c),
                 ),
               ),
             ],
@@ -470,13 +472,13 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(12),
               ),
               alignment: Alignment.center,
               child: const Text(
                 'Chưa có đơn từ nào trong tháng này.',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
               ),
             )
           else
@@ -484,10 +486,10 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
               children: items.take(4).map((e) {
                 final req = e.req;
                 final stColor = req.status == 'APPROVED'
-                    ? const Color(0xFF059669)
+                    ? WebPalette.success600X059669
                     : req.status == 'REJECTED'
-                        ? const Color(0xFFDC2626)
-                        : const Color(0xFFD97706);
+                        ? WebPalette.danger500
+                        : WebPalette.warning600Xd97706;
                 final stLabel = req.status == 'APPROVED'
                     ? 'Đã duyệt'
                     : req.status == 'REJECTED'
@@ -510,13 +512,13 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 e.date,
-                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                               ),
                             ],
                           ),
@@ -558,7 +560,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionHeader(
-            icon: const Icon(Icons.payments_outlined, size: 17, color: Color(0xFF059669)),
+            icon: const Icon(LucideIcons.banknote, size: 17, color: WebPalette.success600X059669),
             title: 'Phiếu lương gần nhất',
             actionLabel: 'Xem tất cả',
             onAction: widget.onOpenMyPayslips,
@@ -576,9 +578,9 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
@@ -588,16 +590,16 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                         children: [
                           Text(
                             periodTitle ?? 'Kỳ lương',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                           ),
                           const SizedBox(height: 2),
-                          const Text('Thực nhận', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                          const Text('Thực nhận', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                         ],
                       ),
                     ),
                     Text(
                       _formatCurrency(netVal),
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: WebPalette.success600X059669),
                     ),
                   ],
                 ),
@@ -620,14 +622,14 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
             children: [
               const Text(
                 'Thông báo',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
               ),
               if (unread > 0) ...[
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444),
+                    color: WebPalette.danger400Xef4444,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -647,9 +649,9 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                   children: [
                     Text(
                       'Xem tất cả',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF2563EB)),
+                    Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
                   ],
                 ),
               ),
@@ -674,7 +676,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                           width: 7,
                           height: 7,
                           decoration: BoxDecoration(
-                            color: n.isRead ? const Color(0xFFCBD5E1) : const Color(0xFF2563EB),
+                            color: n.isRead ? WebPalette.neutral300 : WebPalette.info500,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -687,14 +689,14 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w600,
-                              color: const Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           _relativeTime(n.createdAt),
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                         ),
                       ],
                     ),
@@ -724,18 +726,18 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
           children: [
             const Text(
               'Công việc quản lý',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
             ),
             const Spacer(),
             OutlinedButton.icon(
               onPressed: _approvalsLoading ? null : _loadApprovalCounts,
               icon: _approvalsLoading
                   ? const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.refresh_rounded, size: 14),
+                  : const Icon(LucideIcons.refreshCw, size: 14),
               label: const Text('Làm mới', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF475569),
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                foregroundColor: WebPalette.neutral600,
+                side: const BorderSide(color: WebPalette.neutral300),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -755,16 +757,16 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
+                      color: WebPalette.primary50,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.inbox_outlined, size: 16, color: Color(0xFFD97706)),
+                    child: const Icon(LucideIcons.inbox, size: 16, color: WebPalette.warning600Xd97706),
                   ),
                   const SizedBox(width: 8),
                   const Text(
                     'Cần xử lý',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                   ),
                 ],
               ),
@@ -777,7 +779,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                     onTap: widget.onOpenApprovals,
                     child: const Text(
                       'Mở Đơn từ cần xử lý',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
                   ),
                   InkWell(
@@ -788,11 +790,11 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.account_tree_outlined, size: 14, color: Color(0xFF4F46E5)),
+                        Icon(LucideIcons.network, size: 14, color: WebPalette.info500X4f46e5),
                         SizedBox(width: 4),
                         Text(
                           'Theo dõi quy trình',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF4F46E5)),
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500X4f46e5),
                         ),
                       ],
                     ),
@@ -814,18 +816,18 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                   final k = kinds[idx];
                   final info = _approvalCounts[k.key];
                   final String valueText;
-                  Color valueColor = const Color(0xFF94A3B8);
+                  Color valueColor = WebPalette.neutral400;
                   if (info == null) {
                     valueText = '...';
                   } else if (info.status == 'ok') {
                     valueText = '${info.count}';
-                    valueColor = info.count > 0 ? const Color(0xFFB45309) : const Color(0xFF94A3B8);
+                    valueColor = info.count > 0 ? WebPalette.warning700Xb45309 : WebPalette.neutral400;
                   } else if (info.status == 'forbidden') {
                     valueText = 'Không có quyền';
-                    valueColor = const Color(0xFF64748B);
+                    valueColor = WebPalette.neutral500;
                   } else {
                     valueText = 'Lỗi';
-                    valueColor = const Color(0xFFDC2626);
+                    valueColor = WebPalette.danger500;
                   }
 
                   return InkWell(
@@ -836,7 +838,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Row(
                         children: [
@@ -848,7 +850,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF1E293B),
+                                color: WebPalette.neutral800,
                               ),
                             ),
                           ),
@@ -894,17 +896,17 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: WebPalette.success50Xecfdf5,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF059669)),
+                child: const Icon(LucideIcons.calendarCheck, size: 16, color: WebPalette.success600X059669),
               ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'Quỹ nghỉ bù',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                 ),
               ),
               InkWell(
@@ -917,10 +919,10 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                   children: [
                     Text(
                       'Xem chi tiết',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
                     SizedBox(width: 2),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF2563EB)),
+                    Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
                   ],
                 ),
               ),
@@ -939,30 +941,30 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                   label: 'Khả dụng',
                   value: '$daysStr ngày',
                   sub: '${availableList.length} nhân sự',
-                  bg: const Color(0xFFECFDF5),
-                  fg: const Color(0xFF059669),
+                  bg: WebPalette.success50Xecfdf5,
+                  fg: WebPalette.success600X059669,
                 ),
                 const SizedBox(width: 8),
                 _compOffKpiBox(
                   label: 'Sắp hết hạn',
                   value: '$expiringCount',
                   sub: 'nhân sự',
-                  bg: const Color(0xFFFFFBEB),
-                  fg: const Color(0xFFD97706),
+                  bg: WebPalette.primary50,
+                  fg: WebPalette.warning600Xd97706,
                 ),
                 const SizedBox(width: 8),
                 _compOffKpiBox(
                   label: 'Đã dùng hết',
                   value: '$depletedCount',
                   sub: 'nhân sự',
-                  bg: const Color(0xFFF8FAFC),
-                  fg: const Color(0xFF475569),
+                  bg: WebPalette.neutral50,
+                  fg: WebPalette.neutral600,
                 ),
               ],
             ),
             if (availableList.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, color: WebPalette.neutral100),
               const SizedBox(height: 8),
               ...availableList.take(3).map((e) {
                 final avail = e.available == e.available.roundToDouble()
@@ -975,19 +977,19 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                       Expanded(
                         child: Text(
                           '${e.employeeName}${e.employeeCode.isNotEmpty ? ' (${e.employeeCode})' : ''}',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
+                          color: WebPalette.success50Xecfdf5,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           '$avail ngày',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.success600X059669),
                         ),
                       ),
                     ],
@@ -999,7 +1001,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
                 padding: EdgeInsets.only(top: 10),
                 child: Text(
                   'Chưa có nhân viên nào phát sinh quỹ nghỉ bù.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                 ),
               ),
           ],
@@ -1028,7 +1030,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
             Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
             const SizedBox(height: 3),
             Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: fg)),
-            Text(sub, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+            Text(sub, style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
           ],
         ),
       ),
@@ -1042,9 +1044,9 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
-          BoxShadow(color: Color(0x060F172A), blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(color: WebPalette.neutral900A06, blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
       child: child,
@@ -1056,11 +1058,11 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(12),
       ),
       alignment: Alignment.center,
-      child: Text(msg, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+      child: Text(msg, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
     );
   }
 
@@ -1079,7 +1081,7 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
           ),
         ),
         InkWell(
@@ -1090,9 +1092,9 @@ class _HrmDashboardViewState extends State<HrmDashboardView> {
             children: [
               Text(
                 actionLabel,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
               ),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF2563EB)),
+              const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
             ],
           ),
         ),

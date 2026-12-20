@@ -12,6 +12,7 @@ import 'chat_message_box.dart';
 import 'chat_timeline_filters.dart';
 import 'chat_timeline_message.dart';
 import 'chat_timeline_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 const Duration _filterDebounce = Duration(milliseconds: 300);
 const int _maxJumpPages = 20;
@@ -407,9 +408,9 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
         if (_error != null)
           Container(
             width: double.infinity,
-            color: const Color(0xFFFEF2F2),
+            color: WebPalette.danger50Xfef2f2,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+            child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
           ),
         if (widget.controlledColumn == null)
           Padding(
@@ -418,7 +419,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
               height: 30,
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -456,7 +457,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
           duration: const Duration(milliseconds: 140),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFE0E7FF) : Colors.transparent,
+            color: selected ? WebPalette.info100Xe0e7ff : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -466,7 +467,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? const Color(0xFF1E3A8A) : const Color(0xFF64748B),
+              color: selected ? WebPalette.info800X1e3a8a : WebPalette.neutral500,
             ),
           ),
         ),
@@ -508,7 +509,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                border: Border(top: BorderSide(color: WebPalette.neutral200)),
               ),
               child: SafeArea(
                 top: false,
@@ -566,7 +567,7 @@ class _TimelineColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 13, color: Color(0xFF94A3B8));
+    const muted = TextStyle(fontSize: 13, color: WebPalette.neutral400);
     // Cuộn ngược: mở cột thì ở đáy (tin mới nhất); nạp tin cũ chèn lên đầu không làm xê dịch chỗ đang đọc.
     final children = <Widget>[
       if (loading) Padding(padding: const EdgeInsets.all(12), child: Text('workspace.chat_timeline.loading'.tr(), style: muted)),
@@ -588,7 +589,7 @@ class _TimelineColumn extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Text(_dayLabel(row.day!),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral500)),
                   ),
                   const Expanded(child: Divider()),
                 ]),

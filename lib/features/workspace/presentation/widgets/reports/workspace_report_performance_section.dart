@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng Hiệu suất theo người phụ trách
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -29,7 +31,7 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
 
   Widget _buildClickableCount(int count, VoidCallback? onTap, {bool isDanger = false}) {
     if (count <= 0) {
-      return const Text('0', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)));
+      return const Text('0', style: TextStyle(fontSize: 12, color: WebPalette.neutral400));
     }
     return InkWell(
       onTap: onTap,
@@ -41,7 +43,7 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+            color: isDanger ? WebPalette.danger500 : WebPalette.info500,
             decoration: TextDecoration.underline,
           ),
         ),
@@ -59,10 +61,10 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: const Center(
-          child: Text('Chưa có ai có việc trong kỳ.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+          child: Text('Chưa có ai có việc trong kỳ.', style: TextStyle(color: WebPalette.neutral400, fontSize: 12)),
         ),
       );
     }
@@ -78,7 +80,7 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -95,12 +97,12 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
             children: [
               Text(
                 'Hiệu suất theo người',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               Spacer(),
               Text(
                 'Tính theo người phụ trách',
-                style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
               ),
             ],
           ),
@@ -115,17 +117,17 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
               dataRowMaxHeight: 48,
               horizontalMargin: 8,
               columnSpacing: 18,
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
+              headingRowColor: WidgetStateProperty.all(WebPalette.neutral50),
               columns: const [
-                DataColumn(label: Text('NGƯỜI PHỤ TRÁCH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('HOÀN THÀNH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('ĐÚNG HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('TRỄ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('TỈ LỆ ĐÚNG HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('TRỄ TB', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('GIỜ ĐÃ XONG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('ĐANG MỞ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
+                DataColumn(label: Text('NGƯỜI PHỤ TRÁCH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('HOÀN THÀNH', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('ĐÚNG HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('TRỄ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('TỈ LỆ ĐÚNG HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('TRỄ TB', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('GIỜ ĐÃ XONG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('ĐANG MỞ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
               ],
               rows: pageItems.map((row) {
                 final name = _nameOf(row.userId);
@@ -140,7 +142,7 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
                         constraints: const BoxConstraints(maxWidth: 130),
                         child: Text(
                           name,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                         ),
                       ),
                     ),
@@ -165,7 +167,7 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
                     ),
                     DataCell(
                       rate == null
-                          ? const Text('—', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)))
+                          ? const Text('—', style: TextStyle(fontSize: 12, color: WebPalette.neutral400))
                           : Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -176,28 +178,28 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
                                     child: LinearProgressIndicator(
                                       value: rate / 100,
                                       minHeight: 6,
-                                      backgroundColor: const Color(0xFFE2E8F0),
+                                      backgroundColor: WebPalette.neutral200,
                                       valueColor: AlwaysStoppedAnimation<Color>(
-                                        rate >= 80 ? const Color(0xFF2563EB) : const Color(0xFFEA580C),
+                                        rate >= 80 ? WebPalette.info500 : WebPalette.warning500Xea580c,
                                       ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                Text('$rate%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                                Text('$rate%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                               ],
                             ),
                     ),
                     DataCell(
                       Text(
                         row.averageDaysLate > 0 ? '${row.averageDaysLate} ngày' : '—',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ),
                     DataCell(
                       Text(
                         row.completedHours.toStringAsFixed(row.completedHours.truncateToDouble() == row.completedHours ? 0 : 1),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral700),
                       ),
                     ),
                     DataCell(
@@ -226,21 +228,21 @@ class _WorkspaceReportPerformanceSectionState extends State<WorkspaceReportPerfo
             children: [
               Text(
                 '${startIndex + 1}–$endIndex / ${list.length}',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(LucideIcons.chevronLeft, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _page > 1 ? () => setState(() => _page--) : null,
               ),
               Text(
                 '$_page / $totalPages',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, size: 18),
+                icon: const Icon(LucideIcons.chevronRight, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _page < totalPages ? () => setState(() => _page++) : null,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/quotes/crm_quote_layout_models.dart';
 import 'crm_quote_layout_data.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Dựng bản in báo giá theo bố cục (web `QuoteLayoutView` chế độ `preview` + `quote-layout-blocks.tsx`): trang theo mm,
 /// thu cho vừa bề ngang khung; bảng hàng rỗng có dòng "Chưa có dòng hàng". Chỉ xem, không thiết kế.
@@ -26,7 +27,7 @@ class CrmQuoteLayoutView extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(m.left * mm, m.top * mm, m.right * mm, m.bottom * mm),
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))],
           ),
           child: DefaultTextStyle(
@@ -326,7 +327,7 @@ class _BlockView extends StatelessWidget {
     final rows = crmLineTableRows(block, ctx.data.lines, 'crm.quotes.layout.ungrouped'.tr());
     final tableRows = <TableRow>[
       TableRow(
-        decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
+        decoration: const BoxDecoration(color: WebPalette.neutral100),
         children: [for (final c in columns) cell(c.extraId != null ? c.label : ctx.bind(c.label), 'center', bold: true)],
       ),
     ];
@@ -374,7 +375,7 @@ class _BlockView extends StatelessWidget {
         groups.add(
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               border: Border(left: border, right: border, bottom: border),
             ),
             padding: pad,
@@ -384,7 +385,7 @@ class _BlockView extends StatelessWidget {
       } else {
         current.add(
           TableRow(
-            decoration: block.zebra && row.stripe ? const BoxDecoration(color: Color(0xFFF8FAFC)) : null,
+            decoration: block.zebra && row.stripe ? const BoxDecoration(color: WebPalette.neutral50) : null,
             children: [for (final c in columns) cell(crmLineCellText(row.line!, c), c.align)],
           ),
         );

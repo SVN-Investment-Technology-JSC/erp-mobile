@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/datasources/workspace_chat_timeline_api.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Port của web `chat-timeline.model.ts` + `mention.model.ts` (phần dùng cho dòng thời gian).
 
@@ -183,7 +184,7 @@ Map<String, double> chipHueMap(List<StandaloneTaskItem> items) => {
     };
 
 Color chipBackground(double? hue) =>
-    hue == null ? const Color(0xFFF1F5F9) : HSLColor.fromAHSL(1, hue, 0.7, 0.93).toColor();
+    hue == null ? WebPalette.neutral100 : HSLColor.fromAHSL(1, hue, 0.7, 0.93).toColor();
 
 String excerpt(String body) {
   final flat = body.replaceAll(RegExp(r'\s+'), ' ').trim();

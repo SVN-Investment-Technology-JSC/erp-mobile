@@ -11,6 +11,8 @@ import '../utils/inventory_scope.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../widgets/dialogs/inventory_trade_item_edit_dialog.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một mặt hàng (web `TradeItemDrawer`): thông tin chung, lịch sử xuất nhập, tồn kho.
 /// Người có quyền quản lý: Sửa, Ngừng dùng, Dùng lại, Xóa.
@@ -139,9 +141,9 @@ class _InventoryTradeItemDetailScreenState extends State<InventoryTradeItemDetai
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF1F2),
+                          color: WebPalette.danger50Xfff1f2,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFDA4AF)),
+                          border: Border.all(color: WebPalette.danger200Xfda4af),
                         ),
                         child: Text('inventory.goods.inactive_notice'.tr(),
                             style: const TextStyle(fontSize: 12.5, color: Color(0xFF9F1239), height: 1.4)),
@@ -196,12 +198,12 @@ class _InventoryTradeItemDetailScreenState extends State<InventoryTradeItemDetai
     if (!caps.canManage) return const SizedBox.shrink();
     final buttons = <Widget>[
       if (m.isActive)
-        _button('inventory.goods.edit'.tr(), Icons.edit_outlined, () => _edit(m)),
+        _button('inventory.goods.edit'.tr(), LucideIcons.pencil, () => _edit(m)),
       if (m.isActive)
-        _button('inventory.goods.retire'.tr(), Icons.block_outlined, () => _retire(m), danger: true),
+        _button('inventory.goods.retire'.tr(), LucideIcons.ban, () => _retire(m), danger: true),
       if (!m.isActive)
-        _button('inventory.goods.reactivate'.tr(), Icons.restore, () => _reactivate(m), primary: true),
-      _button('inventory.goods.delete'.tr(), Icons.delete_outline, () => _delete(m), danger: true),
+        _button('inventory.goods.reactivate'.tr(), LucideIcons.archiveRestore, () => _reactivate(m), primary: true),
+      _button('inventory.goods.delete'.tr(), LucideIcons.trash2, () => _delete(m), danger: true),
     ];
     return Wrap(spacing: 8, runSpacing: 8, children: buttons);
   }
@@ -221,7 +223,7 @@ class _InventoryTradeItemDetailScreenState extends State<InventoryTradeItemDetai
       label: Text(label),
       style: OutlinedButton.styleFrom(
         foregroundColor: danger ? goodsDanger : AppColors.slate700,
-        side: BorderSide(color: danger ? const Color(0xFFFECACA) : AppColors.slate300),
+        side: BorderSide(color: danger ? WebPalette.danger100Xfecaca : AppColors.slate300),
       ),
     );
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../procedure/data/models/procedure_models.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Giới hạn điều kiện hoàn thành — contracts-workspace `MAX_COMPLETION_CONDITIONS`,
 /// `MAX_COMPLETION_CONDITION_LENGTH`.
@@ -76,7 +78,7 @@ Future<bool> confirmAddOutsideMembers(
         children: [
           Text(
             'workspace.create_item.outside_confirm_message'.tr(),
-            style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+            style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
           ),
           const SizedBox(height: 10),
           ...people.map((p) => Padding(
@@ -91,7 +93,7 @@ Future<bool> confirmAddOutsideMembers(
                       (p.positionName ?? '').isNotEmpty
                           ? p.positionName!
                           : 'workspace.create_item.no_position'.tr(),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                     ),
                   ],
                 ),
@@ -133,24 +135,24 @@ class CreateItemProcedureField extends StatelessWidget {
     Widget body;
     if (list == null) {
       body = Text('workspace.create_item.procedure_loading'.tr(),
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)));
+          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400));
     } else if (list.isEmpty) {
       body = Text('workspace.create_item.procedure_empty'.tr(),
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)));
+          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400));
     } else {
       body = Container(
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
             value: list.any((p) => p.id == selectedId) ? selectedId : null,
             isExpanded: true,
             hint: Text('workspace.create_item.procedure_placeholder'.tr(),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
-            style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral400)),
+            style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
             items: list
                 .map((p) => DropdownMenuItem(
                       value: p.id,
@@ -166,7 +168,7 @@ class CreateItemProcedureField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('workspace.create_item.procedure_label'.tr(),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
         const SizedBox(height: 6),
         body,
       ],
@@ -191,26 +193,26 @@ class CreateItemParentDoneNotice extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: WebPalette.neutral100Xeff6ff,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: WebPalette.info200Xbfdbfe),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline, size: 16, color: Color(0xFF2563EB)),
+              const Icon(LucideIcons.info, size: 16, color: WebPalette.info500),
               const SizedBox(width: 6),
               Expanded(
                 child: Text('workspace.create_item.parent_done_title'.tr(),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text('workspace.create_item.parent_done_hint'.tr(),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -246,12 +248,12 @@ PopupMenuItem<String> buildCheckedMenuItem(String value, String label, bool isSe
             label,
             style: TextStyle(
               fontSize: 13,
-              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+              color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             ),
           ),
         ),
-        if (isSelected) const Icon(Icons.check, size: 16, color: Color(0xFF2563EB)),
+        if (isSelected) const Icon(LucideIcons.check, size: 16, color: WebPalette.info500),
       ],
     ),
   );

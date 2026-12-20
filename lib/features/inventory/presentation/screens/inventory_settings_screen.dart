@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../data/models/inventory_models.dart';
 import '../../../../core/services/module_business_service.dart';
 import '../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventorySettingsScreen extends StatefulWidget {
   const InventorySettingsScreen({super.key});
@@ -55,7 +57,7 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'Làm mới',
             onPressed: _loadData,
           ),
@@ -77,7 +79,7 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,11 +89,11 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
                             children: [
                               const Text(
                                 'Danh sách Kho lưu trữ',
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                               Text(
                                 '${_overview.warehouses.length} kho',
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                               ),
                             ],
                           ),
@@ -100,27 +102,27 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.warehouse_outlined, size: 20, color: Color(0xFF2563EB)),
+                                const Icon(LucideIcons.warehouse, size: 20, color: WebPalette.info500),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(wh.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                                      Text('Mã: ${wh.code} • Loại: ${wh.type}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                                      Text(wh.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+                                      Text('Mã: ${wh.code} • Loại: ${wh.type}', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                                     ],
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: wh.isActive ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                    color: wh.isActive ? WebPalette.success50Xdcfce7 : WebPalette.neutral100,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -128,7 +130,7 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: wh.isActive ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                      color: wh.isActive ? WebPalette.success600X15803d : WebPalette.neutral500,
                                     ),
                                   ),
                                 ),

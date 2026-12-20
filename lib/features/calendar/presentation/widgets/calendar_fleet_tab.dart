@@ -10,6 +10,8 @@ import '../../domain/calendar_models.dart';
 import 'calendar_fleet_history_view.dart';
 import 'calendar_fleet_requests_view.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Điều xe" trong Lịch biểu (`/api/platform/v1/calendar/fleet...` — Mục 2).
 class CalendarFleetTab extends StatefulWidget {
@@ -171,10 +173,10 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
               children: [
                 SizedBox(
                   width: 96,
-                  child: Text(label, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                  child: Text(label, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
                 ),
                 Expanded(
-                  child: Text(value, style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A))),
+                  child: Text(value, style: const TextStyle(fontSize: 13, color: WebPalette.neutral900)),
                 ),
               ],
             ),
@@ -194,18 +196,18 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.directions_car_rounded, color: Color(0xFF0284C7)),
+                  const Icon(LucideIcons.car, color: WebPalette.info700X0284c7),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       d.vehiclePlateNo.isNotEmpty ? '${d.vehicleName} · ${d.vehiclePlateNo}' : d.vehicleName,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ),
                   if (d.isCancelled)
                     const Text(
                       'Đã huỷ',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C)),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WebPalette.danger600Xb91c1c),
                     ),
                 ],
               ),
@@ -219,7 +221,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
               line('Người dùng xe', d.requesterName ?? ''),
               line('Ghi chú', d.note),
               const SizedBox(height: 2),
-              const Text('Lịch sử điều chỉnh', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+              const Text('Lịch sử điều chỉnh', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
               const SizedBox(height: 6),
               FleetHistoryView(service: widget.service, dispatchId: d.id),
               const SizedBox(height: 6),
@@ -230,15 +232,15 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.pop(ctx, 'cancel'),
-                        icon: const Icon(Icons.cancel_outlined, size: 18, color: Color(0xFFDC2626)),
-                        label: const Text('Huỷ lịch', style: TextStyle(color: Color(0xFFDC2626))),
+                        icon: const Icon(LucideIcons.circleX, size: 18, color: WebPalette.danger500),
+                        label: const Text('Huỷ lịch', style: TextStyle(color: WebPalette.danger500)),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => Navigator.pop(ctx, 'edit'),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        icon: const Icon(LucideIcons.pencil, size: 18),
                         label: const Text('Sửa'),
                       ),
                     ),
@@ -358,7 +360,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Đóng')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+              style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
               onPressed: () {
                 final error = showReason ? fleetAdjustReasonError(reasonCtrl.text, required: reasonRequired) : null;
                 if (error != null) {
@@ -389,7 +391,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -422,26 +424,26 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'Tháng trước',
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const Icon(LucideIcons.chevronLeft),
             onPressed: widget.onMonthChanged == null ? null : () => _changeMonth(-1),
           ),
           Expanded(
             child: Text(
               'Tháng ${widget.focusedMonth.month}/${widget.focusedMonth.year} · $active chuyến',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
             ),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: 'Tháng sau',
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const Icon(LucideIcons.chevronRight),
             onPressed: widget.onMonthChanged == null ? null : () => _changeMonth(1),
           ),
           if (widget.canDispatch)
             FilledButton.icon(
               onPressed: _vehicles.isEmpty ? null : () => _openDispatchForm(),
-              icon: const Icon(Icons.directions_car_filled_outlined, size: 16),
+              icon: const Icon(LucideIcons.car, size: 16),
               label: const Text('Xếp lịch xe', style: TextStyle(fontSize: 12.5)),
             ),
         ],
@@ -459,7 +461,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: () => _openRequests(),
-              icon: const Icon(Icons.assignment_outlined, size: 16),
+              icon: const Icon(LucideIcons.clipboardList, size: 16),
               label: Text(listLabel, style: const TextStyle(fontSize: 12.5)),
             ),
           ),
@@ -468,7 +470,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
             Expanded(
               child: FilledButton.icon(
                 onPressed: _openRequestForm,
-                icon: const Icon(Icons.add_rounded, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Đăng ký xe', style: TextStyle(fontSize: 12.5)),
               ),
             ),
@@ -519,7 +521,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
             children: const ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
                 .map((l) => Expanded(
                       child: Center(
-                        child: Text(l, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                        child: Text(l, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral500)),
                       ),
                     ))
                 .toList(),
@@ -547,9 +549,9 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                             height: 46,
                             margin: const EdgeInsets.all(1.5),
                             decoration: BoxDecoration(
-                              color: selected ? const Color(0xFFE0F2FE) : null,
+                              color: selected ? WebPalette.info100Xe0f2fe : null,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: selected ? const Color(0xFF0284C7) : Colors.transparent, width: 1.5),
+                              border: Border.all(color: selected ? WebPalette.info700X0284c7 : Colors.transparent, width: 1.5),
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -559,7 +561,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                                   height: 24,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: isToday ? const Color(0xFF2563EB) : null,
+                                    color: isToday ? WebPalette.info500 : null,
                                     shape: BoxShape.circle,
                                   ),
                                   child: Text(
@@ -567,7 +569,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
-                                      color: isToday ? Colors.white : const Color(0xFF0F172A),
+                                      color: isToday ? Colors.white : WebPalette.neutral900,
                                     ),
                                   ),
                                 ),
@@ -617,7 +619,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
       child: Row(
         children: [
           Expanded(
-            child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+            child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
           ),
           if (day != null)
             TextButton(
@@ -638,8 +640,8 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(width: 62, child: Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
-              Expanded(child: Text(value, style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)))),
+              SizedBox(width: 62, child: Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
+              Expanded(child: Text(value, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700))),
             ],
           ),
         );
@@ -656,10 +658,10 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
       onTap: () => _showDispatchDetail(d),
       child: Container(
         decoration: BoxDecoration(
-          color: cancelled ? const Color(0xFFF8FAFC) : Colors.white,
+          color: cancelled ? WebPalette.neutral50 : Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: highlighted ? const Color(0xFF2563EB) : (cancelled ? const Color(0xFFE2E8F0) : const Color(0xFFBAE6FD)),
+            color: highlighted ? WebPalette.info500 : (cancelled ? WebPalette.neutral200 : WebPalette.info200Xbae6fd),
             width: highlighted ? 2 : 1,
           ),
         ),
@@ -683,7 +685,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: cancelled ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                                color: cancelled ? WebPalette.neutral400 : WebPalette.neutral900,
                                 decoration: cancelled ? TextDecoration.lineThrough : null,
                               ),
                             ),
@@ -691,7 +693,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: cancelled ? const Color(0xFFFEE2E2) : const Color(0xFFF1F5F9),
+                              color: cancelled ? WebPalette.danger50Xfee2e2 : WebPalette.neutral100,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
@@ -699,18 +701,18 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: cancelled ? const Color(0xFFB91C1C) : const Color(0xFF475569),
+                                color: cancelled ? WebPalette.danger600Xb91c1c : WebPalette.neutral600,
                               ),
                             ),
                           ),
                           if (!cancelled && widget.canDispatch) ...[
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 18, color: Color(0xFF475569)),
+                              icon: const Icon(LucideIcons.pencil, size: 18, color: WebPalette.neutral600),
                               visualDensity: VisualDensity.compact,
                               onPressed: () => _openDispatchForm(editing: d),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.cancel_outlined, size: 18, color: Color(0xFFDC2626)),
+                              icon: const Icon(LucideIcons.circleX, size: 18, color: WebPalette.danger500),
                               visualDensity: VisualDensity.compact,
                               onPressed: () => _confirmCancel(d),
                             ),
@@ -718,7 +720,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(timeLabel, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0369A1))),
+                      Text(timeLabel, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info800X0369a1)),
                       _labelled('Tài xế', d.driverName ?? ''),
                       _labelled('Đến', d.destination),
                       _labelled('Dự án', d.projects.join('; ')),
@@ -797,7 +799,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDC2626))),
+                                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger500)),
                                 const SizedBox(height: 10),
                                 OutlinedButton(onPressed: _load, child: const Text('Thử lại')),
                               ],
@@ -812,7 +814,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                               Center(
                                 child: Text(
                                   day == null ? 'Chưa có lịch điều xe nào trong tháng này.' : 'Không có xe nào đi trong ngày này.',
-                                  style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                                  style: const TextStyle(color: WebPalette.neutral400, fontSize: 13),
                                 ),
                               ),
                             ],
@@ -910,7 +912,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
     if (reasonOn) {
       final problem = fleetAdjustReasonError(_reasonCtrl.text, required: _history?.reasonRequired ?? false);
       if (problem != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem), backgroundColor: const Color(0xFFDC2626), behavior: SnackBarBehavior.floating));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem), backgroundColor: WebPalette.danger500, behavior: SnackBarBehavior.floating));
         return;
       }
     }
@@ -964,7 +966,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -978,7 +980,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
       builder: (ctx) => AlertDialog(
         title: Text(
           conflict.resource == 'driver' ? 'Trùng lịch tài xế' : 'Trùng lịch xe công ty',
-          style: const TextStyle(color: Color(0xFFB91C1C), fontWeight: FontWeight.w700),
+          style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontWeight: FontWeight.w700),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1086,7 +1088,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
                     ),
                     if (_periods.length > 1)
                       IconButton(
-                        icon: const Icon(Icons.close, size: 18, color: Color(0xFFDC2626)),
+                        icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                         onPressed: () => setState(() => _periods.removeAt(i)),
                       ),
                   ],
@@ -1103,7 +1105,7 @@ class _FleetDispatchFormSheetState extends State<_FleetDispatchFormSheet> {
                     ));
                   });
                 },
-                icon: const Icon(Icons.add_rounded, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: const Text('Thêm khoảng thời gian (xếp nhiều lượt)'),
               ),
             const SizedBox(height: 6),

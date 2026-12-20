@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bộ khối giao diện dùng chung của CRM (cùng kiểu Tài chính/Kho): nền slate-50, thẻ trắng bo 12 viền slate-200,
 /// chữ slate-900/500, nút chính xanh #2563EB (web `colorPrimary`).
 class CrmColors {
   CrmColors._();
-  static const Color bg = Color(0xFFF8FAFC);
+  static const Color bg = WebPalette.neutral50;
   static const Color card = Colors.white;
-  static const Color border = Color(0xFFE2E8F0);
-  static const Color divider = Color(0xFFF1F5F9);
-  static const Color text = Color(0xFF0F172A);
-  static const Color body = Color(0xFF334155);
-  static const Color muted = Color(0xFF64748B);
-  static const Color faint = Color(0xFF94A3B8);
-  static const Color primary = Color(0xFF2563EB);
-  static const Color primarySoft = Color(0xFFEFF6FF);
-  static const Color link = Color(0xFF1D4ED8);
-  static const Color success = Color(0xFF059669);
-  static const Color warning = Color(0xFFD97706);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color border = WebPalette.neutral200;
+  static const Color divider = WebPalette.neutral100;
+  static const Color text = WebPalette.neutral900;
+  static const Color body = WebPalette.neutral700;
+  static const Color muted = WebPalette.neutral500;
+  static const Color faint = WebPalette.neutral400;
+  static const Color primary = WebPalette.info500;
+  static const Color primarySoft = WebPalette.neutral100Xeff6ff;
+  static const Color link = WebPalette.info600X1d4ed8;
+  static const Color success = WebPalette.success600X059669;
+  static const Color warning = WebPalette.warning600Xd97706;
+  static const Color danger = WebPalette.danger500;
 }
 
 /// AppBar trắng chuẩn của các màn CRM.
@@ -133,11 +134,11 @@ class CrmCard extends StatelessWidget {
 
 /// Tông màu nhãn trạng thái (web `StatusPill` tone).
 enum CrmTone {
-  neutral(Color(0xFFF1F5F9), Color(0xFFE2E8F0), Color(0xFF475569)),
-  info(Color(0xFFEFF6FF), Color(0xFFBFDBFE), Color(0xFF1D4ED8)),
-  success(Color(0xFFECFDF5), Color(0xFFA7F3D0), Color(0xFF047857)),
-  warning(Color(0xFFFFFBEB), Color(0xFFFDE68A), Color(0xFFB45309)),
-  danger(Color(0xFFFEF2F2), Color(0xFFFECACA), Color(0xFFB91C1C));
+  neutral(WebPalette.neutral100, WebPalette.neutral200, WebPalette.neutral600),
+  info(WebPalette.neutral100Xeff6ff, WebPalette.info200Xbfdbfe, WebPalette.info600X1d4ed8),
+  success(WebPalette.success50Xecfdf5, WebPalette.success200Xa7f3d0, WebPalette.success700X047857),
+  warning(WebPalette.primary50, WebPalette.primary300Xfde68a, WebPalette.warning700Xb45309),
+  danger(WebPalette.danger50Xfef2f2, WebPalette.danger100Xfecaca, WebPalette.danger600Xb91c1c);
 
   const CrmTone(this.bg, this.border, this.fg);
   final Color bg;
@@ -384,7 +385,7 @@ class CrmButton extends StatelessWidget {
       return OutlinedButton(
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
-          side: BorderSide(color: danger ? const Color(0xFFFECACA) : CrmColors.border),
+          side: BorderSide(color: danger ? WebPalette.danger100Xfecaca : CrmColors.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
         onPressed: action,
@@ -394,6 +395,7 @@ class CrmButton extends StatelessWidget {
     return FilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: color,
+        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       onPressed: action,
@@ -411,7 +413,7 @@ void showCrmSnack(BuildContext context, String message, {bool error = false}) {
     SnackBar(
       content: Text(message),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: error ? const Color(0xFFB91C1C) : CrmColors.text,
+      backgroundColor: error ? WebPalette.danger600Xb91c1c : CrmColors.text,
     ),
   );
 }

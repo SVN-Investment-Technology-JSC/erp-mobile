@@ -7,6 +7,8 @@ import '../../domain/ledger/ledger_models.dart';
 import '../utils/inventory_csv_exporter.dart';
 import '../utils/inventory_scope.dart';
 import 'ledger_format.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// "Nhu cầu cấp phát vật tư từ Quy trình (Bảng kê CSV)" — web material-requisitions-card.tsx.
 class LedgerRequisitionsCard extends StatefulWidget {
@@ -36,7 +38,7 @@ class LedgerRequisitionsCard extends StatefulWidget {
 class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
   String? _expanded;
 
-  static const _blue = Color(0xFF2563EB);
+  static const _blue = WebPalette.info500;
 
   Future<void> _downloadCsv(ProcedureRequisition req) async {
     final rows = <List<Object?>>[
@@ -85,8 +87,8 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
             children: [
               Container(
                 padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.table_chart_outlined, size: 18, color: _blue),
+                decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(8)),
+                child: const Icon(LucideIcons.table2, size: 18, color: _blue),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -106,8 +108,8 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
                 widget.loading
                     ? 'inventory.ledger.req_updating'.tr()
                     : 'inventory.ledger.req_count'.tr(args: {'n': reqs.length}),
-                bg: reqs.isNotEmpty ? const Color(0xFFDBEAFE) : AppColors.slate100,
-                fg: reqs.isNotEmpty ? const Color(0xFF1D4ED8) : AppColors.slate500,
+                bg: reqs.isNotEmpty ? WebPalette.info100Xdbeafe : AppColors.slate100,
+                fg: reqs.isNotEmpty ? WebPalette.info600X1d4ed8 : AppColors.slate500,
               ),
             ],
           ),
@@ -152,11 +154,11 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
   Widget _tierBadge(String tier, String text) {
     switch (tier) {
       case 'single_ready':
-        return _pill(text, bg: const Color(0xFFECFDF5), fg: const Color(0xFF047857), border: const Color(0xFFA7F3D0));
+        return _pill(text, bg: WebPalette.success50Xecfdf5, fg: WebPalette.success700X047857, border: WebPalette.success200Xa7f3d0);
       case 'transfer_needed':
-        return _pill(text, bg: const Color(0xFFFFFBEB), fg: const Color(0xFFB45309), border: const Color(0xFFFDE68A));
+        return _pill(text, bg: WebPalette.primary50, fg: WebPalette.warning700Xb45309, border: WebPalette.primary300Xfde68a);
       default:
-        return _pill(text, bg: const Color(0xFFFEF2F2), fg: const Color(0xFFB91C1C), border: const Color(0xFFFECACA));
+        return _pill(text, bg: WebPalette.danger50Xfef2f2, fg: WebPalette.danger600Xb91c1c, border: WebPalette.danger100Xfecaca);
     }
   }
 
@@ -178,10 +180,10 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
 
     final Widget status = req.fulfilmentStatus == 'PARTIAL'
         ? _pill('inventory.ledger.req_partial'.tr(),
-            bg: const Color(0xFFFFFBEB), fg: const Color(0xFFB45309), border: const Color(0xFFFDE68A))
+            bg: WebPalette.primary50, fg: WebPalette.warning700Xb45309, border: WebPalette.primary300Xfde68a)
         : approved
             ? _pill('inventory.ledger.req_approved'.tr(),
-                bg: const Color(0xFFECFDF5), fg: const Color(0xFF047857), border: const Color(0xFFA7F3D0))
+                bg: WebPalette.success50Xecfdf5, fg: WebPalette.success700X047857, border: WebPalette.success200Xa7f3d0)
             : _pill('inventory.ledger.req_pending'.tr(),
                 bg: AppColors.slate100, fg: AppColors.slate600, border: AppColors.slate200);
 
@@ -208,19 +210,19 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                          border: Border.all(color: WebPalette.info200Xbfdbfe),
                         ),
                         child: Text(req.code,
                             style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
                                 fontFamily: 'monospace',
-                                color: Color(0xFF1D4ED8))),
+                                color: WebPalette.info600X1d4ed8)),
                       ),
                       const Spacer(),
-                      Icon(expanded ? Icons.expand_less : Icons.expand_more, size: 20, color: AppColors.slate500),
+                      Icon(expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 20, color: AppColors.slate500),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -239,10 +241,10 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
                   ]),
                   const SizedBox(height: 6),
                   Wrap(spacing: 12, runSpacing: 4, children: [
-                    _meta(Icons.inventory_2_outlined,
+                    _meta(LucideIcons.package,
                         'inventory.ledger.req_lines'.tr(args: {'n': req.lines.length, 'total': LedgerFormat.number(total)})),
-                    _meta(Icons.description_outlined, req.csvFileName),
-                    _meta(Icons.schedule, LedgerFormat.date(req.startedAt)),
+                    _meta(LucideIcons.fileText, req.csvFileName),
+                    _meta(LucideIcons.clock, LedgerFormat.date(req.startedAt)),
                   ]),
                 ],
               ),
@@ -280,7 +282,7 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
             TextButton.icon(
               onPressed: () => Navigator.of(context)
                   .push(MaterialPageRoute<void>(builder: (_) => const ProcedureScreen(initialTab: 0))),
-              icon: const Icon(Icons.open_in_new, size: 13),
+              icon: const Icon(LucideIcons.externalLink, size: 13),
               label: Text('inventory.ledger.req_view_origin'.tr()),
               style: TextButton.styleFrom(
                 foregroundColor: _blue,
@@ -294,20 +296,20 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
               onPressed: () => _downloadCsv(req),
-              icon: const Icon(Icons.download_rounded, size: 15),
+              icon: const Icon(LucideIcons.download, size: 15),
               label: Text('inventory.ledger.req_download_csv'.tr()),
               style: _outlined(),
             ),
             if (widget.onCheckStock != null && req.lines.isNotEmpty)
               OutlinedButton.icon(
                 onPressed: () => widget.onCheckStock!(req.lines.first.materialCode),
-                icon: const Icon(Icons.inventory_outlined, size: 15, color: AppColors.emerald600),
+                icon: const Icon(LucideIcons.package, size: 15, color: AppColors.emerald600),
                 label: Text('inventory.ledger.req_check_stock'.tr()),
                 style: _outlined(),
               ),
             ElevatedButton.icon(
               onPressed: canIssue ? () => widget.onOpenIssue(req) : null,
-              icon: const Icon(Icons.north_east, size: 15),
+              icon: const Icon(LucideIcons.arrowUpRight, size: 15),
               label: Text(req.lines.length > 1
                   ? 'inventory.ledger.req_process_n'.tr(args: {'n': req.lines.length})
                   : 'inventory.ledger.req_process'.tr()),
@@ -352,8 +354,8 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
       _ => 'inventory.ledger.req_action_shortage'.tr(),
     };
     final actionColor = switch (r.tier) {
-      'single_ready' => const Color(0xFF16A34A),
-      'transfer_needed' => const Color(0xFFD97706),
+      'single_ready' => WebPalette.success500,
+      'transfer_needed' => WebPalette.warning600Xd97706,
       _ => _blue,
     };
     // Tồn từng kho (web hiện ở tooltip).
@@ -418,16 +420,16 @@ class _LedgerRequisitionsCardState extends State<LedgerRequisitionsCard> {
             if (widget.onCheckStock != null)
               OutlinedButton.icon(
                 onPressed: () => widget.onCheckStock!(line.materialCode),
-                icon: const Icon(Icons.visibility_outlined, size: 13),
+                icon: const Icon(LucideIcons.eye, size: 13),
                 label: Text('inventory.ledger.req_peek'.tr()),
                 style: _small(AppColors.slate600, AppColors.slate300),
               ),
             if (r.tier == 'transfer_needed' && widget.onOpenTransfer != null && widget.canWriteTransactions)
               OutlinedButton.icon(
                 onPressed: () => widget.onOpenTransfer!(line.materialCode),
-                icon: const Icon(Icons.swap_horiz, size: 13),
+                icon: const Icon(LucideIcons.arrowLeftRight, size: 13),
                 label: Text('inventory.ledger.req_transfer'.tr()),
-                style: _small(const Color(0xFFB45309), const Color(0xFFFCD34D)),
+                style: _small(WebPalette.warning700Xb45309, WebPalette.primary400Xfcd34d),
               ),
             TextButton(
               onPressed: canIssue ? () => widget.onOpenIssue(req) : null,

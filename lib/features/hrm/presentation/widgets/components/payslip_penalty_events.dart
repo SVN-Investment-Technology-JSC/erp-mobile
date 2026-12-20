@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../core/utils/payslip_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết từng lần bị trừ của khoản phạt theo bậc (web phiếu lương): mặc định thu gọn, bấm "Xem chi tiết (n lần)" mở
 /// bảng Ngày / Phút muộn / Lần / Số tiền; cột phút chỉ có khi máy chủ gửi số phút (đi muộn).
@@ -15,8 +17,8 @@ class PayslipPenaltyEvents extends StatefulWidget {
 class _PayslipPenaltyEventsState extends State<PayslipPenaltyEvents> {
   bool _open = false;
 
-  static const _head = TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF64748B));
-  static const _cell = TextStyle(fontSize: 11, color: Color(0xFF334155));
+  static const _head = TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: WebPalette.neutral500);
+  static const _cell = TextStyle(fontSize: 11, color: WebPalette.neutral700);
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +38,9 @@ class _PayslipPenaltyEventsState extends State<PayslipPenaltyEvents> {
               children: [
                 Text(
                   _open ? 'Thu gọn' : 'Xem chi tiết (${events.length} lần)',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info500),
                 ),
-                Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: const Color(0xFF2563EB)),
+                Icon(_open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: WebPalette.info500),
               ],
             ),
           ),
@@ -48,9 +50,9 @@ class _PayslipPenaltyEventsState extends State<PayslipPenaltyEvents> {
             key: const Key('payslipPenaltyTable'),
             margin: const EdgeInsets.only(top: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Table(
               columnWidths: {

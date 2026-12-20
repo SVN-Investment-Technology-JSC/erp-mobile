@@ -15,12 +15,18 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_chat_sheets.dart';
 import 'connect_group_info_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chọn tệp để đính kèm (thay được khi test). Trả (tên, nội dung).
 typedef ConnectFilePicker = Future<List<({String name, List<int> bytes})>> Function({required bool imagesOnly});
 
 Future<List<({String name, List<int> bytes})>> _defaultPicker({required bool imagesOnly}) async {
-  final files = await FilePicker.pickFiles(type: imagesOnly ? FileType.image : FileType.any);
+  // Ảnh và video (máy chủ nhận video); iPhone trả bản tương thích (HEIC thành JPEG, HEVC thành H.264).
+  final files = await FilePicker.pickFiles(
+    type: imagesOnly ? FileType.media : FileType.any,
+    darwinOptions: const DarwinOptions(assetRepresentationMode: DarwinAssetRepresentationMode.compatible),
+  );
   final out = <({String name, List<int> bytes})>[];
   for (final f in files) {
     out.add((name: f.name, bytes: await f.readAsBytes()));
@@ -358,7 +364,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
             key: const Key('callButton'),
             tooltip: 'connect.chat.call'.tr(),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(Icons.videocam_outlined, size: 22, color: Color(0xFF475569)),
+            icon: const Icon(LucideIcons.video, size: 22, color: WebPalette.neutral600),
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               try {

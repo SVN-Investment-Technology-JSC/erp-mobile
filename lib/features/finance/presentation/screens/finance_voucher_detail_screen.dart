@@ -18,6 +18,8 @@ import '../widgets/voucher_detail/voucher_detail_misc_cards.dart';
 import '../widgets/voucher_detail/voucher_detail_parts.dart';
 import '../widgets/voucher_detail/voucher_detail_process_panels.dart';
 import '../widgets/voucher_detail/voucher_post_approval_dialogs.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _k = 'finance.voucher_detail';
 
@@ -316,43 +318,43 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
     String t(String key) => '$_k.action.$key'.tr();
     VoucherDetailAction build(FinanceVoucherAction a) => switch (a) {
           FinanceVoucherAction.editSourced =>
-            VoucherDetailAction(label: t('edit_sourced'), icon: Icons.edit_outlined, onPressed: _openForm),
+            VoucherDetailAction(label: t('edit_sourced'), icon: LucideIcons.pencil, onPressed: _openForm),
           FinanceVoucherAction.returnSource => VoucherDetailAction(
-              label: t('return_source'), icon: Icons.reply_rounded, style: VoucherActionStyle.danger, onPressed: _returnSource),
+              label: t('return_source'), icon: LucideIcons.reply, style: VoucherActionStyle.danger, onPressed: _returnSource),
           FinanceVoucherAction.post => VoucherDetailAction(
-              label: t('post'), icon: Icons.library_add_check_outlined, style: VoucherActionStyle.primary, onPressed: _post),
+              label: t('post'), icon: LucideIcons.copyCheck, style: VoucherActionStyle.primary, onPressed: _post),
           FinanceVoucherAction.takeOver =>
-            VoucherDetailAction(label: t('take_over'), icon: Icons.how_to_reg_outlined, onPressed: _takeOver),
+            VoucherDetailAction(label: t('take_over'), icon: LucideIcons.userCheck, onPressed: _takeOver),
           FinanceVoucherAction.unpostSource => VoucherDetailAction(
-              label: t('unpost_source'), icon: Icons.undo_rounded, style: VoucherActionStyle.danger, onPressed: _unpostSource),
+              label: t('unpost_source'), icon: LucideIcons.undo2, style: VoucherActionStyle.danger, onPressed: _unpostSource),
           FinanceVoucherAction.retryReversal => VoucherDetailAction(
               label: t('retry_reversal'),
-              icon: Icons.refresh_rounded,
+              icon: LucideIcons.refreshCw,
               onPressed: () => _act(() => _repo.retrySourceReversal(v.id), '$_k.action.retry_reversal_success'),
             ),
-          FinanceVoucherAction.edit => VoucherDetailAction(label: t('edit'), icon: Icons.edit_outlined, onPressed: _openForm),
+          FinanceVoucherAction.edit => VoucherDetailAction(label: t('edit'), icon: LucideIcons.pencil, onPressed: _openForm),
           FinanceVoucherAction.submit => VoucherDetailAction(
-              label: t('submit'), icon: Icons.send_rounded, style: VoucherActionStyle.primary, onPressed: _submit),
+              label: t('submit'), icon: LucideIcons.send, style: VoucherActionStyle.primary, onPressed: _submit),
           FinanceVoucherAction.approve => VoucherDetailAction(
-              label: t('approve'), icon: Icons.check_rounded, style: VoucherActionStyle.primary, onPressed: _approve),
+              label: t('approve'), icon: LucideIcons.check, style: VoucherActionStyle.primary, onPressed: _approve),
           FinanceVoucherAction.reject => VoucherDetailAction(
-              label: t('reject'), icon: Icons.close_rounded, style: VoucherActionStyle.danger, onPressed: _reject),
+              label: t('reject'), icon: LucideIcons.x, style: VoucherActionStyle.danger, onPressed: _reject),
           FinanceVoucherAction.retryProcedure => VoucherDetailAction(
               label: v.procedure?.syncStatus == 'CONFLICT' ? t('reapply') : t('retry'),
-              icon: Icons.refresh_rounded,
+              icon: LucideIcons.refreshCw,
               onPressed: () => _act(() => _repo.retryProcedure(v.id), '$_k.action.retry_success'),
             ),
           FinanceVoucherAction.linkProject =>
-            VoucherDetailAction(label: t('link_project'), icon: Icons.link_rounded, onPressed: _linkProject),
+            VoucherDetailAction(label: t('link_project'), icon: LucideIcons.link2, onPressed: _linkProject),
           FinanceVoucherAction.editApproved =>
-            VoucherDetailAction(label: t('edit_approved'), icon: Icons.edit_outlined, onPressed: _editApproved),
+            VoucherDetailAction(label: t('edit_approved'), icon: LucideIcons.pencil, onPressed: _editApproved),
           FinanceVoucherAction.duplicate =>
-            VoucherDetailAction(label: t('duplicate'), icon: Icons.content_copy_rounded, onPressed: _duplicate),
-          FinanceVoucherAction.cancel => VoucherDetailAction(label: t('cancel'), icon: Icons.block_rounded, onPressed: _cancel),
+            VoucherDetailAction(label: t('duplicate'), icon: LucideIcons.copy, onPressed: _duplicate),
+          FinanceVoucherAction.cancel => VoucherDetailAction(label: t('cancel'), icon: LucideIcons.ban, onPressed: _cancel),
           FinanceVoucherAction.reverse => VoucherDetailAction(
-              label: t('reverse'), icon: Icons.undo_rounded, style: VoucherActionStyle.danger, onPressed: _reverse),
+              label: t('reverse'), icon: LucideIcons.undo2, style: VoucherActionStyle.danger, onPressed: _reverse),
           FinanceVoucherAction.delete =>
-            VoucherDetailAction(label: t('delete'), icon: Icons.delete_outline_rounded, onPressed: _delete),
+            VoucherDetailAction(label: t('delete'), icon: LucideIcons.trash2, onPressed: _delete),
         };
     return financeVoucherActions(v, canDuplicate: caps.of(v.kind).create).map(build).toList();
   }
@@ -409,9 +411,9 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: WebPalette.primary50,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: WebPalette.primary300Xfde68a),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,14 +423,14 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
                   TextSpan(text: '$_k.missing_title'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
                   TextSpan(text: ' $missing'),
                 ]),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF78350F), height: 1.4),
+                style: const TextStyle(fontSize: 13, color: WebPalette.warning800X78350f, height: 1.4),
               ),
               if (financeCanFillMissing(v))
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
                     onPressed: _busy ? null : _openForm,
-                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    icon: const Icon(LucideIcons.pencil, size: 16),
                     label: Text('$_k.missing_fill'.tr()),
                   ),
                 ),

@@ -10,6 +10,7 @@ import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import 'crm_quote_form_parts.dart';
 import 'crm_quote_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Cột thông tin chọn được (contracts `QUOTE_LINE_PICKER_COLUMNS`); Mã và Số lượng luôn hiện.
 const List<String> kCrmQuotePickerColumns = [
@@ -283,7 +284,7 @@ class _PickerSheetState extends State<_PickerSheet> {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: selected ? CrmColors.primarySoft : Colors.white,
-        border: Border.all(color: invalid ? CrmColors.danger : (selected ? const Color(0xFFBFDBFE) : CrmColors.border)),
+        border: Border.all(color: invalid ? CrmColors.danger : (selected ? WebPalette.info200Xbfdbfe : CrmColors.border)),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(

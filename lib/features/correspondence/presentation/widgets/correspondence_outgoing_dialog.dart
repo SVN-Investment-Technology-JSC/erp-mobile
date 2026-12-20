@@ -6,6 +6,8 @@ import '../../domain/models/correspondence_models.dart';
 import '../../domain/repositories/i_correspondence_repository.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CorrespondenceOutgoingDialog extends StatefulWidget {
   final VoidCallback? onCreated;
@@ -156,7 +158,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('common.cancel'.tr())),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7)),
+            style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, textController.text.trim()),
             child: Text('common.add'.tr(), style: const TextStyle(color: Colors.white)),
           ),
@@ -227,7 +229,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
           content: Text(uploadFailed
               ? 'correspondence.outgoing.created_upload_failed'.tr(args: {'no': letter.displayNo})
               : 'correspondence.outgoing.created'.tr(args: {'no': letter.displayNo})),
-          backgroundColor: uploadFailed ? const Color(0xFFD97706) : const Color(0xFF059669),
+          backgroundColor: uploadFailed ? WebPalette.warning600Xd97706 : WebPalette.success600X059669,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -278,7 +280,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -299,7 +301,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -307,19 +309,19 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                         widget.replyTo != null
                             ? 'correspondence.outgoing_dialog.desc_reply'.tr(args: {'no': widget.replyTo!.displayNo})
                             : 'correspondence.outgoing_dialog.desc'.tr(),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.25),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, height: 1.25),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                  icon: const Icon(LucideIcons.x, color: WebPalette.neutral500),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Form Body
           Flexible(
@@ -327,7 +329,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                 ? const Center(
                     child: Padding(
                       padding: EdgeInsets.all(40),
-                      child: CircularProgressIndicator(color: Color(0xFF0284C7)),
+                      child: CircularProgressIndicator(color: WebPalette.info700X0284c7),
                     ),
                   )
                 : SingleChildScrollView(
@@ -340,18 +342,18 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                             padding: const EdgeInsets.all(10),
                             margin: const EdgeInsets.only(bottom: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEE2E2),
+                              color: WebPalette.danger50Xfee2e2,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFFECACA)),
+                              border: Border.all(color: WebPalette.danger100Xfecaca),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline_rounded, size: 16, color: Color(0xFFEF4444)),
+                                const Icon(LucideIcons.circleAlert, size: 16, color: WebPalette.danger400Xef4444),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     _errorMessage!,
-                                    style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C)),
+                                    style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c),
                                   ),
                                 ),
                               ],
@@ -511,16 +513,16 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                                       decoration: BoxDecoration(
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                                        border: Border.all(color: WebPalette.neutral300),
                                       ),
                                       child: Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
                                           Text(
                                             CorrespondenceDateUtils.formatDay(_dueOn),
-                                            style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                                            style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                                           ),
-                                          const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF64748B)),
+                                          const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral500),
                                         ],
                                       ),
                                     ),
@@ -538,15 +540,15 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                                   const SizedBox(height: 5),
                                   OutlinedButton.icon(
                                     onPressed: _pickFile,
-                                    icon: const Icon(Icons.attach_file, size: 16, color: Color(0xFF0284C7)),
+                                    icon: const Icon(LucideIcons.paperclip, size: 16, color: WebPalette.info700X0284c7),
                                     label: Text(
                                       _selectedFile != null ? _selectedFile!.name : 'correspondence.outgoing_dialog.pick_file'.tr(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF0284C7)),
+                                      style: const TextStyle(fontSize: 12, color: WebPalette.info700X0284c7),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                      side: const BorderSide(color: WebPalette.neutral300),
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                     ),
@@ -567,14 +569,14 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                           onChanged: (w) => setState(() => _selectedWorkflowId = w.id),
                           itemLabel: (w) => 'correspondence.outgoing_dialog.workflow_item'.tr(args: {'name': w.name}),
                           hintText: 'correspondence.outgoing_dialog.workflow_hint'.tr(),
-                          icon: Icons.search,
+                          icon: LucideIcons.search,
                           showClear: true,
                           onClear: () => setState(() => _selectedWorkflowId = null),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'correspondence.outgoing_dialog.workflow_note'.tr(),
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         ),
                         const SizedBox(height: 8),
 
@@ -583,9 +585,9 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,7 +604,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                   ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Footer Actions
           Padding(
@@ -613,17 +615,17 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                 OutlinedButton(
                   onPressed: () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: WebPalette.neutral300),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   ),
-                  child: Text('common.cancel'.tr(), style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                  child: Text('common.cancel'.tr(), style: const TextStyle(color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(width: 10),
                 ElevatedButton(
                   onPressed: _isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0284C7),
+                    backgroundColor: WebPalette.info700X0284c7,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -645,12 +647,12 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
     return RichText(
       text: TextSpan(
         text: label,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
         children: [
           if (isRequired)
             const TextSpan(
               text: ' *',
-              style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold),
+              style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold),
             ),
         ],
       ),
@@ -671,7 +673,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
           onChanged: (u) => setState(() => _selectedAuthorUnitId = u.id),
           itemLabel: (u) => u.name,
           hintText: 'correspondence.outgoing_dialog.author_unit_hint'.tr(),
-          icon: Icons.search,
+          icon: LucideIcons.search,
           showClear: true,
           onClear: () => setState(() => _selectedAuthorUnitId = null),
         ),
@@ -724,7 +726,7 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
                 onChanged: (it) => onChanged(it.code),
                 itemLabel: (it) => it.name,
                 hintText: 'correspondence.outgoing_dialog.select_label'.tr(args: {'label': label}),
-                icon: showSearchIcon ? Icons.search : null,
+                icon: showSearchIcon ? LucideIcons.search : null,
                 showClear: true,
                 onClear: () => onChanged(null),
               ),
@@ -736,11 +738,11 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
-                child: const Icon(Icons.add, size: 16, color: Color(0xFF0284C7)),
+                child: const Icon(LucideIcons.plus, size: 16, color: WebPalette.info700X0284c7),
               ),
             ),
           ],
@@ -754,10 +756,10 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
+          Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
           if (hint != null) ...[
             const SizedBox(width: 6),
-            Text('($hint)', style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+            Text('($hint)', style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
           ],
         ],
       ),
@@ -767,10 +769,10 @@ class _CorrespondenceOutgoingDialogState extends State<CorrespondenceOutgoingDia
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5)),
+      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info700X0284c7, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       isDense: true,
     );

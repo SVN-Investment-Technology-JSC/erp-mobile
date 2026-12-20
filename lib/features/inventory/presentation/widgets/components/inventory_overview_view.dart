@@ -5,6 +5,7 @@ import '../../overview/inventory_dashboard_cards.dart';
 import '../../overview/inventory_overview_format.dart';
 import '../../overview/inventory_recent_ledger_card.dart';
 import '../../../../../core/theme/colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nội dung màn Tổng quan Kho (web `InventoryDashboard`): banner, thẻ KPI/biểu đồ theo cấu hình,
 /// phân bổ theo kho lưu trữ và giao dịch kho gần đây.
@@ -85,11 +86,11 @@ class InventoryOverviewView extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: WebPalette.danger50Xfef2f2,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
       ),
-      child: Text(message, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+      child: Text(message, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
     );
   }
 
@@ -104,9 +105,9 @@ class InventoryOverviewView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: WebPalette.neutral100Xeff6ff,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
+              border: Border.all(color: WebPalette.info200Xbfdbfe),
             ),
             child: Text(
               'inventory.overview.eyebrow'.tr(),

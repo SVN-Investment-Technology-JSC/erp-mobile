@@ -6,8 +6,10 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/models/assistant_insight_models.dart';
 import '../../data/services/assistant_service.dart';
 import 'assistant_message_view.dart' show openAssistantLink;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const _amber = Color(0xFFFBBF24);
+const _amber = WebPalette.primary500Xfbbf24;
 
 /// Thẻ "Trợ lý báo" (web `AssistantReport`): việc đang chờ người dùng ở từng phân hệ, kèm việc nên làm trước.
 /// Tự đọc khi mở; Trợ lý lỗi, chưa bật hoặc không có việc thì không hiện gì. Bấm một dòng thì mở trang ERP tương ứng.
@@ -74,17 +76,17 @@ class _AssistantReportCardState extends State<AssistantReportCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: WebPalette.neutral200Xe5e7eb),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 6, 4),
           child: Row(children: [
-            const Icon(Icons.auto_awesome, size: 18, color: Color(0xFFD97706)),
+            const Icon(LucideIcons.sparkles, size: 18, color: WebPalette.warning600Xd97706),
             const SizedBox(width: 8),
             Expanded(child: Text('assistant.report.title'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14))),
-            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18), onPressed: _close),
+            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(LucideIcons.x, size: 18), onPressed: _close),
           ]),
         ),
         if (first != null && first.isNotEmpty)
@@ -93,7 +95,7 @@ class _AssistantReportCardState extends State<AssistantReportCard> {
             child: Container(
               margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
                 Expanded(
                   child: Text.rich(TextSpan(children: [
@@ -102,7 +104,7 @@ class _AssistantReportCardState extends State<AssistantReportCard> {
                   ])),
                 ),
                 if ((report.firstDue ?? '').isNotEmpty)
-                  Text('assistant.report.due'.tr(args: {'when': assistantDueLabel(report.firstDue!, DateTime.now())}), style: const TextStyle(fontSize: 12, color: Color(0xFF92400E))),
+                  Text('assistant.report.due'.tr(args: {'when': assistantDueLabel(report.firstDue!, DateTime.now())}), style: const TextStyle(fontSize: 12, color: WebPalette.warning800X92400e)),
               ]),
             ),
           ),
@@ -115,11 +117,11 @@ class _AssistantReportCardState extends State<AssistantReportCard> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(r.label, style: const TextStyle(fontSize: 13.5)),
-                    if (r.note != null) Text(r.note!, style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                    if (r.note != null) Text(r.note!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500X6b7280)),
                   ]),
                 ),
                 Text('${r.count} ${r.unit}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-                const Icon(Icons.chevron_right, size: 18, color: Color(0xFF9CA3AF)),
+                const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400X9ca3af),
               ]),
             ),
           ),
@@ -187,9 +189,9 @@ class _AssistantBriefButtonState extends State<AssistantBriefButton> {
     _seen.addAll(widget.items.map((i) => i.id));
     if (!_enabled || !_available) return const SizedBox.shrink();
     return ActionChip(
-      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFD97706)),
+      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
       label: Text('assistant.brief.label'.tr()),
-      backgroundColor: const Color(0xFFFFFBEB),
+      backgroundColor: WebPalette.primary50,
       side: const BorderSide(color: _amber),
       onPressed: () async {
         if (_brief == null) _ask();
@@ -240,14 +242,14 @@ class _BriefSheetState extends State<_BriefSheet> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.auto_awesome, size: 18, color: Color(0xFFD97706)),
+            const Icon(LucideIcons.sparkles, size: 18, color: WebPalette.warning600Xd97706),
             const SizedBox(width: 8),
             Expanded(child: Text(brief?.title.isNotEmpty == true ? brief!.title : 'assistant.brief.label'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-            Text(assistantBriefTotals(items), style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7280))),
+            Text(assistantBriefTotals(items), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500X6b7280)),
           ]),
           const SizedBox(height: 8),
           if (brief == null)
-            Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Row(children: [if (s._loading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), if (s._loading) const SizedBox(width: 10), Text(s._notice, style: const TextStyle(color: Color(0xFF6B7280)))]))
+            Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Row(children: [if (s._loading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), if (s._loading) const SizedBox(width: 10), Text(s._notice, style: const TextStyle(color: WebPalette.neutral500X6b7280))]))
           else
             Flexible(
               child: ListView(shrinkWrap: true, children: [
@@ -272,7 +274,7 @@ class _BriefSheetState extends State<_BriefSheet> {
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706)),
+                    leading: const Icon(LucideIcons.triangleAlert, color: WebPalette.warning600Xd97706),
                     title: Text(f.row.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text([
                       if (f.row.minutes != null) 'assistant.brief.stated_actual'.tr(args: {'stated': assistantHours(f.flag.stated), 'actual': assistantHours(f.flag.actual)}),
@@ -358,9 +360,9 @@ class _AssistantSummaryButtonState extends State<AssistantSummaryButton> {
   Widget build(BuildContext context) {
     if (!_enabled || !_available) return const SizedBox.shrink();
     return ActionChip(
-      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFD97706)),
+      avatar: _loading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
       label: Text('assistant.summary.label'.tr()),
-      backgroundColor: const Color(0xFFFFFBEB),
+      backgroundColor: WebPalette.primary50,
       side: const BorderSide(color: _amber),
       onPressed: () async {
         if (_answer == null || _content != _currentContent) _ask();
@@ -417,13 +419,13 @@ class _SummarySheetState extends State<_SummarySheet> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.auto_awesome, size: 18, color: Color(0xFFD97706)),
+            const Icon(LucideIcons.sparkles, size: 18, color: WebPalette.warning600Xd97706),
             const SizedBox(width: 8),
             Expanded(child: Text(s.widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 8),
           if (answer == null)
-            Row(children: [if (s._loading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), if (s._loading) const SizedBox(width: 10), Expanded(child: Text(s._notice, style: const TextStyle(color: Color(0xFF6B7280))))])
+            Row(children: [if (s._loading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), if (s._loading) const SizedBox(width: 10), Expanded(child: Text(s._notice, style: const TextStyle(color: WebPalette.neutral500X6b7280)))])
           else
             Flexible(
               child: ListView(shrinkWrap: true, children: [
@@ -446,7 +448,7 @@ class _SummarySheetState extends State<_SummarySheet> {
                     ),
                 ],
                 const SizedBox(height: 8),
-                Text('assistant.summary.source'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF9CA3AF))),
+                Text('assistant.summary.source'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400X9ca3af)),
               ]),
             ),
         ]),

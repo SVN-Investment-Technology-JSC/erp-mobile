@@ -4,6 +4,8 @@ import '../../../auth/data/models/platform_models.dart';
 import '../../../auth/data/services/platform_service.dart';
 import '../widgets/dialogs/org_chart_modals.dart';
 import '../widgets/components/org_tree_list_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class OrgChartWorkspaceScreen extends StatefulWidget {
   final OrganizationSnapshot snapshot;
@@ -132,7 +134,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: _buildTopAppBar(),
       body: Column(
         children: [
@@ -152,7 +154,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A), size: 20),
+        icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral900, size: 20),
         onPressed: () => Navigator.pop(context),
       ),
       titleSpacing: 0,
@@ -168,7 +170,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
               ),
@@ -177,16 +179,16 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFF93C5FD)),
+                    border: Border.all(color: WebPalette.info300X93c5fd),
                   ),
                   child: Text(
                     'org_chart.badge_main'.tr(),
                     style: TextStyle(
                       fontSize: 8.5,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1D4ED8),
+                      color: WebPalette.info600X1d4ed8,
                     ),
                   ),
                 ),
@@ -194,7 +196,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -202,7 +204,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                   style: const TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    color: WebPalette.neutral600,
                   ),
                 ),
               ),
@@ -211,13 +213,13 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
           const SizedBox(height: 2),
           Text(
             'org_chart.main_tree_desc'.tr(),
-            style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
           ),
         ],
       ),
       actions: [
         IconButton(
-          icon: const Icon(Icons.add_circle_outline, color: Color(0xFF2563EB), size: 22),
+          icon: const Icon(LucideIcons.circlePlus, color: WebPalette.info500, size: 22),
           tooltip: 'org_chart.add_new_node'.tr(),
           onPressed: () => _showAddOrEditNodeDialog(),
         ),
@@ -225,7 +227,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(color: const Color(0xFFE2E8F0), height: 1),
+        child: Container(color: WebPalette.neutral200, height: 1),
       ),
     );
   }
@@ -237,7 +239,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
       child: Row(
         children: [
@@ -246,13 +248,13 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Row(
                 children: [
-                  Expanded(child: _buildTabSegment(0, 'org_chart.graphic_view'.tr(), Icons.account_tree_outlined)),
-                  Expanded(child: _buildTabSegment(1, 'org_chart.tree_view'.tr(), Icons.format_list_bulleted_rounded)),
+                  Expanded(child: _buildTabSegment(0, 'org_chart.graphic_view'.tr(), LucideIcons.network)),
+                  Expanded(child: _buildTabSegment(1, 'org_chart.tree_view'.tr(), LucideIcons.list)),
                 ],
               ),
             ),
@@ -277,12 +279,12 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: const Icon(
-                  Icons.auto_awesome_mosaic_outlined,
+                  LucideIcons.layoutDashboard,
                   size: 16,
-                  color: Color(0xFF475569),
+                  color: WebPalette.neutral600,
                 ),
               ),
             ),
@@ -296,11 +298,11 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFF2563EB),
+                color: WebPalette.info500,
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.25),
+                    color: WebPalette.info500.withValues(alpha: 0.25),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -309,7 +311,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                  Icon(LucideIcons.plus, size: 16, color: Colors.white),
                   SizedBox(width: 3),
                   Text(
                     'common.add'.tr(),
@@ -356,7 +358,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
             Icon(
               icon,
               size: 13.5,
-              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+              color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
             ),
             const SizedBox(width: 4),
             Flexible(
@@ -367,7 +369,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                  color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,
                 ),
               ),
             ),
@@ -389,7 +391,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
       children: [
         // Canvas Grid Background & Interactive Node Tree
         Container(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           child: CustomPaint(
             painter: _GridBackgroundPainter(),
             child: InteractiveViewer(
@@ -418,7 +420,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -430,11 +432,11 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildCanvasIconButton(Icons.add, 'org_chart.zoom_in'.tr(), _zoomIn),
+                _buildCanvasIconButton(LucideIcons.plus, 'org_chart.zoom_in'.tr(), _zoomIn),
                 const SizedBox(width: 2),
-                _buildCanvasIconButton(Icons.remove, 'org_chart.zoom_out'.tr(), _zoomOut),
+                _buildCanvasIconButton(LucideIcons.minus, 'org_chart.zoom_out'.tr(), _zoomOut),
                 const SizedBox(width: 2),
-                _buildCanvasIconButton(Icons.crop_free, 'org_chart.restore'.tr(), _resetZoom),
+                _buildCanvasIconButton(LucideIcons.scan, 'org_chart.restore'.tr(), _resetZoom),
               ],
             ),
           ),
@@ -447,13 +449,13 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+              color: WebPalette.neutral900.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.touch_app_outlined, size: 13, color: Colors.white70),
+                Icon(LucideIcons.pointer, size: 13, color: Colors.white70),
                 SizedBox(width: 5),
                 Text(
                   'org_chart.tap_node_props'.tr(),
@@ -477,7 +479,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
         ),
-        child: Icon(icon, size: 18, color: const Color(0xFF334155)),
+        child: Icon(icon, size: 18, color: WebPalette.neutral700),
       ),
     );
   }
@@ -506,7 +508,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
           Container(
             width: 1.5,
             height: 16,
-            color: const Color(0xFF94A3B8),
+            color: WebPalette.neutral400,
           ),
 
           // Children branching section
@@ -524,7 +526,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                   right: (_cardWidth / 2) + 6,
                   child: Container(
                     height: 1.5,
-                    color: const Color(0xFF94A3B8),
+                    color: WebPalette.neutral400,
                   ),
                 ),
 
@@ -542,7 +544,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                           Container(
                             width: 1.5,
                             height: 16,
-                            color: const Color(0xFF94A3B8),
+                            color: WebPalette.neutral400,
                           ),
                           _buildCanvasNodeHierarchy(child),
                         ],
@@ -589,12 +591,12 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: isSelected ? WebPalette.info500 : WebPalette.neutral300,
             width: isSelected ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: isSelected ? const Color(0xFF2563EB).withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.04),
+              color: isSelected ? WebPalette.info500.withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.04),
               blurRadius: isSelected ? 8 : 4,
               offset: const Offset(0, 2),
             ),
@@ -608,14 +610,14 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
               if (isRoot)
                 Row(
                   children: [
-                    Expanded(child: Container(height: 3, color: const Color(0xFFEF4444))),
-                    Expanded(child: Container(height: 3, color: const Color(0xFF2563EB))),
+                    Expanded(child: Container(height: 3, color: WebPalette.danger400Xef4444)),
+                    Expanded(child: Container(height: 3, color: WebPalette.info500)),
                   ],
                 )
               else
                 Container(
                   height: 3,
-                  color: isUnit ? const Color(0xFF2563EB) : const Color(0xFF10B981),
+                  color: isUnit ? WebPalette.info500 : WebPalette.success500X10b981,
                 ),
 
               // Card Body
@@ -635,7 +637,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                               fontSize: 8,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.4,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                             ),
                           ),
                           Row(
@@ -645,12 +647,12 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                                 width: 5,
                                 height: 5,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFF10B981),
+                                  color: WebPalette.success500X10b981,
                                   shape: BoxShape.circle,
                                 ),
                               ),
                               const SizedBox(width: 3),
-                              const Icon(Icons.drag_indicator_rounded, size: 10, color: Color(0xFF94A3B8)),
+                              const Icon(LucideIcons.gripVertical, size: 10, color: WebPalette.neutral400),
                             ],
                           ),
                         ],
@@ -661,9 +663,9 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                         width: 30,
                         height: 30,
                         decoration: BoxDecoration(
-                          color: isUnit ? const Color(0xFFEFF6FF) : const Color(0xFFECFDF5),
+                          color: isUnit ? WebPalette.neutral100Xeff6ff : WebPalette.success50Xecfdf5,
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         alignment: Alignment.center,
                         child: Text(
@@ -671,7 +673,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: isUnit ? const Color(0xFF2563EB) : const Color(0xFF059669),
+                            color: isUnit ? WebPalette.info500 : WebPalette.success600X059669,
                           ),
                         ),
                       ),
@@ -685,7 +687,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                           height: 1.15,
                         ),
                       ),
@@ -698,7 +700,7 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 8,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                           fontStyle: FontStyle.italic,
                           height: 1.1,
                         ),
@@ -709,9 +711,9 @@ class _OrgChartWorkspaceScreenState extends State<OrgChartWorkspaceScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF5F3FF),
+                            color: WebPalette.neutral100Xf5f3ff,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFDDD6FE), width: 0.8),
+                            border: Border.all(color: WebPalette.info100Xddd6fe, width: 0.8),
                           ),
                           child: Text(
                             bottomBadge,
@@ -859,7 +861,7 @@ class _GridBackgroundPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFCBD5E1).withValues(alpha: 0.35)
+      ..color = WebPalette.neutral300.withValues(alpha: 0.35)
       ..strokeWidth = 1;
 
     const step = 24.0;

@@ -4,6 +4,8 @@ import '../../../../../../core/utils/money_input_formatter.dart';
 import '../../../../../../shared/widgets/search_pick_sheet.dart';
 import '../../../domain/decision_1office_rules.dart';
 import 'decision_dialog_helpers.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hàng nút chọn một (hình thức, kiểu chấm dứt, cách thanh toán): gọn, bấm một chạm.
 class DecisionChoicePills extends StatelessWidget {
@@ -42,10 +44,10 @@ class DecisionChoicePills extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFEFF6FF) : Colors.white,
+          color: selected ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: selected ? WebPalette.info500 : WebPalette.neutral300,
             width: selected ? 1.4 : 1,
           ),
         ),
@@ -55,8 +57,8 @@ class DecisionChoicePills extends StatelessWidget {
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: !enabled && !selected
-                ? const Color(0xFFCBD5E1)
-                : (selected ? const Color(0xFF1D4ED8) : const Color(0xFF334155)),
+                ? WebPalette.neutral300
+                : (selected ? WebPalette.info600X1d4ed8 : WebPalette.neutral700),
           ),
         ),
       ),
@@ -116,17 +118,17 @@ class DecisionSaveModeSelector extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.info_outline, size: 16, color: Color(0xFF64748B)),
+              const Icon(LucideIcons.info, size: 16, color: WebPalette.neutral500),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(_hint, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.35)),
+                child: Text(_hint, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.35)),
               ),
             ],
           ),
@@ -248,23 +250,23 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: widget.hasError ? const Color(0xFFDC2626) : const Color(0xFFCBD5E1)),
+              border: Border.all(color: widget.hasError ? WebPalette.danger500 : WebPalette.neutral300),
             ),
             child: Row(
               children: [
-                const Icon(Icons.group_add_outlined, size: 17, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.userPlus, size: 17, color: WebPalette.neutral500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     widget.members.isEmpty ? 'Chọn một hoặc nhiều người' : 'Đã chọn ${widget.members.length} người',
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: widget.members.isEmpty ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                      color: widget.members.isEmpty ? WebPalette.neutral400 : WebPalette.neutral900,
                       fontWeight: widget.members.isEmpty ? FontWeight.w400 : FontWeight.w600,
                     ),
                   ),
                 ),
-                const Icon(Icons.search_rounded, size: 17, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral500),
               ],
             ),
           ),
@@ -300,20 +302,20 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               children: [
                 for (var i = 0; i < widget.members.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  if (i > 0) const Divider(height: 1, color: WebPalette.neutral100),
                   _memberRow(widget.members[i], i, money),
                 ],
                 if (money)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                      color: WebPalette.neutral50,
+                      border: Border(top: BorderSide(color: WebPalette.neutral200)),
                       borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
                     ),
                     child: Row(
@@ -327,7 +329,7 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
                         Text(
                           formatDecisionMoney(decisionMembersTotal(draft)),
                           key: const Key('decisionMembersTotal'),
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                         ),
                       ],
                     ),
@@ -354,11 +356,11 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
                   _label(m.employeeId),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                 ),
                 if (sub != null && sub.isNotEmpty)
                   Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                      style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
               ],
             ),
           ),
@@ -384,7 +386,7 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
           IconButton(
             tooltip: 'Bỏ người này',
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+            icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
             onPressed: () {
               _amountCtrls.remove(m.employeeId)?.dispose();
               widget.onMembersChanged([...widget.members]..removeAt(index));
@@ -398,15 +400,15 @@ class _DecisionMemberSectionState extends State<DecisionMemberSection> {
   InputDecoration _inputDecoration(String hint) => InputDecoration(
         isDense: true,
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+        hintStyle: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
       );
 }

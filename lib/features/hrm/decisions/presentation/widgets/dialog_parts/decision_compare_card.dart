@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class DecisionCompareCard extends StatelessWidget {
   final String beforePosition;
@@ -35,7 +36,7 @@ class DecisionCompareCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -47,7 +48,7 @@ class DecisionCompareCard extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.5,
-              color: Color(0xFF475569),
+              color: WebPalette.neutral600,
             ),
           ),
           const SizedBox(height: 8),
@@ -69,14 +70,14 @@ class DecisionCompareCard extends StatelessWidget {
                     padding: EdgeInsets.only(bottom: 6),
                     child: Text(
                       'hrm_decisions.compare_before'.tr(),
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8)),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral400),
                     ),
                   ),
                   Padding(
                     padding: EdgeInsets.only(bottom: 6),
                     child: Text(
                       'SAU',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF94A3B8)),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral400),
                     ),
                   ),
                 ],
@@ -123,13 +124,13 @@ class DecisionCompareCard extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.symmetric(vertical: isLast ? 4 : 6),
-          child: Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          child: Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
         ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: isLast ? 4 : 6),
           child: Text(
             before,
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
           ),
         ),
         Padding(
@@ -139,7 +140,7 @@ class DecisionCompareCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: isChanged ? const Color(0xFF1D4ED8) : const Color(0xFF1E293B),
+              color: isChanged ? WebPalette.info600X1d4ed8 : WebPalette.neutral800,
             ),
           ),
         ),

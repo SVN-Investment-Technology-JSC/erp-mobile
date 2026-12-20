@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp báo lỗi (web `ErrorBanner`) hoặc lưu ý màu vàng ([warning]).
 class FinanceBanner extends StatelessWidget {
@@ -11,11 +12,11 @@ class FinanceBanner extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: warning ? const Color(0xFFFFFBEB) : const Color(0xFFFEF2F2),
+          color: warning ? WebPalette.primary50 : WebPalette.danger50Xfef2f2,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: warning ? const Color(0xFFFDE68A) : const Color(0xFFFECACA)),
+          border: Border.all(color: warning ? WebPalette.primary300Xfde68a : WebPalette.danger100Xfecaca),
         ),
         child: Text(message,
-            style: TextStyle(fontSize: 13, color: warning ? const Color(0xFF92400E) : const Color(0xFFB91C1C))),
+            style: TextStyle(fontSize: 13, color: warning ? WebPalette.warning800X92400e : WebPalette.danger600Xb91c1c)),
       );
 }

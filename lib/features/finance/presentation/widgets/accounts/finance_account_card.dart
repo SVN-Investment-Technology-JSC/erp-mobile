@@ -4,6 +4,8 @@ import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng của bảng "Danh sách tài khoản" (web `AccountsScreen` columns) dạng thẻ.
 class FinanceAccountCard extends StatelessWidget {
@@ -41,7 +43,7 @@ class FinanceAccountCard extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(10)),
                 child: Icon(a.accountType.icon, size: 19, color: FinanceColors.primary),
               ),
               const SizedBox(width: 10),
@@ -70,13 +72,13 @@ class FinanceAccountCard extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'finance.accounts.ledger'.tr(),
-                icon: const Icon(Icons.menu_book_outlined, size: 20, color: Color(0xFF475569)),
+                icon: const Icon(LucideIcons.bookOpen, size: 20, color: WebPalette.neutral600),
                 onPressed: onLedger,
               ),
               if (onEdit != null)
                 IconButton(
                   tooltip: 'common.edit'.tr(),
-                  icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF475569)),
+                  icon: const Icon(LucideIcons.pencil, size: 20, color: WebPalette.neutral600),
                   onPressed: onEdit,
                 ),
             ],
@@ -109,13 +111,13 @@ class FinanceAccountCard extends StatelessWidget {
                   label: 'finance.accounts.col_balance'.tr(),
                   value: _money(balance),
                   bold: true,
-                  color: (balance ?? 0) < 0 ? const Color(0xFFDC2626) : FinanceColors.text,
+                  color: (balance ?? 0) < 0 ? WebPalette.danger500 : FinanceColors.text,
                 ),
                 if ((a.pendingOut ?? 0) != 0)
                   Align(
                     alignment: Alignment.centerRight,
                     child: Text('finance.accounts.pending_out'.tr(args: {'amount': formatFinanceMoney(a.pendingOut!)}),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309)),
                   ),
               ],
             ),
@@ -138,14 +140,14 @@ class _ActiveBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+        color: active ? WebPalette.success50Xecfdf5 : WebPalette.neutral100,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(active ? 'finance.accounts.status_active'.tr() : 'finance.accounts.status_inactive'.tr(),
           style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: active ? const Color(0xFF047857) : FinanceColors.muted)),
+              color: active ? WebPalette.success700X047857 : FinanceColors.muted)),
     );
   }
 }
@@ -170,9 +172,9 @@ class _Count extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 15,
                     fontWeight: link ? FontWeight.w700 : FontWeight.w500,
-                    color: link ? const Color(0xFF1D4ED8) : FinanceColors.muted,
+                    color: link ? WebPalette.info600X1d4ed8 : FinanceColors.muted,
                     decoration: link ? TextDecoration.underline : null,
-                    decorationColor: const Color(0xFF1D4ED8))),
+                    decorationColor: WebPalette.info600X1d4ed8)),
             Text(label,
                 maxLines: 2,
                 textAlign: TextAlign.center,

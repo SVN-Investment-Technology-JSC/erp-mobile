@@ -10,6 +10,7 @@ import '../../common/crm_state_views.dart';
 import '../../common/crm_ui.dart';
 import '../../crm_routes.dart';
 import '../../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Dòng thời gian" (web `CustomerTimeline`): cơ hội, chuyển giai đoạn, hoạt động, báo giá, hợp đồng, đơn bán,
 /// công nợ, bảo hành — mới nhất trước, "Xem thêm" theo trang keyset. Bấm tiêu đề mở đối tượng liên quan.
@@ -63,14 +64,14 @@ class _CrmCustomerTimelineTabState extends State<CrmCustomerTimelineTab> with Au
   }
 
   static IconData _icon(String kind) => switch (kind) {
-    'opportunity-created' || 'opportunity-stage-changed' => Icons.track_changes_rounded,
-    'activity' => Icons.event_rounded,
-    'quote' => Icons.description_outlined,
-    'contract' => Icons.history_edu_rounded,
-    'order' => Icons.shopping_cart_outlined,
-    'receivable' => Icons.account_balance_wallet_outlined,
-    'warranty' => Icons.verified_user_outlined,
-    _ => Icons.circle_outlined,
+    'opportunity-created' || 'opportunity-stage-changed' => LucideIcons.target,
+    'activity' => LucideIcons.calendar,
+    'quote' => LucideIcons.fileText,
+    'contract' => LucideIcons.fileSignature,
+    'order' => LucideIcons.shoppingCart,
+    'receivable' => LucideIcons.wallet,
+    'warranty' => LucideIcons.shieldCheck,
+    _ => LucideIcons.circleDot,
   };
 
   @override
@@ -85,7 +86,7 @@ class _CrmCustomerTimelineTabState extends State<CrmCustomerTimelineTab> with Au
           if (_list.loading && _list.items.isEmpty)
             const CrmStateView(loading: true)
           else if (_list.items.isEmpty)
-            CrmStateView(emptyIcon: Icons.timeline_rounded, emptyText: 'crm.customers.timeline.empty'.tr())
+            CrmStateView(emptyIcon: LucideIcons.chartNoAxesGantt, emptyText: 'crm.customers.timeline.empty'.tr())
           else
             ValueListenableBuilder<List<CrmPerson>>(
               valueListenable: CrmScope.instance.people,

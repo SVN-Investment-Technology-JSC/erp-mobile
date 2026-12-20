@@ -10,6 +10,8 @@ import '../widgets/components/monitor_department_stats_section.dart';
 import '../widgets/components/monitor_related_requests_section.dart';
 import '../widgets/sheets/monitor_detail_bottom_sheet.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AttendanceMonitorScreen extends StatefulWidget {
   static final Map<String, HrmAttendanceMonitor> _dateCache = {};
@@ -299,9 +301,9 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFFD9AB00),
+              primary: WebPalette.primary600Xd9ab00,
               onPrimary: Color(0xFF1A1A1A),
-              onSurface: Color(0xFF0F172A),
+              onSurface: WebPalette.neutral900,
             ),
           ),
           child: child!,
@@ -448,13 +450,13 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
     final updatedTime = _formatUpdatedTime(_monitorData?.generatedAt);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(LucideIcons.chevronLeft, size: 20),
           tooltip: 'common.back'.tr(),
           onPressed: () => Navigator.pop(context),
         ),
@@ -467,7 +469,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
             ),
             Text(
               'att_monitor.subtitle'.tr(),
-              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
@@ -479,17 +481,17 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Icon(Icons.refresh, size: 20),
+                : const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'common.refresh'.tr(),
             onPressed: () => _loadData(),
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFD9AB00)))
+          ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xd9ab00))
           : RefreshIndicator(
               onRefresh: () => _loadData(),
-              color: const Color(0xFFD9AB00),
+              color: WebPalette.primary600Xd9ab00,
               child: ListView(
                 controller: _mainScrollController,
                 padding: const EdgeInsets.all(14),
@@ -504,13 +506,13 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
                     children: [
                       Text(
                         _formatLongDateVn(_selectedDate),
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                       ),
                       if (updatedTime.isNotEmpty) ...[
-                        const Text(' · ', style: TextStyle(color: Color(0xFF94A3B8))),
+                        const Text(' · ', style: TextStyle(color: WebPalette.neutral400)),
                         Text(
                           'att_monitor.updated_at'.tr(args: {'time': updatedTime}),
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                         ),
                         if (_isToday) ...[
                           const SizedBox(width: 5),
@@ -518,7 +520,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
                             width: 7,
                             height: 7,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF10B981),
+                              color: WebPalette.success500X10b981,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -536,18 +538,18 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECDD3)),
+                        border: Border.all(color: WebPalette.danger100Xfecdd3),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 20),
+                          const Icon(LucideIcons.triangleAlert, color: WebPalette.danger500, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5, fontWeight: FontWeight.w500),
+                              style: const TextStyle(color: WebPalette.danger500, fontSize: 12.5, fontWeight: FontWeight.w500),
                             ),
                           ),
                         ],
@@ -591,9 +593,9 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
   Widget _buildMonitorTabBar(int attentionCount) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: WebPalette.neutral100,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       padding: const EdgeInsets.all(4),
       child: Row(
@@ -602,7 +604,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
             child: _buildMonitorTabItem(
               id: 'OVERVIEW',
               label: 'att_monitor.tab.overview'.tr(),
-              icon: Icons.dashboard_outlined,
+              icon: LucideIcons.layoutDashboard,
               badge: null,
             ),
           ),
@@ -611,7 +613,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
             child: _buildMonitorTabItem(
               id: 'ATTENTION',
               label: 'att_monitor.tab.attention'.tr(),
-              icon: Icons.warning_amber_rounded,
+              icon: LucideIcons.triangleAlert,
               badge: attentionCount > 0 ? '$attentionCount' : null,
             ),
           ),
@@ -647,7 +649,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
           borderRadius: BorderRadius.circular(9),
           boxShadow: isActive
               ? const [
-                  BoxShadow(color: Color(0x120F172A), blurRadius: 4, offset: Offset(0, 1)),
+                  BoxShadow(color: WebPalette.neutral900A12, blurRadius: 4, offset: Offset(0, 1)),
                 ]
               : null,
         ),
@@ -657,7 +659,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
             Icon(
               icon,
               size: 16,
-              color: isActive ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+              color: isActive ? WebPalette.neutral900 : WebPalette.neutral500,
             ),
             const SizedBox(width: 6),
             Text(
@@ -665,7 +667,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                color: isActive ? WebPalette.neutral900 : WebPalette.neutral500,
               ),
             ),
             if (badge != null) ...[
@@ -673,7 +675,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: isActive ? const Color(0xFFDC2626) : const Color(0xFF94A3B8),
+                  color: isActive ? WebPalette.danger500 : WebPalette.neutral400,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -713,9 +715,9 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
-          BoxShadow(color: Color(0x050F172A), blurRadius: 4, offset: Offset(0, 1)),
+          BoxShadow(color: WebPalette.neutral900A05, blurRadius: 4, offset: Offset(0, 1)),
         ],
       ),
       child: Column(
@@ -732,20 +734,20 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                     decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                       borderRadius: BorderRadius.circular(8),
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF475569)),
+                        const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral600),
                         const SizedBox(width: 8),
                         Text(
                           _formatDisplayDate(_selectedDate),
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                         ),
                         const Spacer(),
-                        const Icon(Icons.arrow_drop_down, size: 20, color: Color(0xFF64748B)),
+                        const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
                       ],
                     ),
                   ),
@@ -755,13 +757,13 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
               // Refresh button matching Web Savina Yellow
               ElevatedButton.icon(
                 onPressed: () => _loadData(),
-                icon: const Icon(Icons.refresh, size: 16, color: Color(0xFF1A1A1A)),
+                icon: const Icon(LucideIcons.refreshCw, size: 16, color: Color(0xFF1A1A1A)),
                 label: Text(
                   'common.refresh'.tr(),
                   style: TextStyle(color: Color(0xFF1A1A1A), fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFC90A),
+                  backgroundColor: WebPalette.primary500,
                   foregroundColor: const Color(0xFF1A1A1A),
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -775,7 +777,7 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
             decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: WebPalette.neutral300),
               borderRadius: BorderRadius.circular(8),
               color: Colors.white,
             ),
@@ -785,8 +787,8 @@ class _AttendanceMonitorScreenState extends State<AttendanceMonitorScreen> {
                 isExpanded: true,
                 menuMaxHeight: 260,
                 borderRadius: BorderRadius.circular(12),
-                icon: const Icon(Icons.keyboard_arrow_down, size: 20, color: Color(0xFF64748B)),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+                icon: const Icon(LucideIcons.chevronDown, size: 20, color: WebPalette.neutral500),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                 items: _availableShifts.map((shift) {
                   return DropdownMenuItem<String>(
                     value: shift,

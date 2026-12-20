@@ -11,6 +11,8 @@ import '../../../../../core/theme/colors.dart';
 import '../dialogs/inventory_trade_item_create_dialog.dart';
 import '../../screens/inventory_trade_item_detail_screen.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab Hàng hóa của trang Kho hàng (web `TradeItemsPage`): danh mục mặt hàng (hàng hóa, dịch vụ) với
 /// phân loại, cách sử dụng và giá bán. Lọc phía máy như web; tồn và lịch sử ở màn chi tiết.
@@ -209,7 +211,7 @@ class _InventoryTradeItemsViewState extends State<InventoryTradeItemsView> {
                     side: const BorderSide(color: AppColors.slate300),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Icon(Icons.upload_outlined, size: 18),
+                  child: const Icon(LucideIcons.upload, size: 18),
                 ),
               ),
             ),
@@ -225,7 +227,7 @@ class _InventoryTradeItemsViewState extends State<InventoryTradeItemsView> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.download_outlined, size: 17),
+                const Icon(LucideIcons.download, size: 17),
                 const SizedBox(width: 4),
                 Text('inventory.goods.export'.tr(), style: const TextStyle(fontSize: 12.5)),
               ]),
@@ -237,7 +239,7 @@ class _InventoryTradeItemsViewState extends State<InventoryTradeItemsView> {
               height: scaledExtent(context, 42),
               child: ElevatedButton.icon(
                 onPressed: _create,
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text('inventory.goods.create'.tr(), style: const TextStyle(fontSize: 12.5)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: goodsPrimary,
@@ -353,7 +355,7 @@ class _InventoryTradeItemsViewState extends State<InventoryTradeItemsView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isService ? const Color(0xFFFAF5FF) : const Color(0xFFEFF6FF),
+                  color: isService ? WebPalette.neutral50Xfaf5ff : WebPalette.neutral100Xeff6ff,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(GoodsFormat.groupLabel(group),
@@ -384,7 +386,7 @@ class _InventoryTradeItemsViewState extends State<InventoryTradeItemsView> {
                 Row(children: [
                   cell('inventory.goods.f_usage'.tr(), GoodsFormat.usageLabel(m.tradeMode)),
                   cell('inventory.goods.col_price'.tr(), GoodsFormat.salePrice(m.salePrice),
-                      color: const Color(0xFFB45309)),
+                      color: WebPalette.warning700Xb45309),
                 ]),
               ]),
             ),

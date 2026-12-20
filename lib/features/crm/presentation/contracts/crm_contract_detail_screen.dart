@@ -17,6 +17,8 @@ import '../utils/crm_scope.dart';
 import 'crm_contract_form_sheet.dart';
 import 'crm_contract_terms.dart';
 import 'crm_fulfillment_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết hợp đồng (web `contracts/contract-detail.tsx`, T4-15): thông tin, dòng giá khung (kho giữ hàng từng
 /// dòng), lưới đợt thanh toán (tổng phải bằng 100% giá trị), đơn bán gắn hợp đồng, tài liệu, nhật ký; xác nhận (giữ
@@ -310,19 +312,19 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(color: WebPalette.danger100Xfecaca),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFDC2626)),
+                const Icon(LucideIcons.triangleAlert, size: 18, color: WebPalette.danger500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'crm.contracts.material_missing_warning'.tr(args: {'count': missingLines.length}),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.danger700X991b1b, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -459,7 +461,7 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
       trailing: linesEditable
           ? TextButton.icon(
               onPressed: _busy ? null : () => _addLine(d),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(LucideIcons.plus, size: 18),
               label: Text('crm.contracts.lines.add'.tr()),
             )
           : null,
@@ -544,7 +546,7 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'crm.contracts.remove'.tr(),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20, color: CrmColors.danger),
+                  icon: const Icon(LucideIcons.trash2, size: 20, color: CrmColors.danger),
                   onPressed: _busy ? null : () => _removeLine(d, line),
                 ),
             ],

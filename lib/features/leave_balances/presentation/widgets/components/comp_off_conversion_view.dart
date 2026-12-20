@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình/Tab Chuyển đổi tháng quỹ nghỉ bù (đồng bộ 1:1 với Web CompOffConversionPanel)
 class CompOffConversionView extends StatefulWidget {
@@ -92,7 +94,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Đã chuyển đổi thành công cho $created nhân viên.'),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: WebPalette.success500X10b981,
           ),
         );
         _loadPreview();
@@ -101,7 +103,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Không chuyển đổi được. Vui lòng kiểm tra lại.'),
-            backgroundColor: Color(0xFFEF4444),
+            backgroundColor: WebPalette.danger400Xef4444,
           ),
         );
       }
@@ -111,7 +113,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Lỗi chuyển đổi: $e'),
-            backgroundColor: const Color(0xFFEF4444),
+            backgroundColor: WebPalette.danger400Xef4444,
           ),
         );
       }
@@ -145,21 +147,21 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronLeft, size: 22),
                   onPressed: () => _shiftMonth(-1),
                 ),
                 Text(
                   'Tháng $_month',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  icon: const Icon(LucideIcons.chevronRight, size: 22),
                   onPressed: () => _shiftMonth(1),
                 ),
               ],
@@ -173,18 +175,18 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
+                color: WebPalette.primary100Xfef3c7,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(color: WebPalette.primary300Xfde68a),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFD97706)),
+                  Icon(LucideIcons.triangleAlert, size: 18, color: WebPalette.warning600Xd97706),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Quy tắc làm thêm và nghỉ bù chưa được bật cho tháng này nên không có giờ dư để chuyển đổi.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+                      style: TextStyle(fontSize: 11.5, color: WebPalette.warning800X92400e),
                     ),
                   ),
                 ],
@@ -196,18 +198,18 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: WebPalette.info200Xbfdbfe),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.lock_clock_rounded, size: 18, color: Color(0xFF2563EB)),
+                  Icon(LucideIcons.lockKeyhole, size: 18, color: WebPalette.info500),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Tháng này chưa chốt công. Số liệu dưới đây chỉ để xem; chuyển đổi sau khi chốt công.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF)),
+                      style: TextStyle(fontSize: 11.5, color: WebPalette.info700X1e40af),
                     ),
                   ),
                 ],
@@ -220,9 +222,9 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 children: [
@@ -244,7 +246,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
                   ElevatedButton(
                     onPressed: _selectedEmpIds.isEmpty || _isConverting ? null : _convertSelected,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: WebPalette.info500,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -269,7 +271,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(_errorMessage!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+                child: Text(_errorMessage!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
               ),
             )
           else if (rows.isEmpty)
@@ -279,16 +281,16 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.hourglass_empty_rounded, size: 36, color: Color(0xFF94A3B8)),
+                  Icon(LucideIcons.hourglass, size: 36, color: WebPalette.neutral400),
                   SizedBox(height: 8),
                   Text(
                     'Không có nhân viên nào có giờ làm thêm trong tháng.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -299,9 +301,9 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 decoration: BoxDecoration(
-                  color: isSel ? const Color(0xFFF0FDF4) : Colors.white,
+                  color: isSel ? WebPalette.neutral100Xf0fdf4 : Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: isSel ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0)),
+                  border: Border.all(color: isSel ? WebPalette.success300X86efac : WebPalette.neutral200),
                 ),
                 child: InkWell(
                   onTap: r.isConvertible && canConfirm
@@ -343,12 +345,12 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
                                 children: [
                                   Text(
                                     r.employeeName ?? r.employeeId,
-                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                   ),
                                   if (r.employeeCode != null)
                                     Text(
                                       r.employeeCode!,
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     ),
                                 ],
                               ),
@@ -361,7 +363,7 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: WebPalette.neutral50,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
@@ -392,14 +394,14 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
   Widget _buildMetricCol(String label, String value, {bool isHighlight = false}) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+        Text(label, style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500)),
         const SizedBox(height: 2),
         Text(
           value,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isHighlight ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+            color: isHighlight ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
           ),
         ),
       ],
@@ -411,20 +413,20 @@ class _CompOffConversionViewState extends State<CompOffConversionView> {
     Color fg;
     switch (r.status) {
       case 'READY':
-        bg = const Color(0xFFEFF6FF);
-        fg = const Color(0xFF1D4ED8);
+        bg = WebPalette.neutral100Xeff6ff;
+        fg = WebPalette.info600X1d4ed8;
         break;
       case 'CONVERTED':
-        bg = const Color(0xFFECFDF5);
-        fg = const Color(0xFF047857);
+        bg = WebPalette.success50Xecfdf5;
+        fg = WebPalette.success700X047857;
         break;
       case 'CAP_REACHED':
-        bg = const Color(0xFFFEF3C7);
-        fg = const Color(0xFFB45309);
+        bg = WebPalette.primary100Xfef3c7;
+        fg = WebPalette.warning700Xb45309;
         break;
       default:
-        bg = const Color(0xFFF1F5F9);
-        fg = const Color(0xFF64748B);
+        bg = WebPalette.neutral100;
+        fg = WebPalette.neutral500;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

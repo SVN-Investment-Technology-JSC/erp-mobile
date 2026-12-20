@@ -6,6 +6,7 @@ import '../../../domain/logic/rcsi_columns.dart';
 import '../../../domain/organization_snapshot.dart';
 import '../components/rcsi_common.dart';
 import '../../../../../../shared/widgets/user_avatar.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Xem nhanh một chức danh (popup "positionPreview" của web): cây đơn vị trực
 /// thuộc từ gốc tới chức danh và danh sách nhân sự được bổ nhiệm.
@@ -36,7 +37,7 @@ class _PositionPreview extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
           _sectionHeader(
-            Icons.account_tree_outlined,
+            LucideIcons.network,
             'procedure.rcsi.preview.lineage_title'.tr(),
             data.treeInfo?.name ?? 'procedure.rcsi.preview.org_chart'.tr(),
             primary: data.treeInfo?.isPrimary == true,
@@ -46,7 +47,7 @@ class _PositionPreview extends StatelessWidget {
           _targetCard(),
           const SizedBox(height: 18),
           _sectionHeader(
-            Icons.group_outlined,
+            LucideIcons.users,
             'procedure.rcsi.preview.members_title'.tr(),
             'procedure.rcsi.preview.members_count'.tr(args: {'count': data.members.length}),
           ),
@@ -95,7 +96,7 @@ class _PositionPreview extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.apartment_rounded, size: 18, color: AppColors.slate500),
+            const Icon(LucideIcons.building2, size: 18, color: AppColors.slate500),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -124,7 +125,7 @@ class _PositionPreview extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(data.isHead ? Icons.verified_user_outlined : Icons.work_outline_rounded, color: AppColors.primary),
+            Icon(data.isHead ? LucideIcons.shieldCheck : LucideIcons.briefcase, color: AppColors.primary),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -157,7 +158,7 @@ class _PositionPreview extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.slate50, borderRadius: BorderRadius.circular(10)),
         child: Column(
           children: [
-            const Icon(Icons.group_off_outlined, color: AppColors.slate400),
+            const Icon(LucideIcons.userX, color: AppColors.slate400),
             const SizedBox(height: 6),
             Text('procedure.rcsi.preview.no_members'.tr(), style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),

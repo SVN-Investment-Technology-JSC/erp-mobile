@@ -14,6 +14,8 @@ import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
 import '../widgets/mail_html_view.dart';
 import 'mail_compose_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Đọc thư: tiêu đề, người gửi/nhận, tệp đính kèm (chạm để tải và mở/chia sẻ), nội dung HTML đã làm sạch dựng bằng widget gốc.
 /// Ảnh từ bên ngoài bị chặn mặc định (nút "Hiện ảnh").
@@ -113,11 +115,11 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
       appBar: AppBar(
         title: Text(widget.item.subject.isEmpty ? 'mail.no_subject'.tr() : widget.item.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
       ),
       body: _error.isNotEmpty
-          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C)))))
+          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c))))
           : m == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -135,12 +137,12 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('${m.from?.display ?? ''} <${m.from?.address ?? ''}>', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                          Text('${'mail.to'.tr()}: ${m.to.map((a) => a.display).join(', ')}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
-                          if (m.cc.isNotEmpty) Text('Cc: ${m.cc.map((a) => a.display).join(', ')}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                          Text('${'mail.to'.tr()}: ${m.to.map((a) => a.display).join(', ')}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
+                          if (m.cc.isNotEmpty) Text('Cc: ${m.cc.map((a) => a.display).join(', ')}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
                         ],
                       ),
                     ),
-                    Text(listDate(m.date, now), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text(listDate(m.date, now), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                   ],
                 ),
                 if (m.files.isNotEmpty) ...[
@@ -151,7 +153,7 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
                     children: [
                       for (final f in m.files)
                         ActionChip(
-                          avatar: const Icon(Icons.attach_file, size: 16),
+                          avatar: const Icon(LucideIcons.paperclip, size: 16),
                           label: Text('${f.filename} · ${sizeLabel(f.size)}', overflow: TextOverflow.ellipsis),
                           onPressed: () => _preview(f),
                           tooltip: 'mail.preview_hint'.tr(),
@@ -163,10 +165,10 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
                   Container(
                     margin: const EdgeInsets.only(top: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(6)),
                     child: Row(
                       children: [
-                        Expanded(child: Text('mail.images_blocked'.tr(args: {'n': m.blockedImages}), style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)))),
+                        Expanded(child: Text('mail.images_blocked'.tr(args: {'n': m.blockedImages}), style: const TextStyle(fontSize: 12, color: WebPalette.warning800X92400e))),
                         TextButton(onPressed: () => _load(images: true), child: Text('mail.show_images'.tr())),
                       ],
                     ),
@@ -182,9 +184,9 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
               child: Wrap(
                 alignment: WrapAlignment.spaceAround,
                 children: [
-                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email)), icon: const Icon(Icons.reply), label: Text('mail.reply'.tr())),
-                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email, all: true)), icon: const Icon(Icons.reply_all), label: Text('mail.reply_all'.tr())),
-                  TextButton.icon(onPressed: () => _compose(forwardSeed(m)), icon: const Icon(Icons.forward), label: Text('mail.forward'.tr())),
+                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email)), icon: const Icon(LucideIcons.reply), label: Text('mail.reply'.tr())),
+                  TextButton.icon(onPressed: () => _compose(replySeed(m, widget.account.email, all: true)), icon: const Icon(LucideIcons.replyAll), label: Text('mail.reply_all'.tr())),
+                  TextButton.icon(onPressed: () => _compose(forwardSeed(m)), icon: const Icon(LucideIcons.forward), label: Text('mail.forward'.tr())),
                 ],
               ),
             ),

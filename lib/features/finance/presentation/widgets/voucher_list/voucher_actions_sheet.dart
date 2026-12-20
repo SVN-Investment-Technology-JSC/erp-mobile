@@ -5,6 +5,8 @@ import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import '../../utils/finance_scope.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thao tác nhanh trên một phiếu (web `voucher-context-menu.ts`).
 enum VoucherMenuAction { edit, approve, cancel, delete, duplicate }
@@ -88,26 +90,26 @@ class _VoucherActionsSheetState extends State<_VoucherActionsSheet> {
   List<Widget> _entries(FinanceVoucher v) {
     final can = v.permissions;
     final items = <Widget>[
-      if (can.canEdit) _item(VoucherMenuAction.edit, Icons.edit_outlined, 'finance.voucher_list.action_edit', v),
+      if (can.canEdit) _item(VoucherMenuAction.edit, LucideIcons.pencil, 'finance.voucher_list.action_edit', v),
       if (can.canApprove)
-        _item(VoucherMenuAction.approve, Icons.check_circle_outline_rounded, 'finance.voucher_list.action_approve', v),
+        _item(VoucherMenuAction.approve, LucideIcons.circleCheck, 'finance.voucher_list.action_approve', v),
       if (can.canCancel)
-        _item(VoucherMenuAction.cancel, Icons.block_rounded, 'finance.voucher_list.action_cancel', v, danger: true),
+        _item(VoucherMenuAction.cancel, LucideIcons.ban, 'finance.voucher_list.action_cancel', v, danger: true),
       // Web (menu chuột phải) chỉ có Huỷ: Huỷ đã gồm xoá phiếu chưa ghi sổ; Xoá riêng chỉ khi server không cho Huỷ.
       if (can.canDelete && !can.canCancel)
-        _item(VoucherMenuAction.delete, Icons.delete_outline_rounded, 'finance.voucher_list.action_delete', v,
+        _item(VoucherMenuAction.delete, LucideIcons.trash2, 'finance.voucher_list.action_delete', v,
             danger: true),
       if (widget.canCreate)
-        _item(VoucherMenuAction.duplicate, Icons.content_copy_rounded, 'finance.voucher_list.action_duplicate', v),
+        _item(VoucherMenuAction.duplicate, LucideIcons.copy, 'finance.voucher_list.action_duplicate', v),
     ];
     if (items.isEmpty) {
-      return [FinanceStateView(emptyText: 'finance.voucher_list.menu_empty'.tr(), emptyIcon: Icons.more_horiz_rounded)];
+      return [FinanceStateView(emptyText: 'finance.voucher_list.menu_empty'.tr(), emptyIcon: LucideIcons.ellipsis)];
     }
     return items;
   }
 
   Widget _item(VoucherMenuAction action, IconData icon, String labelKey, FinanceVoucher v, {bool danger = false}) {
-    final color = danger ? const Color(0xFFDC2626) : FinanceColors.text;
+    final color = danger ? WebPalette.danger500 : FinanceColors.text;
     return ListTile(
       leading: Icon(icon, color: color, size: 22),
       title: Text(labelKey.tr(), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),

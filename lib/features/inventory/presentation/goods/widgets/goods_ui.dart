@@ -4,9 +4,11 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/colors.dart';
 import '../goods_format.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const Color goodsPrimary = Color(0xFF2563EB);
-const Color goodsDanger = Color(0xFFDC2626);
+const Color goodsPrimary = WebPalette.info500;
+const Color goodsDanger = WebPalette.danger500;
 
 /// Khung danh sách có thanh tìm kiếm/bộ lọc nổi: lướt xuống thì ẩn, kéo nhẹ xuống thì hiện lại.
 class GoodsFloatingHeaderList extends StatelessWidget {
@@ -60,7 +62,7 @@ class GoodsSearchField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 19, color: AppColors.slate400),
+          const Icon(LucideIcons.search, size: 19, color: AppColors.slate400),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -82,7 +84,7 @@ class GoodsSearchField extends StatelessWidget {
                 controller.clear();
                 onChanged('');
               },
-              child: const Icon(Icons.clear, size: 18, color: AppColors.slate400),
+              child: const Icon(LucideIcons.x, size: 18, color: AppColors.slate400),
             ),
         ],
       ),
@@ -108,9 +110,9 @@ class GoodsFilterChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFEFF6FF) : Colors.white,
+          color: active ? WebPalette.neutral100Xeff6ff : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: active ? const Color(0xFFBFDBFE) : AppColors.slate200),
+          border: Border.all(color: active ? WebPalette.info200Xbfdbfe : AppColors.slate200),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -130,9 +132,9 @@ class GoodsFilterChip extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             if (active && onClear != null)
-              GestureDetector(onTap: onClear, child: const Icon(Icons.close, size: 15, color: goodsPrimary))
+              GestureDetector(onTap: onClear, child: const Icon(LucideIcons.x, size: 15, color: goodsPrimary))
             else
-              Icon(Icons.keyboard_arrow_down, size: 16, color: active ? goodsPrimary : AppColors.slate500),
+              Icon(LucideIcons.chevronDown, size: 16, color: active ? goodsPrimary : AppColors.slate500),
           ],
         ),
       ),
@@ -227,7 +229,7 @@ class _GoodsPickerSheetState extends State<_GoodsPickerSheet> {
                       child: Text(widget.title,
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slate900)),
                     ),
-                    IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, size: 20)),
+                    IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.x, size: 20)),
                   ],
                 ),
               ),
@@ -242,7 +244,7 @@ class _GoodsPickerSheetState extends State<_GoodsPickerSheet> {
               if (widget.clearable && hasSelection)
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.clear_all, size: 18, color: AppColors.slate500),
+                  leading: const Icon(LucideIcons.listX, size: 18, color: AppColors.slate500),
                   title: Text('inventory.goods.picker_clear'.tr(),
                       style: const TextStyle(fontSize: 13, color: AppColors.slate600)),
                   onTap: () => Navigator.of(context).pop(const GoodsPick('')),
@@ -269,7 +271,7 @@ class _GoodsPickerSheetState extends State<_GoodsPickerSheet> {
                                     fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                                     color: isSel ? goodsPrimary : AppColors.slate800,
                                   )),
-                              trailing: isSel ? const Icon(Icons.check, size: 18, color: goodsPrimary) : null,
+                              trailing: isSel ? const Icon(LucideIcons.check, size: 18, color: goodsPrimary) : null,
                               onTap: () => Navigator.of(context).pop(GoodsPick(o.value)),
                             );
                           },
@@ -295,16 +297,16 @@ class GoodsStatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFDCFCE7) : const Color(0xFFFFE4E6),
+        color: active ? WebPalette.success50Xdcfce7 : WebPalette.danger50Xffe4e6,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: active ? const Color(0xFF86EFAC) : const Color(0xFFFDA4AF)),
+        border: Border.all(color: active ? WebPalette.success300X86efac : WebPalette.danger200Xfda4af),
       ),
       child: Text(
         active ? 'inventory.goods.status_active'.tr() : 'inventory.goods.status_inactive'.tr(),
         style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
-          color: active ? const Color(0xFF15803D) : const Color(0xFFBE123C),
+          color: active ? WebPalette.success600X15803d : WebPalette.danger600Xbe123c,
         ),
       ),
     );
@@ -366,7 +368,7 @@ class GoodsField extends StatelessWidget {
                 message: hint!,
                 triggerMode: TooltipTriggerMode.tap,
                 showDuration: const Duration(seconds: 5),
-                child: const Icon(Icons.info_outline, size: 13, color: AppColors.slate400),
+                child: const Icon(LucideIcons.info, size: 13, color: AppColors.slate400),
               ),
             ],
           ],
@@ -416,7 +418,7 @@ class GoodsMessage extends StatelessWidget {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 16),
+              icon: const Icon(LucideIcons.refreshCw, size: 16),
               label: Text('inventory.goods.retry'.tr()),
             ),
           ],
@@ -436,11 +438,11 @@ class GoodsErrorBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: WebPalette.danger50Xfef2f2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: WebPalette.danger100Xfecaca),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C))),
+      child: Text(text, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
     );
   }
 }
@@ -484,20 +486,20 @@ class GoodsPager extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('inventory.goods.pager_size'.tr(args: {'n': pageSize}),
                     style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
-                const Icon(Icons.arrow_drop_down, size: 18, color: AppColors.slate500),
+                const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.slate500),
               ]),
             ),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: view.page > 1 ? () => onPageChange(view.page - 1) : null,
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(LucideIcons.chevronLeft),
           ),
           Text('${view.page}/${view.pageCount}', style: const TextStyle(fontSize: 12, color: AppColors.slate600)),
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: view.page < view.pageCount ? () => onPageChange(view.page + 1) : null,
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(LucideIcons.chevronRight),
           ),
         ],
       ),
@@ -541,6 +543,6 @@ Future<bool> goodsConfirmDiscard(BuildContext context) => goodsConfirm(
 void goodsSnack(BuildContext context, String text, {String? description, bool error = false}) {
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
     content: Text(description == null || description.isEmpty ? text : '$text\n$description'),
-    backgroundColor: error ? goodsDanger : const Color(0xFF15803D),
+    backgroundColor: error ? goodsDanger : WebPalette.success600X15803d,
   ));
 }

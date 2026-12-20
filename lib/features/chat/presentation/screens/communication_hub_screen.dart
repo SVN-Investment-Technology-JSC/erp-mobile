@@ -10,7 +10,12 @@ import '../widgets/components/workspace_chat_inbox_view.dart';
 import '../../../../core/theme/text_scale.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../connect/data/connect_inbox_access.dart';
+import '../../../connect/presentation/chat_list/connect_chat_list.dart';
 import '../../../connect/presentation/inbox/connect_inbox_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
@@ -120,7 +125,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 18, color: Color(0xFF0F172A)),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -128,13 +133,13 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
           style: TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
+            color: WebPalette.neutral900,
           ),
         ),
         actions: [
           IconButton(
             tooltip: 'meeting.entry.tooltip'.tr(),
-            icon: const Icon(Icons.videocam_outlined, color: Color(0xFF0F172A)),
+            icon: const Icon(LucideIcons.video, color: WebPalette.neutral900),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MeetingHubScreen())),
           ),
           if (_tabController.index == 0)
@@ -142,20 +147,20 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
               margin: const EdgeInsets.only(right: 14),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
+                color: WebPalette.success50Xecfdf5,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
+                border: Border.all(color: WebPalette.success200Xa7f3d0),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(radius: 3.5, backgroundColor: Color(0xFF10B981)),
+                  CircleAvatar(radius: 3.5, backgroundColor: WebPalette.success500X10b981),
                   SizedBox(width: 5),
                   Text(
                     'Trực tuyến',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFF059669),
+                      color: WebPalette.success600X059669,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -169,7 +174,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             height: scaledExtent(context, 42),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               borderRadius: BorderRadius.circular(10),
             ),
             child: TabBar(
@@ -187,21 +192,26 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
               ),
               indicatorSize: TabBarIndicatorSize.tab,
               dividerColor: Colors.transparent,
-              labelColor: const Color(0xFF0F172A),
-              unselectedLabelColor: const Color(0xFF64748B),
+              labelColor: WebPalette.neutral900,
+              unselectedLabelColor: WebPalette.neutral500,
               labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
               padding: const EdgeInsets.all(3),
               tabs: [
                 Tab(
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Row(
+                  // Chưa đọc của tab Nội bộ gồm cả khách của mình hiện trong danh sách (nhãn "Khách").
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: ConnectChatListController.unread,
+                    builder: (_, customers, _) {
+                      final total = unreadTotal + customers;
+                      return FittedBox(fit: BoxFit.scaleDown, child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                      BrandSlotIcon.lucide(MobileIconSlots.chatInternal, LucideIcons.messageCircle, size: 16),
                       const SizedBox(width: 6),
                       const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
-                      if (unreadTotal > 0) ...[
+                      if (total > 0) ...[
                         const SizedBox(width: 5),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
@@ -210,7 +220,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            unreadTotal > 99 ? '99+' : '$unreadTotal',
+                            total > 99 ? '99+' : '$total',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 9.5,
@@ -221,14 +231,16 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                         ),
                       ],
                     ],
-                  )),
+                  ));
+                    },
+                  ),
                 ),
                 Tab(
                   child: FittedBox(fit: BoxFit.scaleDown, child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.work_outline_rounded, size: 16),
+                      BrandSlotIcon.lucide(MobileIconSlots.chatWork, LucideIcons.briefcase, size: 16),
                       const SizedBox(width: 6),
                       const Text('Công việc', style: TextStyle(fontSize: 13)),
                       if (_workspaceInboxUnread > 0) ...[
@@ -261,7 +273,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.support_agent_rounded, size: 16),
+                          BrandSlotIcon.lucide(MobileIconSlots.chatCustomers, LucideIcons.headset, size: 16),
                           const SizedBox(width: 6),
                           const Text('Khách hàng', style: TextStyle(fontSize: 12.5)),
                           ValueListenableBuilder<int>(

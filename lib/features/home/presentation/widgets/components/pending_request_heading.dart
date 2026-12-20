@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tên người làm đơn và đơn vị trong dòng "Đơn từ" ở trang chủ. Xếp DỌC, mỗi dòng cắt chữ riêng: để cạnh nhau thì đơn vị dài
 /// ("Văn phòng Đại diện Tây Nguyên") chiếm hết bề rộng và tên bị ép còn một chữ cái mỗi dòng.
@@ -20,7 +21,7 @@ class PendingRequestHeading extends StatelessWidget {
           name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
         ),
         if (department.isNotEmpty)
           Padding(

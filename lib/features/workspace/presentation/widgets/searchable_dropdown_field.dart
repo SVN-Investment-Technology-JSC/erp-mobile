@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../shared/utils/search_match.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Searchable & Scrollable Dropdown Menu matching 1:1 Savina ERP Web
 class SearchableDropdownField<T> extends StatefulWidget {
@@ -22,7 +24,7 @@ class SearchableDropdownField<T> extends StatefulWidget {
     required this.itemLabel,
     this.itemSubtitle,
     this.hintText,
-    this.icon = Icons.search,
+    this.icon = LucideIcons.search,
     this.onClear,
     this.showClear = true,
     this.maxHeight = 220,
@@ -86,7 +88,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(
-                color: _isOpen ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                color: _isOpen ? WebPalette.info500 : WebPalette.neutral300,
                 width: _isOpen ? 1.5 : 1.0,
               ),
               borderRadius: _isOpen
@@ -98,7 +100,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
               boxShadow: _isOpen
                   ? [
                       BoxShadow(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                        color: WebPalette.info500.withValues(alpha: 0.12),
                         blurRadius: 4,
                         offset: const Offset(0, 1),
                       )
@@ -108,7 +110,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
             child: Row(
               children: [
                 if (widget.icon != null) ...[
-                  Icon(widget.icon, size: 16, color: const Color(0xFF94A3B8)),
+                  Icon(widget.icon, size: 16, color: WebPalette.neutral400),
                   const SizedBox(width: 8),
                 ],
                 Expanded(
@@ -118,7 +120,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: selectedText.isNotEmpty ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                      color: selectedText.isNotEmpty ? WebPalette.neutral900 : WebPalette.neutral400,
                       fontWeight: selectedText.isNotEmpty ? FontWeight.w500 : FontWeight.normal,
                     ),
                   ),
@@ -132,14 +134,14 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                     borderRadius: BorderRadius.circular(12),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(Icons.close, size: 14, color: Color(0xFF94A3B8)),
+                      child: Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                     ),
                   ),
                 const SizedBox(width: 2),
                 Icon(
-                  _isOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                   size: 16,
-                  color: const Color(0xFF64748B),
+                  color: WebPalette.neutral500,
                 ),
               ],
             ),
@@ -151,7 +153,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: const Color(0xFF2563EB), width: 1.5),
+              border: Border.all(color: WebPalette.info500, width: 1.5),
               borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(6),
                 bottomRight: Radius.circular(6),
@@ -171,14 +173,14 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     border: Border(
-                      bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                      bottom: BorderSide(color: WebPalette.neutral200),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.search, size: 14, color: Color(0xFF94A3B8)),
+                      const Icon(LucideIcons.search, size: 14, color: WebPalette.neutral400),
                       const SizedBox(width: 6),
                       Expanded(
                         child: TextField(
@@ -189,7 +191,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                           decoration: InputDecoration(
                             isDense: true,
                             hintText: 'Gõ để tìm kiếm...',
-                            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                            hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                             border: InputBorder.none,
                             contentPadding: const EdgeInsets.symmetric(vertical: 4),
                             suffixIcon: _searchQuery.isNotEmpty
@@ -198,7 +200,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                                       _searchCtrl.clear();
                                       setState(() => _searchQuery = '');
                                     },
-                                    child: const Icon(Icons.clear, size: 14, color: Color(0xFF94A3B8)),
+                                    child: const Icon(LucideIcons.x, size: 14, color: WebPalette.neutral400),
                                   )
                                 : null,
                           ),
@@ -217,7 +219,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                           alignment: Alignment.center,
                           child: const Text(
                             'Không tìm thấy kết quả',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                            style: TextStyle(fontSize: 12, color: WebPalette.neutral400),
                           ),
                         )
                       : Scrollbar(
@@ -238,7 +240,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                                 onTap: () => _selectItem(item),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                                  color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.transparent,
                                   child: Row(
                                     children: [
                                       Expanded(
@@ -251,7 +253,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                                               style: TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                                                color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                                               ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -262,7 +264,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                                                 subtitle,
                                                 style: const TextStyle(
                                                   fontSize: 11,
-                                                  color: Color(0xFF64748B),
+                                                  color: WebPalette.neutral500,
                                                 ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
@@ -272,7 +274,7 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
                                         ),
                                       ),
                                       if (isSelected)
-                                        const Icon(Icons.check, size: 16, color: Color(0xFF2563EB)),
+                                        const Icon(LucideIcons.check, size: 16, color: WebPalette.info500),
                                     ],
                                   ),
                                 ),

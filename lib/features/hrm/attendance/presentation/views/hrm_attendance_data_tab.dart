@@ -4,6 +4,8 @@ import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../widgets/hrm_unit_filter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Sub-tab "Dữ liệu chấm công" đồng bộ Web (`/timekeeping?tab=data`):
 /// lọc theo tháng/từ khóa/trạng thái, xem lượt quẹt gốc (`getAttendanceEvents`).
@@ -119,9 +121,9 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
                 onSubmitted: (_) => _loadData(),
                 decoration: InputDecoration(
                   hintText: 'Tìm theo tên, mã NV...',
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   suffixIcon: IconButton(
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    icon: const Icon(LucideIcons.arrowRight, size: 18),
                     onPressed: _loadData,
                   ),
                   isDense: true,
@@ -138,7 +140,7 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: DropdownButton<String>(
                   value: _statusFilter,
@@ -171,7 +173,7 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
         const SizedBox(height: 8),
         Text(
           'Hiển thị ${rows.length} / $_total bản ghi chấm công (Tháng ${widget.monthKey})',
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
         const SizedBox(height: 8),
         if (_loading)
@@ -186,10 +188,10 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: const Center(
-              child: Text('Không có dữ liệu chấm công phù hợp.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)),
+              child: Text('Không có dữ liệu chấm công phù hợp.', style: TextStyle(color: WebPalette.neutral400, fontSize: 13)),
             ),
           )
         else
@@ -208,7 +210,7 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Row(
                     children: [
@@ -218,12 +220,12 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
                           children: [
                             Text(
                               '${r.employeeName} (${r.employeeCode})',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               '${r.workDate} · Vào ${_fmtHm(r.checkInAt)} — Ra ${_fmtHm(r.checkOutAt)}',
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                             ),
                           ],
                         ),
@@ -231,12 +233,12 @@ class _HrmAttendanceDataTabState extends State<HrmAttendanceDataTab> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: WebPalette.neutral100,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           r.status,
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700),
                         ),
                       ),
                     ],
@@ -313,7 +315,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
             children: [
               const Text(
                 'Lượt chấm sẽ được đánh dấu đã huỷ và lưu vào lịch sử điều chỉnh của HR; công trong ngày được tính lại.',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                style: TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -331,7 +333,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Quay lại')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+              style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
               onPressed: () {
                 if (reasonCtrl.text.trim().length < 3) {
                   setLocal(() => err = 'Nhập lý do điều chỉnh (ít nhất 3 ký tự).');
@@ -360,13 +362,13 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
     setState(() => _submitting = false);
     if (res['ok'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã huỷ lượt chấm và lưu lịch sử điều chỉnh.'), backgroundColor: Color(0xFF059669)),
+        const SnackBar(content: Text('Đã huỷ lượt chấm và lưu lịch sử điều chỉnh.'), backgroundColor: WebPalette.success600X059669),
       );
       widget.onAdjusted();
       await _fetchEvents();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message']?.toString() ?? 'Không huỷ được lượt chấm.'), backgroundColor: const Color(0xFFDC2626)),
+        SnackBar(content: Text(res['message']?.toString() ?? 'Không huỷ được lượt chấm.'), backgroundColor: WebPalette.danger500),
       );
     }
   }
@@ -387,7 +389,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
             children: [
               const Text(
                 'Giờ chấm thêm được lưu kèm lý do và người điều chỉnh; chấm công của ngày được tính lại.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                style: TextStyle(fontSize: 12, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 12),
               Row(
@@ -411,7 +413,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
-                icon: const Icon(Icons.access_time_rounded, size: 18),
+                icon: const Icon(LucideIcons.clock, size: 18),
                 label: Text(
                   'Giờ chấm: ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')} (giờ VN)',
                 ),
@@ -470,13 +472,13 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
     setState(() => _submitting = false);
     if (res['ok'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã thêm giờ chấm và lưu lịch sử điều chỉnh.'), backgroundColor: Color(0xFF059669)),
+        const SnackBar(content: Text('Đã thêm giờ chấm và lưu lịch sử điều chỉnh.'), backgroundColor: WebPalette.success600X059669),
       );
       widget.onAdjusted();
       await _fetchEvents();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message']?.toString() ?? 'Không thêm được giờ chấm.'), backgroundColor: const Color(0xFFDC2626)),
+        SnackBar(content: Text(res['message']?.toString() ?? 'Không thêm được giờ chấm.'), backgroundColor: WebPalette.danger500),
       );
     }
   }
@@ -501,14 +503,14 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 2),
-                      Text('Ngày ${widget.row.workDate}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                      Text('Ngày ${widget.row.workDate}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                     ],
                   ),
                 ),
                 if (widget.canAdjust)
                   OutlinedButton.icon(
                     onPressed: _submitting ? null : _promptAddPunch,
-                    icon: const Icon(Icons.add_rounded, size: 16),
+                    icon: const Icon(LucideIcons.plus, size: 16),
                     label: const Text('Thêm giờ chấm', style: TextStyle(fontSize: 12)),
                   ),
               ],
@@ -526,7 +528,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
             else if (_events.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: Text('Không có lượt quẹt gốc nào trong ngày.', style: TextStyle(color: Color(0xFF94A3B8)))),
+                child: Center(child: Text('Không có lượt quẹt gốc nào trong ngày.', style: TextStyle(color: WebPalette.neutral400))),
               )
             else
               ConstrainedBox(
@@ -545,8 +547,8 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
-                        Icons.fingerprint_rounded,
-                        color: voided ? const Color(0xFF94A3B8) : const Color(0xFF2563EB),
+                        LucideIcons.fingerprint,
+                        color: voided ? WebPalette.neutral400 : WebPalette.info500,
                         size: 20,
                       ),
                       title: Text(
@@ -554,7 +556,7 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
-                          color: voided ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                          color: voided ? WebPalette.neutral400 : WebPalette.neutral900,
                           decoration: voided ? TextDecoration.lineThrough : null,
                         ),
                       ),
@@ -564,13 +566,13 @@ class _AttendanceRawEventsSheetState extends State<_AttendanceRawEventsSheet> {
                             : '${ev.source ?? 'APP'}${ev.deviceId != null && ev.deviceId!.isNotEmpty ? ' · ${ev.deviceId}' : ''}',
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: voided ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                          color: voided ? WebPalette.danger500 : WebPalette.neutral500,
                         ),
                       ),
                       trailing: (!voided && widget.canAdjust)
                           ? TextButton(
                               onPressed: _submitting ? null : () => _promptVoidEvent(ev),
-                              style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                              style: TextButton.styleFrom(foregroundColor: WebPalette.danger500),
                               child: const Text('Huỷ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                             )
                           : null,

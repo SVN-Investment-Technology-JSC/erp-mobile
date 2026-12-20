@@ -12,6 +12,7 @@ import '../../common/crm_ui.dart';
 import '../../documents/crm_documents_panel.dart';
 import '../../utils/crm_scope.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn trạng thái lead đã dịch (contracts `LEAD_STATUS_LABELS`).
 String crmLeadStatusLabel(String status) => 'crm.leads.status.$status'.tr();
@@ -280,9 +281,9 @@ class _ConvertLeadSheetState extends State<_ConvertLeadSheet> {
             child: InputDecorator(
               decoration: crmInputDecoration().copyWith(
                 suffixIcon: _expectedCloseDate.isEmpty
-                    ? const Icon(Icons.calendar_today_rounded, size: 18, color: CrmColors.muted)
+                    ? const Icon(LucideIcons.calendar, size: 18, color: CrmColors.muted)
                     : IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18, color: CrmColors.faint),
+                        icon: const Icon(LucideIcons.x, size: 18, color: CrmColors.faint),
                         onPressed: () => setState(() => _expectedCloseDate = ''),
                       ),
               ),

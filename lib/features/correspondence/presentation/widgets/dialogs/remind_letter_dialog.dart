@@ -5,6 +5,7 @@ import '../../../domain/models/correspondence_models.dart';
 import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../../utils/correspondence_letter_logic.dart';
 import '../../utils/correspondence_error.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp thoại "Đôn đốc xử lý" như `RemindDialog` của web: chọn lý do (bắt buộc), ở bước phòng ban
 /// thì chọn phòng cần nhắc (trống là mọi phòng chưa gửi kết quả), nhập lời nhắn (bắt buộc).
@@ -102,7 +103,7 @@ class _RemindLetterDialogState extends State<RemindLetterDialog> {
           children: [
             Text(
               'correspondence.remind.subtitle'.tr(args: {'no': widget.displayNo, 'stage': widget.stageLabel}),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -122,7 +123,7 @@ class _RemindLetterDialogState extends State<RemindLetterDialog> {
             ),
             if (widget.pending.length > 1) ...[
               const SizedBox(height: 12),
-              Text('correspondence.remind.units_label'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+              Text('correspondence.remind.units_label'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
               for (final item in widget.pending)
                 CheckboxListTile(
                   dense: true,
@@ -156,7 +157,7 @@ class _RemindLetterDialogState extends State<RemindLetterDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 6),
-              Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626))),
+              Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
             ],
           ],
         ),
@@ -165,7 +166,7 @@ class _RemindLetterDialogState extends State<RemindLetterDialog> {
         TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text('common.cancel'.tr())),
         ElevatedButton(
           onPressed: _canSubmit ? _submit : null,
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0284C7), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: WebPalette.info700X0284c7, foregroundColor: Colors.white),
           child: _busy
               ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : Text('correspondence.detail_screen.remind_submit'.tr()),

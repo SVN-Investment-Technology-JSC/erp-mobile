@@ -24,6 +24,7 @@ import 'connect_notify_prompt.dart';
 import 'customer_account_tab.dart';
 import 'customer_calls_tab.dart';
 import 'customer_inbox_controller.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nút gọi thoại/video trên đầu khung chat của KHÁCH (nối ở `features/connect/call`); null = chưa có gọi.
 typedef CustomerCallActions = List<Widget> Function(BuildContext context, CustomerThread thread);
@@ -214,9 +215,9 @@ class _CustomerShellState extends State<CustomerShell> {
     ];
     final labels = ['connect.shell.chats'.tr(), 'connect.shell.calls'.tr(), 'connect.shell.me'.tr()];
     final icons = [
-      (Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded),
-      (Icons.call_outlined, Icons.call_rounded),
-      (Icons.person_outline_rounded, Icons.person_rounded),
+      (LucideIcons.messageCircle, LucideIcons.messageCircle),
+      (LucideIcons.phone, LucideIcons.phone),
+      (LucideIcons.user, LucideIcons.user),
     ];
     Widget badge(int i, Widget icon) => i == 0 ? Badge(isLabelVisible: unread > 0, label: Text(unread > 99 ? '99+' : '$unread'), child: icon) : icon;
     return LayoutBuilder(
@@ -340,10 +341,10 @@ class _MessagesTabState extends State<_MessagesTab> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _item(ctx, 'convPin', conv.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined, conv.pinned ? 'connect.chat.unpin' : 'connect.chat.pin', () => c.setPinned(t, !conv.pinned)),
-            _item(ctx, 'convMute', conv.muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined, conv.muted ? 'connect.chat.unmute' : 'connect.chat.mute', () => c.setMuted(t, !conv.muted)),
-            _item(ctx, 'convUnread', Icons.mark_chat_unread_outlined, conv.markedUnread ? 'connect.chat.mark_read' : 'connect.chat.mark_unread', () => c.setMarkedUnread(t, !conv.markedUnread)),
-            _item(ctx, 'convHide', Icons.visibility_off_outlined, 'connect.chat.hide', () => c.hide(t)),
+            _item(ctx, 'convPin', conv.pinned ? LucideIcons.pin : LucideIcons.pin, conv.pinned ? 'connect.chat.unpin' : 'connect.chat.pin', () => c.setPinned(t, !conv.pinned)),
+            _item(ctx, 'convMute', conv.muted ? LucideIcons.bellRing : LucideIcons.bellOff, conv.muted ? 'connect.chat.unmute' : 'connect.chat.mute', () => c.setMuted(t, !conv.muted)),
+            _item(ctx, 'convUnread', LucideIcons.messageSquareDot, conv.markedUnread ? 'connect.chat.mark_read' : 'connect.chat.mark_unread', () => c.setMarkedUnread(t, !conv.markedUnread)),
+            _item(ctx, 'convHide', LucideIcons.eyeOff, 'connect.chat.hide', () => c.hide(t)),
           ],
         ),
       ),
@@ -374,9 +375,9 @@ class _MessagesTabState extends State<_MessagesTab> {
     if (c.loading) {
       content = Center(child: CircularProgressIndicator(color: p.brand));
     } else if (c.failed && c.items.isEmpty) {
-      content = _Empty(icon: Icons.wifi_off_rounded, text: 'connect.chat.load_failed'.tr(), action: 'connect.common.retry'.tr(), actionIcon: Icons.refresh_rounded, onAction: () => c.reload());
+      content = _Empty(icon: LucideIcons.wifiOff, text: 'connect.chat.load_failed'.tr(), action: 'connect.common.retry'.tr(), actionIcon: LucideIcons.refreshCw, onAction: () => c.reload());
     } else if (c.items.isEmpty) {
-      content = _Empty(icon: Icons.chat_bubble_outline_rounded, text: 'connect.chat.empty'.tr(), action: 'connect.workspaces.add'.tr(), onAction: widget.onAdd, actionKey: const Key('emptyAddWorkspace'));
+      content = _Empty(icon: LucideIcons.messageCircle, text: 'connect.chat.empty'.tr(), action: 'connect.workspaces.add'.tr(), onAction: widget.onAdd, actionKey: const Key('emptyAddWorkspace'));
     } else {
       content = RefreshIndicator(
         color: p.brand,
@@ -427,7 +428,7 @@ class _MessagesTabState extends State<_MessagesTab> {
                     key: const Key('customerAddWorkspace'),
                     tooltip: 'connect.workspaces.add'.tr(),
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    icon: Icon(Icons.qr_code_scanner_rounded, color: p.ink, size: 26),
+                    icon: Icon(LucideIcons.scanQrCode, color: p.ink, size: 26),
                     onPressed: widget.onAdd,
                   ),
                 ],
@@ -488,7 +489,7 @@ class _MeTab extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(child: Text(s.tenantName, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.ink))),
                     ConnectCountBadge(unread[s.tenantCode] ?? 0),
-                    Icon(Icons.chevron_right_rounded, color: p.muted),
+                    Icon(LucideIcons.chevronRight, color: p.muted),
                   ],
                 ),
               ),
@@ -501,7 +502,7 @@ class _MeTab extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
                 children: [
-                  Container(width: 40, height: 40, decoration: BoxDecoration(color: p.brandSoft, borderRadius: BorderRadius.circular(12)), child: Icon(Icons.qr_code_scanner_rounded, color: p.brand)),
+                  Container(width: 40, height: 40, decoration: BoxDecoration(color: p.brandSoft, borderRadius: BorderRadius.circular(12)), child: Icon(LucideIcons.scanQrCode, color: p.brand)),
                   const SizedBox(width: 12),
                   Expanded(child: Text('connect.workspaces.add'.tr(), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: p.brand))),
                 ],
@@ -552,7 +553,7 @@ class _MeTab extends StatelessWidget {
             ListTile(
               key: const Key('workspaceLeave'),
               minTileHeight: 52,
-              leading: Icon(Icons.logout_rounded, color: p.danger),
+              leading: Icon(LucideIcons.logOut, color: p.danger),
               title: Text('connect.workspaces.leave'.tr(), style: TextStyle(color: p.danger, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(ctx);
@@ -567,7 +568,7 @@ class _MeTab extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.icon, required this.text, this.action, this.onAction, this.actionKey, this.actionIcon = Icons.qr_code_scanner_rounded});
+  const _Empty({required this.icon, required this.text, this.action, this.onAction, this.actionKey, this.actionIcon = LucideIcons.scanQrCode});
   final IconData icon;
   final IconData actionIcon;
   final String text;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class CalendarScopePerson {
   final String userId;
@@ -553,7 +554,7 @@ class CalendarRoom {
     this.capacity,
     this.location,
     this.tools = const [],
-    this.color = const Color(0xFF0EA5E9),
+    this.color = WebPalette.info600X0ea5e9,
     this.active = true,
   });
 
@@ -738,17 +739,17 @@ Color parseCalendarColor(String? hex, {String source = 'EVENT'}) {
   }
   switch (source) {
     case 'LEAVE':
-      return const Color(0xFFF59E0B);
+      return WebPalette.warning500;
     case 'TRIP':
-      return const Color(0xFF0D9488);
+      return WebPalette.info800X0d9488;
     case 'BIRTHDAY':
       return const Color(0xFFEC4899);
     case 'HOLIDAY':
-      return const Color(0xFFEF4444);
+      return WebPalette.danger400Xef4444;
     case 'DISPATCH':
-      return const Color(0xFF0EA5E9);
+      return WebPalette.info600X0ea5e9;
     default:
-      return const Color(0xFF2563EB);
+      return WebPalette.info500;
   }
 }
 

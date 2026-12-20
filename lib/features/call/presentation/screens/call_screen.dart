@@ -23,8 +23,10 @@ import '../widgets/call_record_button.dart';
 import '../widgets/call_tile.dart';
 import '../widgets/meeting_share.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const Color _bg = Color(0xFF0B1220);
+const Color _bg = WebPalette.info950X0b1220;
 
 /// Màn cuộc gọi (một route duy nhất, đổi nội dung theo giai đoạn): xem trước → đang vào → trong cuộc gọi → đã kết thúc.
 /// Bấm Quay lại khi đang gọi thì hỏi: thu nhỏ (thanh nổi, vẫn gọi tiếp) hay rời cuộc gọi.
@@ -100,7 +102,7 @@ class _CallScreenState extends State<CallScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, 'stay'), child: const Text('Ở lại')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'leave'),
-            child: const Text('Rời cuộc gọi', style: TextStyle(color: Color(0xFFDC2626))),
+            child: const Text('Rời cuộc gọi', style: TextStyle(color: WebPalette.danger500)),
           ),
           FilledButton(onPressed: () => Navigator.pop(ctx, 'minimize'), child: const Text('Thu nhỏ')),
         ],
@@ -128,17 +130,17 @@ class _ErrorBanner extends StatelessWidget {
       right: 12,
       top: MediaQuery.of(context).padding.top + 64,
       child: Material(
-        color: info ? const Color(0xFF1E3A8A) : const Color(0xFF7F1D1D),
+        color: info ? WebPalette.info800X1e3a8a : WebPalette.danger800X7f1d1d,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
           child: Row(
             children: [
-              Icon(info ? Icons.info_outline_rounded : Icons.error_outline_rounded, color: Colors.white, size: 20),
+              Icon(info ? LucideIcons.info : LucideIcons.circleAlert, color: Colors.white, size: 20),
               const SizedBox(width: 10),
               Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 13))),
               if (onClose != null)
-                IconButton(tooltip: 'Đóng thông báo', onPressed: onClose, icon: const Icon(Icons.close_rounded, color: Colors.white, size: 18)),
+                IconButton(tooltip: 'Đóng thông báo', onPressed: onClose, icon: const Icon(LucideIcons.x, color: Colors.white, size: 18)),
             ],
           ),
         ),
@@ -295,7 +297,7 @@ class _PreviewViewState extends State<_PreviewView> {
                 IconButton(
                   tooltip: intent.isAccept ? 'Từ chối cuộc gọi' : 'Huỷ',
                   onPressed: c.cancelPreview,
-                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                  icon: const Icon(LucideIcons.x, color: Colors.white),
                 ),
                 Expanded(
                   child: Text(heading,
@@ -312,7 +314,7 @@ class _PreviewViewState extends State<_PreviewView> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
-                  color: const Color(0xFF1E293B),
+                  color: WebPalette.neutral800,
                   width: double.infinity,
                   child: _previewContent(prefs),
                 ),
@@ -322,7 +324,7 @@ class _PreviewViewState extends State<_PreviewView> {
           if (_problem != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(_problem!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 13)),
+              child: Text(_problem!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger200Xfca5a5, fontSize: 13)),
             ),
           const SizedBox(height: 8),
           Wrap(
@@ -331,19 +333,19 @@ class _PreviewViewState extends State<_PreviewView> {
             runSpacing: 10,
             children: [
               _ControlButton(
-                icon: prefs.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+                icon: prefs.micOn ? LucideIcons.mic : LucideIcons.micOff,
                 label: prefs.micOn ? 'Tắt micro' : 'Bật micro',
                 active: prefs.micOn,
                 onTap: () => _update(prefs.copyWith(micOn: !prefs.micOn)),
               ),
               _ControlButton(
-                icon: prefs.cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+                icon: prefs.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
                 label: prefs.cameraOn ? 'Tắt camera' : 'Bật camera',
                 active: prefs.cameraOn,
                 onTap: () => _update(prefs.copyWith(cameraOn: !prefs.cameraOn)),
               ),
               _ControlButton(
-                icon: Icons.cameraswitch_rounded,
+                icon: LucideIcons.switchCamera,
                 label: prefs.frontCamera ? 'Đổi sang camera sau' : 'Đổi sang camera trước',
                 active: true,
                 onTap: prefs.cameraOn ? () => _update(prefs.copyWith(frontCamera: !prefs.frontCamera)) : null,
@@ -360,7 +362,7 @@ class _PreviewViewState extends State<_PreviewView> {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFF475569)),
+                      side: const BorderSide(color: WebPalette.neutral600),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     onPressed: c.cancelPreview,
@@ -372,11 +374,12 @@ class _PreviewViewState extends State<_PreviewView> {
                   flex: 2,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: WebPalette.success500X10b981,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     onPressed: _starting ? null : () => _join(prefs),
-                    icon: Icon(video ? Icons.videocam_rounded : Icons.call_rounded),
+                    icon: Icon(video ? LucideIcons.video : LucideIcons.phone),
                     label: Text(intent.isAccept || intent.isMeeting ? 'Tham gia' : 'Gọi'),
                   ),
                 ),
@@ -385,7 +388,7 @@ class _PreviewViewState extends State<_PreviewView> {
           ),
           TextButton(
             onPressed: _starting ? null : () => _join(prefs.copyWith(micOn: false, cameraOn: false)),
-            child: const Text('Vào không dùng micro/camera', style: TextStyle(color: Color(0xFF93C5FD))),
+            child: const Text('Vào không dùng micro/camera', style: TextStyle(color: WebPalette.info300X93c5fd)),
           ),
           const SizedBox(height: 6),
         ],
@@ -401,7 +404,7 @@ class _PreviewViewState extends State<_PreviewView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.perm_camera_mic_rounded, color: Color(0xFF93C5FD), size: 54),
+            const Icon(LucideIcons.video, color: WebPalette.info300X93c5fd, size: 54),
             const SizedBox(height: 14),
             const Text(
               'Cho phép micro và camera',
@@ -411,7 +414,7 @@ class _PreviewViewState extends State<_PreviewView> {
             const SizedBox(height: 18),
             FilledButton.icon(
               onPressed: _starting ? null : _startPreview,
-              icon: const Icon(Icons.check_rounded),
+              icon: const Icon(LucideIcons.check),
               label: const Text('Cho phép micro/camera'),
             ),
           ],
@@ -433,7 +436,7 @@ class _PreviewViewState extends State<_PreviewView> {
         children: [
           UserAvatar(userId: c.me, name: null, size: 88),
           const SizedBox(height: 12),
-          Text(prefs.cameraOn ? 'Chưa mở được camera' : 'Camera đang tắt', style: const TextStyle(color: Color(0xFFCBD5E1))),
+          Text(prefs.cameraOn ? 'Chưa mở được camera' : 'Camera đang tắt', style: const TextStyle(color: WebPalette.neutral300)),
         ],
       ),
     );
@@ -464,9 +467,9 @@ class _JoiningView extends StatelessWidget {
               style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            Text(controller.isConnectingRemote ? 'Đang kết nối...' : (controller.isMeeting ? 'meeting.joining'.tr() : 'Đang vào cuộc gọi...'), style: const TextStyle(color: Color(0xFFCBD5E1))),
+            Text(controller.isConnectingRemote ? 'Đang kết nối...' : (controller.isMeeting ? 'meeting.joining'.tr() : 'Đang vào cuộc gọi...'), style: const TextStyle(color: WebPalette.neutral300)),
             const SizedBox(height: 30),
-            _ControlButton(icon: Icons.call_end_rounded, label: controller.isMeeting ? 'meeting.leave'.tr() : 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
+            _ControlButton(icon: LucideIcons.phoneOff, label: controller.isMeeting ? 'meeting.leave'.tr() : 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
           ],
         ),
       ),
@@ -488,7 +491,7 @@ class _EndedView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.call_end_rounded, color: Color(0xFFF87171), size: 52),
+            const Icon(LucideIcons.phoneOff, color: WebPalette.danger300Xf87171, size: 52),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -576,7 +579,7 @@ class _InCallViewState extends State<_InCallView> {
           children: [
             ListTile(title: Text(_nameFor(p), style: const TextStyle(fontWeight: FontWeight.w700))),
             ListTile(
-              leading: Icon(pinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
+              leading: Icon(pinned ? LucideIcons.pin : LucideIcons.pin),
               title: Text(pinned ? 'Bỏ ghim' : 'Ghim người này'),
               onTap: () {
                 Navigator.pop(ctx);
@@ -604,7 +607,7 @@ class _InCallViewState extends State<_InCallView> {
                 IconButton(
                   tooltip: 'Thu nhỏ',
                   onPressed: CallService.instance.minimize,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 30),
+                  icon: const Icon(LucideIcons.chevronDown, color: Colors.white, size: 30),
                 ),
                 Expanded(
                   child: Column(
@@ -617,7 +620,7 @@ class _InCallViewState extends State<_InCallView> {
                       Row(
                         children: [
                           if (c.networkWeak) ...[
-                            const Icon(Icons.signal_cellular_connected_no_internet_4_bar_rounded, size: 13, color: Color(0xFFFBBF24)),
+                            const Icon(LucideIcons.wifiOff, size: 13, color: WebPalette.primary500Xfbbf24),
                             const SizedBox(width: 3),
                           ],
                           Flexible(
@@ -629,8 +632,8 @@ class _InCallViewState extends State<_InCallView> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: c.connection == CallConnection.reconnecting || c.networkWeak
-                                    ? const Color(0xFFFBBF24)
-                                    : const Color(0xFFCBD5E1),
+                                    ? WebPalette.primary500Xfbbf24
+                                    : WebPalette.neutral300,
                                 fontSize: 12.5,
                               ),
                             ),
@@ -643,12 +646,12 @@ class _InCallViewState extends State<_InCallView> {
                 IconButton(
                   tooltip: c.layout == CallLayout.grid ? 'Diễn giả' : 'Lưới',
                   onPressed: () => c.setLayout(c.layout == CallLayout.grid ? CallLayout.speaker : CallLayout.grid),
-                  icon: Icon(c.layout == CallLayout.grid ? Icons.view_agenda_rounded : Icons.grid_view_rounded, color: Colors.white),
+                  icon: Icon(c.layout == CallLayout.grid ? LucideIcons.rows2 : LucideIcons.layoutGrid, color: Colors.white),
                 ),
                 IconButton(
                   tooltip: 'Xem danh sách người tham gia',
                   onPressed: () => showCallParticipantsSheet(context, c),
-                  icon: const Icon(Icons.people_alt_rounded, color: Colors.white),
+                  icon: const Icon(LucideIcons.users, color: Colors.white),
                 ),
               ],
             ),
@@ -768,26 +771,26 @@ class _InCallViewState extends State<_InCallView> {
         runSpacing: 10,
         children: [
           _ControlButton(
-            icon: c.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+            icon: c.micOn ? LucideIcons.mic : LucideIcons.micOff,
             label: c.micOn ? 'Tắt micro (mọi người sẽ không nghe thấy bạn)' : 'Bật micro',
             active: c.micOn,
             onTap: () => unawaited(c.toggleMic()),
           ),
           _ControlButton(
-            icon: c.cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+            icon: c.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
             label: c.cameraOn ? 'Tắt camera' : 'Bật camera',
             active: c.cameraOn,
             onTap: () => unawaited(c.toggleCamera()),
           ),
           _ControlButton(
-            icon: Icons.cameraswitch_rounded,
+            icon: LucideIcons.switchCamera,
             label: 'Đổi camera',
             active: true,
             onTap: c.cameraOn ? () => unawaited(c.switchCamera()) : null,
           ),
           _speakerButton(c.prefs, (route) => unawaited(c.selectAudioRoute(route))),
           _ControlButton(
-            icon: Icons.chat_rounded,
+            icon: LucideIcons.messageCircle,
             label: 'Chat',
             active: true,
             badge: c.unreadChat,
@@ -796,7 +799,7 @@ class _InCallViewState extends State<_InCallView> {
           CallRecordButton(controller: c),
           if (c.isMeeting && c.meetingCode != null)
             _ControlButton(
-              icon: Icons.link_rounded,
+              icon: LucideIcons.link2,
               label: 'meeting.share_link'.tr(),
               active: true,
               onTap: () => unawaited(shareMeeting(
@@ -811,7 +814,7 @@ class _InCallViewState extends State<_InCallView> {
             ),
           if (c.isHost) _hostMenu(),
           _ControlButton(
-            icon: Icons.call_end_rounded,
+            icon: LucideIcons.phoneOff,
             label: c.isMeeting ? 'meeting.leave'.tr() : 'Rời cuộc gọi',
             danger: true,
             onTap: () => unawaited(c.hangup()),
@@ -838,7 +841,7 @@ class _InCallViewState extends State<_InCallView> {
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+                  style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
                   onPressed: () => Navigator.pop(ctx, true),
                   child: const Text('Kết thúc'),
                 ),
@@ -854,7 +857,7 @@ class _InCallViewState extends State<_InCallView> {
         PopupMenuItem(
             value: 'end-all', child: Text(c.isMeeting ? 'meeting.host.end_all'.tr() : 'Kết thúc cho tất cả')),
       ],
-      child: const _ControlButton(icon: Icons.admin_panel_settings_rounded, label: 'Quyền chủ phòng', active: true),
+      child: const _ControlButton(icon: LucideIcons.shieldCheck, label: 'Quyền chủ phòng', active: true),
     );
   }
 }
@@ -874,7 +877,7 @@ Widget _speakerButton(CallPrefs prefs, ValueChanged<CallAudioRoute> onSelect) {
       );
       return _ControlButton(
         // Mặc định (loa trong) vẫn hiện biểu tượng loa, nền tối; chỉ khi bật loa ngoài mới nền trắng.
-        icon: route == CallAudioRoute.earpiece ? Icons.volume_up_rounded : callAudioRouteIcon(route),
+        icon: route == CallAudioRoute.earpiece ? LucideIcons.volume2 : callAudioRouteIcon(route),
         label: callSpeakerButtonLabelKey(route).tr(),
         active: route != CallAudioRoute.speaker,
         onTap: () => unawaited(showCallAudioRouteSheet(context, headset: headset, current: route, onSelect: onSelect)),
@@ -903,11 +906,11 @@ class _ControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = danger
-        ? const Color(0xFFEF4444)
+        ? WebPalette.danger400Xef4444
         : active
-            ? const Color(0xFF334155)
-            : const Color(0xFFF1F5F9);
-    final fg = danger || active ? Colors.white : const Color(0xFF0F172A);
+            ? WebPalette.neutral700
+            : WebPalette.neutral100;
+    final fg = danger || active ? Colors.white : WebPalette.neutral900;
     final button = Opacity(
       opacity: onTap == null && !danger && label != 'Quyền chủ phòng' ? 0.45 : 1,
       child: Material(

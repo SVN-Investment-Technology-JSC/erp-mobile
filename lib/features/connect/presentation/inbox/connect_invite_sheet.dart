@@ -5,10 +5,13 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../data/api/connect_http.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
+import '../../domain/connect_phone.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chia sẻ link mời (thay được khi test; mặc định bảng chia sẻ của hệ thống: Zalo, Messenger, SMS cá nhân...).
 typedef ConnectShareFn = Future<void> Function(String text, String subject);
@@ -21,12 +24,21 @@ String connectTenantLabel(String slugOrName) {
   return t.isNotEmpty && !t.contains(' ') && t.length <= 16 ? t.toUpperCase() : t;
 }
 
-/// "Mời khách" của NHÂN VIÊN (quyền `connect.invite.manage`), ba chạm: ngăn trượt nhập Tên (SĐT không bắt buộc) -> "Tạo lời mời" ->
-/// màn QR lớn với "Gửi qua Zalo" (bảng chia sẻ, câu mời soạn sẵn) và "Sao chép link". QR chung của công ty mở từ cùng ngăn trượt.
-Future<void> showConnectInviteSheet(BuildContext context, {ConnectInviteRepository? repository, ConnectShareFn? share, String tenantName = ''}) async {
+/// "Mời khách" của NHÂN VIÊN (quyền `connect.invite.manage`), gọn như Zalo: ngăn trượt nhập SĐT (tên không bắt buộc) -> "Mời" -> màn QR lớn với
+/// "Gửi qua Zalo" (bảng chia sẻ, câu mời soạn sẵn), "Sao chép link", "Mở trò chuyện"; Zalo OA đã cấu hình thì máy chủ TỰ GỬI lời mời và màn báo
+/// "Đã gửi qua Zalo" (cùng một giao diện). SĐT của khách đã vào: không cần link, mở luôn trò chuyện ([onOpenConversation]).
+/// Khách mở link (hoặc đăng ký đúng số) là hiện ngay trong danh sách chat Nội bộ của người mời. Mở từ tab Nội bộ và tab Khách hàng.
+Future<void> showConnectInviteSheet(
+  BuildContext context, {
+  ConnectInviteRepository? repository,
+  ConnectShareFn? share,
+  String tenantName = '',
+  Future<void> Function(String conversationId)? onOpenConversation,
+}) async {
   final repo = repository ?? (ConnectServices.instance..ensureReady()).invite;
   final p = ConnectPalette.of(context);
   final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
   final result = await showModalBottomSheet<_InviteResult>(
     context: context,
     isScrollControlled: true,
@@ -37,28 +49,48 @@ Future<void> showConnectInviteSheet(BuildContext context, {ConnectInviteReposito
     builder: (_) => ConnectInviteSheet(repository: repo),
   );
   if (result == null) return;
+  final quick = result.quick;
+  if (quick != null && quick.link == null) {
+    // Khách đã vào kênh chat: mở luôn trò chuyện.
+    messenger?.showSnackBar(SnackBar(content: Text('connect.invite.existing'.tr()), behavior: SnackBarBehavior.floating));
+    await onOpenConversation?.call(quick.conversationId);
+    return;
+  }
+  var openChat = false;
   await navigator.push<void>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => ConnectInviteQrScreen(
+      builder: (ctx) => ConnectInviteQrScreen(
         link: result.link,
-        inviteeName: result.invite?.inviteeName,
-        expiresAt: result.invite?.expiresAt,
-        shared: result.invite == null,
+        inviteeName: quick?.title,
+        shared: quick == null,
+        relinked: quick?.outcome == ConnectQuickInviteOutcome.relinked,
+        reentry: quick?.outcome == ConnectQuickInviteOutcome.reentry,
+        zalo: quick?.zalo ?? ConnectZaloSend.off,
+        phone: quick?.phone,
         tenantName: connectTenantLabel(tenantName),
         share: share ?? defaultConnectShare,
+        onOpenChat: quick == null || onOpenConversation == null
+            ? null
+            : () {
+                openChat = true;
+                Navigator.of(ctx).maybePop();
+              },
       ),
     ),
   );
+  if (openChat && quick != null) await onOpenConversation?.call(quick.conversationId);
 }
 
 class _InviteResult {
-  const _InviteResult({required this.link, this.invite});
+  const _InviteResult({required this.link, this.quick});
   final String link;
-  final ConnectInvite? invite;
+
+  /// null = QR chung của công ty.
+  final ConnectQuickInvite? quick;
 }
 
-/// Ngăn trượt "Mời khách": chỉ cần tên.
+/// Ngăn trượt "Mời khách": SĐT trước (tên không bắt buộc); cần SĐT hoặc tên.
 class ConnectInviteSheet extends StatefulWidget {
   const ConnectInviteSheet({super.key, required this.repository});
   final ConnectInviteRepository repository;
@@ -77,8 +109,13 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
   @override
   void initState() {
     super.initState();
-    _nameCtl.addListener(() => setState(() => _error = null));
+    _nameCtl.addListener(_clearError);
+    _phoneCtl.addListener(_clearError);
     _loadOrg();
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
   }
 
   @override
@@ -97,16 +134,24 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
 
   Future<void> _create() async {
     if (_busy) return;
-    if (_nameCtl.text.trim().isEmpty) {
-      setState(() => _error = 'connect.invite.sheet.need_name'.tr());
+    final phone = _phoneCtl.text.trim();
+    final name = _nameCtl.text.trim();
+    if (phone.isEmpty && name.isEmpty) {
+      setState(() => _error = 'connect.invite.sheet.need_phone_or_name'.tr());
+      return;
+    }
+    if (phone.isNotEmpty && connectPhoneE164(phone) == null) {
+      setState(() => _error = 'connect.invite.sheet.bad_phone'.tr());
       return;
     }
     setState(() { _busy = true; _error = null; });
     try {
-      final inv = await widget.repository.createInvite(name: _nameCtl.text.trim(), phone: _phoneCtl.text.trim());
-      if (mounted) Navigator.of(context).pop(_InviteResult(link: inv.link, invite: inv));
-    } catch (_) {
-      if (mounted) setState(() { _busy = false; _error = 'connect.inbox.error'.tr(); });
+      final q = await widget.repository.quickInvite(phone: phone, name: name);
+      if (mounted) Navigator.of(context).pop(_InviteResult(link: q.link ?? '', quick: q));
+    } catch (e) {
+      // Lỗi nghiệp vụ của máy chủ (vd. số của khách do đồng nghiệp khác phụ trách) hiện đúng câu của máy chủ.
+      final message = e is ConnectApiException && !e.network && (e.status ?? 500) < 500 && (e.message ?? '').isNotEmpty ? e.message! : 'connect.inbox.error'.tr();
+      if (mounted) setState(() { _busy = false; _error = message; });
     }
   }
 
@@ -123,25 +168,30 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('connect.invite.sheet.title'.tr(), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.ink)),
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('inviteName'),
-                controller: _nameCtl,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                style: TextStyle(color: p.ink, fontSize: 16),
-                decoration: p.input('connect.invite.sheet.name'.tr(), errorText: _error),
+              Row(
+                children: [
+                  Expanded(child: Text('connect.invite.sheet.title'.tr(), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.ink))),
+                  const ConnectHelpButton('connect.invite.sheet.hint'),
+                ],
               ),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('invitePhone'),
                 controller: _phoneCtl,
+                autofocus: true,
                 keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                style: TextStyle(color: p.ink, fontSize: 16),
+                decoration: p.input('connect.invite.sheet.phone'.tr(), hint: '0912 345 678', errorText: _error),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('inviteName'),
+                controller: _nameCtl,
+                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
                 style: TextStyle(color: p.ink, fontSize: 16),
-                decoration: p.input('connect.invite.sheet.phone'.tr(), hint: 'connect.invite.sheet.optional'.tr()),
+                decoration: p.input('connect.invite.sheet.name'.tr(), hint: 'connect.invite.sheet.optional'.tr()),
                 onSubmitted: (_) => _create(),
               ),
               const SizedBox(height: 16),
@@ -149,14 +199,14 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
                 key: const Key('inviteCreate'),
                 style: p.primary(height: 52),
                 onPressed: _busy ? null : _create,
-                child: _busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onBrand)) : Text('connect.invite.sheet.create'.tr()),
+                child: _busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onBrand)) : Text('connect.invite.sheet.invite'.tr()),
               ),
               if (org != null && org.enabled && (org.link ?? '').isNotEmpty) ...[
                 const SizedBox(height: 6),
                 TextButton.icon(
                   key: const Key('inviteOrg'),
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                  icon: const Icon(Icons.qr_code_2_rounded),
+                  icon: const Icon(LucideIcons.qrCode),
                   label: Text('connect.invite.sheet.org_show'.tr()),
                   onPressed: () => Navigator.of(context).pop(_InviteResult(link: org.link!)),
                 ),
@@ -179,6 +229,11 @@ class ConnectInviteQrScreen extends StatefulWidget {
     this.expiresAt,
     this.shared = false,
     this.tenantName = '',
+    this.relinked = false,
+    this.reentry = false,
+    this.zalo = ConnectZaloSend.off,
+    this.phone,
+    this.onOpenChat,
   });
 
   final String link;
@@ -189,6 +244,19 @@ class ConnectInviteQrScreen extends StatefulWidget {
   final bool shared;
   final String tenantName;
   final ConnectShareFn share;
+
+  /// SĐT đã được mời trước đó: link mới, link cũ hết hiệu lực.
+  final bool relinked;
+
+  /// Khách cũ mất phiên/link: link vào lại đúng tài khoản cũ (giữ lịch sử chat).
+  final bool reentry;
+
+  /// Zalo OA đã tự gửi lời mời chưa (báo một dòng trên QR).
+  final ConnectZaloSend zalo;
+  final String? phone;
+
+  /// "Mở trò chuyện" với khách vừa mời (vắng = ẩn nút).
+  final VoidCallback? onOpenChat;
 
   @override
   State<ConnectInviteQrScreen> createState() => _ConnectInviteQrScreenState();
@@ -225,9 +293,18 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
     final hours = _hours;
     final sub = widget.shared
         ? 'connect.invite.sheet.org_hint'.tr()
+        : widget.reentry
+        ? 'connect.invite.qr.reentry'.tr(args: {'d': (hours / 24).round().clamp(1, 365)})
+        : widget.relinked
+        ? 'connect.invite.qr.relinked'.tr(args: {'h': hours})
         : hours > 48
         ? 'connect.invite.qr.once_days'.tr(args: {'d': (hours / 24).round()})
         : 'connect.invite.qr.once'.tr(args: {'h': hours});
+    final zaloText = switch (widget.zalo) {
+      ConnectZaloSend.sent => 'connect.invite.qr.zalo_sent'.tr(args: {'phone': connectPhoneLabel(widget.phone ?? '')}),
+      ConnectZaloSend.failed => 'connect.invite.qr.zalo_failed'.tr(),
+      ConnectZaloSend.off => null,
+    };
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
@@ -238,7 +315,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
           key: const Key('inviteQrClose'),
           tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: Icon(Icons.close_rounded, color: p.ink),
+          icon: Icon(LucideIcons.x, color: p.ink),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
@@ -255,6 +332,15 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     Text(title, key: const Key('inviteQrTitle'), textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.ink)),
                     const SizedBox(height: 4),
                     Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: p.muted)),
+                    if (zaloText != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        zaloText,
+                        key: const Key('inviteZaloStatus'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: widget.zalo == ConnectZaloSend.sent ? p.ok : p.danger),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     Center(
                       child: Container(
@@ -269,7 +355,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     FilledButton.icon(
                       key: const Key('inviteShare'),
                       style: p.primary(height: 52),
-                      icon: const Icon(Icons.send_rounded),
+                      icon: const Icon(LucideIcons.send),
                       label: Text('connect.invite.sheet.share'.tr()),
                       onPressed: () => widget.share(shareText, 'connect.invite.sheet.share_subject'.tr()),
                     ),
@@ -277,12 +363,22 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     OutlinedButton.icon(
                       key: const Key('inviteCopy'),
                       style: p.secondary(height: 52),
-                      icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded),
+                      icon: Icon(_copied ? LucideIcons.check : LucideIcons.copy),
                       label: Text((_copied ? 'connect.invite.sheet.copied' : 'connect.invite.sheet.copy').tr()),
                       onPressed: _copy,
                     ),
                     const SizedBox(height: 10),
                     SelectableText(widget.link, key: const Key('inviteLink'), textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 12.5, color: p.muted)),
+                    if (widget.onOpenChat != null) ...[
+                      const SizedBox(height: 6),
+                      TextButton.icon(
+                        key: const Key('inviteOpenChat'),
+                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
+                        icon: const Icon(LucideIcons.messageCircle),
+                        label: Text('connect.invite.qr.open_chat'.tr()),
+                        onPressed: widget.onOpenChat,
+                      ),
+                    ],
                   ],
                 ),
               ),

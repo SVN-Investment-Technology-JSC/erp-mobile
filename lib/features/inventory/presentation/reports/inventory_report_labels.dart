@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/reports/inventory_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nhãn, định dạng và danh sách lựa chọn của màn Báo cáo kho (web `inventory-reports.model.ts`,
 /// `inventory-labels.ts`, `stock-document.model.ts`). Bảng trên màn và tệp CSV dùng cùng nhãn.
@@ -55,20 +56,20 @@ class ReportLabels {
 
   /// Màu nhãn trạng thái chứng từ (web `STOCK_DOCUMENT_STATUS_BADGE`): nền, chữ, viền.
   static (Color, Color, Color) statusColors(String status) => switch (status) {
-    'DRAFT' => (const Color(0xFFF5F3FF), const Color(0xFF6D28D9), const Color(0xFFDDD6FE)),
-    'PENDING' => (const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFDE68A)),
-    'APPROVED' => (const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
-    'REJECTED' => (const Color(0xFFFEF2F2), const Color(0xFFB91C1C), const Color(0xFFFECACA)),
-    'POSTED' => (const Color(0xFFF0FDF4), const Color(0xFF15803D), const Color(0xFFBBF7D0)),
-    _ => (const Color(0xFFF8FAFC), const Color(0xFF64748B), const Color(0xFFE2E8F0)),
+    'DRAFT' => (WebPalette.neutral100Xf5f3ff, const Color(0xFF6D28D9), WebPalette.info100Xddd6fe),
+    'PENDING' => (WebPalette.primary50, WebPalette.warning700Xb45309, WebPalette.primary300Xfde68a),
+    'APPROVED' => (WebPalette.neutral100Xeff6ff, WebPalette.info600X1d4ed8, WebPalette.info200Xbfdbfe),
+    'REJECTED' => (WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c, WebPalette.danger100Xfecaca),
+    'POSTED' => (WebPalette.neutral100Xf0fdf4, WebPalette.success600X15803d, WebPalette.success100Xbbf7d0),
+    _ => (WebPalette.neutral50, WebPalette.neutral500, WebPalette.neutral200),
   };
 
   /// Màu nhãn chất lượng (web `QUALITY_STATUS_BADGE`).
   static (Color, Color, Color) qualityColors(String status) => switch (status) {
-    'PASSED' => (const Color(0xFFF0FDF4), const Color(0xFF15803D), const Color(0xFFBBF7D0)),
-    'QUARANTINE' => (const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
-    'DEFECTIVE' => (const Color(0xFFFEF2F2), const Color(0xFFB91C1C), const Color(0xFFFECACA)),
-    _ => (const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFDE68A)),
+    'PASSED' => (WebPalette.neutral100Xf0fdf4, WebPalette.success600X15803d, WebPalette.success100Xbbf7d0),
+    'QUARANTINE' => (WebPalette.neutral100Xeff6ff, WebPalette.info600X1d4ed8, WebPalette.info200Xbfdbfe),
+    'DEFECTIVE' => (WebPalette.danger50Xfef2f2, WebPalette.danger600Xb91c1c, WebPalette.danger100Xfecaca),
+    _ => (WebPalette.primary50, WebPalette.warning700Xb45309, WebPalette.primary300Xfde68a),
   };
 }
 

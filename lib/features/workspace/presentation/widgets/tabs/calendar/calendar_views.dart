@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import 'calendar_grid_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn thứ T2…CN như web.
 List<String> calendarWeekdayLabels() =>
@@ -47,7 +49,7 @@ class CalendarMonthGrid extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: i >= 5 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                      color: i >= 5 ? WebPalette.danger500 : WebPalette.neutral500,
                     ),
                   ),
                 ),
@@ -80,13 +82,13 @@ class CalendarMonthGrid extends StatelessWidget {
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: selected
-              ? const Color(0xFFDBEAFE)
+              ? WebPalette.info100Xdbeafe
               : day.isToday
-                  ? const Color(0xFFEFF6FF)
+                  ? WebPalette.neutral100Xeff6ff
                   : weekend
-                      ? const Color(0xFFF8FAFC)
+                      ? WebPalette.neutral50
                       : Colors.white,
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 0.5),
+          border: Border.all(color: WebPalette.neutral200, width: 0.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -96,7 +98,7 @@ class CalendarMonthGrid extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 decoration: day.isToday
-                    ? BoxDecoration(color: const Color(0xFF2563EB), borderRadius: BorderRadius.circular(8))
+                    ? BoxDecoration(color: WebPalette.info500, borderRadius: BorderRadius.circular(8))
                     : null,
                 child: Text(
                   '${day.date.day}',
@@ -106,8 +108,8 @@ class CalendarMonthGrid extends StatelessWidget {
                     color: day.isToday
                         ? Colors.white
                         : day.inCurrentMonth
-                            ? const Color(0xFF0F172A)
-                            : const Color(0xFFCBD5E1),
+                            ? WebPalette.neutral900
+                            : WebPalette.neutral300,
                   ),
                 ),
               ),
@@ -141,7 +143,7 @@ class CalendarMonthGrid extends StatelessWidget {
                       'workspace.calendar.more_entries'.tr(args: {'count': hidden}),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 9, color: Color(0xFF2563EB), fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: 9, color: WebPalette.info500, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -188,12 +190,12 @@ class CalendarEntryTile extends StatelessWidget {
                   if (sub.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(sub, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                      child: Text(sub, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                     ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 16, color: Color(0xFF94A3B8)),
+            const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.neutral400),
           ],
         ),
       ),
@@ -218,7 +220,7 @@ class CalendarDayAgenda extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = day.isToday ? const Color(0xFF2563EB) : const Color(0xFF0F172A);
+    final accent = day.isToday ? WebPalette.info500 : WebPalette.neutral900;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: onCreate,
@@ -228,7 +230,7 @@ class CalendarDayAgenda extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: day.isToday ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: day.isToday ? WebPalette.info500 : WebPalette.neutral200),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +241,7 @@ class CalendarDayAgenda extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             if (day.entries.isEmpty)
-              Text('workspace.calendar.day_empty'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)))
+              Text('workspace.calendar.day_empty'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral400))
             else
               for (final entry in day.entries) CalendarEntryTile(entry: entry, onTap: () => onOpenEntry(entry)),
           ],

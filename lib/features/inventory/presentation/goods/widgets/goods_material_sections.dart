@@ -6,6 +6,7 @@ import '../../../data/goods/goods_models.dart';
 import '../../../data/goods/goods_repository.dart';
 import '../goods_format.dart';
 import 'goods_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Tồn của một mặt hàng theo từng kho, kèm tổng (web `MaterialStockSection`). Dịch vụ không quản lý tồn.
 class GoodsStockSection extends StatelessWidget {
@@ -136,7 +137,7 @@ class _GoodsHistorySectionState extends State<GoodsHistorySection> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: positive ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+              color: positive ? WebPalette.success600X15803d : WebPalette.danger600Xb91c1c,
             ),
           ),
         ]),

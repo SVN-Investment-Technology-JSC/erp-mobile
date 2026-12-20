@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Server giới hạn độ dài lý do vướng mắc (contracts `BLOCKED_REASON_MAX_LENGTH`).
 const int _blockedReasonMaxLength = 1000;
@@ -85,12 +86,12 @@ class _BlockedReasonDialogState extends State<_BlockedReasonDialog> {
         children: [
           Text(
             _editing ? 'workspace.kanban.blocked_edit_title'.tr() : 'workspace.kanban.blocked_title'.tr(),
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 3),
           Text(
             '${widget.task.code} · ${widget.task.title}',
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
           ),
         ],
       ),
@@ -101,7 +102,7 @@ class _BlockedReasonDialogState extends State<_BlockedReasonDialog> {
           children: [
             Text(
               'workspace.kanban.blocked_label'.tr(),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 6),
             TextField(
@@ -114,13 +115,13 @@ class _BlockedReasonDialogState extends State<_BlockedReasonDialog> {
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'workspace.kanban.blocked_placeholder'.tr(),
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 6),
-              Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+              Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
             ],
           ],
         ),

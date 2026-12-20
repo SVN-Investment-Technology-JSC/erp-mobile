@@ -9,6 +9,8 @@ import '../searchable_dropdown_field.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/document_explorer_models.dart';
 import '../sheets/workspace_folder_picker_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Số tệp tối đa trong một lượt tải lên (web `UPLOAD_BATCH_MAX`).
 const int kWorkspaceUploadBatchMax = 10;
@@ -374,21 +376,21 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
 
   void _close() => Navigator.of(context).pop(_doneIds.isEmpty ? null : List<String>.of(_doneIds));
 
-  static const _labelStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155));
-  static const _hintStyle = TextStyle(fontSize: 11.5, color: Color(0xFF64748B));
+  static const _labelStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700);
+  static const _hintStyle = TextStyle(fontSize: 11.5, color: WebPalette.neutral500);
 
   InputDecoration _inputDecoration() => InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: WebPalette.neutral50,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
       );
 
@@ -432,21 +434,21 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
               ),
               child: Row(children: [
-                const Icon(Icons.folder, size: 16, color: Color(0xFFF59E0B)),
+                const Icon(LucideIcons.folder, size: 16, color: WebPalette.warning500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     (_pickedLabel ?? '').isNotEmpty ? _pickedLabel! : 'workspace.upload.folder_hint'.tr(),
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: (_pickedLabel ?? '').isNotEmpty ? const Color(0xFF0F172A) : const Color(0xFF94A3B8)),
+                    style: TextStyle(fontSize: 13, color: (_pickedLabel ?? '').isNotEmpty ? WebPalette.neutral900 : WebPalette.neutral400),
                   ),
                 ),
-                const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
               ]),
             ),
           ),
@@ -469,7 +471,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
           items: items,
           hintText: 'workspace.upload.folder_hint'.tr(),
           itemLabel: (f) => f.id == _projectOwnId ? f.name : (_pathLabels[f.id] ?? f.name),
-          icon: Icons.folder,
+          icon: LucideIcons.folder,
           maxHeight: 240,
           showClear: false,
           onChanged: (f) => setState(() => _folderId = f.id),
@@ -479,9 +481,9 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
   }
 
   IconData _iconFor(String type) {
-    if (type.startsWith('image/')) return Icons.image_outlined;
-    if (type == 'application/zip') return Icons.folder_zip_outlined;
-    return Icons.description_outlined;
+    if (type.startsWith('image/')) return LucideIcons.image;
+    if (type == 'application/zip') return LucideIcons.folderArchive;
+    return LucideIcons.fileText;
   }
 
   Widget _fileCard(_PickedFile f) {
@@ -491,11 +493,11 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Row(
         children: [
-          Icon(_iconFor(f.contentType), size: 20, color: const Color(0xFF64748B)),
+          Icon(_iconFor(f.contentType), size: 20, color: WebPalette.neutral500),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -505,20 +507,20 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                   f.file.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                 ),
                 Text(
                   '${_formatSize(f.size)} · ${f.contentType}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ),
           ),
           IconButton(
             tooltip: 'workspace.upload.remove_file'.tr(args: {'name': f.file.name}),
-            icon: const Icon(Icons.close, size: 16, color: Color(0xFF64748B)),
+            icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
             visualDensity: VisualDensity.compact,
             onPressed: _submitting ? null : () => _removeFile(f),
           ),
@@ -546,19 +548,19 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: compact ? 10 : 18, horizontal: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+                border: Border.all(color: WebPalette.neutral300, width: 1.5),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.cloud_upload_outlined, size: compact ? 18 : 24, color: const Color(0xFF64748B)),
+                  Icon(LucideIcons.cloudUpload, size: compact ? 18 : 24, color: WebPalette.neutral500),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       compact ? 'workspace.upload.pick_more'.tr() : 'workspace.upload.pick'.tr(),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                     ),
                   ),
                 ],
@@ -575,7 +577,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
           ],
           if (_pickProblem != null) ...[
             const SizedBox(height: 4),
-            Text(_pickProblem!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626))),
+            Text(_pickProblem!, style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500)),
           ],
           if (progress != null) ...[
             const SizedBox(height: 4),
@@ -584,7 +586,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                 'current': (progress.done + 1).clamp(1, progress.total),
                 'total': progress.total,
               }),
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.warning600Xd97706),
             ),
           ],
         ],
@@ -616,16 +618,16 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
+                        color: WebPalette.primary100Xfef3c7,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.file_upload_outlined, color: Color(0xFFD97706), size: 22),
+                      child: const Icon(LucideIcons.upload, color: WebPalette.warning600Xd97706, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'workspace.upload.title'.tr(),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ),
                   ],
@@ -668,11 +670,11 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
+                            color: WebPalette.danger50Xfef2f2,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFECACA)),
+                            border: Border.all(color: WebPalette.danger100Xfecaca),
                           ),
-                          child: Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+                          child: Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c)),
                         ),
                     ],
                   ),
@@ -687,9 +689,9 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                       onPressed: _submitting ? null : _close,
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        foregroundColor: const Color(0xFF475569),
+                        foregroundColor: WebPalette.neutral600,
                       ),
                       child: Text('workspace.upload.cancel'.tr(), style: const TextStyle(fontSize: 13)),
                     ),
@@ -698,7 +700,7 @@ class _UploadWorkspaceDocumentDialogState extends State<_UploadWorkspaceDocument
                       onPressed: _submitting ? null : _submit,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                        backgroundColor: const Color(0xFFF59E0B),
+                        backgroundColor: WebPalette.warning500,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

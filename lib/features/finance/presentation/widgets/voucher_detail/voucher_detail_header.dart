@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_labels.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Đầu trang chi tiết phiếu: loại phiếu, mã (kèm mã nháp nếu khác), trạng thái, tổng tiền.
 class VoucherDetailHeader extends StatelessWidget {
@@ -46,7 +47,7 @@ class VoucherDetailHeader extends StatelessWidget {
                     FinanceStatusBadge(status: v.status),
                     if (v.posted && v.status == FinanceVoucherStatus.approved)
                       Text('finance.voucher_detail.posted_to_account'.tr(),
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF047857))),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.success700X047857)),
                   ],
                 ),
                 const SizedBox(height: 10),

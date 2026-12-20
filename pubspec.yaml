@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.4.3+35
+version: 1.4.4+40
 
 environment:
   sdk: ^3.11.0
@@ -81,6 +81,8 @@ dependencies:
   gal: ^3.0.1
   # Dựng HTML thư (đã làm sạch ở máy chủ) bằng widget gốc: không WebView, không script (Mail).
   html: ^0.15.6
+  flutter_svg: ^2.3.4
+  lucide_icons_flutter: ^4.0.5
 
 dev_dependencies:
   flutter_test:

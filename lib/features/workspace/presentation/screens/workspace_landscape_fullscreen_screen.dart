@@ -11,6 +11,8 @@ import '../widgets/project_detail/project_work_tree.dart';
 import '../widgets/components/workspace_project_kanban_view.dart';
 import '../widgets/components/workspace_project_gantt_view.dart';
 import '../widgets/sheets/workspace_standalone_task_detail_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình xem toàn màn hình nằm ngang của tab Công việc: cùng ba kiểu xem Bảng (cây WBS) / Kanban / Gantt
 /// và cùng bộ lọc với tab Công việc (nhận bộ lọc đang áp từ trang dự án).
@@ -141,19 +143,19 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
                 height: 50,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                  border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
                 ),
                 child: Row(
                   children: [
                     IconButton(
                       tooltip: 'workspace.work_tab.exit_landscape'.tr(),
                       onPressed: _exitFullscreen,
-                      icon: const Icon(Icons.fullscreen_exit, size: 20, color: Color(0xFF334155)),
+                      icon: const Icon(LucideIcons.minimize2, size: 20, color: WebPalette.neutral700),
                     ),
                     Expanded(
                       child: Text(
                         widget.project.name,
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -170,7 +172,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
                         currentUserId: widget.currentUserId,
                         onChanged: (f) => setState(() => _filter = f),
                       ),
-                      icon: const Icon(Icons.filter_list, size: 15),
+                      icon: const Icon(LucideIcons.listFilter, size: 15),
                       label: Text(
                         _filter.facets > 0 ? '${'common.filter'.tr()} (${_filter.facets})' : 'common.filter'.tr(),
                         style: const TextStyle(fontSize: 12),
@@ -186,9 +188,9 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
                       Text('workspace.work_tab.show_children'.tr(), style: const TextStyle(fontSize: 12)),
                     ],
                     const SizedBox(width: 8),
-                    Text(count, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text(count, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                     IconButton(
-                      icon: const Icon(Icons.refresh, size: 18, color: Color(0xFF64748B)),
+                      icon: const Icon(LucideIcons.refreshCw, size: 18, color: WebPalette.neutral500),
                       onPressed: _reloadTasks,
                       tooltip: 'workspace.task_detail.menu.refresh'.tr(),
                     ),
@@ -197,7 +199,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
               ),
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: Color(0xFFEAB308)))
+                    ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xeab308))
                     : _content(matched),
               ),
             ],
@@ -235,7 +237,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
               _filter.filtering
                   ? 'workspace.project_detail.no_items_filtered'.tr()
                   : 'workspace.project_detail.no_items'.tr(),
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+              style: const TextStyle(color: WebPalette.neutral500, fontSize: 13),
             ),
           );
         }
@@ -252,7 +254,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
   Widget _segmented() {
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: const Color(0xFFE2E8F0), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: WebPalette.neutral200, borderRadius: BorderRadius.circular(6)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -271,7 +273,7 @@ class _WorkspaceLandscapeFullscreenScreenState extends State<WorkspaceLandscapeF
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: _viewMode == v ? FontWeight.bold : FontWeight.w500,
-                    color: _viewMode == v ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                    color: _viewMode == v ? WebPalette.neutral900 : WebPalette.neutral500,
                   ),
                 ),
               ),

@@ -4,6 +4,9 @@ import '../data/nas_link_service.dart';
 import '../domain/shared_nas_link.dart';
 import '../domain/shared_nas_models.dart' show nasNameOf;
 import 'shared_nas_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import '../../chat/presentation/thread/chat_mine_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thẻ liên kết Kho NAS trong tin chat, trao đổi công việc: biểu tượng thư mục/tệp, tên và đường dẫn rút gọn ("SAVINA › 01. HỢP ĐỒNG 2025");
 /// bấm mở đúng tệp/thư mục trong màn Kho NAS của app. Người XEM không có quyền thì thẻ chỉ báo "(không có quyền xem)", không lộ tên.
@@ -58,7 +61,7 @@ class _NasLinkCardState extends State<NasLinkCard> {
     final p = _preview;
     var title = 'Liên kết Kho NAS';
     String? detail = _loaded ? null : 'Đang kiểm tra…';
-    var icon = Icons.folder_rounded;
+    var icon = LucideIcons.folder;
     var dim = !_loaded;
     var warn = false;
     final last = widget.target.path.isEmpty ? '' : nasNameOf(widget.target.path);
@@ -67,10 +70,10 @@ class _NasLinkCardState extends State<NasLinkCard> {
       // Thư mục: các thư mục cha của chính nó; tệp: thư mục chứa nó.
       final folder = p.isDir ? nasLinkParent(p.folderPath ?? '') : (p.folderPath ?? '');
       detail = nasLinkTrail(p.shareLabel ?? widget.target.share, folder);
-      icon = p.isDir ? Icons.folder_rounded : Icons.insert_drive_file_outlined;
+      icon = p.isDir ? LucideIcons.folder : LucideIcons.file;
     } else if (p != null && p.status == 'no_access') {
       title = 'Liên kết Kho NAS (không có quyền xem)';
-      icon = Icons.lock_outline;
+      icon = LucideIcons.lock;
       dim = true;
     } else if (p != null && p.status == 'missing') {
       title = last.isEmpty ? 'Liên kết Kho NAS' : last;
@@ -80,8 +83,8 @@ class _NasLinkCardState extends State<NasLinkCard> {
       detail = p.message;
       warn = true;
     }
-    final fg = widget.isMe ? Colors.white : const Color(0xFF1E293B);
-    final sub = widget.isMe ? const Color(0xFFE0F2FE) : AppColors.slate500;
+    final fg = widget.isMe ? ChatMine.fg(context) : WebPalette.neutral800;
+    final sub = widget.isMe ? ChatMine.sub(context) : AppColors.slate500;
     return Semantics(
       button: true,
       label: detail == null ? title : '$title, $detail',
@@ -95,10 +98,10 @@ class _NasLinkCardState extends State<NasLinkCard> {
           decoration: BoxDecoration(
             color: widget.isMe ? Colors.white.withValues(alpha: 0.16) : Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: warn ? const Color(0xFFF0C36D) : (widget.isMe ? Colors.white.withValues(alpha: 0.4) : AppColors.slate200)),
+            border: Border.all(color: warn ? WebPalette.primary400Xf0c36d : (widget.isMe ? ChatMine.fg(context).withValues(alpha: 0.25) : AppColors.slate200)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 20, color: dim ? sub : (icon == Icons.folder_rounded ? const Color(0xFFF59E0B) : fg)),
+            Icon(icon, size: 20, color: dim ? sub : (icon == LucideIcons.folder ? WebPalette.warning500 : fg)),
             const SizedBox(width: 8),
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

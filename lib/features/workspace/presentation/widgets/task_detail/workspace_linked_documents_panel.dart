@@ -11,6 +11,8 @@ import '../../../../../core/utils/user_resolver.dart';
 import 'linked_docs_detail_sheet.dart';
 import 'linked_docs_dialogs.dart';
 import 'linked_docs_shared.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab "Tài liệu" của công việc — web `DocumentPanel compact linkedTo={{entityType:'work_item', entityId}}`.
 class WorkspaceLinkedDocumentsPanel extends StatefulWidget {
@@ -51,8 +53,8 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
   bool _onlyMine = false;
   int _loadSeq = 0;
 
-  static const _muted = Color(0xFF64748B);
-  static const _border = Color(0xFFE2E8F0);
+  static const _muted = WebPalette.neutral500;
+  static const _border = WebPalette.neutral200;
 
   String get _currentUserId => AuthProvider.instance?.userId ?? '';
 
@@ -274,13 +276,13 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
             onPressed: widget.projectId.isEmpty ? null : _upload,
-            icon: const Icon(Icons.note_add_outlined, size: 16),
+            icon: const Icon(LucideIcons.filePlus, size: 16),
             label: Text('common.upload'.tr()),
           ),
           if (widget.projectId.isNotEmpty)
             OutlinedButton.icon(
               onPressed: _attach,
-              icon: const Icon(Icons.link_rounded, size: 16),
+              icon: const Icon(LucideIcons.link2, size: 16),
               label: Text('workspace.linked_docs.attach_existing'.tr()),
             ),
         ]),
@@ -289,8 +291,8 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
         Container(
           margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8)),
-          child: Text(_error!, style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626))),
+          decoration: BoxDecoration(color: WebPalette.danger50Xfef2f2, borderRadius: BorderRadius.circular(8)),
+          child: Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger500)),
         ),
       const SizedBox(height: 10),
       Container(
@@ -322,7 +324,7 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: 'workspace.linked_docs.search_hint'.tr(),
-            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+            prefixIcon: const Icon(LucideIcons.search, size: 18),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 10),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -332,11 +334,11 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
       const SizedBox(width: 8),
       OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
-          backgroundColor: count > 0 ? const Color(0xFFEFF6FF) : null,
+          backgroundColor: count > 0 ? WebPalette.neutral100Xeff6ff : null,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         ),
         onPressed: _openFilters,
-        icon: const Icon(Icons.filter_list_rounded, size: 16),
+        icon: const Icon(LucideIcons.listFilter, size: 16),
         label: Text(count > 0 ? '${'common.filter'.tr()} ($count)' : 'common.filter'.tr()),
       ),
     ]);
@@ -350,13 +352,13 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
             child: Text(
               _folderId != null ? _pathOf(_folderId!) : 'workspace.linked_docs.all_folders'.tr(),
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
             ),
           ),
           Text('workspace.linked_docs.count'.tr(args: {'n': count}), style: const TextStyle(fontSize: 12, color: _muted)),
           IconButton(
             tooltip: 'workspace.linked_docs.reload'.tr(),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const Icon(LucideIcons.refreshCw, size: 18),
             onPressed: _reload,
           ),
         ]),
@@ -371,7 +373,7 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
       onTap: () => _openDetail(doc),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral100))),
         child: Row(children: [
           LinkedDocFileTile(fileName: doc.fileName),
           const SizedBox(width: 10),
@@ -380,7 +382,7 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
               Text(doc.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
               const SizedBox(height: 3),
               Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Tooltip(
@@ -389,27 +391,27 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
                 ),
                 Text('$updater · ${LinkedDocsUtils.date(doc.updatedAt)}', style: const TextStyle(fontSize: 12, color: _muted)),
                 if (pending)
-                  LinkedDocBadge(text: 'workspace.linked_docs.pending'.tr(), color: const Color(0xFFB45309))
+                  LinkedDocBadge(text: 'workspace.linked_docs.pending'.tr(), color: WebPalette.warning700Xb45309)
                 else if (doc.lockedByUserId != null)
                   Tooltip(
                     message: 'workspace.linked_docs.locked_by'.tr(args: {'name': UserResolver.resolveName(doc.lockedByUserId)}),
                     child: LinkedDocBadge(
                       text: UserResolver.resolveName(doc.lockedByUserId).split(' ').last,
                       color: const Color(0xFF7C3AED),
-                      icon: Icons.lock_outline,
+                      icon: LucideIcons.lock,
                     ),
                   ),
                 if (doc.audience == 'customer')
                   Tooltip(
                     message: 'workspace.linked_docs.customer_tip'.tr(),
-                    child: LinkedDocBadge(text: 'workspace.linked_docs.customer'.tr(), color: const Color(0xFF0891B2)),
+                    child: LinkedDocBadge(text: 'workspace.linked_docs.customer'.tr(), color: WebPalette.info700X0891b2),
                   ),
                 if (links.isNotEmpty)
                   Tooltip(
                     message: links.map((i) => '${i.code} · ${i.title}').join('\n'),
                     child: LinkedDocBadge(
                       text: links.length > 1 ? '${links.first.code} +${links.length - 1}' : links.first.code,
-                      color: const Color(0xFF2563EB),
+                      color: WebPalette.info500,
                     ),
                   ),
               ]),
@@ -418,13 +420,13 @@ class _WorkspaceLinkedDocumentsPanelState extends State<WorkspaceLinkedDocuments
           if (!pending && LinkedDocsUtils.isPreviewable(version?.contentType, fileName: version?.fileName))
             IconButton(
               tooltip: 'workspace.linked_docs.preview'.tr(),
-              icon: const Icon(Icons.visibility_outlined, size: 18),
+              icon: const Icon(LucideIcons.eye, size: 18),
               onPressed: () => LinkedDocsUtils.preview(context, _api,
                   documentId: doc.id, fileName: version?.fileName, contentType: version?.contentType),
             ),
           IconButton(
             tooltip: pending ? 'workspace.linked_docs.pending_tip'.tr() : 'common.download'.tr(),
-            icon: const Icon(Icons.download_rounded, size: 18),
+            icon: const Icon(LucideIcons.download, size: 18),
             onPressed: pending
                 ? null
                 : () => LinkedDocsUtils.download(context, _api, documentId: doc.id, name: doc.name, fileName: doc.fileName),

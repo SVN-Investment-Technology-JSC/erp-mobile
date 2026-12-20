@@ -2,6 +2,8 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Thiết bị chấm công (Hardware Devices Config View) - Chuẩn Web 1:1 Pixel-Perfect
 class HrmHardwareDevicesConfigView extends StatelessWidget {
@@ -41,12 +43,12 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                 children: [
                   Text(
                     'hrm_config.hardware.title'.tr(),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'hrm_config.hardware.subtitle'.tr(),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -56,13 +58,13 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: WebPalette.success50Xecfdf5,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                    border: Border.all(color: WebPalette.success200Xa7f3d0),
                   ),
                   child: Text(
                     'hrm_config.hardware.count_ready'.tr(args: {'count': devList.length}),
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -72,17 +74,17 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFBBF24),
+                      color: WebPalette.primary500Xfbbf24,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.add, size: 14, color: Color(0xFF78350F)),
+                        const Icon(LucideIcons.plus, size: 14, color: WebPalette.warning800X78350f),
                         const SizedBox(width: 4),
                         Text(
                           'hrm_config.hardware.add_device'.tr(),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF78350F)),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.warning800X78350f),
                         ),
                       ],
                     ),
@@ -101,7 +103,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -116,15 +118,15 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.router_outlined, size: 18, color: Color(0xFF4F46E5)),
+                  const Icon(LucideIcons.router, size: 18, color: WebPalette.info500X4f46e5),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('hrm_config.hardware.list.title'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        Text('hrm_config.hardware.list.title'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                         const SizedBox(height: 2),
-                        Text('hrm_config.hardware.list.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                        Text('hrm_config.hardware.list.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                       ],
                     ),
                   ),
@@ -144,7 +146,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,10 +157,10 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEEF2FF),
+                                color: WebPalette.neutral100Xeef2ff,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.devices_outlined, size: 18, color: Color(0xFF4F46E5)),
+                              child: const Icon(LucideIcons.monitorSmartphone, size: 18, color: WebPalette.info500X4f46e5),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -170,18 +172,18 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                                       Expanded(
                                         child: Text(
                                           dev['name']!,
-                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                         ),
                                       ),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFECFDF5),
+                                          color: WebPalette.success50Xecfdf5,
                                           borderRadius: BorderRadius.circular(4),
                                         ),
                                         child: Text(
                                           dev['status']!,
-                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                                         ),
                                       ),
                                     ],
@@ -189,7 +191,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   Text(
                                     dev['location']!,
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                   ),
                                 ],
                               ),
@@ -200,7 +202,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: WebPalette.neutral50,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Row(
@@ -208,17 +210,17 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.dns_outlined, size: 13, color: Color(0xFF64748B)),
+                                  const Icon(LucideIcons.server, size: 13, color: WebPalette.neutral500),
                                   const SizedBox(width: 4),
                                   Text(
                                     'IP: ${dev['ip']}',
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral700, fontWeight: FontWeight.w500),
                                   ),
                                 ],
                               ),
                               Text(
                                 dev['sync']!,
-                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF059669), fontWeight: FontWeight.w600),
+                                style: const TextStyle(fontSize: 10.5, color: WebPalette.success600X059669, fontWeight: FontWeight.w600),
                               ),
                             ],
                           ),
@@ -228,11 +230,11 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             OutlinedButton.icon(
-                              icon: const Icon(Icons.refresh_rounded, size: 13),
+                              icon: const Icon(LucideIcons.refreshCw, size: 13),
                               label: Text('hrm_config.hardware.test_ping'.tr(), style: const TextStyle(fontSize: 11)),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF2563EB),
-                                side: const BorderSide(color: Color(0xFFBFDBFE)),
+                                foregroundColor: WebPalette.info500,
+                                side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -241,18 +243,18 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text('hrm_config.hardware.ping_ok'.tr(args: {'name': dev['name']})),
-                                    backgroundColor: const Color(0xFF059669),
+                                    backgroundColor: WebPalette.success600X059669,
                                   ),
                                 );
                               },
                             ),
                             const SizedBox(width: 8),
                             OutlinedButton.icon(
-                              icon: const Icon(Icons.tune_rounded, size: 13),
+                              icon: const Icon(LucideIcons.slidersHorizontal, size: 13),
                               label: Text('hrm_config.hardware.configure'.tr(), style: const TextStyle(fontSize: 11)),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF475569),
-                                side: const BorderSide(color: Color(0xFFCBD5E1)),
+                                foregroundColor: WebPalette.neutral600,
+                                side: const BorderSide(color: WebPalette.neutral300),
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -261,7 +263,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text('hrm_config.hardware.open_config'.tr(args: {'name': dev['name']})),
-                                    backgroundColor: const Color(0xFF334155),
+                                    backgroundColor: WebPalette.neutral700,
                                   ),
                                 );
                               },
@@ -277,11 +279,11 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.sync_rounded, size: 16),
+                  icon: const Icon(LucideIcons.refreshCw, size: 16),
                   label: Text('hrm_config.hardware.sync_all'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF4F46E5),
-                    side: const BorderSide(color: Color(0xFFC7D2FE)),
+                    foregroundColor: WebPalette.info500X4f46e5,
+                    side: const BorderSide(color: WebPalette.info200Xc7d2fe),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
@@ -300,7 +302,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),
@@ -315,15 +317,15 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.hub_outlined, size: 18, color: Color(0xFF4F46E5)),
+                  const Icon(LucideIcons.network, size: 18, color: WebPalette.info500X4f46e5),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('hrm_config.hardware.summary.title'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        Text('hrm_config.hardware.summary.title'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                         const SizedBox(height: 2),
-                        Text('hrm_config.hardware.summary.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                        Text('hrm_config.hardware.summary.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                       ],
                     ),
                   ),
@@ -331,13 +333,13 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
 
-              _buildSummaryRow(Icons.cable_rounded, const Color(0xFF2563EB), 'hrm_config.hardware.summary.protocol.label'.tr(), 'hrm_config.hardware.summary.protocol.value'.tr()),
+              _buildSummaryRow(LucideIcons.cable, WebPalette.info500, 'hrm_config.hardware.summary.protocol.label'.tr(), 'hrm_config.hardware.summary.protocol.value'.tr()),
               const SizedBox(height: 8),
-              _buildSummaryRow(Icons.timer_outlined, const Color(0xFF059669), 'hrm_config.hardware.summary.cycle.label'.tr(), 'hrm_config.hardware.summary.cycle.value'.tr()),
+              _buildSummaryRow(LucideIcons.timer, WebPalette.success600X059669, 'hrm_config.hardware.summary.cycle.label'.tr(), 'hrm_config.hardware.summary.cycle.value'.tr()),
               const SizedBox(height: 8),
-              _buildSummaryRow(Icons.face_rounded, const Color(0xFF7C3AED), 'hrm_config.hardware.summary.recog.label'.tr(), 'hrm_config.hardware.summary.recog.value'.tr()),
+              _buildSummaryRow(LucideIcons.scanFace, const Color(0xFF7C3AED), 'hrm_config.hardware.summary.recog.label'.tr(), 'hrm_config.hardware.summary.recog.value'.tr()),
               const SizedBox(height: 8),
-              _buildSummaryRow(Icons.cloud_off_rounded, const Color(0xFFD97706), 'hrm_config.hardware.summary.offline.label'.tr(), 'hrm_config.hardware.summary.offline.value'.tr()),
+              _buildSummaryRow(LucideIcons.cloudOff, WebPalette.warning600Xd97706, 'hrm_config.hardware.summary.offline.label'.tr(), 'hrm_config.hardware.summary.offline.value'.tr()),
             ],
           ),
         ),
@@ -348,19 +350,19 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: WebPalette.primary50,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFFDE68A)),
+            border: Border.all(color: WebPalette.primary300Xfde68a),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFD97706)),
+              const Icon(LucideIcons.triangleAlert, size: 18, color: WebPalette.warning600Xd97706),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'hrm_config.hardware.warning'.tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E), height: 1.4),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.warning800X92400e, height: 1.4),
                 ),
               ),
             ],
@@ -376,7 +378,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(color: WebPalette.neutral100),
       ),
       child: Row(
         children: [
@@ -394,9 +396,9 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 const SizedBox(height: 2),
-                Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                Text(value, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               ],
             ),
           ),
@@ -423,24 +425,24 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.router_outlined, size: 20, color: Color(0xFF2563EB)),
+                    const Icon(LucideIcons.router, size: 20, color: WebPalette.info500),
                     const SizedBox(width: 8),
-                    Text('hrm_config.hardware.modal.title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                    Text('hrm_config.hardware.modal.title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   ],
                 ),
-                IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+                IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
               ],
             ),
             const SizedBox(height: 16),
-            Text('hrm_config.hardware.modal.hint'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+            Text('hrm_config.hardware.modal.hint'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                icon: const Icon(Icons.search_rounded, size: 16),
+                icon: const Icon(LucideIcons.search, size: 16),
                 label: Text('hrm_config.hardware.modal.scan'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: WebPalette.neutral900,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -448,7 +450,7 @@ class HrmHardwareDevicesConfigView extends StatelessWidget {
                 onPressed: () {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('hrm_config.hardware.modal.scanning'.tr()), backgroundColor: const Color(0xFF2563EB)),
+                    SnackBar(content: Text('hrm_config.hardware.modal.scanning'.tr()), backgroundColor: WebPalette.info500),
                   );
                 },
               ),

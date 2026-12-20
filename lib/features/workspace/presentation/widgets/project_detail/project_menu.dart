@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lệnh của menu "⋯" dự án (web projects-view.tsx `allActionsFor({kind:'project'})`).
 enum ProjectMenuAction { addRootItem, editProject, openChat, refresh, cancelProject, deleteProject }
@@ -46,7 +47,7 @@ Future<ProjectMenuAction?> showProjectMenu(
               dense: true,
               enabled: e.$3,
               subtitle: e.$1 == ProjectMenuAction.deleteProject && !cancelled
-                  ? Text('workspace.project_delete.cancel_first'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)))
+                  ? Text('workspace.project_delete.cancel_first'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral400))
                   : null,
               title: Text(
                 e.$2,
@@ -54,10 +55,10 @@ Future<ProjectMenuAction?> showProjectMenu(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: !e.$3
-                      ? const Color(0xFF94A3B8)
+                      ? WebPalette.neutral400
                       : e.$4
-                          ? const Color(0xFFB91C1C)
-                          : const Color(0xFF0F172A),
+                          ? WebPalette.danger600Xb91c1c
+                          : WebPalette.neutral900,
                 ),
               ),
               onTap: () => Navigator.pop(ctx, e.$1),
@@ -144,7 +145,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
           Text(widget.message, style: const TextStyle(fontSize: 13.5)),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+            Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
           ],
         ],
       ),
@@ -155,7 +156,7 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: widget.danger ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+            backgroundColor: widget.danger ? WebPalette.danger500 : WebPalette.info500, foregroundColor: Colors.white,
           ),
           onPressed: _busy ? null : _submit,
           child: _busy

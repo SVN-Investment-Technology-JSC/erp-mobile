@@ -1,52 +1,53 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/models/report_center_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Màu nghĩa của báo cáo: chữ, nền nhạt và màu nhấn (biểu đồ, thanh Gantt).
 class ReportToneColors {
-  static const Color ink = Color(0xFF0F172A);
-  static const Color muted = Color(0xFF64748B);
-  static const Color border = Color(0xFFE2E8F0);
-  static const Color blue = Color(0xFF2563EB);
+  static const Color ink = WebPalette.neutral900;
+  static const Color muted = WebPalette.neutral500;
+  static const Color border = WebPalette.neutral200;
+  static const Color blue = WebPalette.info500;
 
   /// Bảng màu biểu đồ khi dữ liệu không có màu nghĩa.
   static const List<Color> palette = [
-    Color(0xFF2563EB),
-    Color(0xFF0EA5E9),
+    WebPalette.info500,
+    WebPalette.info600X0ea5e9,
     Color(0xFF7C3AED),
-    Color(0xFF0D9488),
+    WebPalette.info800X0d9488,
     Color(0xFFDB2777),
-    Color(0xFFEA580C),
-    Color(0xFF65A30D),
-    Color(0xFF64748B),
+    WebPalette.warning500Xea580c,
+    WebPalette.success500X65a30d,
+    WebPalette.neutral500,
   ];
 
   static Color accent(ReportTone? tone) => switch (tone) {
-        ReportTone.good => const Color(0xFF16A34A),
-        ReportTone.warn => const Color(0xFFF59E0B),
-        ReportTone.bad => const Color(0xFFDC2626),
-        ReportTone.info => const Color(0xFF2563EB),
-        ReportTone.muted => const Color(0xFF94A3B8),
+        ReportTone.good => WebPalette.success500,
+        ReportTone.warn => WebPalette.warning500,
+        ReportTone.bad => WebPalette.danger500,
+        ReportTone.info => WebPalette.info500,
+        ReportTone.muted => WebPalette.neutral400,
         _ => blue,
       };
 
   /// Chữ của ô theo màu nghĩa; ô thường dùng màu mực.
   static Color text(ReportTone? tone) => switch (tone) {
-        ReportTone.good => const Color(0xFF15803D),
-        ReportTone.warn => const Color(0xFFB45309),
-        ReportTone.bad => const Color(0xFFB91C1C),
-        ReportTone.info => const Color(0xFF1D4ED8),
-        ReportTone.muted => const Color(0xFF64748B),
+        ReportTone.good => WebPalette.success600X15803d,
+        ReportTone.warn => WebPalette.warning700Xb45309,
+        ReportTone.bad => WebPalette.danger600Xb91c1c,
+        ReportTone.info => WebPalette.info600X1d4ed8,
+        ReportTone.muted => WebPalette.neutral500,
         _ => ink,
       };
 
   /// Nền nhạt của ô; null khi ô thường.
   static Color? background(ReportTone? tone) => switch (tone) {
-        ReportTone.good => const Color(0xFFDCFCE7),
-        ReportTone.warn => const Color(0xFFFEF3C7),
-        ReportTone.bad => const Color(0xFFFEE2E2),
-        ReportTone.info => const Color(0xFFDBEAFE),
-        ReportTone.muted => const Color(0xFFF1F5F9),
+        ReportTone.good => WebPalette.success50Xdcfce7,
+        ReportTone.warn => WebPalette.primary100Xfef3c7,
+        ReportTone.bad => WebPalette.danger50Xfee2e2,
+        ReportTone.info => WebPalette.info100Xdbeafe,
+        ReportTone.muted => WebPalette.neutral100,
         _ => null,
       };
 

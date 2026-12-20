@@ -10,6 +10,8 @@ import '../widgets/report/report_ledger_tab_view.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình "Báo cáo Văn thư" (Correspondence Reports) đồng bộ 1:1 với Savina ERP Web
 class CorrespondenceReportScreen extends StatefulWidget {
@@ -101,13 +103,13 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -118,16 +120,16 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.report.breadcrumb'.tr(),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -137,7 +139,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
           // Nút Soạn công văn đi
           if (canCreateOutgoing)
             IconButton(
-              icon: const Icon(Icons.edit_document, color: Color(0xFF0284C7)),
+              icon: const Icon(LucideIcons.filePen, color: WebPalette.info700X0284c7),
               tooltip: 'correspondence.overview.action_compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(
                 context,
@@ -147,7 +149,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
           // Nút Tiếp nhận công văn đến
           if (canRegister)
             IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF059669)),
+              icon: const Icon(LucideIcons.circlePlus, color: WebPalette.success600X059669),
               tooltip: 'correspondence.overview.action_register_incoming'.tr(),
               onPressed: () => CorrespondenceIntakeDialog.show(
                 context,
@@ -155,14 +157,14 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
               ),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
         ],
       ),
       body: RefreshIndicator(
-        color: const Color(0xFF0284C7),
+        color: WebPalette.info700X0284c7,
         onRefresh: _loadData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -180,16 +182,16 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
                         value: _selectedYear,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                        icon: const Icon(LucideIcons.chevronDown, size: 16),
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                         onChanged: (val) {
                           if (val != null) _onYearChanged(val);
@@ -221,12 +223,12 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
                                 duration: const Duration(milliseconds: 180),
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? const Color(0xFF2563EB) : Colors.white,
+                                  color: isSelected ? WebPalette.info500 : Colors.white,
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
                                     color: isSelected
-                                        ? const Color(0xFF2563EB)
-                                        : const Color(0xFFCBD5E1),
+                                        ? WebPalette.info500
+                                        : WebPalette.neutral300,
                                   ),
                                 ),
                                 child: Text(
@@ -234,7 +236,7 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                    color: isSelected ? Colors.white : const Color(0xFF475569),
+                                    color: isSelected ? Colors.white : WebPalette.neutral600,
                                   ),
                                 ),
                               ),
@@ -299,20 +301,20 @@ class _CorrespondenceReportScreenState extends State<CorrespondenceReportScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, size: 40, color: Color(0xFFEF4444)),
+            const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
             const SizedBox(height: 10),
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+              style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
             ),
             const SizedBox(height: 12),
             ElevatedButton.icon(
               onPressed: _loadData,
-              icon: const Icon(Icons.refresh_rounded, size: 16),
+              icon: const Icon(LucideIcons.refreshCw, size: 16),
               label: Text('common.retry'.tr()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: WebPalette.info700X0284c7,
                 foregroundColor: Colors.white,
               ),
             ),

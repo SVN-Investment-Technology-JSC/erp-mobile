@@ -7,6 +7,8 @@ import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
 import 'mail_connect_view.dart';
 import 'mail_settings_extras.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cài đặt Mail cá nhân: từng hộp thư (tên hiển thị, chữ ký, mặc định, thông báo, đổi mật khẩu, ngắt kết nối) và thêm hộp thư.
 /// Cấu hình máy chủ chung của công ty chỉ có trên web.
@@ -143,10 +145,10 @@ class _MailSettingsScreenState extends State<MailSettingsScreen> {
                   await _api.setNotifyMode(a.id, v ? 'important' : 'all');
                 },
               ),
-            ListTile(dense: true, title: Text('mail.settings.signatures'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailSignaturesScreen(account: a, api: widget.api)))),
-            ListTile(dense: true, title: Text('mail.settings.rules'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailRulesScreen(account: a, api: widget.api)))),
-            ListTile(dense: true, title: Text('mail.settings.vacation'.tr()), trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailVacationScreen(account: a, api: widget.api)))),
-            ListTile(dense: true, title: Text('mail.settings.signature'.tr()), subtitle: Text(htmlToText(a.signature).isEmpty ? '—' : htmlToText(a.signature), maxLines: 2, overflow: TextOverflow.ellipsis), trailing: const Icon(Icons.edit_outlined, size: 18), onTap: () => _editSignature(a)),
+            ListTile(dense: true, title: Text('mail.settings.signatures'.tr()), trailing: const Icon(LucideIcons.chevronRight), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailSignaturesScreen(account: a, api: widget.api)))),
+            ListTile(dense: true, title: Text('mail.settings.rules'.tr()), trailing: const Icon(LucideIcons.chevronRight), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailRulesScreen(account: a, api: widget.api)))),
+            ListTile(dense: true, title: Text('mail.settings.vacation'.tr()), trailing: const Icon(LucideIcons.chevronRight), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MailVacationScreen(account: a, api: widget.api)))),
+            ListTile(dense: true, title: Text('mail.settings.signature'.tr()), subtitle: Text(htmlToText(a.signature).isEmpty ? '—' : htmlToText(a.signature), maxLines: 2, overflow: TextOverflow.ellipsis), trailing: const Icon(LucideIcons.pencil, size: 18), onTap: () => _editSignature(a)),
             if (!a.isDefault)
               ListTile(
                 dense: true,
@@ -157,11 +159,11 @@ class _MailSettingsScreenState extends State<MailSettingsScreen> {
                 },
               ),
             ListTile(dense: true, title: Text('mail.settings.change_password'.tr()), onTap: () => _connect(existing: a)),
-            ListTile(dense: true, title: Text('mail.settings.disconnect'.tr(), style: const TextStyle(color: Color(0xFFB91C1C))), onTap: () => _disconnect(a)),
+            ListTile(dense: true, title: Text('mail.settings.disconnect'.tr(), style: const TextStyle(color: WebPalette.danger600Xb91c1c)), onTap: () => _disconnect(a)),
             const Divider(),
           ],
-          ListTile(leading: const Icon(Icons.add), title: Text('mail.settings.add'.tr()), enabled: canAdd, subtitle: canAdd ? null : Text('mail.settings.max_accounts'.tr(args: {'n': _status.maxAccounts})), onTap: canAdd ? () => _connect() : null),
-          Padding(padding: const EdgeInsets.all(16), child: Text('mail.settings.web_only'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
+          ListTile(leading: const Icon(LucideIcons.plus), title: Text('mail.settings.add'.tr()), enabled: canAdd, subtitle: canAdd ? null : Text('mail.settings.max_accounts'.tr(args: {'n': _status.maxAccounts})), onTap: canAdd ? () => _connect() : null),
+          Padding(padding: const EdgeInsets.all(16), child: Text('mail.settings.web_only'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
         ],
       ),
     );

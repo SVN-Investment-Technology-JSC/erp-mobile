@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_personnel_decision_model.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class PersonnelDecisionCard extends StatelessWidget {
   final HrmPersonnelDecision decision;
@@ -28,7 +30,7 @@ class PersonnelDecisionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -48,9 +50,9 @@ class PersonnelDecisionCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                    border: Border.all(color: WebPalette.info200Xbfdbfe),
                   ),
                   child: Text(
                     decision.decisionNo,
@@ -58,7 +60,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                       fontFamily: 'monospace',
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF1D4ED8),
+                      color: WebPalette.info600X1d4ed8,
                     ),
                   ),
                 ),
@@ -66,7 +68,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -74,7 +76,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
+                      color: WebPalette.neutral700,
                     ),
                   ),
                 ),
@@ -99,7 +101,7 @@ class PersonnelDecisionCard extends StatelessWidget {
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Body: Nhân viên & Thông tin thay đổi
           Padding(
@@ -115,11 +117,11 @@ class PersonnelDecisionCard extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
-                      child: const Icon(Icons.person_outline, size: 18, color: Color(0xFF475569)),
+                      child: const Icon(LucideIcons.user, size: 18, color: WebPalette.neutral600),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -131,7 +133,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           if (decision.employeeCode != null && decision.employeeCode!.isNotEmpty)
@@ -140,7 +142,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontFamily: 'monospace',
                                 fontSize: 11,
-                                color: Color(0xFF64748B),
+                                color: WebPalette.neutral500,
                               ),
                             ),
                         ],
@@ -151,7 +153,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                       children: [
                         Text(
                           'hrm_decisions.field_effective_date'.tr(),
-                          style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                          style: TextStyle(fontSize: 10, color: WebPalette.neutral400),
                         ),
                         Text(
                           decision.effectiveDate.length >= 10
@@ -160,7 +162,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E293B),
+                            color: WebPalette.neutral800,
                           ),
                         ),
                       ],
@@ -175,9 +177,9 @@ class PersonnelDecisionCard extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: WebPalette.neutral50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: WebPalette.neutral200),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +189,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -196,7 +198,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E40AF),
+                          color: WebPalette.info700X1e40af,
                           height: 1.35,
                         ),
                       ),
@@ -208,7 +210,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF475569),
+                            color: WebPalette.neutral600,
                             fontStyle: FontStyle.italic,
                           ),
                         ),
@@ -220,7 +222,7 @@ class PersonnelDecisionCard extends StatelessWidget {
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // Actions Row
           Padding(
@@ -232,13 +234,13 @@ class PersonnelDecisionCard extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: WebPalette.neutral300),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   ),
-                  icon: const Icon(Icons.visibility_outlined, size: 14, color: Color(0xFF334155)),
+                  icon: const Icon(LucideIcons.eye, size: 14, color: WebPalette.neutral700),
                   label: Text(
                     'hrm_decisions.card_detail'.tr(),
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                   ),
                 ),
                 const Spacer(),
@@ -248,12 +250,12 @@ class PersonnelDecisionCard extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
                     child: Text(
                       'hrm_decisions.card_edit'.tr(),
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -262,7 +264,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                   ElevatedButton(
                     onPressed: onApprove,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF059669),
+                      backgroundColor: WebPalette.success600X059669,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       visualDensity: VisualDensity.compact,
@@ -282,8 +284,8 @@ class PersonnelDecisionCard extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
-                      foregroundColor: const Color(0xFFDC2626),
+                      side: const BorderSide(color: WebPalette.danger200Xfca5a5),
+                      foregroundColor: WebPalette.danger500,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
                     child: Text(
@@ -299,14 +301,14 @@ class PersonnelDecisionCard extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
-                      backgroundColor: const Color(0xFFFEF2F2),
-                      foregroundColor: const Color(0xFFDC2626),
+                      side: const BorderSide(color: WebPalette.danger200Xfca5a5),
+                      backgroundColor: WebPalette.danger50Xfef2f2,
+                      foregroundColor: WebPalette.danger500,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
                     child: Text(
                       'common.cancel'.tr(),
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.danger500),
                     ),
                   ),
                 ],
@@ -314,7 +316,7 @@ class PersonnelDecisionCard extends StatelessWidget {
                   ElevatedButton(
                     onPressed: onRetry,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFD97706),
+                      backgroundColor: WebPalette.warning600Xd97706,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       visualDensity: VisualDensity.compact,

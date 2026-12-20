@@ -5,6 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import '../../../data/models/hrm_attendance_models.dart';
 import '../../../data/services/hrm_attendance_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // Display label for built-in leave/request types. The Vietnamese string stays the
 // stored identifier (used for kind inference and the "[type] reason" wire format).
@@ -160,7 +162,7 @@ void showAttendanceCorrectionDialog(
                             width: 36,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFCBD5E1),
+                              color: WebPalette.neutral300,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -171,10 +173,10 @@ void showAttendanceCorrectionDialog(
                             Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEEF2FF),
+                                color: WebPalette.neutral100Xeef2ff,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.description_outlined, size: 18, color: Color(0xFF4F46E5)),
+                              child: const Icon(LucideIcons.fileText, size: 18, color: WebPalette.info500X4f46e5),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -183,12 +185,12 @@ void showAttendanceCorrectionDialog(
                                 style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                              icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                               onPressed: () => Navigator.pop(ctx),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
@@ -201,22 +203,22 @@ void showAttendanceCorrectionDialog(
                             Expanded(
                               child: Text(
                                 'attendance.correction.subtitle'.tr(),
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                               ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
+                                color: WebPalette.neutral100Xeff6ff,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFBFDBFE)),
+                                border: Border.all(color: WebPalette.info200Xbfdbfe),
                               ),
                               child: Text(
                                 'attendance.correction.pending_badge'.tr(),
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF2563EB),
+                                  color: WebPalette.info500,
                                 ),
                               ),
                             ),
@@ -225,7 +227,7 @@ void showAttendanceCorrectionDialog(
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  const Divider(height: 1, color: WebPalette.neutral200),
 
                   // Scrollable Body
                   Expanded(
@@ -239,9 +241,9 @@ void showAttendanceCorrectionDialog(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF0F9FF),
+                              color: WebPalette.neutral100Xf0f9ff,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFBAE6FD)),
+                              border: Border.all(color: WebPalette.info200Xbae6fd),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -251,7 +253,7 @@ void showAttendanceCorrectionDialog(
                                   children: [
                                     Text(
                                       'attendance.correction.balance_available'.tr(),
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral600),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -259,7 +261,7 @@ void showAttendanceCorrectionDialog(
                                       style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFF1E1B4B),
+                                        color: WebPalette.info900X1e1b4b,
                                       ),
                                     ),
                                   ],
@@ -269,7 +271,7 @@ void showAttendanceCorrectionDialog(
                                   children: [
                                     Text(
                                       'attendance.correction.balance_after'.tr(args: {'value': durationDays.toStringAsFixed(1)}),
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral600),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -277,7 +279,7 @@ void showAttendanceCorrectionDialog(
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
-                                        color: remainingBalance >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                                        color: remainingBalance >= 0 ? WebPalette.success600X059669 : WebPalette.danger500,
                                       ),
                                     ),
                                   ],
@@ -290,7 +292,7 @@ void showAttendanceCorrectionDialog(
                           // 2. Loại hình nghỉ phép (*)
                           Text(
                             'attendance.correction.leave_type'.tr(),
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           Container(
@@ -298,7 +300,7 @@ void showAttendanceCorrectionDialog(
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: WebPalette.neutral300),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
@@ -306,14 +308,14 @@ void showAttendanceCorrectionDialog(
                                 isExpanded: true,
                                 menuMaxHeight: 280,
                                 borderRadius: BorderRadius.circular(10),
-                                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+                                icon: const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500),
+                                style: const TextStyle(fontSize: 13, color: WebPalette.neutral900, fontWeight: FontWeight.w500),
                                 items: leaveTypes.map((t) {
                                   return DropdownMenuItem(
                                     value: t,
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.search, size: 14, color: Color(0xFF94A3B8)),
+                                        const Icon(LucideIcons.search, size: 14, color: WebPalette.neutral400),
                                         const SizedBox(width: 8),
                                         Expanded(child: Text(_leaveTypeLabel(t), overflow: TextOverflow.ellipsis)),
                                       ],
@@ -335,7 +337,7 @@ void showAttendanceCorrectionDialog(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('attendance.correction.from_date'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                                    Text('attendance.correction.from_date'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                                     const SizedBox(height: 6),
                                     InkWell(
                                       onTap: () async {
@@ -363,16 +365,16 @@ void showAttendanceCorrectionDialog(
                                         decoration: BoxDecoration(
                                           color: Colors.white,
                                           borderRadius: BorderRadius.circular(10),
-                                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                                          border: Border.all(color: WebPalette.neutral300),
                                         ),
                                         child: Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
                                               '${fromDate.day.toString().padLeft(2, '0')}/${fromDate.month.toString().padLeft(2, '0')}/${fromDate.year}',
-                                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                                             ),
-                                            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF64748B)),
+                                            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                                           ],
                                         ),
                                       ),
@@ -385,7 +387,7 @@ void showAttendanceCorrectionDialog(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('attendance.correction.to_date'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                                    Text('attendance.correction.to_date'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                                     const SizedBox(height: 6),
                                     InkWell(
                                       onTap: () async {
@@ -412,16 +414,16 @@ void showAttendanceCorrectionDialog(
                                         decoration: BoxDecoration(
                                           color: Colors.white,
                                           borderRadius: BorderRadius.circular(10),
-                                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                                          border: Border.all(color: WebPalette.neutral300),
                                         ),
                                         child: Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
                                             Text(
                                               '${toDate.day.toString().padLeft(2, '0')}/${toDate.month.toString().padLeft(2, '0')}/${toDate.year}',
-                                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                                             ),
-                                            const Icon(Icons.calendar_today_outlined, size: 15, color: Color(0xFF64748B)),
+                                            const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral500),
                                           ],
                                         ),
                                       ),
@@ -436,7 +438,7 @@ void showAttendanceCorrectionDialog(
                           // 4. Thời lượng nghỉ (Input + Quick Pills)
                           Text(
                             'attendance.correction.duration'.tr(),
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           TextField(
@@ -445,7 +447,7 @@ void showAttendanceCorrectionDialog(
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                             decoration: InputDecoration(
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: WebPalette.neutral300)),
                             ),
                             onChanged: (val) {
                               final d = double.tryParse(val.replaceAll(',', '.'));
@@ -460,7 +462,7 @@ void showAttendanceCorrectionDialog(
                           const SizedBox(height: 4),
                           Text(
                             'attendance.correction.duration_hint'.tr(),
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
                           const SizedBox(height: 8),
 
@@ -506,9 +508,9 @@ void showAttendanceCorrectionDialog(
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEFCE8),
+                              color: WebPalette.primary50Xfefce8,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFDE047)),
+                              border: Border.all(color: WebPalette.primary400Xfde047),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -518,7 +520,7 @@ void showAttendanceCorrectionDialog(
                                   height: 24,
                                   child: Checkbox(
                                     value: allowNegativeBalance,
-                                    activeColor: const Color(0xFF0F172A),
+                                    activeColor: WebPalette.neutral900, checkColor: Colors.white,
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                     onChanged: (val) => setModalState(() => allowNegativeBalance = val ?? false),
                                   ),
@@ -530,12 +532,12 @@ void showAttendanceCorrectionDialog(
                                     children: [
                                       Text(
                                         'attendance.correction.negative_title'.tr(),
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF854D0E)),
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.warning800X854d0e),
                                       ),
                                       SizedBox(height: 2),
                                       Text(
                                         'attendance.correction.negative_desc'.tr(),
-                                        style: const TextStyle(fontSize: 11, color: Color(0xFFA16207), height: 1.3),
+                                        style: const TextStyle(fontSize: 11, color: WebPalette.warning700Xa16207, height: 1.3),
                                       ),
                                     ],
                                   ),
@@ -548,7 +550,7 @@ void showAttendanceCorrectionDialog(
                           // 6. Chứng từ (PDF, PNG, JPEG; tối đa 10 MB)
                           Text(
                             'attendance.correction.attachment'.tr(),
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           InkWell(
@@ -579,19 +581,19 @@ void showAttendanceCorrectionDialog(
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: WebPalette.neutral50,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
+                                border: Border.all(color: WebPalette.neutral300),
                               ),
                               child: Row(
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFE2E8F0),
+                                      color: WebPalette.neutral200,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: Text('attendance.correction.choose_file'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                                    child: Text('attendance.correction.choose_file'.tr(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -599,7 +601,7 @@ void showAttendanceCorrectionDialog(
                                       selectedFileName ?? 'attendance.correction.no_file'.tr(),
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: selectedFileName != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                        color: selectedFileName != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                         fontWeight: selectedFileName != null ? FontWeight.w600 : FontWeight.normal,
                                       ),
                                       maxLines: 1,
@@ -608,7 +610,7 @@ void showAttendanceCorrectionDialog(
                                   ),
                                   if (selectedFileName != null)
                                     IconButton(
-                                      icon: const Icon(Icons.close, size: 16, color: Color(0xFFDC2626)),
+                                      icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger500),
                                       onPressed: () => setModalState(() => selectedFileName = null),
                                     ),
                                 ],
@@ -620,7 +622,7 @@ void showAttendanceCorrectionDialog(
                           // 7. Lý do khởi tạo đơn yêu cầu (*)
                           Text(
                             'attendance.correction.reason'.tr(),
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                           ),
                           const SizedBox(height: 6),
                           TextField(
@@ -629,12 +631,12 @@ void showAttendanceCorrectionDialog(
                             style: const TextStyle(fontSize: 13),
                             decoration: InputDecoration(
                               hintText: 'attendance.correction.reason_hint'.tr(),
-                              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                              hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: WebPalette.neutral50,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                borderSide: const BorderSide(color: WebPalette.neutral300),
                               ),
                             ),
                           ),
@@ -645,7 +647,7 @@ void showAttendanceCorrectionDialog(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: WebPalette.neutral100,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
@@ -654,13 +656,13 @@ void showAttendanceCorrectionDialog(
                                 Expanded(
                                   child: Text(
                                     'attendance.correction.process_note'.tr(),
-                                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
+                                    style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral600),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 Text(
                                   'attendance.correction.process_node'.tr(),
-                                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                                  style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontWeight: FontWeight.bold),
                                 ),
                               ],
                             ),
@@ -677,12 +679,12 @@ void showAttendanceCorrectionDialog(
                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: WebPalette.danger50Xfef2f2,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFCA5A5), width: 1.2),
+                        border: Border.all(color: WebPalette.danger200Xfca5a5, width: 1.2),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFFDC2626).withValues(alpha: 0.12),
+                            color: WebPalette.danger500.withValues(alpha: 0.12),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -693,7 +695,7 @@ void showAttendanceCorrectionDialog(
                         children: [
                           const Padding(
                             padding: EdgeInsets.only(top: 2),
-                            child: Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 18),
+                            child: Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 18),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -702,7 +704,7 @@ void showAttendanceCorrectionDialog(
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFB91C1C),
+                                color: WebPalette.danger600Xb91c1c,
                                 height: 1.35,
                               ),
                             ),
@@ -711,7 +713,7 @@ void showAttendanceCorrectionDialog(
                             onTap: () => setModalState(() => modalErrorMessage = null),
                             child: const Padding(
                               padding: EdgeInsets.only(top: 2, left: 6),
-                              child: Icon(Icons.close, size: 16, color: Color(0xFF991B1B)),
+                              child: Icon(LucideIcons.x, size: 16, color: WebPalette.danger700X991b1b),
                             ),
                           ),
                         ],
@@ -723,7 +725,7 @@ void showAttendanceCorrectionDialog(
                     padding: const EdgeInsets.all(16),
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                      border: Border(top: BorderSide(color: WebPalette.neutral200)),
                     ),
                     child: Row(
                       children: [
@@ -731,10 +733,10 @@ void showAttendanceCorrectionDialog(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            side: const BorderSide(color: WebPalette.neutral300),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: Text('common.cancel'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+                          child: Text('common.cancel'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
                         ),
                         const SizedBox(width: 8),
                         OutlinedButton(
@@ -839,12 +841,12 @@ void showAttendanceCorrectionDialog(
 
 
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF1F5F9),
+                            backgroundColor: WebPalette.neutral100,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            side: const BorderSide(color: Color(0xFFE2E8F0)),
+                            side: const BorderSide(color: WebPalette.neutral200),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: Text('attendance.correction.save_draft'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155))),
+                          child: Text('attendance.correction.save_draft'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700)),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -970,12 +972,12 @@ void showAttendanceCorrectionDialog(
                                           SnackBar(
                                             content: Row(
                                               children: [
-                                                const Icon(Icons.check_circle_outline, color: Colors.white),
+                                                const Icon(LucideIcons.circleCheck, color: Colors.white),
                                                 const SizedBox(width: 8),
                                                 Expanded(child: Text('attendance.correction.submit_success'.tr(args: {'type': _leaveTypeLabel(selectedLeaveType)}))),
                                               ],
                                             ),
-                                            backgroundColor: const Color(0xFF059669),
+                                            backgroundColor: WebPalette.success600X059669,
                                             behavior: SnackBarBehavior.floating,
                                           ),
                                         );
@@ -993,13 +995,13 @@ void showAttendanceCorrectionDialog(
                                     height: 14,
                                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                   )
-                                : const Icon(Icons.send_rounded, size: 16),
+                                : const Icon(LucideIcons.send, size: 16),
                             label: Text(
                               isSubmitting ? 'attendance.correction.submitting'.tr() : 'attendance.correction.submit'.tr(),
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1E1B4B), // Dark Indigo 950
+                              backgroundColor: WebPalette.info900X1e1b4b, // Dark Indigo 950
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1029,16 +1031,16 @@ Widget _buildQuickPill(String label, double value, bool isSelected, VoidCallback
           padding: const EdgeInsets.symmetric(vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF1E1B4B) : Colors.white,
+            color: isSelected ? WebPalette.info900X1e1b4b : Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: isSelected ? const Color(0xFF1E1B4B) : const Color(0xFFCBD5E1)),
+            border: Border.all(color: isSelected ? WebPalette.info900X1e1b4b : WebPalette.neutral300),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? Colors.white : const Color(0xFF334155),
+              color: isSelected ? Colors.white : WebPalette.neutral700,
             ),
           ),
         ),

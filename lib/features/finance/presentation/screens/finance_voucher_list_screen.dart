@@ -23,6 +23,7 @@ import '../widgets/voucher_list/voucher_list_card.dart';
 import '../widgets/voucher_list/voucher_list_filters.dart';
 import '../widgets/voucher_list/voucher_list_period_bar.dart';
 import '../widgets/voucher_list/voucher_list_summary.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách phiếu thu / phiếu chi / lệnh chuyển tiền (web `voucher-list-screen.tsx`), bố cục mobile:
 /// kỳ xem, tổng kết kỳ, tìm + tab trạng thái + phạm vi, bộ lọc phụ ở bottom sheet, thẻ phiếu cuộn vô hạn.
@@ -489,13 +490,13 @@ class _FinanceVoucherListScreenState extends State<FinanceVoucherListScreen> {
                 if (canApprove && !selecting)
                   IconButton(
                     tooltip: 'finance.voucher_list.bulk_action'.tr(),
-                    icon: const Icon(Icons.done_all_rounded),
+                    icon: const Icon(LucideIcons.checkCheck),
                     onPressed: () => _setSelecting(true),
                   ),
                 if (selecting)
                   IconButton(
                     tooltip: 'common.close'.tr(),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(LucideIcons.x),
                     onPressed: () => _setSelecting(false),
                   ),
               ],
@@ -604,7 +605,7 @@ class _FinanceVoucherListScreenState extends State<FinanceVoucherListScreen> {
         SliverToBoxAdapter(
           child: FinanceStateView(
             emptyText: 'finance.voucher_list.empty'.tr(args: {'singular': _kind.label('singular')}),
-            emptyIcon: Icons.receipt_long_outlined,
+            emptyIcon: LucideIcons.receiptText,
           ),
         ),
       ];

@@ -13,6 +13,7 @@ import 'package:power_quality_analysis/features/connect/domain/connect_models.da
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_chat_thread_backend.dart';
 
 import 'connect_test_support.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void main() {
   connectTestSetUpAll();
@@ -87,7 +88,7 @@ void main() {
     await tester.tap(find.text('Ghim tin'));
     await tester.pumpAndSettle();
     expect(backend.tenant('demo').pins['conv-group']!.single.message.id, 'm3');
-    expect(find.byIcon(Icons.push_pin_rounded), findsWidgets);
+    expect(find.byIcon(LucideIcons.pin), findsWidgets);
   });
 
   testWidgets('trả lời + gửi: tin gửi kèm replyTo, composer sạch', (tester) async {
@@ -96,7 +97,7 @@ void main() {
     await tester.tap(find.text('Trả lời'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Dạ vâng ạ');
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byIcon(LucideIcons.send));
     await tester.pumpAndSettle();
     final sent = backend.tenant('demo').messages['conv-group']!.last;
     expect(sent.body, 'Dạ vâng ạ');
@@ -108,7 +109,7 @@ void main() {
   testWidgets('sửa và thu hồi tin của mình: sửa hiện "đã sửa", thu hồi để lại dòng đã thu hồi', (tester) async {
     await openThread(tester, 'conv-direct');
     await tester.enterText(find.byType(TextField).last, 'Tin cần sửa');
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byIcon(LucideIcons.send));
     await tester.pumpAndSettle();
     expect(find.text('Tin cần sửa'), findsWidgets);
 
@@ -116,7 +117,8 @@ void main() {
     await tester.tap(find.text('Chỉnh sửa'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Tin đã sửa xong');
-    await tester.tap(find.byIcon(Icons.check_rounded));
+    // Dấu đã gửi của tin cũng là LucideIcons.check (web: Check): bấm nút xác nhận sửa của ô soạn tin.
+    await tester.tap(find.widgetWithIcon(IconButton, LucideIcons.check));
     await tester.pumpAndSettle();
     final edited = backend.tenant('demo').messages['conv-direct']!.last;
     expect(edited.body, 'Tin đã sửa xong');
@@ -148,9 +150,9 @@ void main() {
 
   testWidgets('tìm tin trong hội thoại và nhắc hẹn hoạt động (không bị ẩn)', (tester) async {
     await openThread(tester, 'conv-group');
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.alarm_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.alarm_rounded));
+    expect(find.byIcon(LucideIcons.search), findsOneWidget);
+    expect(find.byIcon(LucideIcons.alarmClock), findsOneWidget);
+    await tester.tap(find.byIcon(LucideIcons.alarmClock));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('remind1h')));
     await tester.pumpAndSettle();

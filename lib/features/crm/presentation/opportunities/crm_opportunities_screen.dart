@@ -16,6 +16,8 @@ import 'sheets/crm_opportunity_form_sheet.dart';
 import 'widgets/crm_my_stage_tasks.dart';
 import 'widgets/crm_opportunity_board.dart';
 import 'widgets/crm_opportunity_lists.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum _Mode { board, table, customers }
 
@@ -116,7 +118,7 @@ class _CrmOpportunitiesScreenState extends State<CrmOpportunitiesScreen> {
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -220,7 +222,7 @@ class _CrmOpportunitiesScreenState extends State<CrmOpportunitiesScreen> {
     final current = _boardPipeline;
     return ActionChip(
       backgroundColor: CrmColors.primarySoft,
-      side: const BorderSide(color: Color(0xFFBFDBFE)),
+      side: const BorderSide(color: WebPalette.info200Xbfdbfe),
       shape: const StadiumBorder(),
       label: Row(
         mainAxisSize: MainAxisSize.min,
@@ -234,7 +236,7 @@ class _CrmOpportunitiesScreenState extends State<CrmOpportunitiesScreen> {
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: CrmColors.primary),
             ),
           ),
-          const Icon(Icons.expand_more_rounded, size: 18, color: CrmColors.primary),
+          const Icon(LucideIcons.chevronDown, size: 18, color: CrmColors.primary),
         ],
       ),
       onPressed: () async {

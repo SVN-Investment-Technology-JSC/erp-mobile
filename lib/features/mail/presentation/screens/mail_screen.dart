@@ -14,6 +14,10 @@ import 'mail_contacts_screen.dart';
 import 'mail_connect_view.dart';
 import 'mail_reader_screen.dart';
 import 'mail_settings_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Ứng dụng Mail trên điện thoại: kiểm trạng thái (chưa cấu hình, chưa nối hộp thư) rồi vào hộp thư kiểu Outlook mobile.
 /// Cấu hình máy chủ chung chỉ có trên web.
@@ -61,7 +65,7 @@ class _MailScreenState extends State<MailScreen> {
   @override
   Widget build(BuildContext context) {
     final status = _status;
-    if (_error.isNotEmpty) return _shell(Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C))))));
+    if (_error.isNotEmpty) return _shell(Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c)))));
     if (status == null) return _shell(const Center(child: CircularProgressIndicator()));
     if (status.notReady != null) return _shell(Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(status.notReadyMessage, textAlign: TextAlign.center, key: const Key('mail-not-ready')))));
     if (status.accounts.isEmpty) return _shell(MailConnectView(status: status, onDone: (_) => _load()), title: 'mail.connect.title'.tr());
@@ -70,7 +74,7 @@ class _MailScreenState extends State<MailScreen> {
 
   Widget _shell(Widget body, {String? title}) => Scaffold(
     backgroundColor: Colors.white,
-    appBar: AppBar(title: Text(title ?? 'Mail', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)), backgroundColor: Colors.white, foregroundColor: const Color(0xFF0F172A), elevation: 0.5),
+    appBar: AppBar(title: Text(title ?? 'Mail', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)), backgroundColor: Colors.white, foregroundColor: WebPalette.neutral900, elevation: 0.5),
     body: body,
   );
 }
@@ -318,7 +322,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
     }
   }
 
-  static const _categories = [(1, 'Quan trọng', Color(0xFFDC2626)), (2, 'Công việc', Color(0xFFEA580C)), (3, 'Cá nhân', Color(0xFF16A34A)), (4, 'Cần làm', Color(0xFF2563EB)), (5, 'Để sau', Color(0xFF7C3AED)), (6, 'Khách hàng', Color(0xFF0891B2))];
+  static const _categories = [(1, 'Quan trọng', WebPalette.danger500), (2, 'Công việc', WebPalette.warning500Xea580c), (3, 'Cá nhân', WebPalette.success500), (4, 'Cần làm', WebPalette.info500), (5, 'Để sau', Color(0xFF7C3AED)), (6, 'Khách hàng', WebPalette.info700X0891b2)];
 
   Future<void> _pickCategory(List<MailListItem> list) async {
     final chosen = await showModalBottomSheet<int>(
@@ -327,7 +331,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
         child: Wrap(
           children: [
             for (final c in _categories)
-              ListTile(leading: Icon(Icons.label, color: c.$3), title: Text(c.$2), onTap: () => Navigator.pop(ctx, c.$1)),
+              ListTile(leading: Icon(LucideIcons.tag, color: c.$3), title: Text(c.$2), onTap: () => Navigator.pop(ctx, c.$1)),
           ],
         ),
       ),
@@ -478,19 +482,19 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
     final groups = groupByDate(_items, now);
     final totalUnseen = _inboxUnseen.values.fold<int>(0, (s, v) => s + v);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       drawer: _drawer(totalUnseen),
       appBar: selecting
           ? AppBar(
-              leading: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_selected.clear)),
+              leading: IconButton(icon: const Icon(LucideIcons.x), onPressed: () => setState(_selected.clear)),
               title: Text('mail.selected'.tr(args: {'n': picked.length})),
               actions: [
-                IconButton(tooltip: 'mail.delete'.tr(), icon: const Icon(Icons.delete_outline), onPressed: () => _remove(picked)),
-                IconButton(tooltip: 'mail.archive'.tr(), icon: const Icon(Icons.archive_outlined), onPressed: () => _remove(picked, role: 'archive')),
-                IconButton(tooltip: picked.every((i) => i.seen) ? 'mail.mark_unread'.tr() : 'mail.mark_read'.tr(), icon: Icon(picked.every((i) => i.seen) ? Icons.mark_email_unread_outlined : Icons.mark_email_read_outlined), onPressed: () => _flag(picked, picked.every((i) => i.seen) ? 'unseen' : 'seen')),
-                IconButton(tooltip: 'mail.flag'.tr(), icon: const Icon(Icons.flag_outlined), onPressed: () => _flag(picked, picked.every((i) => i.flagged) ? 'unflag' : 'flag')),
-                IconButton(tooltip: 'mail.pin'.tr(), icon: const Icon(Icons.push_pin_outlined), onPressed: () => _pin(picked)),
-                IconButton(tooltip: 'mail.category'.tr(), icon: const Icon(Icons.label_outline), onPressed: () => _pickCategory(picked)),
+                IconButton(tooltip: 'mail.delete'.tr(), icon: const Icon(LucideIcons.trash2), onPressed: () => _remove(picked)),
+                IconButton(tooltip: 'mail.archive'.tr(), icon: const Icon(LucideIcons.archive), onPressed: () => _remove(picked, role: 'archive')),
+                IconButton(tooltip: picked.every((i) => i.seen) ? 'mail.mark_unread'.tr() : 'mail.mark_read'.tr(), icon: Icon(picked.every((i) => i.seen) ? LucideIcons.mail : LucideIcons.mailOpen), onPressed: () => _flag(picked, picked.every((i) => i.seen) ? 'unseen' : 'seen')),
+                IconButton(tooltip: 'mail.flag'.tr(), icon: const Icon(LucideIcons.flag), onPressed: () => _flag(picked, picked.every((i) => i.flagged) ? 'unflag' : 'flag')),
+                IconButton(tooltip: 'mail.pin'.tr(), icon: const Icon(LucideIcons.pin), onPressed: () => _pin(picked)),
+                IconButton(tooltip: 'mail.category'.tr(), icon: const Icon(LucideIcons.tag), onPressed: () => _pickCategory(picked)),
               ],
             )
           : AppBar(
@@ -498,18 +502,18 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(folderName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  if (!_unified && _accounts.length > 1) Text(_account.email, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                  if (!_unified && _accounts.length > 1) Text(_account.email, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 ],
               ),
               backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF0F172A),
+              foregroundColor: WebPalette.neutral900,
               elevation: 0.5,
               actions: [
-                IconButton(key: const Key('mail-contacts'), tooltip: 'mail.contacts'.tr(), icon: const Icon(Icons.people_alt_outlined), onPressed: _openContacts),
-                IconButton(tooltip: 'mail.settings'.tr(), icon: const Icon(Icons.settings_outlined), onPressed: _openSettings),
+                IconButton(key: const Key('mail-contacts'), tooltip: 'mail.contacts'.tr(), icon: const Icon(LucideIcons.users), onPressed: _openContacts),
+                IconButton(tooltip: 'mail.settings'.tr(), icon: const Icon(LucideIcons.settings), onPressed: _openSettings),
               ],
             ),
-      floatingActionButton: FloatingActionButton(onPressed: _compose, tooltip: 'mail.compose.new'.tr(), child: const Icon(Icons.edit_outlined)),
+      floatingActionButton: FloatingActionButton(onPressed: _compose, tooltip: 'mail.compose.new'.tr(), child: const Icon(LucideIcons.pencil)),
       body: Column(
         children: [
           Padding(
@@ -523,7 +527,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                   _reload();
                 });
               },
-              decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search, size: 20), suffixIcon: IconButton(tooltip: 'mail.search_options'.tr(), icon: Icon(Icons.tune, size: 20, color: (_scope != 'all' || _since != null || _before != null) ? const Color(0xFF2563EB) : null), onPressed: _filterSheet), hintText: 'mail.search'.tr(), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
+              decoration: InputDecoration(isDense: true, prefixIcon: const Icon(LucideIcons.search, size: 20), suffixIcon: IconButton(tooltip: 'mail.search_options'.tr(), icon: Icon(LucideIcons.slidersHorizontal, size: 20, color: (_scope != 'all' || _since != null || _before != null) ? WebPalette.info500 : null), onPressed: _filterSheet), hintText: 'mail.search'.tr(), filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
             ),
           ),
           SizedBox(
@@ -554,13 +558,13 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                 await _loadFolders(_accountId);
               },
               child: _error.isNotEmpty
-                  ? ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(_error, key: const Key('mail-list-error'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB91C1C))))])
+                  ? ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(_error, key: const Key('mail-list-error'), textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger600Xb91c1c)))])
                   : _items.isEmpty
                   ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(_loading ? 'mail.loading'.tr() : 'mail.empty'.tr())))])
                   : ListView(
                       children: [
                         for (final g in groups) ...[
-                          Container(width: double.infinity, color: const Color(0xFFF1F5F9), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: Text(g.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF64748B)))),
+                          Container(width: double.infinity, color: WebPalette.neutral100, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: Text(g.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: WebPalette.neutral500))),
                           for (final item in g.items) _row(item, now),
                         ],
                         if (!_unified && _items.length < _total) TextButton(onPressed: _more, child: Text('mail.load_more'.tr(args: {'n': _total - _items.length}))),
@@ -577,12 +581,12 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
     final checked = _selected.contains(item.key);
     final account = _accountOf(item.accountId.isEmpty ? _accountId : item.accountId);
     final tile = Material(
-      color: checked ? const Color(0xFFEFF6FF) : Colors.white,
+      color: checked ? WebPalette.neutral100Xeff6ff : Colors.white,
       child: InkWell(
         onTap: () => _selected.isNotEmpty ? setState(() => checked ? _selected.remove(item.key) : _selected.add(item.key)) : _open(item),
         onLongPress: () => setState(() => _selected.add(item.key)),
         child: Container(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral100))),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,16 +599,16 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                     Row(
                       children: [
                         Expanded(child: Text(item.from?.display ?? 'mail.unknown_sender'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: item.seen ? FontWeight.w400 : FontWeight.w800))),
-                        Text(listDate(item.date, now), style: TextStyle(fontSize: 11, color: item.seen ? const Color(0xFF64748B) : const Color(0xFF1D4ED8), fontWeight: item.seen ? FontWeight.w400 : FontWeight.w700)),
+                        Text(listDate(item.date, now), style: TextStyle(fontSize: 11, color: item.seen ? WebPalette.neutral500 : WebPalette.info600X1d4ed8, fontWeight: item.seen ? FontWeight.w400 : FontWeight.w700)),
                       ],
                     ),
                     Row(
                       children: [
-                        Expanded(child: Text(item.subject.isEmpty ? 'mail.no_subject'.tr() : item.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: item.seen ? const Color(0xFF475569) : const Color(0xFF1E3A8A), fontWeight: item.seen ? FontWeight.w400 : FontWeight.w600))),
-                        for (final id in item.categories) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(Icons.label, size: 13, color: _categories.firstWhere((c) => c.$1 == id, orElse: () => _categories.first).$3)),
-                        if (item.pinned) const Icon(Icons.push_pin, size: 13, color: Color(0xFFD97706)),
-                        if (item.hasAttachments) const Icon(Icons.attach_file, size: 14, color: Color(0xFF64748B)),
-                        if (item.flagged) const Icon(Icons.flag, size: 14, color: Color(0xFFDC2626)),
+                        Expanded(child: Text(item.subject.isEmpty ? 'mail.no_subject'.tr() : item.subject, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: item.seen ? WebPalette.neutral600 : WebPalette.info800X1e3a8a, fontWeight: item.seen ? FontWeight.w400 : FontWeight.w600))),
+                        for (final id in item.categories) Padding(padding: const EdgeInsets.only(right: 3), child: Icon(LucideIcons.tag, size: 13, color: _categories.firstWhere((c) => c.$1 == id, orElse: () => _categories.first).$3)),
+                        if (item.pinned) const Icon(LucideIcons.pin, size: 13, color: WebPalette.warning600Xd97706),
+                        if (item.hasAttachments) const Icon(LucideIcons.paperclip, size: 14, color: WebPalette.neutral500),
+                        if (item.flagged) const Icon(LucideIcons.flag, size: 14, color: WebPalette.danger500),
                       ],
                     ),
                   ],
@@ -618,8 +622,8 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
     // Vuốt trái: xoá (vào Thùng rác); vuốt phải: lưu trữ (nếu hộp thư có thư mục Lưu trữ) hoặc đánh dấu đã đọc/chưa đọc.
     return Dismissible(
       key: ValueKey(item.key),
-      background: Container(color: const Color(0xFF2563EB), alignment: Alignment.centerLeft, padding: const EdgeInsets.only(left: 20), child: const Icon(Icons.archive_outlined, color: Colors.white)),
-      secondaryBackground: Container(color: const Color(0xFFDC2626), alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(Icons.delete_outline, color: Colors.white)),
+      background: Container(color: WebPalette.info500, alignment: Alignment.centerLeft, padding: const EdgeInsets.only(left: 20), child: const Icon(LucideIcons.archive, color: Colors.white)),
+      secondaryBackground: Container(color: WebPalette.danger500, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(LucideIcons.trash2, color: Colors.white)),
       confirmDismiss: (direction) async {
         await _remove([item], role: direction == DismissDirection.startToEnd ? 'archive' : null);
         return false;
@@ -640,9 +644,9 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
           children: [
             if (_accounts.length > 1)
               ListTile(
-                leading: const Icon(Icons.all_inbox_outlined),
+                leading: BrandSlotIcon.lucide(MobileIconSlots.mailUnified, LucideIcons.inbox),
                 title: Text('mail.unified_inbox'.tr()),
-                trailing: totalUnseen > 0 ? Text('$totalUnseen', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))) : null,
+                trailing: totalUnseen > 0 ? Text('$totalUnseen', style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8)) : null,
                 selected: _unified,
                 onTap: () => _select(_accountId, 'INBOX', unified: true),
               ),
@@ -655,21 +659,21 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                 },
                 leading: CircleAvatar(radius: 6, backgroundColor: _hex(a.color)),
                 title: Text(a.displayName.isEmpty ? a.email : a.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: a.authFailed ? Text('mail.auth_failed_short'.tr(), style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 11)) : Text(a.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                subtitle: a.authFailed ? Text('mail.auth_failed_short'.tr(), style: const TextStyle(color: WebPalette.danger600Xb91c1c, fontSize: 11)) : Text(a.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
                 children: [
                   if (_folders[a.id] == null) const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
                   for (final f in _folders[a.id] ?? const <MailFolder>[])
                     ListTile(
                       dense: true,
                       contentPadding: const EdgeInsets.only(left: 36, right: 16),
-                      leading: Icon(_roleIcon(f.role), size: 18),
+                      leading: BrandSlotIcon.lucide(_roleSlot(f.role), _roleIcon(f.role), size: 18),
                       title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: f.unseen > 0 && !{'drafts', 'sent', 'trash'}.contains(f.role) ? Text('${f.unseen}', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))) : null,
+                      trailing: f.unseen > 0 && !{'drafts', 'sent', 'trash'}.contains(f.role) ? Text('${f.unseen}', style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8)) : null,
                       selected: !_unified && _accountId == a.id && _folder == f.path,
                       onTap: () => _select(a.id, f.path),
-                      onLongPress: f.role == 'other' ? () => showModalBottomSheet<void>(context: context, builder: (ctx) => SafeArea(child: Wrap(children: [ListTile(leading: const Icon(Icons.edit_outlined), title: Text('mail.folder.rename'.tr()), onTap: () { Navigator.pop(ctx); _folderAction(a.id, 'rename', folder: f); }), ListTile(leading: const Icon(Icons.delete_outline), title: Text('mail.folder.delete'.tr()), onTap: () { Navigator.pop(ctx); _folderAction(a.id, 'delete', folder: f); })]))) : null,
+                      onLongPress: f.role == 'other' ? () => showModalBottomSheet<void>(context: context, builder: (ctx) => SafeArea(child: Wrap(children: [ListTile(leading: const Icon(LucideIcons.pencil), title: Text('mail.folder.rename'.tr()), onTap: () { Navigator.pop(ctx); _folderAction(a.id, 'rename', folder: f); }), ListTile(leading: const Icon(LucideIcons.trash2), title: Text('mail.folder.delete'.tr()), onTap: () { Navigator.pop(ctx); _folderAction(a.id, 'delete', folder: f); })]))) : null,
                     ),
-                  if (_folders[a.id] != null) ListTile(dense: true, contentPadding: const EdgeInsets.only(left: 36, right: 16), leading: const Icon(Icons.create_new_folder_outlined, size: 18), title: Text('mail.folder.new'.tr()), onTap: () => _folderAction(a.id, 'create')),
+                  if (_folders[a.id] != null) ListTile(dense: true, contentPadding: const EdgeInsets.only(left: 36, right: 16), leading: const Icon(LucideIcons.folderPlus, size: 18), title: Text('mail.folder.new'.tr()), onTap: () => _folderAction(a.id, 'create')),
                 ],
               ),
           ],
@@ -678,14 +682,25 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
     );
   }
 
+  /// Vị trí icon (web "Vị trí sử dụng icon") của thư mục theo vai trò.
+  String _roleSlot(String role) => switch (role) {
+    'inbox' => MobileIconSlots.mailInbox,
+    'drafts' => MobileIconSlots.mailDrafts,
+    'sent' => MobileIconSlots.mailSent,
+    'archive' => MobileIconSlots.mailArchive,
+    'junk' => MobileIconSlots.mailJunk,
+    'trash' => MobileIconSlots.mailTrash,
+    _ => MobileIconSlots.mailFolder,
+  };
+
   IconData _roleIcon(String role) => switch (role) {
-    'inbox' => Icons.inbox_outlined,
-    'drafts' => Icons.drafts_outlined,
-    'sent' => Icons.send_outlined,
-    'archive' => Icons.archive_outlined,
-    'junk' => Icons.report_gmailerrorred_outlined,
-    'trash' => Icons.delete_outline,
-    _ => Icons.folder_outlined,
+    'inbox' => LucideIcons.inbox,
+    'drafts' => LucideIcons.mailOpen,
+    'sent' => LucideIcons.send,
+    'archive' => LucideIcons.archive,
+    'junk' => LucideIcons.octagonAlert,
+    'trash' => LucideIcons.trash2,
+    _ => LucideIcons.folder,
   };
 }
 

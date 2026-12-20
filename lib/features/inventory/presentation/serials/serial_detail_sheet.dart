@@ -6,6 +6,8 @@ import '../../domain/inventory_capabilities.dart';
 import '../../domain/serials/serial_models.dart';
 import '../utils/inventory_scope.dart';
 import 'serial_labels.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một serial (web `SerialLifecycleDrawer`): thông tin, vòng đời theo thời gian, đổi chất lượng, sửa, xoá.
 /// Trả `true` khi dữ liệu đã đổi để danh sách nạp lại.
@@ -192,7 +194,7 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('common.cancel'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+            style: FilledButton.styleFrom(backgroundColor: WebPalette.danger500, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('common.delete'.tr()),
           ),
@@ -251,10 +253,10 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
                     Text(_s.serialNumber, style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w800, fontSize: 18)),
                     const SizedBox(height: 2),
                     Text('${_s.materialCode ?? '—'}${(widget.materialName ?? h?.materialName ?? '').isEmpty ? '' : ' · ${widget.materialName ?? h?.materialName}'}',
-                        style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                        style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                   ]),
                 ),
-                IconButton(onPressed: () => Navigator.pop(context, _changed), icon: const Icon(Icons.close)),
+                IconButton(onPressed: () => Navigator.pop(context, _changed), icon: const Icon(LucideIcons.x)),
               ]),
               const SizedBox(height: 10),
               Wrap(spacing: 6, runSpacing: 4, children: [
@@ -275,14 +277,14 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
               const SizedBox(height: 10),
               Wrap(spacing: 8, children: [
                 if (caps.canWriteQuality)
-                  OutlinedButton.icon(onPressed: _busy ? null : _changeQuality, icon: const Icon(Icons.verified_outlined, size: 18), label: Text('inventory.serial.change_quality'.tr())),
+                  OutlinedButton.icon(onPressed: _busy ? null : _changeQuality, icon: const Icon(LucideIcons.badgeCheck, size: 18), label: Text('inventory.serial.change_quality'.tr())),
                 if (caps.canManage)
-                  OutlinedButton.icon(onPressed: _busy ? null : _edit, icon: const Icon(Icons.edit_outlined, size: 18), label: Text('inventory.serial.edit'.tr())),
+                  OutlinedButton.icon(onPressed: _busy ? null : _edit, icon: const Icon(LucideIcons.pencil, size: 18), label: Text('inventory.serial.edit'.tr())),
                 if (caps.canManage && !_s.locked)
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _delete,
-                    style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFB91C1C)),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                    style: OutlinedButton.styleFrom(foregroundColor: WebPalette.danger600Xb91c1c),
+                    icon: const Icon(LucideIcons.trash2, size: 18),
                     label: Text('common.delete'.tr()),
                   ),
               ]),
@@ -293,28 +295,28 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
               ),
               const SizedBox(height: 8),
               if (_error != null)
-                Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C)))
+                Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c))
               else if (h == null)
                 const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
               else if (h.movements.isEmpty)
-                Text('inventory.serial.no_movement'.tr(), style: const TextStyle(color: Color(0xFF64748B)))
+                Text('inventory.serial.no_movement'.tr(), style: const TextStyle(color: WebPalette.neutral500))
               else
                 for (final m in h.movements)
                   Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE2E8F0)), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(border: Border.all(color: WebPalette.neutral200), borderRadius: BorderRadius.circular(10)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Expanded(child: Text(SerialLabels.movement(m.movementType), style: const TextStyle(fontWeight: FontWeight.w700))),
-                        Text(_dt(m.occurredAt), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        Text(_dt(m.occurredAt), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                       ]),
                       if (m.fromWarehouseCode != null || m.toWarehouseCode != null)
                         Text('${m.fromWarehouseCode ?? '—'} → ${m.toWarehouseCode ?? '—'}', style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5)),
                       if (m.documentCode != null) Text(m.documentCode!, style: const TextStyle(fontSize: 12.5)),
                       if (m.movementType == 'QUALITY_CHANGE' && m.previousQualityStatus != null)
-                        Text('${SerialLabels.quality(m.previousQualityStatus!)} → ${SerialLabels.quality(m.qualityStatus)}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                      if (m.reason != null) Text(m.reason!, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        Text('${SerialLabels.quality(m.previousQualityStatus!)} → ${SerialLabels.quality(m.qualityStatus)}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
+                      if (m.reason != null) Text(m.reason!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                     ]),
                   ),
             ],
@@ -327,7 +329,7 @@ class _SerialDetailSheetState extends State<SerialDetailSheet> {
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 130, child: Text(k, style: const TextStyle(color: Color(0xFF64748B), fontSize: 13))),
+          SizedBox(width: 130, child: Text(k, style: const TextStyle(color: WebPalette.neutral500, fontSize: 13))),
           Expanded(child: Text(v, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
         ]),
       );

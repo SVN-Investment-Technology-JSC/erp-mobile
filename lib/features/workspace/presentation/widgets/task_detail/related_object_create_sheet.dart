@@ -8,10 +8,12 @@ import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../data/datasources/workspace_related_objects_api.dart';
 import '../../../domain/models/related_object_create_models.dart';
 import '../../../domain/models/related_object_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const _ink = Color(0xFF0F172A);
-const _muted = Color(0xFF64748B);
-const _danger = Color(0xFFDC2626);
+const _ink = WebPalette.neutral900;
+const _muted = WebPalette.neutral500;
+const _danger = WebPalette.danger500;
 
 /// Hộp "Tạo mới" một hồ sơ ở module khác ngay trong "Thêm liên kết" (web `RelatedObjectCreateDialog`).
 ///
@@ -203,7 +205,7 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
                 child: Row(children: [
                   Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink))),
-                  IconButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+                  IconButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.x)),
                 ]),
               ),
               if (form?.subtitle != null)
@@ -234,9 +236,9 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFBEB),
+                                    color: WebPalette.primary50,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFFCD34D)),
+                                    border: Border.all(color: WebPalette.primary400Xfcd34d),
                                   ),
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text(_confirmation!.message, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
@@ -317,9 +319,9 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
           child: InputDecorator(
             decoration: _deco(f,
                 suffix: value.isEmpty
-                    ? const Icon(Icons.calendar_today_outlined, size: 18)
+                    ? const Icon(LucideIcons.calendar, size: 18)
                     : IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
+                        icon: const Icon(LucideIcons.x, size: 18),
                         onPressed: _submitting ? null : () => _set(f.key, ''),
                       )),
             child: Text(value.isEmpty ? '' : _displayDate(value)),
@@ -345,9 +347,9 @@ class _RelatedCreateSheetState extends State<_RelatedCreateSheet> {
           child: InputDecorator(
             decoration: _deco(f,
                 suffix: value.isEmpty
-                    ? const Icon(Icons.search, size: 18)
+                    ? const Icon(LucideIcons.search, size: 18)
                     : IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
+                        icon: const Icon(LucideIcons.x, size: 18),
                         onPressed: _submitting ? null : () => _set(f.key, '', label: ''),
                       )),
             child: Text(value.isEmpty ? '' : (label.isEmpty ? value : label), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -460,7 +462,7 @@ class _ReferencePickerState extends State<_ReferencePicker> {
                 autofocus: true,
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   hintText: 'Gõ mã hoặc tên để tìm…',
                   border: const OutlineInputBorder(),
                   suffixIcon: _loading
@@ -513,9 +515,9 @@ class _PreviewTable extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(preview.title ?? fallbackTitle, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),

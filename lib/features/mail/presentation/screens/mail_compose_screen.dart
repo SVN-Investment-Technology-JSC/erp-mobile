@@ -8,6 +8,8 @@ import '../../data/mail_api.dart';
 import '../../domain/mail_logic.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Soạn thư: Gửi từ (chọn hộp thư), Đến/Cc/Bcc, chủ đề, nội dung, đính kèm từ máy, chữ ký của hộp thư, nháp tự lưu 30 giây.
 class MailComposeScreen extends StatefulWidget {
@@ -260,11 +262,11 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
         appBar: AppBar(
           title: Text('mail.compose.title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF0F172A),
+          foregroundColor: WebPalette.neutral900,
           elevation: 0.5,
           actions: [
-            IconButton(tooltip: 'mail.compose.attach'.tr(), icon: const Icon(Icons.attach_file), onPressed: _pick),
-            IconButton(tooltip: 'mail.compose.send'.tr(), icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded, color: Color(0xFF2563EB)), onPressed: _sending ? null : _send),
+            IconButton(tooltip: 'mail.compose.attach'.tr(), icon: const Icon(LucideIcons.paperclip), onPressed: _pick),
+            IconButton(tooltip: 'mail.compose.send'.tr(), icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.send, color: WebPalette.info500), onPressed: _sending ? null : _send),
           ],
         ),
         body: ListView(
@@ -320,8 +322,8 @@ class _MailComposeScreenState extends State<MailComposeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: TextField(controller: _body, minLines: 10, maxLines: null, keyboardType: TextInputType.multiline, decoration: InputDecoration(hintText: 'mail.compose.body'.tr(), border: InputBorder.none)),
             ),
-            if (_account.signature.trim().isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text('mail.compose.signature_note'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
-            if (widget.seed.quotedHtml.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text('mail.compose.quoted_note'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
+            if (_account.signature.trim().isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text('mail.compose.signature_note'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
+            if (widget.seed.quotedHtml.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text('mail.compose.quoted_note'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
           ],
         ),
       ),

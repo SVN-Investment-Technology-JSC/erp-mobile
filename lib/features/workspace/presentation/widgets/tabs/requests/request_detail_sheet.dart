@@ -6,6 +6,7 @@ import '../../../../data/datasources/workspace_requests_api.dart';
 import '../finance/finance_format.dart';
 import 'request_card.dart';
 import 'request_filter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Ngăn chi tiết đơn từ (web: drawer trong `tab-requests.tsx` + `RequestDetailList`). Chỉ đọc, trừ "Huỷ hiệu lực…".
 /// [items] được tab cập nhật sau mỗi lần nạp lại, để trạng thái trong ngăn đổi theo (như `setSelected` của web).
@@ -98,8 +99,8 @@ class _DetailBody extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFB91C1C),
-                side: const BorderSide(color: Color(0xFFFECACA)),
+                foregroundColor: WebPalette.danger600Xb91c1c,
+                side: const BorderSide(color: WebPalette.danger100Xfecaca),
               ),
               onPressed: () => showDialog<void>(
                 context: context,
@@ -121,13 +122,13 @@ class _ReversalNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final failed = reversal.error != null;
-    final fg = failed ? const Color(0xFFB91C1C) : const Color(0xFF7C2D12);
+    final fg = failed ? WebPalette.danger600Xb91c1c : WebPalette.warning800X7c2d12;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: failed ? const Color(0xFFFEF2F2) : const Color(0xFFFFF7ED),
+        color: failed ? WebPalette.danger50Xfef2f2 : WebPalette.warning50Xfff7ed,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: failed ? const Color(0xFFFECACA) : const Color(0xFFFED7AA)),
+        border: Border.all(color: failed ? WebPalette.danger100Xfecaca : WebPalette.warning200Xfed7aa),
       ),
       child: Text.rich(
         TextSpan(
@@ -253,7 +254,7 @@ class _ReverseRequestDialogState extends State<ReverseRequestDialog> {
       actions: [
         TextButton(onPressed: _submitting ? null : () => Navigator.of(context).pop(), child: Text('common.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB91C1C)),
+          style: FilledButton.styleFrom(backgroundColor: WebPalette.danger600Xb91c1c, foregroundColor: Colors.white),
           onPressed: _submitting || !valid ? null : _submit,
           child: _submitting
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))

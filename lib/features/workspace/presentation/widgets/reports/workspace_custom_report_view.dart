@@ -9,11 +9,13 @@ import '../../../domain/models/custom_report_models.dart';
 import '../../../domain/models/workspace_report_models.dart';
 import '../../utils/custom_report_excel.dart';
 import '../searchable_dropdown_field.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const Color _blue = Color(0xFF2563EB);
-const Color _border = Color(0xFFE2E8F0);
-const Color _muted = Color(0xFF64748B);
-const Color _ink = Color(0xFF0F172A);
+const Color _blue = WebPalette.info500;
+const Color _border = WebPalette.neutral200;
+const Color _muted = WebPalette.neutral500;
+const Color _ink = WebPalette.neutral900;
 
 /// Kỳ của DỰ ÁN (thanh kỳ thứ hai): thêm "Tất cả" = toàn bộ dự án từ trước đến giờ.
 enum _ProjectPeriod { all, month, quarter, year, custom }
@@ -330,14 +332,14 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
           decoration: BoxDecoration(
             color: selected ? _blue : Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: selected ? _blue : const Color(0xFFCBD5E1)),
+            border: Border.all(color: selected ? _blue : WebPalette.neutral300),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 12,
               fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-              color: selected ? Colors.white : const Color(0xFF334155),
+              color: selected ? Colors.white : WebPalette.neutral700,
             ),
           ),
         ),
@@ -388,7 +390,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.calendar_month_outlined, size: 14, color: _muted),
+              const Icon(LucideIcons.calendarDays, size: 14, color: _muted),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(rangeText, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _muted)),
@@ -411,7 +413,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: current,
         items: widget.projects,
         hintText: 'Tất cả dự án',
-        icon: Icons.business_center_outlined,
+        icon: LucideIcons.briefcase,
         itemLabel: (p) => '${p.code} · ${p.name}',
         onChanged: (p) {
           setState(() => _projectId = p.id);
@@ -429,7 +431,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: _group,
         items: [..._groups, customReportNoGroup],
         hintText: 'Mọi phân loại dự án',
-        icon: Icons.folder_special_outlined,
+        icon: LucideIcons.folderHeart,
         itemLabel: (g) => g == customReportNoGroup ? 'Chưa phân loại' : g,
         onChanged: (g) {
           setState(() => _group = g);
@@ -447,7 +449,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: _status,
         items: customReportProjectStatusLabels.keys.toList(),
         hintText: 'Mọi trạng thái',
-        icon: Icons.flag_outlined,
+        icon: LucideIcons.flag,
         itemLabel: (s) => customReportProjectStatusLabels[s] ?? s,
         onChanged: (s) {
           setState(() => _status = s);
@@ -469,7 +471,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         value: current,
         items: _people,
         hintText: 'Mọi nhân viên',
-        icon: Icons.person_outline,
+        icon: LucideIcons.user,
         itemLabel: (p) => p.displayName,
         itemSubtitle: (p) {
           final parts = [if ((p.positionName ?? '').isNotEmpty) p.positionName!, if (p.unitNames.isNotEmpty) p.unitNames.join(', ')];
@@ -525,20 +527,20 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
             onPressed: _loading ? null : _load,
             icon: _loading
                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.refresh, size: 16),
+                : const Icon(LucideIcons.refreshCw, size: 16),
             label: const Text('Tải lại', style: TextStyle(fontSize: 12.5)),
           ),
           if (choices.length > 1)
             OutlinedButton.icon(
               onPressed: () => _openColumnPicker(choices),
-              icon: const Icon(Icons.view_column_outlined, size: 16),
+              icon: const Icon(LucideIcons.columns3, size: 16),
               label: Text('Cột hiển thị ($visible/${choices.length})', style: const TextStyle(fontSize: 12.5)),
             ),
           FilledButton.icon(
             onPressed: shown == null || _exporting ? null : () => _export(shown),
             icon: _exporting
                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.download_outlined, size: 16),
+                : const Icon(LucideIcons.download, size: 16),
             label: const Text('Xuất Excel', style: TextStyle(fontSize: 12.5)),
           ),
         ],
@@ -569,7 +571,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(_error!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 13)),
+              child: Text(_error!, style: const TextStyle(color: WebPalette.danger500, fontSize: 13)),
             ),
           if (_loading && doc == null)
             const Padding(
@@ -612,7 +614,7 @@ class CustomReportBlockView extends StatelessWidget {
       CustomReportBarsBlock() => _BarsView(block: b),
       CustomReportTextBlock() => _panel(
           b.title,
-          Text(b.text, style: const TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.4)),
+          Text(b.text, style: const TextStyle(fontSize: 13, color: WebPalette.neutral700, height: 1.4)),
         ),
     };
   }
@@ -645,9 +647,9 @@ class _KpisView extends StatelessWidget {
   const _KpisView({required this.block});
 
   static Color _tone(String tone) => switch (tone) {
-        'good' => const Color(0xFF059669),
-        'warn' => const Color(0xFFD97706),
-        'bad' => const Color(0xFFDC2626),
+        'good' => WebPalette.success600X059669,
+        'warn' => WebPalette.warning600Xd97706,
+        'bad' => WebPalette.danger500,
         _ => _ink,
       };
 
@@ -685,7 +687,7 @@ class _KpisView extends StatelessWidget {
                       Text(item.value,
                           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _tone(item.tone))),
                       if (item.hint != null)
-                        Text(item.hint!, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                        Text(item.hint!, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                     ],
                   ),
                 ),
@@ -763,7 +765,7 @@ class _TableViewState extends State<_TableView> {
             style: TextStyle(
               fontSize: header ? 12 : 12.5,
               fontWeight: header ? FontWeight.w700 : FontWeight.w400,
-              color: header ? const Color(0xFF334155) : _ink,
+              color: header ? WebPalette.neutral700 : _ink,
               height: 1.35,
             ),
           ),
@@ -788,7 +790,7 @@ class _TableViewState extends State<_TableView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -862,12 +864,12 @@ class _BarsView extends StatelessWidget {
   const _BarsView({required this.block});
 
   static const _colors = [
-    Color(0xFF3B82F6),
-    Color(0xFF10B981),
-    Color(0xFFF59E0B),
-    Color(0xFFEF4444),
+    WebPalette.info400X3b82f6,
+    WebPalette.success500X10b981,
+    WebPalette.warning500,
+    WebPalette.danger400Xef4444,
     Color(0xFF8B5CF6),
-    Color(0xFF64748B),
+    WebPalette.neutral500,
   ];
 
   @override
@@ -900,7 +902,7 @@ class _BarsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(block.labels[i], style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                  Text(block.labels[i], style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
                   for (var s = 0; s < block.series.length; s++)
                     Builder(builder: (_) {
                       final value = i < block.series[s].values.length ? block.series[s].values[i] : 0.0;

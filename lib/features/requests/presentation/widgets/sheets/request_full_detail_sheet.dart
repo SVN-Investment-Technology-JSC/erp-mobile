@@ -7,6 +7,8 @@ import '../../../../hrm/requests/presentation/widgets/hrm_multi_approver_section
 import '../../../../hrm/requests/presentation/widgets/hrm_post_approval_history_section.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../hrm/data/services/hrm_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Drawer / BottomSheet "Xem đầy đủ chi tiết đơn" đồng bộ 1:1 với Web `requests-screen.tsx`:
 /// Khối 1: Thông tin nghiệp vụ | Khối 2: Thông tin hỗ trợ & Điều kiện áp dụng |
@@ -86,7 +88,7 @@ void showFullCorrectionDetailSheet({
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: WebPalette.neutral300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -107,7 +109,7 @@ void showFullCorrectionDetailSheet({
                           fontFamily: 'monospace',
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF021E73),
+                          color: WebPalette.info900X021e73,
                         ),
                       ),
                       const Spacer(),
@@ -133,7 +135,7 @@ void showFullCorrectionDetailSheet({
                         targets: [ErpShareTarget(label: 'share_link.label_request'.tr(), url: ErpShareLink.hrmRequest(c.id))],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                         onPressed: () => Navigator.pop(ctx),
@@ -146,18 +148,18 @@ void showFullCorrectionDetailSheet({
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'Tạo ngày $formattedCreatedAt bởi $creatorName',
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
 
             // Scrollable Full Content
             Expanded(
@@ -167,15 +169,15 @@ void showFullCorrectionDetailSheet({
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // KHỐI 1: THÔNG TIN NGHIỆP VỤ
-                    _sectionHeader(Icons.description_outlined, 'THÔNG TIN NGHIỆP VỤ'),
+                    _sectionHeader(LucideIcons.fileText, 'THÔNG TIN NGHIỆP VỤ'),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,12 +208,12 @@ void showFullCorrectionDetailSheet({
                             _kvRow('Địa điểm công tác:', destination, boldValue: true),
                           ],
                           const SizedBox(height: 12),
-                          const Text('Lý do:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                          const Text('Lý do:', style: TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                           const SizedBox(height: 4),
                           _boxedText(c.reason.isNotEmpty ? c.reason : '—'),
                           if (c.description.isNotEmpty) ...[
                             const SizedBox(height: 10),
-                            const Text('Mô tả:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                            const Text('Mô tả:', style: TextStyle(fontSize: 12, color: WebPalette.neutral500)),
                             const SizedBox(height: 4),
                             _boxedText(c.description),
                           ],
@@ -219,7 +221,7 @@ void showFullCorrectionDetailSheet({
                             const SizedBox(height: 10),
                             const Text(
                               'Lý do từ chối:',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.danger500),
                             ),
                             const SizedBox(height: 4),
                             _boxedText(c.rejectionReason!, isDanger: true),
@@ -231,15 +233,15 @@ void showFullCorrectionDetailSheet({
                     const SizedBox(height: 18),
 
                     // KHỐI 2: THÔNG TIN HỖ TRỢ & ĐIỀU KIỆN ÁP DỤNG
-                    _sectionHeader(Icons.info_outline_rounded, 'THÔNG TIN HỖ TRỢ & ĐIỀU KIỆN ÁP DỤNG'),
+                    _sectionHeader(LucideIcons.info, 'THÔNG TIN HỖ TRỢ & ĐIỀU KIỆN ÁP DỤNG'),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,16 +299,16 @@ void showFullCorrectionDetailSheet({
                     // KHỐI 3: TIẾN ĐỘ QUY TRÌNH
                     const Text(
                       'TIẾN ĐỘ QUY TRÌNH',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF92400E)),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: WebPalette.warning800X92400e),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         children: [
@@ -317,11 +319,11 @@ void showFullCorrectionDetailSheet({
                                 width: 22,
                                 height: 22,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFFD1FAE5),
+                                  color: WebPalette.success100Xd1fae5,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
-                                child: const Icon(Icons.check, size: 14, color: Color(0xFF059669)),
+                                child: const Icon(LucideIcons.check, size: 14, color: WebPalette.success600X059669),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -330,12 +332,12 @@ void showFullCorrectionDetailSheet({
                                   children: [
                                     const Text(
                                       'Nhân viên khởi tạo yêu cầu',
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       '$creatorName — $formattedCreatedAt',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                                     ),
                                   ],
                                 ),
@@ -351,22 +353,22 @@ void showFullCorrectionDetailSheet({
                                 height: 22,
                                 decoration: BoxDecoration(
                                   color: c.status == 'APPROVED'
-                                      ? const Color(0xFFD1FAE5)
+                                      ? WebPalette.success100Xd1fae5
                                       : c.status == 'REJECTED'
-                                          ? const Color(0xFFFEE2E2)
-                                          : const Color(0xFFFEF3C7),
+                                          ? WebPalette.danger50Xfee2e2
+                                          : WebPalette.primary100Xfef3c7,
                                   shape: BoxShape.circle,
                                 ),
                                 alignment: Alignment.center,
                                 child: c.status == 'APPROVED'
-                                    ? const Icon(Icons.check, size: 14, color: Color(0xFF059669))
+                                    ? const Icon(LucideIcons.check, size: 14, color: WebPalette.success600X059669)
                                     : c.status == 'REJECTED'
-                                        ? const Icon(Icons.close, size: 14, color: Color(0xFFDC2626))
+                                        ? const Icon(LucideIcons.x, size: 14, color: WebPalette.danger500)
                                         : Container(
                                             width: 7,
                                             height: 7,
                                             decoration: const BoxDecoration(
-                                              color: Color(0xFFD97706),
+                                              color: WebPalette.warning600Xd97706,
                                               shape: BoxShape.circle,
                                             ),
                                           ),
@@ -378,12 +380,12 @@ void showFullCorrectionDetailSheet({
                                   children: [
                                     const Text(
                                       'Người duyệt',
-                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       approverName,
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -397,10 +399,10 @@ void showFullCorrectionDetailSheet({
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         color: c.status == 'APPROVED'
-                                            ? const Color(0xFF059669)
+                                            ? WebPalette.success600X059669
                                             : c.status == 'REJECTED'
-                                                ? const Color(0xFFDC2626)
-                                                : const Color(0xFF64748B),
+                                                ? WebPalette.danger500
+                                                : WebPalette.neutral500,
                                         fontWeight: c.status != 'PENDING' ? FontWeight.bold : FontWeight.normal,
                                       ),
                                     ),
@@ -416,7 +418,7 @@ void showFullCorrectionDetailSheet({
                     const SizedBox(height: 18),
 
                     // KHỐI 4: KẾT QUẢ XỬ LÝ & ĐỒNG BỘ DỮ LIỆU
-                    _sectionHeader(Icons.task_alt_rounded, 'KẾT QUẢ XỬ LÝ & ĐỒNG BỘ DỮ LIỆU'),
+                    _sectionHeader(LucideIcons.circleCheckBig, 'KẾT QUẢ XỬ LÝ & ĐỒNG BỘ DỮ LIỆU'),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
@@ -424,7 +426,7 @@ void showFullCorrectionDetailSheet({
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Column(
                         children: [
@@ -433,14 +435,14 @@ void showFullCorrectionDetailSheet({
                             children: [
                               const Text(
                                 'Trạng thái áp dụng:',
-                                style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                                style: TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: (isApplied || isDisbursed)
-                                      ? const Color(0xFFD1FAE5)
-                                      : const Color(0xFFF1F5F9),
+                                      ? WebPalette.success100Xd1fae5
+                                      : WebPalette.neutral100,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Text(
@@ -449,8 +451,8 @@ void showFullCorrectionDetailSheet({
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                     color: (isApplied || isDisbursed)
-                                        ? const Color(0xFF065F46)
-                                        : const Color(0xFF334155),
+                                        ? WebPalette.success800X065f46
+                                        : WebPalette.neutral700,
                                   ),
                                 ),
                               ),
@@ -462,7 +464,7 @@ void showFullCorrectionDetailSheet({
                             children: [
                               const Text(
                                 'Đồng bộ Timesheet / Payroll:',
-                                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                               ),
                               Text(
                                 syncLabel,
@@ -470,7 +472,7 @@ void showFullCorrectionDetailSheet({
                                   fontFamily: 'monospace',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF334155),
+                                  color: WebPalette.neutral700,
                                 ),
                               ),
                             ],
@@ -480,7 +482,7 @@ void showFullCorrectionDetailSheet({
                     ),
 
                     const SizedBox(height: 18),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                    const Divider(height: 1, color: WebPalette.neutral200),
                     const SizedBox(height: 14),
 
                     HrmMultiApproverSection(
@@ -514,8 +516,8 @@ void showFullCorrectionDetailSheet({
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               decoration: const BoxDecoration(
-                color: Color(0xFFF8FAFC),
-                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                color: WebPalette.neutral50,
+                border: Border(top: BorderSide(color: WebPalette.neutral200)),
               ),
               child: Row(
                 children: [
@@ -526,18 +528,18 @@ void showFullCorrectionDetailSheet({
                           Navigator.pop(ctx);
                           await onCancelRequest(c);
                         },
-                        icon: const Icon(Icons.cancel_outlined, size: 15, color: Color(0xFFDC2626)),
+                        icon: const Icon(LucideIcons.circleX, size: 15, color: WebPalette.danger500),
                         label: const Text(
                           'Rút / Huỷ đơn',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFDC2626),
+                            color: WebPalette.danger500,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFFECDD3)),
+                          side: const BorderSide(color: WebPalette.danger100Xfecdd3),
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
@@ -550,7 +552,7 @@ void showFullCorrectionDetailSheet({
                       onPressed: () => Navigator.pop(ctx),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -559,7 +561,7 @@ void showFullCorrectionDetailSheet({
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF334155),
+                          color: WebPalette.neutral700,
                         ),
                       ),
                     ),
@@ -577,14 +579,14 @@ void showFullCorrectionDetailSheet({
 Widget _sectionHeader(IconData icon, String title) {
   return Row(
     children: [
-      Icon(icon, size: 15, color: const Color(0xFF2563EB)),
+      Icon(icon, size: 15, color: WebPalette.info500),
       const SizedBox(width: 6),
       Text(
         title,
         style: const TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF92400E),
+          color: WebPalette.warning800X92400e,
           letterSpacing: 0.3,
         ),
       ),
@@ -598,7 +600,7 @@ Widget _kvRow(String label, String value, {bool boldValue = false}) {
     children: [
       Text(
         label,
-        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
       ),
       const SizedBox(width: 10),
       Expanded(
@@ -608,7 +610,7 @@ Widget _kvRow(String label, String value, {bool boldValue = false}) {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: boldValue ? FontWeight.w700 : FontWeight.w500,
-            color: const Color(0xFF0F172A),
+            color: WebPalette.neutral900,
           ),
         ),
       ),
@@ -621,17 +623,17 @@ Widget _boxedText(String text, {bool isDanger = false}) {
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: isDanger ? const Color(0xFFFEF2F2) : Colors.white,
+      color: isDanger ? WebPalette.danger50Xfef2f2 : Colors.white,
       borderRadius: BorderRadius.circular(8),
       border: Border.all(
-        color: isDanger ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+        color: isDanger ? WebPalette.danger100Xfecaca : WebPalette.neutral200,
       ),
     ),
     child: Text(
       text,
       style: TextStyle(
         fontSize: 12.5,
-        color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF0F172A),
+        color: isDanger ? WebPalette.danger500 : WebPalette.neutral900,
         height: 1.4,
       ),
     ),

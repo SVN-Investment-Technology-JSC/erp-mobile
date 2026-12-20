@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Top Header Card for Letter Detail: Badges, Subject, Sender, Quick Action Buttons
 class LetterDetailHeaderCard extends StatelessWidget {
@@ -25,7 +27,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -47,7 +49,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                 decoration: BoxDecoration(
-                  color: isIncoming ? const Color(0xFFEFF6FF) : const Color(0xFFECFDF5),
+                  color: isIncoming ? WebPalette.neutral100Xeff6ff : WebPalette.success50Xecfdf5,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -55,7 +57,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: isIncoming ? const Color(0xFF1E40AF) : const Color(0xFF065F46),
+                    color: isIncoming ? WebPalette.info700X1e40af : WebPalette.success800X065f46,
                   ),
                 ),
               ),
@@ -64,7 +66,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
+                  color: WebPalette.primary100Xfef3c7,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -72,7 +74,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF92400E),
+                    color: WebPalette.warning800X92400e,
                   ),
                 ),
               ),
@@ -82,7 +84,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
+                    color: WebPalette.danger50Xfee2e2,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -90,7 +92,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFFDC2626),
+                      color: WebPalette.danger500,
                     ),
                   ),
                 ),
@@ -105,7 +107,7 @@ class LetterDetailHeaderCard extends StatelessWidget {
               fontSize: 16,
               fontWeight: FontWeight.w800,
               height: 1.35,
-              color: Color(0xFF0F172A),
+              color: WebPalette.neutral900,
             ),
           ),
           const SizedBox(height: 8),
@@ -115,11 +117,11 @@ class LetterDetailHeaderCard extends StatelessWidget {
             isIncoming
                 ? '${letter.senderOrg}${letter.senderRef != null && letter.senderRef!.isNotEmpty ? " · ${letter.senderRef}" : ""}'
                 : '${letter.authorUnitName ?? letter.senderOrg} → ${letter.recipient ?? ""}',
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 14),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
           const SizedBox(height: 10),
 
           // Action Buttons: Soạn trả lời, Đôn đốc, Sửa thông tin
@@ -130,13 +132,13 @@ class LetterDetailHeaderCard extends StatelessWidget {
                 if (letter.actions.reply && onReply != null) ...[
                   OutlinedButton.icon(
                     onPressed: onReply,
-                    icon: const Icon(Icons.reply_rounded, size: 15, color: Color(0xFF334155)),
+                    icon: const Icon(LucideIcons.reply, size: 15, color: WebPalette.neutral700),
                     label: Text(
                       'correspondence.detail_view.reply'.tr(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
@@ -146,13 +148,13 @@ class LetterDetailHeaderCard extends StatelessWidget {
                 if (letter.actions.remind && onRemind != null) ...[
                   OutlinedButton.icon(
                     onPressed: onRemind,
-                    icon: const Icon(Icons.notifications_active_outlined, size: 15, color: Color(0xFF334155)),
+                    icon: const Icon(LucideIcons.bellRing, size: 15, color: WebPalette.neutral700),
                     label: Text(
                       'correspondence.detail_view.remind'.tr(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
@@ -162,13 +164,13 @@ class LetterDetailHeaderCard extends StatelessWidget {
                 if (letter.actions.edit && onEdit != null) ...[
                   OutlinedButton.icon(
                     onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined, size: 15, color: Color(0xFF334155)),
+                    icon: const Icon(LucideIcons.pencil, size: 15, color: WebPalette.neutral700),
                     label: Text(
                       'correspondence.detail_view.edit_info'.tr(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),

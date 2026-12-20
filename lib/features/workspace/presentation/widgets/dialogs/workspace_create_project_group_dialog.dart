@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../../../core/utils/app_toast.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Hộp thoại tạo nhanh Nhóm dự án từ Dropdown chọn nhóm
 /// Đồng bộ 1:1 với Web React create-option-footer.tsx và project-group-create.ts
@@ -136,15 +138,15 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
           children: [
             Row(
               children: [
-                const Icon(Icons.create_new_folder_outlined, size: 20, color: Color(0xFFEAB308)),
+                const Icon(LucideIcons.folderPlus, size: 20, color: WebPalette.primary600Xeab308),
                 const SizedBox(width: 8),
                 const Text(
                   'Thêm nhóm dự án mới',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18, color: Color(0xFF64748B)),
+                  icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
                   onPressed: () => Navigator.pop(context),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -157,13 +159,13 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFFCA5A5)),
+                  border: Border.all(color: WebPalette.danger200Xfca5a5),
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
+                  style: const TextStyle(fontSize: 12, color: WebPalette.danger600Xb91c1c),
                 ),
               ),
               const SizedBox(height: 10),
@@ -171,7 +173,7 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
 
             const Text(
               'Tên nhóm dự án *',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 4),
             TextField(
@@ -180,12 +182,12 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Ví dụ: Xây lắp trạm biến áp',
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFEAB308), width: 1.5),
+                  borderSide: const BorderSide(color: WebPalette.primary600Xeab308, width: 1.5),
                 ),
               ),
               onChanged: _onNameChanged,
@@ -194,7 +196,7 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
 
             const Text(
               'Mã nhóm *',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
             ),
             const SizedBox(height: 4),
             TextField(
@@ -202,12 +204,12 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Ví dụ: XL-TBA',
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFEAB308), width: 1.5),
+                  borderSide: const BorderSide(color: WebPalette.primary600Xeab308, width: 1.5),
                 ),
               ),
             ),
@@ -218,8 +220,8 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
               children: [
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF334155),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: WebPalette.neutral700,
+                    side: const BorderSide(color: WebPalette.neutral300),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   ),
@@ -229,8 +231,8 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
                 const SizedBox(width: 8),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308),
-                    foregroundColor: const Color(0xFF1E293B),
+                    backgroundColor: WebPalette.primary600Xeab308,
+                    foregroundColor: WebPalette.neutral800,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -240,7 +242,7 @@ class _CreateProjectGroupDialogState extends State<_CreateProjectGroupDialog> {
                       ? const SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1E293B)),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral800),
                         )
                       : const Text(
                           'Thêm nhóm',

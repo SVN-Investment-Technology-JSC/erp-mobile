@@ -9,6 +9,8 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_status_badge.dart';
 import '../../hrm/presentation/widgets/dialogs/hrm_payslip_modals.dart';
 import '../../hrm/presentation/widgets/dialogs/payslip_feedback_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card item displaying individual monthly payslip
 class PayslipItemCard extends StatelessWidget {
@@ -70,7 +72,7 @@ class PayslipItemCard extends StatelessWidget {
                       color: AppColors.primaryLight,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.primary),
+                    child: const Icon(LucideIcons.receiptText, size: 18, color: AppColors.primary),
                   ),
                   const SizedBox(width: 10),
                   Column(
@@ -84,7 +86,7 @@ class PayslipItemCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'hrm_modals.payslip.adjustment_badge'.tr(),
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
                         ),
                       ],
                       const SizedBox(height: 2),
@@ -100,8 +102,8 @@ class PayslipItemCard extends StatelessWidget {
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: item['feedback'] is Map && (item['feedback'] as Map)['status'] == 'OPEN'
-                                ? const Color(0xFFB45309)
-                                : const Color(0xFF047857),
+                                ? WebPalette.warning700Xb45309
+                                : WebPalette.success700X047857,
                           ),
                         ),
                       ],
@@ -174,7 +176,7 @@ class PayslipItemCard extends StatelessWidget {
                       },
                     );
                   },
-                  icon: const Icon(Icons.visibility_outlined, size: 15),
+                  icon: const Icon(LucideIcons.eye, size: 15),
                   label: Text('payroll_widgets.payslip.view_breakdown'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.slate700,
@@ -195,7 +197,7 @@ class PayslipItemCard extends StatelessWidget {
                     position: position,
                   );
                 },
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 15, color: AppColors.primary),
+                icon: const Icon(LucideIcons.fileText, size: 15, color: AppColors.primary),
                 label: Text('payroll_widgets.payslip.print_pdf'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.primaryBorder),

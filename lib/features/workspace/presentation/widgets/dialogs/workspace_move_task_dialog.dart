@@ -4,6 +4,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Modal "Di chuyển CV..." (Move Task Dialog)
 /// Đồng bộ 1:1 với Web React packages/features/workspace/src/lib/components/move-dialog.tsx
@@ -236,7 +238,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
           Container(
             padding: const EdgeInsets.fromLTRB(20, 16, 16, 14),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(bottom: BorderSide(color: WebPalette.neutral100)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,12 +249,12 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                     children: [
                       Text(
                         'workspace.move.title'.tr(args: {'code': widget.task.code}),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         'workspace.move.subtitle'.tr(args: {'title': widget.task.title}),
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -264,10 +266,10 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: WebPalette.danger50Xfee2e2,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.close, size: 16, color: Color(0xFFEF4444)),
+                    child: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger400Xef4444),
                   ),
                 ),
               ],
@@ -282,39 +284,39 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
               children: [
                 Text(
                   'workspace.move.field_label'.tr(),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'workspace.move.field_hint'.tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _searchCtrl,
                   onChanged: (val) => setState(() => _query = val.trim()),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                    prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                     hintText: 'workspace.move.search_hint'.tr(),
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      borderSide: const BorderSide(color: WebPalette.neutral300),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
+                    fillColor: WebPalette.neutral50,
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
 
           // List of Choices
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFEAB308)))
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.primary600Xeab308))
                 : ListView(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     children: [
@@ -322,13 +324,13 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                       if (canMoveToRoot) ...[
                         ListTile(
                           dense: true,
-                          leading: const Icon(Icons.account_tree_outlined, size: 20, color: Color(0xFF2563EB)),
+                          leading: const Icon(LucideIcons.network, size: 20, color: WebPalette.info500),
                           title: Text(
                             'workspace.move.root_option'.tr(),
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                           ),
                           trailing: _selectedTargetId == rootTarget
-                              ? const Icon(Icons.check, size: 18, color: Color(0xFF2563EB))
+                              ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                               : null,
                           onTap: () {
                             setState(() {
@@ -337,7 +339,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                             });
                           },
                         ),
-                        const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF1F5F9)),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: WebPalette.neutral100),
                       ],
 
                       // Valid target tasks
@@ -347,17 +349,17 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                         return ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.only(left: 16.0 + 14.0 * t.depth, right: 16),
-                          leading: const Icon(Icons.subdirectory_arrow_right, size: 18, color: Color(0xFF64748B)),
+                          leading: const Icon(LucideIcons.cornerDownRight, size: 18, color: WebPalette.neutral500),
                           title: Text(
                             label,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                              color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                             ),
                           ),
                           trailing: isSelected
-                              ? const Icon(Icons.check, size: 18, color: Color(0xFF2563EB))
+                              ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
                               : null,
                           onTap: () {
                             setState(() {
@@ -373,7 +375,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                           child: Center(
                             child: Text(
                               'workspace.move.empty'.tr(),
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                              style: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                             ),
                           ),
                         ),
@@ -387,13 +389,13 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
               margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: WebPalette.danger50Xfef2f2,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFECACA)),
+                border: Border.all(color: WebPalette.danger100Xfecaca),
               ),
               child: Text(
                 _error!,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c),
               ),
             ),
 
@@ -402,7 +404,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: WebPalette.neutral100)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -410,7 +412,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF64748B),
+                    foregroundColor: WebPalette.neutral500,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   ),
                   child: const Text('Huỷ', style: TextStyle(fontSize: 13)),
@@ -419,8 +421,8 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                 ElevatedButton(
                   onPressed: _isSubmitting || _selectedTargetId.isEmpty ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAB308),
-                    foregroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.primary600Xeab308,
+                    foregroundColor: WebPalette.neutral900,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -429,7 +431,7 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F172A)),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900),
                         )
                       : Text(
                           'workspace.move.submit'.tr(),

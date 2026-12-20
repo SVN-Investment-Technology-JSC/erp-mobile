@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_calendar_api.dart';
 import '../../../../data/models/workspace_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lưới lịch của web `calendar-grid.model.ts`: tuần bắt đầu thứ Hai, tháng luôn 42 ô.
 enum CalendarMode { week, month }
@@ -82,15 +83,15 @@ String calendarGridLabel(DateTime anchor, CalendarMode mode) {
 }
 
 const Map<String, Color> _eventTones = {
-  'meeting': Color(0xFF2563EB),
-  'activity': Color(0xFF15803D),
+  'meeting': WebPalette.info500,
+  'activity': WebPalette.success600X15803d,
   'other': Color(0xFF6D28D9),
 };
 
 /// Lịch công tác có màu riêng; đơn chờ duyệt nhạt hơn đơn đã duyệt.
 Color calendarToneOf(CalendarOccurrence occurrence) {
   final trip = occurrence.businessTrip;
-  if (trip != null) return trip.status == 'PENDING' ? const Color(0xFFFB923C) : const Color(0xFFEA580C);
+  if (trip != null) return trip.status == 'PENDING' ? WebPalette.warning400Xfb923c : WebPalette.warning500Xea580c;
   return _eventTones[occurrence.eventType] ?? _eventTones['other']!;
 }
 
@@ -146,7 +147,7 @@ List<CalendarDay> buildCalendarDays(
         key: 'deadline:${item.id}',
         isDeadline: true,
         title: 'workspace.calendar.deadline_title'.tr(args: {'title': item.title}),
-        tone: const Color(0xFFB45309),
+        tone: WebPalette.warning700Xb45309,
         workItemId: item.id,
       ),
     );

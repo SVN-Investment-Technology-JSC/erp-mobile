@@ -8,6 +8,8 @@ import '../../../data/models/chat_group_models.dart';
 import '../../../data/services/chat_group_service.dart';
 import '../../../domain/chat_group_logic.dart';
 import '../../providers/chat_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn "Quản lý nhóm" (trưởng/phó nhóm): quyền của thành viên, phê duyệt thành viên mới, link tham gia nhóm; trưởng nhóm thêm
 /// chuyển quyền trưởng nhóm và giải tán nhóm.
@@ -142,7 +144,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
     child: Column(
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const Divider(height: 1, indent: 16, color: Color(0xFFF1F5F9)),
+          if (i > 0) const Divider(height: 1, indent: 16, color: WebPalette.neutral100),
           children[i],
         ],
       ],
@@ -153,14 +155,14 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
     padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
     child: Text(
       text,
-      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
     ),
   );
 
   Widget _switch(String key, String title, bool value, ValueChanged<bool> onChanged) => SwitchListTile.adaptive(
     key: Key(key),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-    title: Text(title, style: const TextStyle(fontSize: 14.5, color: Color(0xFF0F172A))),
+    title: Text(title, style: const TextStyle(fontSize: 14.5, color: WebPalette.neutral900)),
     value: value,
     onChanged: _busy ? null : onChanged,
   );
@@ -170,10 +172,10 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
     final s = _info.settings;
     final linkOn = _info.inviteToken != null;
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: WebPalette.neutral100Xf4f6fa,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF4F6FA),
-        foregroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral100Xf4f6fa,
+        foregroundColor: WebPalette.neutral900,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text('Quản lý nhóm', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
@@ -198,7 +200,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     'Chờ duyệt (${_info.joinRequests.length})',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral700),
                   ),
                 ),
               ),
@@ -215,7 +217,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
                     children: [
                       TextButton(
                         onPressed: _busy ? null : () => _apply(() => _service.rejectRequest(widget.conversationId, r.userId)),
-                        child: const Text('Từ chối', style: TextStyle(color: Color(0xFF64748B))),
+                        child: const Text('Từ chối', style: TextStyle(color: WebPalette.neutral500)),
                       ),
                       ElevatedButton(
                         onPressed: _busy
@@ -248,12 +250,12 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
                       child: SelectableText(
                         _link,
                         key: const Key('manageLinkText'),
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF2563EB)),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.info500),
                       ),
                     ),
                     IconButton(
                       key: const Key('manageLinkCopy'),
-                      icon: const Icon(Icons.copy_rounded, size: 19),
+                      icon: const Icon(LucideIcons.copy, size: 19),
                       tooltip: 'Sao chép link',
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: _link));
@@ -265,7 +267,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
               ),
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.refresh_rounded, size: 20),
+                leading: const Icon(LucideIcons.refreshCw, size: 20),
                 title: const Text('Tạo link mới', style: TextStyle(fontSize: 14)),
                 onTap: _busy ? null : () => _apply(() => _service.createInvite(widget.conversationId), done: 'Đã tạo link mới'),
               ),
@@ -276,14 +278,14 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
             _card([
               ListTile(
                 key: const Key('manageTransfer'),
-                leading: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF334155)),
+                leading: const Icon(LucideIcons.arrowLeftRight, color: WebPalette.neutral700),
                 title: const Text('Chuyển quyền trưởng nhóm', style: TextStyle(fontSize: 14.5)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+                trailing: const Icon(LucideIcons.chevronRight, color: WebPalette.neutral400),
                 onTap: _busy ? null : _transfer,
               ),
               ListTile(
                 key: const Key('manageDissolve'),
-                leading: const Icon(Icons.group_off_rounded, color: Colors.redAccent),
+                leading: const Icon(LucideIcons.userX, color: Colors.redAccent),
                 title: const Text('Giải tán nhóm', style: TextStyle(fontSize: 14.5, color: Colors.redAccent)),
                 onTap: _busy ? null : _dissolve,
               ),

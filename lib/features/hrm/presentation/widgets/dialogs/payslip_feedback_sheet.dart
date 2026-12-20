@@ -4,6 +4,8 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Phiếu có nút "Trao đổi với HR" khi còn hạn gửi hoặc đã có trao đổi (`feedback` của `GET my-payslips`).
 bool payslipFeedbackAvailable(Map<String, dynamic> item) {
@@ -143,25 +145,25 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
               width: 36,
               height: 4,
               margin: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
-                const Icon(Icons.chat_bubble_outline, size: 18, color: Color(0xFF2563EB)),
+                const Icon(LucideIcons.messageCircle, size: 18, color: WebPalette.info500),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'payslip_feedback.title'.tr(),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
           Flexible(
             child: _loading
                 ? const Padding(
@@ -173,7 +175,7 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
                     padding: const EdgeInsets.all(16),
                     child: Text(
                       'payslip_feedback.empty_hint'.tr(),
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                     ),
                   )
                 : ListView.builder(
@@ -191,8 +193,8 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: mine ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
-                            border: Border.all(color: mine ? const Color(0xFFBFDBFE) : const Color(0xFFE2E8F0)),
+                            color: mine ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
+                            border: Border.all(color: mine ? WebPalette.info200Xbfdbfe : WebPalette.neutral200),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Column(
@@ -200,12 +202,12 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
                             children: [
                               Text(
                                 '${author.isNotEmpty ? author : (mine ? 'payslip_feedback.me'.tr() : 'payslip_feedback.hr'.tr())} · ${_time(m['createdAt'])}',
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 m['body']?.toString() ?? '',
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                               ),
                             ],
                           ),
@@ -220,7 +222,7 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                 decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                  border: Border(top: BorderSide(color: WebPalette.neutral200)),
                 ),
                 child: canSend
                     ? Row(
@@ -252,7 +254,7 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
                                     height: 18,
                                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                   )
-                                : const Icon(Icons.send, size: 18),
+                                : const Icon(LucideIcons.send, size: 18),
                           ),
                         ],
                       )
@@ -260,7 +262,7 @@ class _PayslipFeedbackSheetState extends State<PayslipFeedbackSheet> {
                         deadline != null
                             ? 'payslip_feedback.closed_deadline'.tr(args: {'deadline': _time(deadline)})
                             : 'payslip_feedback.closed'.tr(),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
               ),
             ),

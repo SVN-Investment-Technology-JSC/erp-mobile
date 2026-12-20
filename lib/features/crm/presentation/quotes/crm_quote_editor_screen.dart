@@ -27,6 +27,7 @@ import 'crm_quote_panels.dart';
 import 'crm_quote_seller_section.dart';
 import 'layout/crm_quote_layout_data.dart';
 import 'layout/crm_quote_preview_pane.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn báo giá (web `quotes/quote-editor.tsx` trong `QuoteWorkspace`): hai tab "Nhập liệu" / "Xem trước" như web màn
 /// hẹp, thanh nút Huỷ / Lưu / Trình duyệt / Báo giá dính đáy. Dòng hàng từ danh mục Kho (tồn, chính sách, giá vốn, biên),
@@ -517,7 +518,7 @@ class _CrmQuoteEditorScreenState extends State<CrmQuoteEditorScreen> {
             if (widget.fromTasks)
               IconButton(
                 tooltip: 'crm.quotes.back_to_tasks'.tr(),
-                icon: const Icon(Icons.checklist_rounded),
+                icon: const Icon(LucideIcons.listChecks),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             if (d != null) _menu(d),

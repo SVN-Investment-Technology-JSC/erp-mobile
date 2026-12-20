@@ -74,7 +74,7 @@ import livekit_client
     }
     // Nhận tệp / văn bản chia sẻ từ Share Extension iOS (kênh `ep_share/incoming`).
     if let registrar = registry.registrar(forPlugin: "EpIncomingShare") {
-      EpIncomingShareBridge.shared.attach(messenger: registrar.messenger())
+      EpIncomingShareBridge.shared.attach(registrar: registrar)
     }
   }
 }
@@ -848,56 +848,166 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
   }
 }
 
-/// Đọc gói tệp / văn bản do Share Extension lưu trong App Group container (`group.com.savina.enterprise.platform`)
-/// và chuyển sang Flutter qua kênh `ep_share/incoming` (khớp hợp đồng 1:1 với Android).
-final class EpIncomingShareBridge {
+/// Nhận gói chia sẻ do Share Extension để trong App Group (`group.com.savina.enterprise.platform`) và chuyển sang Flutter qua
+/// kênh `ep_share/incoming` (hợp đồng 1:1 với Android). Hàng đợi `incoming_share/pending_shares/*.json` (mỗi lần chia sẻ một
+/// tệp, xem `ShareViewController.swift`): đọc hết, xoá, GỘP thành một gói (Dart chỉ giữ một gói chờ, gửi rời thì gói trước bị đè).
+///  - Chỉ đẩy `onIncomingShare` khi Dart đã gắn handler (đã gọi `consumeInitialShare`), nếu không gói rơi mất.
+///  - Không giao khi app đang chạy nền (vd PushKit đánh thức cho cuộc gọi): để tới khi màn hình hiện (`sceneDidBecomeActive`).
+///  - Là `FlutterSceneLifeCycleDelegate`: báo "đã xử lý" URL `savinaerp://share-incoming` lúc mở app nguội để Flutter KHÔNG
+///    chuyển nó sang deep link (`FlutterDeepLinkingEnabled`); lúc app đang chạy `SceneDelegate` đã lọc URL này trước `super`.
+final class EpIncomingShareBridge: NSObject, FlutterSceneLifeCycleDelegate {
   static let shared = EpIncomingShareBridge()
   private static let appGroupId = "group.com.savina.enterprise.platform"
+  private static let maxAge: TimeInterval = 2 * 60 * 60
 
   private var channel: FlutterMethodChannel?
+  /// Dart đã gắn handler `onIncomingShare` (Dart gắn handler rồi mới gọi `consumeInitialShare`).
+  private var dartReady = false
+  /// Gói đã lấy khỏi đĩa nhưng Dart chưa nhận (vd vừa hot restart): trả ở lần `consumeInitialShare` kế tiếp.
+  private var stash: [String: Any]?
 
-  func attach(messenger: FlutterBinaryMessenger) {
-    let ch = FlutterMethodChannel(name: "ep_share/incoming", binaryMessenger: messenger)
+  private override init() {
+    super.init()
+  }
+
+  func attach(registrar: FlutterPluginRegistrar) {
+    let ch = FlutterMethodChannel(name: "ep_share/incoming", binaryMessenger: registrar.messenger())
     ch.setMethodCallHandler { [weak self] call, result in
+      guard let self else {
+        result(nil)
+        return
+      }
       switch call.method {
       case "consumeInitialShare":
-        result(self?.consumeManifestFromAppGroup())
+        self.dartReady = true
+        if UIApplication.shared.applicationState == .background {
+          // Bị đánh thức ở nền: giữ trên đĩa, giao khi màn hình hiện.
+          result(nil)
+        } else {
+          result(self.drainAll())
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
     }
     channel = ch
+    registrar.addSceneDelegate(self)
   }
 
-  /// Trả `true` nếu URL là `savinaerp://share-incoming` (đã xử lý, không chuyển tiếp sang deep link khác).
+  static func isShareUrl(_ url: URL) -> Bool {
+    return url.scheme?.lowercased() == "savinaerp" && url.host?.lowercased() == "share-incoming"
+  }
+
+  /// Trả `true` nếu URL là `savinaerp://share-incoming` (đã xử lý ở đây, không chuyển tiếp sang deep link).
   func handleIncomingUrl(_ url: URL) -> Bool {
-    guard url.scheme?.lowercased() == "savinaerp", url.host?.lowercased() == "share-incoming" else {
-      return false
-    }
+    guard Self.isShareUrl(url) else { return false }
     deliverPendingIfAny()
     return true
   }
 
   func deliverPendingIfAny() {
-    guard let channel = channel, let payload = consumeManifestFromAppGroup() else { return }
-    DispatchQueue.main.async {
-      channel.invokeMethod("onIncomingShare", arguments: payload)
+    guard let channel, dartReady, UIApplication.shared.applicationState != .background else { return }
+    guard let payload = drainAll() else { return }
+    channel.invokeMethod("onIncomingShare", arguments: payload) { [weak self] result in
+      guard let self else { return }
+      if let obj = result as? NSObject, obj === FlutterMethodNotImplemented {
+        self.stash = EpIncomingShareBridge.merge([self.stash, payload].compactMap { $0 })
+      }
     }
   }
 
-  private func consumeManifestFromAppGroup() -> [String: Any]? {
-    guard let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupId) else {
-      return nil
+  // MARK: FlutterSceneLifeCycleDelegate
+
+  /// Mở app nguội bằng URL chia sẻ: trả YES để Flutter bỏ qua deep link của lần kết nối này (gói được giao qua kênh riêng).
+  @objc(scene:willConnectToSession:options:)
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    guard let options = connectionOptions else { return false }
+    return options.urlContexts.contains { EpIncomingShareBridge.isShareUrl($0.url) }
+  }
+
+  /// Dự phòng: `SceneDelegate` đã lọc URL chia sẻ trước `super`, nên ở đây bình thường không còn URL chia sẻ nào.
+  @objc(scene:openURLContexts:)
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool {
+    return URLContexts.contains { EpIncomingShareBridge.isShareUrl($0.url) }
+  }
+
+  // MARK: Hàng đợi trên đĩa
+
+  private func drainAll() -> [String: Any]? {
+    var payloads: [[String: Any]] = []
+    if let stash {
+      payloads.append(stash)
+      self.stash = nil
     }
-    let manifestUrl = containerUrl
-      .appendingPathComponent("incoming_share", isDirectory: true)
-      .appendingPathComponent("pending_share.json")
-    guard FileManager.default.fileExists(atPath: manifestUrl.path),
-          let data = try? Data(contentsOf: manifestUrl),
-          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-      return nil
+    payloads.append(contentsOf: readQueue())
+    return EpIncomingShareBridge.merge(payloads)
+  }
+
+  /// Đọc rồi xoá mọi gói trong hàng đợi (cũ trước); mục quá 2 giờ bị bỏ. Đọc cả `pending_share.json` kiểu cũ nếu còn.
+  private func readQueue() -> [[String: Any]] {
+    let fm = FileManager.default
+    guard let container = fm.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupId) else { return [] }
+    let root = container.appendingPathComponent("incoming_share", isDirectory: true)
+    var urls: [URL] = []
+    let legacy = root.appendingPathComponent("pending_share.json")
+    if fm.fileExists(atPath: legacy.path) { urls.append(legacy) }
+    let queueDir = root.appendingPathComponent("pending_shares", isDirectory: true)
+    let keys: Set<URLResourceKey> = [.contentModificationDateKey]
+    let entries = ((try? fm.contentsOfDirectory(at: queueDir, includingPropertiesForKeys: Array(keys))) ?? [])
+      .filter { $0.pathExtension == "json" }
+      .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    urls.append(contentsOf: entries)
+
+    let cutoff = Date().addingTimeInterval(-Self.maxAge)
+    var result: [[String: Any]] = []
+    for url in urls {
+      defer { try? fm.removeItem(at: url) }
+      if let date = (try? url.resourceValues(forKeys: keys))?.contentModificationDate, date < cutoff { continue }
+      guard let data = try? Data(contentsOf: url),
+            let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+        continue
+      }
+      result.append(EpIncomingShareBridge.normalize(obj))
     }
-    try? FileManager.default.removeItem(at: manifestUrl)
-    return obj
+    return result
+  }
+
+  /// Tệp không còn trên đĩa (bị dọn) thì báo `error: "missing"` với `path` rỗng thay vì đưa Dart một đường dẫn chết.
+  private static func normalize(_ obj: [String: Any]) -> [String: Any] {
+    var out = obj
+    if let files = obj["files"] as? [[String: Any]] {
+      out["files"] = files.map { file -> [String: Any] in
+        var entry = file
+        if let path = file["path"] as? String, !path.isEmpty, !FileManager.default.fileExists(atPath: path) {
+          entry["path"] = ""
+          if ((file["error"] as? String) ?? "").isEmpty { entry["error"] = "missing" }
+        }
+        return entry
+      }
+    }
+    return out
+  }
+
+  /// Gộp nhiều gói thành một; `id` của gói gộp là các id nối bằng dấu phẩy.
+  static func merge(_ payloads: [[String: Any]]) -> [String: Any]? {
+    var files: [Any] = []
+    var texts: [String] = []
+    var ids: [String] = []
+    var subject = ""
+    for payload in payloads {
+      if let list = payload["files"] as? [Any] { files.append(contentsOf: list) }
+      if let text = (payload["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+         !text.isEmpty, !texts.contains(text) {
+        texts.append(text)
+      }
+      if subject.isEmpty, let value = (payload["subject"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) {
+        subject = value
+      }
+      if let id = payload["id"] as? String, !id.isEmpty { ids.append(id) }
+    }
+    if files.isEmpty && texts.isEmpty { return nil }
+    return ["id": ids.joined(separator: ","), "files": files, "text": texts.joined(separator: "\n"), "subject": subject]
   }
 }

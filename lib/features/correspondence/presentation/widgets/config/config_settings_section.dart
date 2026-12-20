@@ -4,6 +4,8 @@ import '../../../domain/models/correspondence_models.dart';
 import '../../../domain/repositories/i_correspondence_repository.dart';
 import '../../utils/correspondence_error.dart';
 import 'config_fields.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình sổ văn thư (web `SettingsView`): người làm văn thư, ký hiệu cơ quan / đơn vị, tiền tố số hồ sơ,
 /// hạn xử lý mặc định, ủy quyền duyệt, cách giao phòng ban. Đổi ký hiệu chỉ áp dụng cho số cấp sau khi lưu.
@@ -123,7 +125,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('correspondence.config.settings_title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-            Text('correspondence.config.settings_note'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+            Text('correspondence.config.settings_note'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
             const SizedBox(height: 12),
             if (widget.canConfigure) ...[
               ConfigMultiField(
@@ -133,7 +135,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
                 onChanged: (v) => setState(() => _form = _form.copyWith(clerkUserIds: v.take(ConfigSettingsSection.maxClerks).toList())),
                 enabled: canEdit,
               ),
-              Text('correspondence.config.clerks_hint'.tr(args: {'max': ConfigSettingsSection.maxClerks}), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              Text('correspondence.config.clerks_hint'.tr(args: {'max': ConfigSettingsSection.maxClerks}), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
               const SizedBox(height: 12),
               TextField(
                 controller: _orgCode,
@@ -177,7 +179,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
             ],
             Text('correspondence.config.delegations'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             if (!widget.canManageDelegations)
-              Text('correspondence.config.delegations_denied'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              Text('correspondence.config.delegations_denied'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
             for (var i = 0; i < _form.delegations.length; i++) _delegationRow(i, peopleOptions, nameOf, today),
             Align(
               alignment: Alignment.centerLeft,
@@ -185,7 +187,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
                 onPressed: !widget.canManageDelegations || _busy || _form.delegations.length >= ConfigSettingsSection.maxDelegations
                     ? null
                     : () => setState(() => _form = _form.copyWith(delegations: [..._form.delegations, CorrespondenceDelegation(fromDate: today, toDate: today)])),
-                icon: const Icon(Icons.add, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: Text('correspondence.config.delegation_add'.tr()),
               ),
             ),
@@ -202,7 +204,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
                 enabled: canEdit,
               ),
             ],
-            if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)))),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500))),
             const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
@@ -229,7 +231,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE2E8F0)), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(border: Border.all(color: WebPalette.neutral200), borderRadius: BorderRadius.circular(8)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -245,7 +247,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close, size: 18, color: Color(0xFFDC2626)),
+                icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500),
                 onPressed: enabled ? () => setState(() => _form = _form.copyWith(delegations: [..._form.delegations]..removeAt(index))) : null,
               ),
             ],
@@ -282,7 +284,7 @@ class _ConfigSettingsSectionState extends State<ConfigSettingsSection> {
               d.fromUserId.isNotEmpty && d.toUserId.isNotEmpty
                   ? 'correspondence.config.delegation_summary'.tr(args: {'to': nameOf[d.toUserId] ?? '', 'from': nameOf[d.fromUserId] ?? '', 'active': active ? ' · ${'correspondence.config.delegation_active'.tr()}' : ''})
                   : 'correspondence.config.delegation_pick_people'.tr(),
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
             ),
           ),
         ],
@@ -305,7 +307,7 @@ class _UnitCodes extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('correspondence.config.unit_codes'.tr(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-        Text('correspondence.config.unit_codes_note'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+        Text('correspondence.config.unit_codes_note'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
         for (var i = 0; i < codes.length; i++)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -336,7 +338,7 @@ class _UnitCodes extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(LucideIcons.x, size: 18),
                   onPressed: enabled ? () => onChanged([for (var j = 0; j < codes.length; j++) if (j != i) codes[j]]) : null,
                 ),
               ],
@@ -346,7 +348,7 @@ class _UnitCodes extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: enabled ? () => onChanged([...codes, (unitId: '', code: '')]) : null,
-            icon: const Icon(Icons.add, size: 18),
+            icon: const Icon(LucideIcons.plus, size: 18),
             label: Text('correspondence.config.unit_code_add'.tr()),
           ),
         ),

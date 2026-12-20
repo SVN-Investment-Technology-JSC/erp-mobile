@@ -4,6 +4,7 @@ import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_group_service.dart';
 import '../../../data/services/chat_service.dart';
 import '../../screens/chat_thread_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp "Tham gia nhóm" khi mở liên kết mời `/dashboard#chat/join/<mã>`: xem trước nhóm rồi vào ngay hoặc gửi yêu cầu chờ duyệt.
 Future<void> showChatJoinDialog(BuildContext context, String token) {
@@ -87,7 +88,7 @@ class _ChatJoinDialogState extends State<ChatJoinDialog> {
               children: [
                 Text(p.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text('${p.memberCount} thành viên', style: const TextStyle(color: Color(0xFF64748B))),
+                Text('${p.memberCount} thành viên', style: const TextStyle(color: WebPalette.neutral500)),
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String _fold(String text) {
   return text
@@ -124,13 +126,13 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                         )
                       : BorderRadius.circular(8),
                   border: Border.all(
-                    color: _focusNode.hasFocus ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                    color: _focusNode.hasFocus ? WebPalette.info500 : WebPalette.neutral300,
                     width: _focusNode.hasFocus ? 1.5 : 1.0,
                   ),
                   boxShadow: _focusNode.hasFocus
                       ? [
                           BoxShadow(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                            color: WebPalette.info500.withValues(alpha: 0.1),
                             blurRadius: 4,
                             offset: const Offset(0, 1),
                           ),
@@ -144,12 +146,12 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                     setState(() {});
                     widget.onChanged?.call(val);
                   },
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                   decoration: InputDecoration(
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     hintText: widget.placeholder ?? 'Gõ tên, hoặc dán nhiều dòng để tạo nhiều việc',
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                     border: InputBorder.none,
                     suffixIcon: widget.controller.text.isNotEmpty
                         ? InkWell(
@@ -157,7 +159,7 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                               widget.controller.clear();
                               widget.onChanged?.call('');
                             },
-                            child: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                            child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                           )
                         : null,
                   ),
@@ -177,12 +179,12 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: const Icon(
-                      Icons.copy_outlined,
+                      LucideIcons.copy,
                       size: 16,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                   ),
                 ),
@@ -201,7 +203,7 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                 bottomLeft: Radius.circular(8),
                 bottomRight: Radius.circular(8),
               ),
-              border: Border.all(color: const Color(0xFF2563EB), width: 1.5),
+              border: Border.all(color: WebPalette.info500, width: 1.5),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x18000000),
@@ -221,19 +223,19 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       shrinkWrap: true,
                       itemCount: suggestions.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                       itemBuilder: (context, index) {
                         final title = suggestions[index];
                         return InkWell(
                           onTap: () => _pickTitle(title),
-                          hoverColor: const Color(0xFFF8FAFC),
+                          hoverColor: WebPalette.neutral50,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                             child: Text(
                               title,
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF1E293B),
+                                color: WebPalette.neutral800,
                                 fontWeight: FontWeight.normal,
                               ),
                             ),
@@ -247,8 +249,8 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                    color: WebPalette.neutral50,
+                    border: Border(top: BorderSide(color: WebPalette.neutral200)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -258,7 +260,7 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -269,7 +271,7 @@ class _WorkspaceTitleInputState extends State<WorkspaceTitleInput> {
                               'Ask AI',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: Color(0xFF475569),
+                                color: WebPalette.neutral600,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

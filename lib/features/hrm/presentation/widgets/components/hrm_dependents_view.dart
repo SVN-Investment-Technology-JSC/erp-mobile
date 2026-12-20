@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/hrm_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmDependentsView extends StatelessWidget {
   final List<HrmDependentItem> dependents;
@@ -29,16 +31,16 @@ class HrmDependentsView extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('hrm_screens.dependents.title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                  Text('hrm_screens.dependents.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                  Text('hrm_screens.dependents.title'.tr(), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+                  Text('hrm_screens.dependents.subtitle'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                 ],
               ),
               ElevatedButton.icon(
                 onPressed: onAddDependent,
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(LucideIcons.plus, size: 16),
                 label: Text('hrm_screens.dependents.register_new'.tr(), style: TextStyle(fontSize: 12)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: WebPalette.neutral900,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -53,25 +55,25 @@ class HrmDependentsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: WebPalette.neutral100Xeff6ff,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
+              border: Border.all(color: WebPalette.info200Xbfdbfe),
             ),
             child: Row(
               children: [
-                const Icon(Icons.shield_outlined, color: Color(0xFF2563EB), size: 28),
+                const Icon(LucideIcons.shield, color: WebPalette.info500, size: 28),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('hrm_screens.dependents.current_deduction'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF1E40AF))),
+                      Text('hrm_screens.dependents.current_deduction'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.info700X1e40af)),
                       const SizedBox(height: 2),
                       Text(
                         'hrm_screens.dependents.per_month'.tr(args: {'amount': formatCurrency(dependents.where((d) => d.status == 'VERIFIED').length * 4400000.0)}),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.info800X1e3a8a),
                       ),
-                      Text('hrm_screens.dependents.registered_count'.tr(args: {'count': dependents.length}), style: const TextStyle(fontSize: 10.5, color: Color(0xFF3B82F6))),
+                      Text('hrm_screens.dependents.registered_count'.tr(args: {'count': dependents.length}), style: const TextStyle(fontSize: 10.5, color: WebPalette.info400X3b82f6)),
                     ],
                   ),
                 ),
@@ -94,7 +96,7 @@ class HrmDependentsView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,20 +104,20 @@ class HrmDependentsView extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(dep.fullName, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        Text(dep.fullName, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: isVerified ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                            color: isVerified ? WebPalette.success50Xecfdf5 : WebPalette.primary50,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: isVerified ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A)),
+                            border: Border.all(color: isVerified ? WebPalette.success200Xa7f3d0 : WebPalette.primary300Xfde68a),
                           ),
                           child: Text(
                             isVerified ? 'hrm_screens.dependents.verified'.tr() : 'hrm_screens.dependents.pending'.tr(),
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.bold,
-                              color: isVerified ? const Color(0xFF059669) : const Color(0xFFD97706),
+                              color: isVerified ? WebPalette.success600X059669 : WebPalette.warning600Xd97706,
                             ),
                           ),
                         ),
@@ -124,13 +126,13 @@ class HrmDependentsView extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Text('hrm_screens.dependents.relationship'.tr(args: {'value': dep.relationship}), style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                        Text('hrm_screens.dependents.relationship'.tr(args: {'value': dep.relationship}), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
                         const SizedBox(width: 12),
-                        Text('hrm_screens.dependents.dob'.tr(args: {'value': formatDate(dep.dateOfBirth)}), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                        Text('hrm_screens.dependents.dob'.tr(args: {'value': formatDate(dep.dateOfBirth)}), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('hrm_screens.dependents.id_tax'.tr(args: {'id': dep.idNumber, 'tax': dep.taxCode}), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                    Text('hrm_screens.dependents.id_tax'.tr(args: {'id': dep.idNumber, 'tax': dep.taxCode}), style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                   ],
                 ),
               );

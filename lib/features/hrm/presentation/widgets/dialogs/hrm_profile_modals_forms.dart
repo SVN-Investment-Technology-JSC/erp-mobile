@@ -82,12 +82,12 @@ void _showAddQualificationModal(
                 children: [
                   Text(
                     editItem != null ? 'hrm_modals.profile.cap_nhat_bang_cap_chung_chi'.tr() : 'hrm_modals.profile.them_bang_cap_chung_chi'.tr(),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 20)),
+                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(LucideIcons.x, size: 20)),
                 ],
               ),
-              const Divider(color: Color(0xFFE2E8F0), height: 1),
+              const Divider(color: WebPalette.neutral200, height: 1),
               const SizedBox(height: 12),
 
               Flexible(
@@ -97,21 +97,21 @@ void _showAddQualificationModal(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Row 1: Loại & Tên
-                      Text('hrm_modals.profile.loai_2'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      Text('hrm_modals.profile.loai_2'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                       const SizedBox(height: 4),
                       Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: WebPalette.neutral50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: WebPalette.neutral200),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             value: selectedType,
                             isExpanded: true,
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
                             items: typeOptions.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
                             onChanged: (val) {
                               if (val != null) {
@@ -208,9 +208,9 @@ void _showAddQualificationModal(
                       const SizedBox(height: 10),
 
                       // Row 6: Tệp đính kèm
-                      Text('hrm_modals.profile.tep_dinh_kem_khong_bat_buoc'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                      Text('hrm_modals.profile.tep_dinh_kem_khong_bat_buoc'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600)),
                       const SizedBox(height: 2),
-                      Text('hrm_modals.profile.pdf_png_jpeg_webp_toi_da'.tr(), style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                      Text('hrm_modals.profile.pdf_png_jpeg_webp_toi_da'.tr(), style: TextStyle(fontSize: 10.5, color: WebPalette.neutral400)),
                       const SizedBox(height: 4),
                       InkWell(
                         onTap: () async {
@@ -231,16 +231,16 @@ void _showAddQualificationModal(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: WebPalette.neutral50,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: WebPalette.neutral200),
                           ),
                           child: Row(
                             children: [
                               Icon(
-                                attachedFileName != null ? Icons.attach_file_rounded : Icons.cloud_upload_outlined,
+                                attachedFileName != null ? LucideIcons.paperclip : LucideIcons.cloudUpload,
                                 size: 18,
-                                color: attachedFileName != null ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                color: attachedFileName != null ? WebPalette.info500 : WebPalette.neutral500,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -248,14 +248,14 @@ void _showAddQualificationModal(
                                   attachedFileName != null ? attachedFileName! : 'hrm_modals.profile.chon_tep_khong_co_tep_nao'.tr(),
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: attachedFileName != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                    color: attachedFileName != null ? WebPalette.neutral900 : WebPalette.neutral400,
                                     fontWeight: attachedFileName != null ? FontWeight.bold : FontWeight.normal,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               if (attachedFileName != null)
-                                const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF059669)),
+                                const Icon(LucideIcons.circleCheck, size: 16, color: WebPalette.success600X059669),
                             ],
                           ),
                         ),
@@ -278,10 +278,10 @@ void _showAddQualificationModal(
                     onPressed: () => Navigator.pop(ctx),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      side: const BorderSide(color: WebPalette.neutral300),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
-                    child: Text('common.cancel'.tr(), style: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.bold, fontSize: 13)),
+                    child: Text('common.cancel'.tr(), style: TextStyle(color: WebPalette.neutral600, fontWeight: FontWeight.bold, fontSize: 13)),
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton(
@@ -375,12 +375,12 @@ void _showAddQualificationModal(
                               SnackBar(
                                 content: Text(editItem != null ? 'hrm_modals.profile.da_cap_nhat_bang_cap_chung'.tr() : 'hrm_modals.profile.da_gui_don_va_dong_bo'.tr()),
                                 behavior: SnackBarBehavior.floating,
-                                backgroundColor: const Color(0xFF059669),
+                                backgroundColor: WebPalette.success600X059669,
                               ),
                             );
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: WebPalette.info500,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -437,12 +437,12 @@ void _showAddDependentModal(
                 children: [
                   Text(
                     'hrm_modals.profile.them_nguoi_than_giam_tru_gia'.tr(),
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close, size: 20)),
+                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(LucideIcons.x, size: 20)),
                 ],
               ),
-              const Divider(color: Color(0xFFE2E8F0)),
+              const Divider(color: WebPalette.neutral200),
               const SizedBox(height: 8),
               _buildFormInputField(label: 'hrm_modals.profile.ho_va_ten_nguoi_than'.tr(), controller: nameCtrl, hintText: 'hrm_modals.profile.vi_du_nguyen_van_a'.tr()),
               const SizedBox(height: 10),
@@ -485,12 +485,12 @@ void _showAddDependentModal(
                             SnackBar(
                               content: Text('hrm_modals.profile.da_them_nguoi_than_thanh_cong'.tr()),
                               behavior: SnackBarBehavior.floating,
-                              backgroundColor: Color(0xFF059669),
+                              backgroundColor: WebPalette.success600X059669,
                             ),
                           );
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: WebPalette.info500,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

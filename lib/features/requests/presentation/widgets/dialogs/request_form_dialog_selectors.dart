@@ -7,10 +7,10 @@ Widget _buildPaidBadge(bool isPaid) {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
-      color: isPaid ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+      color: isPaid ? WebPalette.success50Xecfdf5 : WebPalette.neutral100,
       borderRadius: BorderRadius.circular(4),
       border: Border.all(
-        color: isPaid ? const Color(0xFFA7F3D0) : const Color(0xFFE2E8F0),
+        color: isPaid ? WebPalette.success200Xa7f3d0 : WebPalette.neutral200,
       ),
     ),
     child: Text(
@@ -18,7 +18,7 @@ Widget _buildPaidBadge(bool isPaid) {
       style: TextStyle(
         fontSize: 10.5,
         fontWeight: FontWeight.w700,
-        color: isPaid ? const Color(0xFF059669) : const Color(0xFF64748B),
+        color: isPaid ? WebPalette.success600X059669 : WebPalette.neutral500,
       ),
     ),
   );
@@ -43,7 +43,7 @@ Widget _buildReasonSelectorField({
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+      Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800)),
       const SizedBox(height: 6),
       InkWell(
         onTap: () => _openReasonSearchSheet(
@@ -60,9 +60,9 @@ Widget _buildReasonSelectorField({
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: WebPalette.neutral300),
           ),
           child: Row(
             children: [
@@ -76,7 +76,7 @@ Widget _buildReasonSelectorField({
                         Flexible(
                           child: Text(
                             selectedReason.name,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -89,16 +89,16 @@ Widget _buildReasonSelectorField({
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: WebPalette.primary100Xfef3c7,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: const Color(0xFFFDE68A)),
+                              border: Border.all(color: WebPalette.primary300Xfde68a),
                             ),
                             child: const Text(
                               'Trừ quỹ phép năm',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF92400E),
+                                color: WebPalette.warning800X92400e,
                               ),
                             ),
                           ),
@@ -108,16 +108,16 @@ Widget _buildReasonSelectorField({
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
+                              color: WebPalette.neutral100Xeff6ff,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
+                              border: Border.all(color: WebPalette.info200Xbfdbfe),
                             ),
                             child: const Text(
                               'Trừ quỹ nghỉ bù',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E40AF),
+                                color: WebPalette.info700X1e40af,
                               ),
                             ),
                           ),
@@ -128,7 +128,7 @@ Widget _buildReasonSelectorField({
                       const SizedBox(height: 3),
                       Text(
                         selectedReason.description!,
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -136,7 +136,7 @@ Widget _buildReasonSelectorField({
                   ],
                 ),
               ),
-              const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B), size: 20),
+              const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500, size: 20),
             ],
           ),
         ),
@@ -187,7 +187,7 @@ void _openReasonSearchSheet({
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: WebPalette.neutral300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -199,10 +199,10 @@ void _openReasonSearchSheet({
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         onPressed: () => Navigator.pop(sheetCtx),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -210,7 +210,7 @@ void _openReasonSearchSheet({
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const Divider(height: 1, color: WebPalette.neutral200),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: TextField(
@@ -218,15 +218,15 @@ void _openReasonSearchSheet({
                     onChanged: (val) => setSheetState(() => searchQuery = val),
                     decoration: InputDecoration(
                       hintText: 'Chọn lý do...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: WebPalette.neutral50,
                       contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info500, width: 1.5)),
                     ),
                   ),
                 ),
@@ -235,13 +235,13 @@ void _openReasonSearchSheet({
                       ? const Center(
                           child: Text(
                             'Không tìm thấy lý do phù hợp',
-                            style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                            style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                           ),
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.only(left: 12, right: 12, bottom: 20),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, index) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          separatorBuilder: (_, index) => const Divider(height: 1, color: WebPalette.neutral100),
                           itemBuilder: (_, idx) {
                             final r = filtered[idx];
                             final isSelected = r.id == selectedReason.id;
@@ -256,7 +256,7 @@ void _openReasonSearchSheet({
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                                  color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.transparent,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Row(
@@ -273,7 +273,7 @@ void _openReasonSearchSheet({
                                                   style: TextStyle(
                                                     fontSize: 13.5,
                                                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                                    color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF1E293B),
+                                                    color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral800,
                                                   ),
                                                 ),
                                               ),
@@ -286,16 +286,16 @@ void _openReasonSearchSheet({
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0xFFFEF3C7),
+                                                    color: WebPalette.primary100Xfef3c7,
                                                     borderRadius: BorderRadius.circular(4),
-                                                    border: Border.all(color: const Color(0xFFFDE68A)),
+                                                    border: Border.all(color: WebPalette.primary300Xfde68a),
                                                   ),
                                                   child: const Text(
                                                     'Trừ quỹ phép năm',
                                                     style: TextStyle(
                                                       fontSize: 10.5,
                                                       fontWeight: FontWeight.w700,
-                                                      color: Color(0xFF92400E),
+                                                      color: WebPalette.warning800X92400e,
                                                     ),
                                                   ),
                                                 ),
@@ -305,16 +305,16 @@ void _openReasonSearchSheet({
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0xFFEFF6FF),
+                                                    color: WebPalette.neutral100Xeff6ff,
                                                     borderRadius: BorderRadius.circular(4),
-                                                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                                                    border: Border.all(color: WebPalette.info200Xbfdbfe),
                                                   ),
                                                   child: const Text(
                                                     'Trừ quỹ nghỉ bù',
                                                     style: TextStyle(
                                                       fontSize: 10.5,
                                                       fontWeight: FontWeight.w700,
-                                                      color: Color(0xFF1E40AF),
+                                                      color: WebPalette.info700X1e40af,
                                                     ),
                                                   ),
                                                 ),
@@ -327,7 +327,7 @@ void _openReasonSearchSheet({
                                               r.description!,
                                               style: TextStyle(
                                                 fontSize: 12,
-                                                color: isSelected ? const Color(0xFF3B82F6) : const Color(0xFF64748B),
+                                                color: isSelected ? WebPalette.info400X3b82f6 : WebPalette.neutral500,
                                               ),
                                             ),
                                           ],
@@ -335,7 +335,7 @@ void _openReasonSearchSheet({
                                       ),
                                     ),
                                     if (isSelected)
-                                      const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18),
+                                      const Icon(LucideIcons.check, color: WebPalette.info500, size: 18),
                                   ],
                                 ),
                               ),
@@ -367,15 +367,15 @@ Widget _buildProjectSelectorField({
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral800),
           ),
           if (selectedProject != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: WebPalette.info200Xbfdbfe),
               ),
               child: Text(
                 'Mã: ${selectedProject.code}',
@@ -383,7 +383,7 @@ Widget _buildProjectSelectorField({
                   fontSize: 11,
                   fontFamily: 'monospace',
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF1D4ED8),
+                  color: WebPalette.info600X1d4ed8,
                 ),
               ),
             ),
@@ -402,9 +402,9 @@ Widget _buildProjectSelectorField({
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: WebPalette.neutral300),
           ),
           child: Row(
             children: [
@@ -412,7 +412,7 @@ Widget _buildProjectSelectorField({
                 child: selectedProject == null
                     ? const Text(
                         'Không gắn dự án',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                        style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                         overflow: TextOverflow.ellipsis,
                       )
                     : Row(
@@ -420,7 +420,7 @@ Widget _buildProjectSelectorField({
                           Flexible(
                             child: Text(
                               '${selectedProject.code} - ${selectedProject.name}',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -430,12 +430,12 @@ Widget _buildProjectSelectorField({
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: WebPalette.neutral100,
                                 borderRadius: BorderRadius.circular(3),
                               ),
                               child: Text(
                                 hrmProjectStatusLabel(selectedProject.status),
-                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
+                                style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral600),
                               ),
                             ),
                           ],
@@ -448,11 +448,11 @@ Widget _buildProjectSelectorField({
                   borderRadius: BorderRadius.circular(12),
                   child: const Padding(
                     padding: EdgeInsets.all(2),
-                    child: Icon(Icons.close, size: 16, color: Color(0xFF64748B)),
+                    child: Icon(LucideIcons.x, size: 16, color: WebPalette.neutral500),
                   ),
                 )
               else
-                const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B), size: 20),
+                const Icon(LucideIcons.chevronDown, color: WebPalette.neutral500, size: 20),
             ],
           ),
         ),
@@ -462,7 +462,7 @@ Widget _buildProjectSelectorField({
         selectedProject != null
             ? 'Đơn sẽ được ghi vào tab "Đơn từ" của dự án ${selectedProject.code} với mã DTxxx tự sinh.'
             : 'Chỉ hiện dự án bạn đang tham gia. Chọn dự án để đơn này được ghi nhận trong dự án đó.',
-        style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
       ),
     ],
   );
@@ -522,7 +522,7 @@ void _openProjectSearchSheet({
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: WebPalette.neutral300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -534,10 +534,10 @@ void _openProjectSearchSheet({
                     children: [
                       const Text(
                         'Dự án liên kết (Workspace)',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         onPressed: () => Navigator.pop(sheetCtx),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -545,7 +545,7 @@ void _openProjectSearchSheet({
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const Divider(height: 1, color: WebPalette.neutral200),
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: TextField(
@@ -553,15 +553,15 @@ void _openProjectSearchSheet({
                     onChanged: (val) => setSheetState(() => searchQuery = val),
                     decoration: InputDecoration(
                       hintText: 'Chọn dự án liên quan nếu có (không bắt buộc)...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: WebPalette.neutral50,
                       contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.neutral300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: WebPalette.info500, width: 1.5)),
                     ),
                   ),
                 ),
@@ -575,24 +575,24 @@ void _openProjectSearchSheet({
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                     decoration: BoxDecoration(
-                      color: selectedProject == null ? const Color(0xFFEFF6FF) : Colors.transparent,
-                      border: const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                      color: selectedProject == null ? WebPalette.neutral100Xeff6ff : Colors.transparent,
+                      border: const Border(bottom: BorderSide(color: WebPalette.neutral100)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.do_not_disturb_on_outlined, size: 16, color: Color(0xFF64748B)),
+                        const Icon(LucideIcons.circleMinus, size: 16, color: WebPalette.neutral500),
                         const SizedBox(width: 8),
                         Text(
                           'Không gắn dự án',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: selectedProject == null ? FontWeight.w700 : FontWeight.w500,
-                            color: selectedProject == null ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                            color: selectedProject == null ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
                           ),
                         ),
                         if (selectedProject == null) ...[
                           const Spacer(),
-                          const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18),
+                          const Icon(LucideIcons.check, color: WebPalette.info500, size: 18),
                         ],
                       ],
                     ),
@@ -605,13 +605,13 @@ void _openProjectSearchSheet({
                           ? const Center(
                               child: Text(
                                 'Bạn chưa tham gia dự án nào bên Workspace',
-                                style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                                style: TextStyle(fontSize: 13, color: WebPalette.neutral400),
                               ),
                             )
                           : ListView.separated(
                           padding: const EdgeInsets.only(left: 12, right: 12, bottom: 20),
                           itemCount: filtered.length,
-                          separatorBuilder: (_, index) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          separatorBuilder: (_, index) => const Divider(height: 1, color: WebPalette.neutral100),
                           itemBuilder: (_, idx) {
                             final p = filtered[idx];
                             final isSelected = p.id == selectedProject?.id;
@@ -624,7 +624,7 @@ void _openProjectSearchSheet({
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                                  color: isSelected ? WebPalette.neutral100Xeff6ff : Colors.transparent,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Row(
@@ -641,7 +641,7 @@ void _openProjectSearchSheet({
                                                   style: TextStyle(
                                                     fontSize: 13.5,
                                                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                                    color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF1E293B),
+                                                    color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral800,
                                                   ),
                                                 ),
                                               ),
@@ -649,7 +649,7 @@ void _openProjectSearchSheet({
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                 decoration: BoxDecoration(
-                                                  color: const Color(0xFFF1F5F9),
+                                                  color: WebPalette.neutral100,
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
                                                 child: Text(
@@ -657,7 +657,7 @@ void _openProjectSearchSheet({
                                                   style: const TextStyle(
                                                     fontSize: 11,
                                                     fontFamily: 'monospace',
-                                                    color: Color(0xFF475569),
+                                                    color: WebPalette.neutral600,
                                                   ),
                                                 ),
                                               ),
@@ -668,14 +668,14 @@ void _openProjectSearchSheet({
                                             hrmProjectStatusLabel(p.status),
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: isSelected ? const Color(0xFF3B82F6) : const Color(0xFF64748B),
+                                              color: isSelected ? WebPalette.info400X3b82f6 : WebPalette.neutral500,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
                                     if (isSelected)
-                                      const Icon(Icons.check_rounded, color: Color(0xFF2563EB), size: 18),
+                                      const Icon(LucideIcons.check, color: WebPalette.info500, size: 18),
                                   ],
                                 ),
                               ),

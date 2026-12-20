@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../hrm/absence/domain/absence_logic.dart';
 import '../../../data/models/hrm_attendance_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class MonthlyBoardRequestEntry {
   final HrmDayRequest request;
@@ -51,12 +52,12 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         alignment: Alignment.center,
         child: const Text(
           'Không có đơn từ nào trong tháng này.',
-          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
         ),
       );
     }
@@ -65,13 +66,13 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: requests.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+        separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
         itemBuilder: (context, idx) {
           final entry = requests[idx];
           final req = entry.request;
@@ -97,7 +98,7 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
                     constraints: const BoxConstraints(minWidth: 26, minHeight: 22),
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     alignment: Alignment.center,
@@ -125,7 +126,7 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                             ),
@@ -151,7 +152,7 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           subtitle,
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                         ),
                         if (req.reasonName != null && req.reasonName!.isNotEmpty) ...[
                           const SizedBox(height: 2),
@@ -159,7 +160,7 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
                             req.reasonName!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600),
                           ),
                         ],
                       ],
@@ -229,23 +230,23 @@ class AttendanceMonthlyRequestsTab extends StatelessWidget {
       case 'APPROVED':
         return (
           label: 'Đã duyệt',
-          bg: const Color(0xFFECFDF5),
-          border: const Color(0xFFA7F3D0),
-          text: const Color(0xFF047857),
+          bg: WebPalette.success50Xecfdf5,
+          border: WebPalette.success200Xa7f3d0,
+          text: WebPalette.success700X047857,
         );
       case 'REJECTED':
         return (
           label: 'Từ chối',
-          bg: const Color(0xFFFEF2F2),
-          border: const Color(0xFFFECACA),
-          text: const Color(0xFFDC2626),
+          bg: WebPalette.danger50Xfef2f2,
+          border: WebPalette.danger100Xfecaca,
+          text: WebPalette.danger500,
         );
       default:
         return (
           label: 'Chờ duyệt',
-          bg: const Color(0xFFFFFBEB),
-          border: const Color(0xFFFDE68A),
-          text: const Color(0xFFB45309),
+          bg: WebPalette.primary50,
+          border: WebPalette.primary300Xfde68a,
+          text: WebPalette.warning700Xb45309,
         );
     }
   }

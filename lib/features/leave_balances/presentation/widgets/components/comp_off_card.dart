@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/hrm_leave_balance_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Widget _buildCompStatCell(String label, String value, {Color? color}) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))),
+      Text(label, style: const TextStyle(fontSize: 9.5, color: WebPalette.neutral500)),
       const SizedBox(height: 1),
       Text(
         value,
         style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.bold,
-          color: color ?? const Color(0xFF0F172A),
+          color: color ?? WebPalette.neutral900,
         ),
       ),
     ],
@@ -40,16 +42,16 @@ class EmployeeCompOffCard extends StatelessWidget {
     String stateLabel;
 
     if (row.available > 0) {
-      stateTextColor = const Color(0xFF047857);
-      stateBgColor = const Color(0xFFD1FAE5);
+      stateTextColor = WebPalette.success700X047857;
+      stateBgColor = WebPalette.success100Xd1fae5;
       stateLabel = 'Còn ${formatNumber(row.available)} ngày';
     } else if (row.available == 0) {
-      stateTextColor = const Color(0xFF475569);
-      stateBgColor = const Color(0xFFF1F5F9);
+      stateTextColor = WebPalette.neutral600;
+      stateBgColor = WebPalette.neutral100;
       stateLabel = 'Hết quỹ';
     } else {
-      stateTextColor = const Color(0xFFB91C1C);
-      stateBgColor = const Color(0xFFFEE2E2);
+      stateTextColor = WebPalette.danger600Xb91c1c;
+      stateBgColor = WebPalette.danger50Xfee2e2;
       stateLabel = 'Âm ${formatNumber(-row.available)} ngày';
     }
 
@@ -60,10 +62,10 @@ class EmployeeCompOffCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x060F172A),
+            color: WebPalette.neutral900A06,
             blurRadius: 4,
             offset: Offset(0, 1),
           ),
@@ -83,7 +85,7 @@ class EmployeeCompOffCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.neutral900,
                     child: Text(
                       row.avatarInitials,
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
@@ -99,19 +101,19 @@ class EmployeeCompOffCard extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 row.employeeName,
-                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
                             ),
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: WebPalette.neutral100,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 row.employeeCode,
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
                               ),
                             ),
                           ],
@@ -119,12 +121,12 @@ class EmployeeCompOffCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.business_outlined, size: 12, color: Color(0xFF64748B)),
+                            const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 deptName,
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -154,7 +156,7 @@ class EmployeeCompOffCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -163,8 +165,8 @@ class EmployeeCompOffCard extends StatelessWidget {
                       'Còn tồn',
                       formatNumber(row.available),
                       color: row.available > 0
-                          ? const Color(0xFF021E73)
-                          : (row.available == 0 ? const Color(0xFF64748B) : const Color(0xFFDC2626)),
+                          ? WebPalette.info900X021e73
+                          : (row.available == 0 ? WebPalette.neutral500 : WebPalette.danger500),
                     ),
                     const SizedBox(width: 10),
                     _buildCompStatCell('Đã nhận', formatNumber(row.accrued)),
@@ -172,19 +174,19 @@ class EmployeeCompOffCard extends StatelessWidget {
                     _buildCompStatCell(
                       'Đã dùng',
                       formatNumber(row.used),
-                      color: row.used > 0 ? const Color(0xFFDC2626) : null,
+                      color: row.used > 0 ? WebPalette.danger500 : null,
                     ),
                     const SizedBox(width: 10),
                     _buildCompStatCell(
                       'Đã điều chỉnh',
                       row.adjusted > 0 ? '+${formatNumber(row.adjusted)}' : formatNumber(row.adjusted),
-                      color: row.adjusted != 0 ? const Color(0xFF2563EB) : null,
+                      color: row.adjusted != 0 ? WebPalette.info500 : null,
                     ),
                     const SizedBox(width: 10),
                     _buildCompStatCell(
                       'Giữ chỗ',
                       formatNumber(row.reserved),
-                      color: row.reserved > 0 ? const Color(0xFFD97706) : null,
+                      color: row.reserved > 0 ? WebPalette.warning600Xd97706 : null,
                     ),
                     const Spacer(),
                     Container(
@@ -192,11 +194,11 @@ class EmployeeCompOffCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: WebPalette.neutral300),
                       ),
                       child: const Text(
                         'Xem sổ',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF021E73)),
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info900X021e73),
                       ),
                     ),
                   ],
@@ -209,16 +211,16 @@ class EmployeeCompOffCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
+                    color: WebPalette.primary100Xfef3c7,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.hourglass_bottom_rounded, size: 13, color: Color(0xFFB45309)),
+                      const Icon(LucideIcons.hourglass, size: 13, color: WebPalette.warning700Xb45309),
                       const SizedBox(width: 5),
                       Text(
                         'Sắp hết hạn: ${formatNumber(row.nextExpiry!.days)} ngày (hạn ${row.nextExpiry!.on})',
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFFB45309)),
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: WebPalette.warning700Xb45309),
                       ),
                     ],
                   ),

@@ -4,6 +4,8 @@ import '../../../../core/theme/colors.dart';
 import '../../domain/assets/inventory_asset_models.dart';
 import 'inventory_asset_ui.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cây cấu trúc thiết bị (web `AssetTree`): tìm kiếm, sổ/thu nhánh, kéo thả đổi cha (nhấn giữ để kéo),
 /// nút "+" lắp vật tư, "−" tháo dỡ / gỡ khỏi cây, mở bảng liệt kê, "+ Gốc".
@@ -122,9 +124,9 @@ class _InventoryAssetTreeTabState extends State<InventoryAssetTreeTab> with Auto
                   controller: _search,
                   decoration: invInputDecoration(
                     hint: 'inventory.assets.tree_search'.tr(),
-                    prefix: const Icon(Icons.search, size: 18, color: AppColors.slate500),
+                    prefix: const Icon(LucideIcons.search, size: 18, color: AppColors.slate500),
                     suffix: _search.text.isNotEmpty
-                        ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () => setState(_search.clear))
+                        ? IconButton(icon: const Icon(LucideIcons.x, size: 18), onPressed: () => setState(_search.clear))
                         : null,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -178,13 +180,13 @@ class _InventoryAssetTreeTabState extends State<InventoryAssetTreeTab> with Auto
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
+          color: WebPalette.neutral100Xeff6ff,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFF3B82F6), width: 1.5),
+          border: Border.all(color: WebPalette.info400X3b82f6, width: 1.5),
         ),
         child: Text('inventory.assets.drop_root'.tr(args: {'name': dragged.name}),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8))),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.info600X1d4ed8)),
       ),
     );
   }
@@ -256,24 +258,24 @@ class _InventoryAssetTreeTabState extends State<InventoryAssetTreeTab> with Auto
                     onTap: () => setState(() {
                       if (!_collapsed.remove(asset.id)) _collapsed.add(asset.id);
                     }),
-                    child: Icon(open ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_right,
-                        size: 20, color: open ? const Color(0xFF2563EB) : AppColors.slate500),
+                    child: Icon(open ? LucideIcons.chevronDown : LucideIcons.chevronRight,
+                        size: 20, color: open ? WebPalette.info500 : AppColors.slate500),
                   )
                 : null,
           ),
           Expanded(child: target),
           if (widget.onInstall != null) ...[
             const SizedBox(width: 6),
-            _actionBox(Icons.add, const Color(0xFF166534), const Color(0xFFDCFCE7), const Color(0xFFBBF7D0),
+            _actionBox(LucideIcons.plus, WebPalette.success700X166534, WebPalette.success50Xdcfce7, WebPalette.success100Xbbf7d0,
                 widget.busy ? null : () => widget.onInstall!(asset)),
           ],
           if (line != null && widget.onUninstall != null) ...[
             const SizedBox(width: 6),
-            _actionBox(Icons.remove, const Color(0xFFB91C1C), const Color(0xFFFEE2E2), const Color(0xFFFECACA),
+            _actionBox(LucideIcons.minus, WebPalette.danger600Xb91c1c, WebPalette.danger50Xfee2e2, WebPalette.danger100Xfecaca,
                 widget.busy ? null : () => _confirmUninstall(asset, line)),
           ] else if (line == null && widget.onReturn != null) ...[
             const SizedBox(width: 6),
-            _actionBox(Icons.remove, const Color(0xFFB91C1C), const Color(0xFFFEE2E2), const Color(0xFFFECACA),
+            _actionBox(LucideIcons.minus, WebPalette.danger600Xb91c1c, WebPalette.danger50Xfee2e2, WebPalette.danger100Xfecaca,
                 widget.busy ? null : () => _confirmReturn(asset, node.hasChildren)),
           ],
         ],
@@ -339,10 +341,10 @@ class _NodeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (depth) {
-      0 => (const Color(0xFFEFF6FF), const Color(0xFF1D4ED8)),
-      1 => (const Color(0xFFFEF3C7), const Color(0xFFB45309)),
-      2 => (const Color(0xFFF0FDF4), const Color(0xFF15803D)),
-      _ => (const Color(0xFFF5F3FF), const Color(0xFF6D28D9)),
+      0 => (WebPalette.neutral100Xeff6ff, WebPalette.info600X1d4ed8),
+      1 => (WebPalette.primary100Xfef3c7, WebPalette.warning700Xb45309),
+      2 => (WebPalette.neutral100Xf0fdf4, WebPalette.success600X15803d),
+      _ => (WebPalette.neutral100Xf5f3ff, const Color(0xFF6D28D9)),
     };
     final highlighted = selected || dropTarget;
     return Material(
@@ -353,10 +355,10 @@ class _NodeCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: dragging ? AppColors.slate100 : (highlighted ? const Color(0xFFEFF6FF) : Colors.white),
+            color: dragging ? AppColors.slate100 : (highlighted ? WebPalette.neutral100Xeff6ff : Colors.white),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: dropTarget ? const Color(0xFF2563EB) : (selected ? const Color(0xFF93C5FD) : AppColors.slate200),
+              color: dropTarget ? WebPalette.info500 : (selected ? WebPalette.info300X93c5fd : AppColors.slate200),
               width: dropTarget ? 2 : 1,
             ),
           ),
@@ -384,16 +386,16 @@ class _NodeCard extends StatelessWidget {
                           child: Text(asset.code,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                                  fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: WebPalette.info500)),
                         ),
                         if (line != null) ...[
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(4)),
+                            decoration: BoxDecoration(color: WebPalette.success50Xdcfce7, borderRadius: BorderRadius.circular(4)),
                             child: Text(
                               'inventory.assets.installed_qty'.tr(args: {'n': invFormatQty(line!.quantity), 'unit': line!.unit ?? ''}),
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF166534)),
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.success700X166534),
                             ),
                           ),
                         ],

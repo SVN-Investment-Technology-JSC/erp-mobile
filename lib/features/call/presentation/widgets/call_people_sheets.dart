@@ -13,6 +13,8 @@ import '../../../chat/presentation/widgets/components/chat_search_clear_button.d
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const Map<String, String> _statusLabels = {
   'joined': 'Trong cuộc gọi',
@@ -67,10 +69,10 @@ class _ParticipantsPanel extends StatelessWidget {
               if (controller.isHost && controller.phase == CallPhase.inCall)
                 TextButton.icon(
                   onPressed: () => showCallAddPeopleSheet(context, controller),
-                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                  icon: const Icon(LucideIcons.userPlus, size: 18),
                   label: const Text('Mời thêm người'),
                 ),
-              IconButton(tooltip: 'Đóng', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded)),
+              IconButton(tooltip: 'Đóng', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(LucideIcons.x)),
             ],
           ),
         ),
@@ -98,8 +100,8 @@ class _ParticipantsPanel extends StatelessWidget {
                     if (p.status == 'joined' && view != null)
                       Tooltip(
                         message: view.micOn ? 'Đang bật micro' : 'Đã tắt micro',
-                        child: Icon(view.micOn ? Icons.mic_none_rounded : Icons.mic_off_rounded,
-                            size: 20, color: view.micOn ? const Color(0xFF64748B) : const Color(0xFFEF4444)),
+                        child: Icon(view.micOn ? LucideIcons.mic : LucideIcons.micOff,
+                            size: 20, color: view.micOn ? WebPalette.neutral500 : WebPalette.danger400Xef4444),
                       ),
                     if (controller.isHost && !me && p.status == 'joined') _HostMenu(controller: controller, userId: p.userId, name: name, view: view),
                   ],
@@ -140,7 +142,7 @@ class _HostMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       tooltip: 'Quyền chủ phòng',
-      icon: const Icon(Icons.more_vert_rounded),
+      icon: const Icon(LucideIcons.ellipsisVertical),
       onSelected: (action) async {
         if (action == 'kick' &&
             !await _confirm(context, 'Mời ra khỏi phòng?', '$name sẽ bị đưa ra khỏi cuộc gọi.', 'Mời ra')) {
@@ -222,7 +224,7 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
           child: Row(
             children: [
               const Expanded(child: Text('Mời thêm người vào cuộc gọi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-              IconButton(tooltip: 'Đóng', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded)),
+              IconButton(tooltip: 'Đóng', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(LucideIcons.x)),
             ],
           ),
         ),
@@ -233,7 +235,7 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
             focusNode: _searchFocus,
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
-              hintText: 'Tìm theo tên hoặc email',
+              hintText: 'Tìm theo tên',
               suffixIcon: _query.isNotEmpty
                   ? ChatSearchClearButton(
                       controller: _searchCtrl,
@@ -241,7 +243,7 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
                       onCleared: () => setState(() => _query = ''),
                     )
                   : null,
-              prefixIcon: const Icon(Icons.search_rounded),
+              prefixIcon: const Icon(LucideIcons.search),
               isDense: true,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             ),
@@ -251,12 +253,12 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Text('Còn mời được ${room < 0 ? 0 : room} người.', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+            child: Text('Còn mời được ${room < 0 ? 0 : room} người.', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
           ),
         ),
         Expanded(
           child: candidates.isEmpty
-              ? const Center(child: Text('Không có ai để mời.', style: TextStyle(color: Color(0xFF94A3B8))))
+              ? const Center(child: Text('Không có ai để mời.', style: TextStyle(color: WebPalette.neutral400)))
               : ListView.builder(
                   itemCount: candidates.length,
                   itemBuilder: (context, index) {
@@ -268,7 +270,6 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
                       onChanged: full ? null : (v) => setState(() => v == true ? _selected.add(p.id) : _selected.remove(p.id)),
                       secondary: UserAvatar(userId: p.id, name: p.fullName, size: 36),
                       title: Text(p.fullName),
-                      subtitle: p.email.isEmpty ? null : Text(p.email, maxLines: 1, overflow: TextOverflow.ellipsis),
                     );
                   },
                 ),
@@ -290,7 +291,7 @@ class _AddPeoplePanelState extends State<_AddPeoplePanel> {
                         setState(() => _sending = false);
                         if (ok) unawaited(navigator.maybePop());
                       },
-                icon: const Icon(Icons.call_rounded),
+                icon: const Icon(LucideIcons.phone),
                 label: Text(_selected.isEmpty ? 'Chọn người để mời' : 'Mời ${_selected.length} người'),
               ),
             ),

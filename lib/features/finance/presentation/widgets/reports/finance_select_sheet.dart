@@ -4,6 +4,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong [showFinanceSelectSheet] (web `SearchableSelect` option).
 class FinanceSelectOption {
@@ -79,7 +80,7 @@ class _FinanceSelectSheetState extends State<_FinanceSelectSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: FinanceColors.text)),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.x)),
                 ],
               ),
             ),
@@ -90,7 +91,7 @@ class _FinanceSelectSheetState extends State<_FinanceSelectSheet> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: const Icon(LucideIcons.search, size: 20),
                   hintText: 'common.search'.tr(),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -100,7 +101,7 @@ class _FinanceSelectSheetState extends State<_FinanceSelectSheet> {
             if (widget.clearLabel != null && widget.selected != null && widget.selected!.isNotEmpty)
               ListTile(
                 dense: true,
-                leading: const Icon(Icons.clear_rounded, size: 20, color: FinanceColors.muted),
+                leading: const Icon(LucideIcons.x, size: 20, color: FinanceColors.muted),
                 title: Text(widget.clearLabel!, style: const TextStyle(color: FinanceColors.muted)),
                 onTap: () => Navigator.pop(context, (value: null)),
               ),
@@ -123,11 +124,140 @@ class _FinanceSelectSheetState extends State<_FinanceSelectSheet> {
                           subtitle: o.description == null || o.description!.isEmpty
                               ? null
                               : Text(o.description!, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          trailing: sel ? const Icon(Icons.check_rounded, color: FinanceColors.primary) : null,
+                          trailing: sel ? const Icon(LucideIcons.check, color: FinanceColors.primary) : null,
                           onTap: () => Navigator.pop(context, (value: o.value)),
                         );
                       },
                     ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bảng chọn NHIỀU mục (báo cáo thu chi chọn theo danh sách tài khoản). Trả `null` khi đóng không áp dụng; danh sách rỗng = mọi mục.
+/// Chọn đủ mọi mục cũng trả rỗng (gọn, mục mới thêm sau này cũng được tính).
+Future<List<String>?> showFinanceMultiSelectSheet(
+  BuildContext context, {
+  required String title,
+  required List<FinanceSelectOption> options,
+  required List<String> selected,
+  required String allLabel,
+}) {
+  return showAppModalBottomSheet<List<String>>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    builder: (_) => FinanceMultiSelectSheet(title: title, options: options, selected: selected, allLabel: allLabel),
+  );
+}
+
+class FinanceMultiSelectSheet extends StatefulWidget {
+  final String title;
+  final List<FinanceSelectOption> options;
+  final List<String> selected;
+  final String allLabel;
+  const FinanceMultiSelectSheet({super.key, required this.title, required this.options, required this.selected, required this.allLabel});
+
+  @override
+  State<FinanceMultiSelectSheet> createState() => _FinanceMultiSelectSheetState();
+}
+
+class _FinanceMultiSelectSheetState extends State<FinanceMultiSelectSheet> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+  late final Set<String> _chosen = {...widget.selected};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<String> _result() {
+    final ordered = [for (final o in widget.options) if (_chosen.contains(o.value)) o.value];
+    return ordered.length == widget.options.length ? const [] : ordered;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = financeFold(_query);
+    final items = q.isEmpty ? widget.options : widget.options.where((o) => financeFold(o.label).contains(q)).toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: FinanceColors.text)),
+                  ),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.x)),
+                ],
+              ),
+            ),
+            if (widget.options.length > 6)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
+                    hintText: 'common.search'.tr(),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ),
+            CheckboxListTile(
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _chosen.isEmpty,
+              title: Text(widget.allLabel, style: const TextStyle(fontWeight: FontWeight.w600)),
+              onChanged: (_) => setState(_chosen.clear),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: items.isEmpty
+                  ? FinanceStateView(emptyText: 'common.no_data'.tr())
+                  : ListView.builder(
+                      itemCount: items.length,
+                      itemBuilder: (context, i) {
+                        final o = items[i];
+                        return CheckboxListTile(
+                          dense: true,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: _chosen.contains(o.value),
+                          title: Text(o.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          onChanged: (on) => setState(() => on == true ? _chosen.add(o.value) : _chosen.remove(o.value)),
+                        );
+                      },
+                    ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context, _result()),
+                    child: Text('common.apply'.tr()),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -149,7 +279,7 @@ class FinancePickerField extends StatelessWidget {
     required this.value,
     required this.placeholder,
     required this.onTap,
-    this.icon = Icons.expand_more_rounded,
+    this.icon = LucideIcons.chevronDown,
     this.onClear,
   });
 
@@ -180,7 +310,7 @@ class FinancePickerField extends StatelessWidget {
                 onTap: onClear,
                 child: const Padding(
                   padding: EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 18, color: FinanceColors.muted),
+                  child: Icon(LucideIcons.x, size: 18, color: FinanceColors.muted),
                 ),
               )
             else

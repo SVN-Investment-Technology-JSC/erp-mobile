@@ -6,6 +6,8 @@ import '../../../../shared/widgets/app_bottom_sheet.dart';
 import '../data/hrm_absence_service.dart';
 import '../domain/absence_logic.dart';
 import '../domain/absence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khoá lưu lý do dùng gần nhất trên máy này (cùng tên với web `hrm.absence.lastReasonId`).
 const String kAbsenceLastReasonKey = 'hrm.absence.lastReasonId';
@@ -261,7 +263,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -270,9 +272,9 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
               child: Row(
                 children: [
                   const Icon(
-                    Icons.person_off_outlined,
+                    LucideIcons.userX,
                     size: 20,
-                    color: Color(0xFFE11D48),
+                    color: WebPalette.danger500Xe11d48,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -281,15 +283,15 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                   ),
                   IconButton(
                     icon: const Icon(
-                      Icons.close,
+                      LucideIcons.x,
                       size: 22,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                     ),
                     tooltip: 'common.close'.tr(),
                     onPressed: _submitting
@@ -299,7 +301,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
@@ -310,7 +312,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                     _fieldLabel('hrm_absence.form.date'.tr()),
                     _PickerBox(
                       key: const ValueKey('absence-date'),
-                      icon: Icons.event_outlined,
+                      icon: LucideIcons.calendar,
                       text: _dateText(_date),
                       onTap: _submitting ? null : _pickDate,
                     ),
@@ -325,7 +327,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                               _fieldLabel('hrm_absence.form.from'.tr()),
                               _PickerBox(
                                 key: const ValueKey('absence-from'),
-                                icon: Icons.schedule_rounded,
+                                icon: LucideIcons.clock,
                                 text: _from,
                                 onTap: _submitting
                                     ? null
@@ -342,7 +344,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                               _fieldLabel('hrm_absence.form.to'.tr()),
                               _PickerBox(
                                 key: const ValueKey('absence-to'),
-                                icon: Icons.schedule_rounded,
+                                icon: LucideIcons.clock,
                                 text: _to,
                                 onTap: _submitting
                                     ? null
@@ -382,17 +384,17 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF2F2),
+                          color: WebPalette.danger50Xfef2f2,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFFECDD3)),
+                          border: Border.all(color: WebPalette.danger100Xfecdd3),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Icon(
-                              Icons.error_outline,
+                              LucideIcons.circleAlert,
                               size: 18,
-                              color: Color(0xFFDC2626),
+                              color: WebPalette.danger500,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -400,7 +402,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                                 _error!,
                                 style: const TextStyle(
                                   fontSize: 12.5,
-                                  color: Color(0xFFB91C1C),
+                                  color: WebPalette.danger600Xb91c1c,
                                 ),
                               ),
                             ),
@@ -412,7 +414,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                 ),
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               child: Row(
@@ -436,7 +438,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                       key: const ValueKey('absence-submit'),
                       onPressed: _submitting ? null : _submit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F172A),
+                        backgroundColor: WebPalette.neutral900,
                         foregroundColor: Colors.white,
                       ),
                       child: _submitting
@@ -475,17 +477,17 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFFBEB),
+          color: WebPalette.primary50,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFFDE68A)),
+          border: Border.all(color: WebPalette.primary300Xfde68a),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Icon(
-              Icons.person_add_alt_1_outlined,
+              LucideIcons.userPlus,
               size: 18,
-              color: Color(0xFFB45309),
+              color: WebPalette.warning700Xb45309,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -494,7 +496,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF92400E),
+                  color: WebPalette.warning800X92400e,
                 ),
               ),
             ),
@@ -536,9 +538,9 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Row(
           children: [
@@ -550,7 +552,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
                     .tr(),
                 style: const TextStyle(
                   fontSize: 12.5,
-                  color: Color(0xFF64748B),
+                  color: WebPalette.neutral500,
                 ),
               ),
             ),
@@ -590,7 +592,7 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
       style: const TextStyle(
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF1E293B),
+        color: WebPalette.neutral800,
       ),
     ),
   );
@@ -598,15 +600,15 @@ class _AbsenceRequestSheetState extends State<AbsenceRequestSheet> {
   InputDecoration _inputDecoration() => InputDecoration(
     isDense: true,
     filled: true,
-    fillColor: const Color(0xFFF8FAFC),
+    fillColor: WebPalette.neutral50,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      borderSide: const BorderSide(color: WebPalette.neutral300),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+      borderSide: const BorderSide(color: WebPalette.neutral300),
     ),
   );
 
@@ -638,13 +640,13 @@ class _PickerBox extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 17, color: const Color(0xFF64748B)),
+            Icon(icon, size: 17, color: WebPalette.neutral500),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -654,7 +656,7 @@ class _PickerBox extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
             ),
@@ -682,12 +684,12 @@ class _ReasonTile extends StatelessWidget {
     final badge = absenceTreatmentBadge(reason.treatment);
     final (bg, fg) = switch (reason.treatment) {
       AbsenceTreatment.paid => (
-        const Color(0xFFECFDF5),
-        const Color(0xFF047857),
+        WebPalette.success50Xecfdf5,
+        WebPalette.success700X047857,
       ),
       AbsenceTreatment.unpaid => (
-        const Color(0xFFFFF7ED),
-        const Color(0xFFC2410C),
+        WebPalette.warning50Xfff7ed,
+        WebPalette.warning600Xc2410c,
       ),
     };
     return Padding(
@@ -698,12 +700,12 @@ class _ReasonTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFF1F5F9) : Colors.white,
+            color: selected ? WebPalette.neutral100 : Colors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected
-                  ? const Color(0xFF0F172A)
-                  : const Color(0xFFE2E8F0),
+                  ? WebPalette.neutral900
+                  : WebPalette.neutral200,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -711,12 +713,12 @@ class _ReasonTile extends StatelessWidget {
             children: [
               Icon(
                 selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
+                    ? LucideIcons.circleDot
+                    : LucideIcons.circle,
                 size: 19,
                 color: selected
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFF94A3B8),
+                    ? WebPalette.neutral900
+                    : WebPalette.neutral400,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -725,7 +727,7 @@ class _ReasonTile extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0F172A),
+                    color: WebPalette.neutral900,
                   ),
                 ),
               ),

@@ -29,13 +29,13 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(notice),
-            backgroundColor: res.abnormal > 0 ? const Color(0xFFD97706) : const Color(0xFF16A34A),
+            backgroundColor: res.abnormal > 0 ? WebPalette.warning600Xd97706 : WebPalette.success500,
             duration: const Duration(seconds: 4),
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('hrm_ops.timesheet.calc.failed'.tr()), backgroundColor: Color(0xFFEF4444)),
+          SnackBar(content: Text('hrm_ops.timesheet.calc.failed'.tr()), backgroundColor: WebPalette.danger400Xef4444),
         );
       }
     } catch (e) {
@@ -43,7 +43,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('hrm_ops.timesheet.calc.error'.tr(args: {'error': e})),
-            backgroundColor: const Color(0xFFEF4444),
+            backgroundColor: WebPalette.danger400Xef4444,
           ),
         );
       }
@@ -113,13 +113,13 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF0F172A),
+                                  color: WebPalette.neutral900,
                                 ),
                               ),
                               const SizedBox(height: 5),
                               Text(
                                 'hrm_ops.timesheet.close_requests.desc'.tr(),
-                                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.35),
+                                style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.35),
                               ),
                             ],
                           ),
@@ -130,7 +130,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           borderRadius: BorderRadius.circular(20),
                           child: const Padding(
                             padding: EdgeInsets.all(2),
-                            child: Icon(Icons.close_rounded, size: 20, color: Color(0xFF94A3B8)),
+                            child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral400),
                           ),
                         ),
                       ],
@@ -146,12 +146,12 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                             SizedBox(
                               width: 24,
                               height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFFF59E0B)),
+                              child: CircularProgressIndicator(strokeWidth: 2.5, color: WebPalette.warning500),
                             ),
                             SizedBox(height: 10),
                             Text(
                               'hrm_ops.timesheet.close_requests.checking'.tr(),
-                              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                              style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                             ),
                           ],
                         ),
@@ -162,9 +162,9 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                         constraints: const BoxConstraints(maxHeight: 220),
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
+                          color: WebPalette.primary50,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFDE68A)),
+                          border: Border.all(color: WebPalette.primary300Xfde68a),
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -172,7 +172,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           children: [
                             Text(
                               'hrm_ops.timesheet.blockers'.tr(),
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
                             ),
                             const SizedBox(height: 8),
                             Flexible(
@@ -192,7 +192,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                 style: TextStyle(
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.bold,
-                                                  color: Color(0xFFB45309),
+                                                  color: WebPalette.warning700Xb45309,
                                                 ),
                                               ),
                                               Expanded(
@@ -200,7 +200,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                   b.displayText,
                                                   style: const TextStyle(
                                                     fontSize: 12.5,
-                                                    color: Color(0xFF92400E),
+                                                    color: WebPalette.warning800X92400e,
                                                     height: 1.35,
                                                   ),
                                                 ),
@@ -221,18 +221,18 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                         width: double.infinity,
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
+                          color: WebPalette.neutral100Xf0fdf4,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                          border: Border.all(color: WebPalette.success100Xbbf7d0),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.check_circle_outline_rounded, color: Color(0xFF16A34A), size: 20),
+                            Icon(LucideIcons.circleCheck, color: WebPalette.success500, size: 20),
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 'hrm_ops.timesheet.close_requests.all_clear'.tr(),
-                                style: TextStyle(fontSize: 12.5, color: Color(0xFF166534), height: 1.35),
+                                style: TextStyle(fontSize: 12.5, color: WebPalette.success700X166534, height: 1.35),
                               ),
                             ),
                           ],
@@ -248,9 +248,9 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                         OutlinedButton(
                           onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
+                            foregroundColor: WebPalette.neutral600,
                             backgroundColor: Colors.white,
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -267,7 +267,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
                                             content: Text('hrm_ops.timesheet.close_requests.blocked'.tr()),
-                                            backgroundColor: Color(0xFFDC2626),
+                                            backgroundColor: WebPalette.danger500,
                                           ),
                                         );
                                       }
@@ -288,7 +288,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                               args: {'month': _timesheetMonthKey},
                                             ),
                                           ),
-                                          backgroundColor: const Color(0xFF16A34A),
+                                          backgroundColor: WebPalette.success500,
                                         ),
                                       );
                                     }
@@ -301,15 +301,15 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                             res['message']?.toString() ??
                                                 'hrm_ops.timesheet.close_requests.failed'.tr(),
                                           ),
-                                          backgroundColor: const Color(0xFFDC2626),
+                                          backgroundColor: WebPalette.danger500,
                                         ),
                                       );
                                     }
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: hasBlockers ? const Color(0xFFFDE68A) : const Color(0xFFF59E0B),
-                            foregroundColor: hasBlockers ? const Color(0xFFB45309) : Colors.white,
+                            backgroundColor: hasBlockers ? WebPalette.primary300Xfde68a : WebPalette.warning500,
+                            foregroundColor: hasBlockers ? WebPalette.warning700Xb45309 : Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -325,7 +325,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: hasBlockers ? const Color(0xFFB45309) : Colors.white,
+                                    color: hasBlockers ? WebPalette.warning700Xb45309 : Colors.white,
                                   ),
                                 ),
                         ),
@@ -403,13 +403,13 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                   style: const TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0F172A),
+                                    color: WebPalette.neutral900,
                                   ),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
                                   'hrm_ops.timesheet.close.desc'.tr(),
-                                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.35),
+                                  style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.35),
                                 ),
                               ],
                             ),
@@ -420,7 +420,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                             borderRadius: BorderRadius.circular(20),
                             child: const Padding(
                               padding: EdgeInsets.all(2),
-                              child: Icon(Icons.close_rounded, size: 20, color: Color(0xFF94A3B8)),
+                              child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral400),
                             ),
                           ),
                         ],
@@ -437,12 +437,12 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                 SizedBox(
                                   width: 24,
                                   height: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFFD97706)),
+                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: WebPalette.warning600Xd97706),
                                 ),
                                 SizedBox(height: 12),
                                 Text(
                                   'hrm_ops.timesheet.close.checking'.tr(),
-                                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                                  style: TextStyle(fontSize: 13, color: WebPalette.neutral500),
                                 ),
                               ],
                             ),
@@ -453,18 +453,18 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
+                            color: WebPalette.danger50Xfef2f2,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFECACA)),
+                            border: Border.all(color: WebPalette.danger100Xfecaca),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 18),
+                              const Icon(LucideIcons.circleAlert, color: WebPalette.danger500, size: 18),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   loadError!,
-                                  style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626)),
+                                  style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500),
                                 ),
                               ),
                               TextButton(
@@ -489,9 +489,9 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           constraints: const BoxConstraints(maxHeight: 250),
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
+                            color: WebPalette.primary50,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFDE68A)),
+                            border: Border.all(color: WebPalette.primary300Xfde68a),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -499,7 +499,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                             children: [
                               Text(
                                 'hrm_ops.timesheet.blockers'.tr(),
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e),
                               ),
                               const SizedBox(height: 8),
                               Flexible(
@@ -521,7 +521,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                   style: TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.bold,
-                                                    color: Color(0xFFB45309),
+                                                    color: WebPalette.warning700Xb45309,
                                                   ),
                                                 ),
                                                 Expanded(
@@ -530,7 +530,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                     style: const TextStyle(
                                                       fontSize: 12.5,
                                                       fontWeight: FontWeight.w600,
-                                                      color: Color(0xFF92400E),
+                                                      color: WebPalette.warning800X92400e,
                                                     ),
                                                   ),
                                                 ),
@@ -553,7 +553,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                               desc,
                                                               style: const TextStyle(
                                                                 fontSize: 11.5,
-                                                                color: Color(0xFF92400E),
+                                                                color: WebPalette.warning800X92400e,
                                                                 height: 1.3,
                                                               ),
                                                               maxLines: 1,
@@ -580,7 +580,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                                       },
                                                                     ),
                                                                   ),
-                                                                  backgroundColor: const Color(0xFFD97706),
+                                                                  backgroundColor: WebPalette.warning600Xd97706,
                                                                 ),
                                                               );
                                                             },
@@ -589,7 +589,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                                               style: TextStyle(
                                                                 fontSize: 11.5,
                                                                 fontWeight: FontWeight.w600,
-                                                                color: Color(0xFF0F172A),
+                                                                color: WebPalette.neutral900,
                                                                 decoration: TextDecoration.underline,
                                                               ),
                                                             ),
@@ -615,18 +615,18 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF0FDF4),
+                            color: WebPalette.neutral100Xf0fdf4,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFBBF7D0)),
+                            border: Border.all(color: WebPalette.success100Xbbf7d0),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.check_circle_outline_rounded, color: Color(0xFF16A34A), size: 20),
+                              Icon(LucideIcons.circleCheck, color: WebPalette.success500, size: 20),
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'hrm_ops.timesheet.close.all_clear'.tr(),
-                                  style: TextStyle(fontSize: 12.5, color: Color(0xFF166534), height: 1.35),
+                                  style: TextStyle(fontSize: 12.5, color: WebPalette.success700X166534, height: 1.35),
                                 ),
                               ),
                             ],
@@ -642,9 +642,9 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                           OutlinedButton(
                             onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF475569),
+                              foregroundColor: WebPalette.neutral600,
                               backgroundColor: Colors.white,
-                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              side: const BorderSide(color: WebPalette.neutral300),
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
@@ -662,7 +662,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text('hrm_ops.timesheet.close.blocked'.tr()),
-                                        backgroundColor: Color(0xFFDC2626),
+                                        backgroundColor: WebPalette.danger500,
                                       ),
                                     );
                                   }
@@ -678,7 +678,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                             content: Text(
                                               'hrm_ops.timesheet.close.done'.tr(args: {'month': _timesheetMonthKey}),
                                             ),
-                                            backgroundColor: const Color(0xFF16A34A),
+                                            backgroundColor: WebPalette.success500,
                                           ),
                                         );
                                       }
@@ -690,15 +690,15 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                             content: Text(
                                               res['message']?.toString() ?? 'hrm_ops.timesheet.close.failed'.tr(),
                                             ),
-                                            backgroundColor: const Color(0xFFDC2626),
+                                            backgroundColor: WebPalette.danger500,
                                           ),
                                         );
                                       }
                                     }
                                   },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: hasBlockers ? const Color(0xFFFDE68A) : const Color(0xFFF59E0B),
-                              foregroundColor: hasBlockers ? const Color(0xFFB45309) : Colors.white,
+                              backgroundColor: hasBlockers ? WebPalette.primary300Xfde68a : WebPalette.warning500,
+                              foregroundColor: hasBlockers ? WebPalette.warning700Xb45309 : Colors.white,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -714,7 +714,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
-                                      color: hasBlockers ? const Color(0xFFB45309) : Colors.white,
+                                      color: hasBlockers ? WebPalette.warning700Xb45309 : Colors.white,
                                     ),
                                   ),
                           ),
@@ -759,12 +759,12 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                         children: [
                           Text(
                             'hrm_ops.timesheet.reopen.title'.tr(args: {'month': _timesheetMonthKey}),
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                           ),
                           const SizedBox(height: 5),
                           Text(
                             'hrm_ops.timesheet.reopen.desc'.tr(),
-                            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.35),
+                            style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.35),
                           ),
                         ],
                       ),
@@ -775,7 +775,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                       borderRadius: BorderRadius.circular(20),
                       child: const Padding(
                         padding: EdgeInsets.all(2),
-                        child: Icon(Icons.close_rounded, size: 20, color: Color(0xFF94A3B8)),
+                        child: Icon(LucideIcons.x, size: 20, color: WebPalette.neutral400),
                       ),
                     ),
                   ],
@@ -786,7 +786,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                   decoration: InputDecoration(
                     labelText: 'hrm_ops.timesheet.reopen.reason_label'.tr(),
                     hintText: 'hrm_ops.timesheet.reopen.reason_hint'.tr(),
-                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
@@ -799,9 +799,9 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                     OutlinedButton(
                       onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF475569),
+                        foregroundColor: WebPalette.neutral600,
                         backgroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: const BorderSide(color: WebPalette.neutral300),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
@@ -836,7 +836,7 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                       content: Text(
                                         'hrm_ops.timesheet.reopen.done'.tr(args: {'month': _timesheetMonthKey}),
                                       ),
-                                      backgroundColor: const Color(0xFF16A34A),
+                                      backgroundColor: WebPalette.success500,
                                     ),
                                   );
                                 }
@@ -848,14 +848,14 @@ extension _HrmTimesheetModals on _HrmTimesheetSummaryViewState {
                                       content: Text(
                                         res['message']?.toString() ?? 'hrm_ops.timesheet.reopen.failed'.tr(),
                                       ),
-                                      backgroundColor: const Color(0xFFDC2626),
+                                      backgroundColor: WebPalette.danger500,
                                     ),
                                   );
                                 }
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: WebPalette.info500,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9.5),

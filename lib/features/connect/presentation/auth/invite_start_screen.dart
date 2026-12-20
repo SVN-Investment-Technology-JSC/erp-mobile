@@ -10,6 +10,7 @@ import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở link / quét QR mời: "Trò chuyện với (Doanh nghiệp)", logo, tên nhân viên mời, tên khách điền sẵn, MỘT nút "Bắt đầu" -> vào chat
 /// ngay, KHÔNG OTP. Thẻ doanh nghiệp vào "ví phiên" của máy; lần sau mở app là vào thẳng danh sách tin nhắn.
@@ -117,7 +118,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: Icon(Icons.arrow_back_ios_new, size: 18, color: p.ink),
+          icon: Icon(LucideIcons.chevronLeft, size: 18, color: p.ink),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
@@ -133,7 +134,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                     key: const Key('inviteInvalid'),
                     children: [
                       const SizedBox(height: 48),
-                      Icon(Icons.link_off_rounded, size: 52, color: p.muted),
+                      Icon(LucideIcons.unlink, size: 52, color: p.muted),
                       const SizedBox(height: 12),
                       Text('connect.invite.invalid'.tr(), textAlign: TextAlign.center, style: TextStyle(color: p.ink, fontSize: 17, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
@@ -163,7 +164,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                         textCapitalization: TextCapitalization.words,
                         textInputAction: TextInputAction.done,
                         style: TextStyle(color: p.ink, fontSize: 16),
-                        decoration: p.input('connect.invite.name'.tr(), prefix: Icon(Icons.person_outline_rounded, color: p.muted)),
+                        decoration: p.input('connect.invite.name'.tr(), prefix: Icon(LucideIcons.user, color: p.muted)),
                         onSubmitted: (_) => _start(),
                       ),
                       const SizedBox(height: 16),
@@ -171,7 +172,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                         OutlinedButton.icon(
                           key: const Key('inviteOpenBrowser'),
                           style: p.secondary(height: 52),
-                          icon: const Icon(Icons.open_in_browser_rounded),
+                          icon: const Icon(LucideIcons.externalLink),
                           label: Text('connect.invite.open_browser'.tr()),
                           onPressed: () => launchUrl(Uri.parse(ConnectLink(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode).toWebLink()), mode: LaunchMode.externalApplication),
                         )

@@ -11,6 +11,8 @@ import '../../domain/maintenance_occurrence.dart';
 import '../../domain/maintenance_plan.dart';
 import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../widgets/dialogs/maintenance_occurrence_dialogs.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chi tiết một phiếu bảo trì / sự cố (web `OccurrenceDetail`): tình trạng và việc cần làm tiếp, hồ sơ Quy trình,
 /// thông tin, nhật ký, tệp đính kèm (xem trong app), và xử lý phiếu: hoàn thành (nội dung thực hiện + tệp), gửi lại
@@ -49,11 +51,11 @@ class MaintenanceOccurrenceDetailScreen extends StatefulWidget {
   State<MaintenanceOccurrenceDetailScreen> createState() => _MaintenanceOccurrenceDetailScreenState();
 }
 
-const _blue = Color(0xFF2563EB);
-const _red = Color(0xFFDC2626);
-const _green = Color(0xFF16A34A);
-const _amber = Color(0xFFD97706);
-const _border = Color(0xFFE2E8F0);
+const _blue = WebPalette.info500;
+const _red = WebPalette.danger500;
+const _green = WebPalette.success500;
+const _amber = WebPalette.warning600Xd97706;
+const _border = WebPalette.neutral200;
 
 String _tx(MaintText t) => t.key.tr(args: t.args);
 
@@ -209,7 +211,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('maintenance.occ.cancel'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _red),
+            style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('maintenance.occ.attach_remove'.tr()),
           ),
@@ -398,7 +400,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
   Widget build(BuildContext context) {
     final occ = _occ;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: AppColors.slate900,
         foregroundColor: Colors.white,
@@ -410,7 +412,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), tooltip: 'maintenance.occ.refresh'.tr(), onPressed: _load),
+          IconButton(icon: const Icon(LucideIcons.refreshCw), tooltip: 'maintenance.occ.refresh'.tr(), onPressed: _load),
         ],
       ),
       body: _loading && occ == null
@@ -488,7 +490,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
   static Color statusColor(String status) => switch (status) {
         'completed' => _green,
         'in_progress' => _blue,
-        'planned' => const Color(0xFF6366F1),
+        'planned' => WebPalette.info400X6366f1,
         'dispatch_pending' || 'generated' => _amber,
         'failed' || 'blocked' => _red,
         _ => AppColors.slate500,
@@ -496,7 +498,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
 
   Widget _header(MaintOccurrence o) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(o.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+      Text(o.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
       const SizedBox(height: 6),
       Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _pill(o.isIncident ? 'maintenance.occ.kind_incident'.tr() : 'maintenance.occ.kind_preventive'.tr(),
@@ -547,22 +549,22 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
   Widget _rejection(MaintOccurrence o, bool canResubmit) {
     final reason = MaintRules.rejectionReason(o);
     final rejected = o.procedure?.status == 'rejected';
-    return _alert(color: _red, bg: const Color(0xFFFEF2F2), children: [
+    return _alert(color: _red, bg: WebPalette.danger50Xfef2f2, children: [
       Text(
         rejected ? 'maintenance.occ.rejected_title'.tr() : 'maintenance.occ.cancelled_title'.tr(),
-        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
+        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.danger700X991b1b),
       ),
       const SizedBox(height: 4),
       Text(
         reason.isEmpty ? 'maintenance.occ.no_reason'.tr() : 'maintenance.occ.reason'.tr(args: {'reason': reason}),
-        style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
+        style: const TextStyle(fontSize: 13, color: WebPalette.danger700X991b1b),
       ),
       if (canResubmit) ...[
         const SizedBox(height: 8),
         FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: _red),
+          style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.white),
           onPressed: _resubmit,
-          icon: const Icon(Icons.send_outlined, size: 16),
+          icon: const Icon(LucideIcons.send, size: 16),
           label: Text('maintenance.occ.resubmit'.tr()),
         ),
       ],
@@ -573,12 +575,12 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
     final failed = o.status == 'failed';
     return _alert(
       color: failed ? _red : _amber,
-      bg: failed ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB),
+      bg: failed ? WebPalette.danger50Xfef2f2 : WebPalette.primary50,
       children: [
         Text(
           failed ? 'maintenance.occ.failure_title'.tr() : 'maintenance.occ.pending_title'.tr(),
           style: TextStyle(
-              fontSize: 13.5, fontWeight: FontWeight.bold, color: failed ? const Color(0xFF991B1B) : const Color(0xFF92400E)),
+              fontSize: 13.5, fontWeight: FontWeight.bold, color: failed ? WebPalette.danger700X991b1b : WebPalette.warning800X92400e),
         ),
         const SizedBox(height: 4),
         Text(text, style: const TextStyle(fontSize: 13, color: AppColors.slate700)),
@@ -586,7 +588,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _retrying ? null : _retryDispatch,
-            icon: const Icon(Icons.replay, size: 16),
+            icon: const Icon(LucideIcons.rotateCcw, size: 16),
             label: Text(_retrying ? 'maintenance.occ.redispatching'.tr() : 'maintenance.occ.redispatch'.tr()),
           ),
         ],
@@ -606,7 +608,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           Row(children: [
             Expanded(
               child: Text(title,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
             ),
             ?aside,
           ]),
@@ -650,10 +652,10 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           width: double.infinity,
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFDE68A))),
+          decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.primary300Xfde68a)),
           child: Text(
             'maintenance.plan.proc_projection'.tr(args: {'time': formatMaintenanceDate(data!.fetchedAt)}),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF92400E), height: 1.35),
+            style: const TextStyle(fontSize: 12, color: WebPalette.warning800X92400e, height: 1.35),
           ),
         ),
       if (_progressLoading && data == null)
@@ -684,7 +686,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => ProcedureScreen(initialInstanceId: p.instanceId)),
             ),
-            icon: const Icon(Icons.open_in_new, size: 16),
+            icon: const Icon(LucideIcons.externalLink, size: 16),
             label: Text('maintenance.plan.proc_open'.tr(args: {'code': p.instanceCode})),
           ),
         ),
@@ -696,9 +698,9 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
         'completed' => _green,
         'ready' || 'in_progress' => _blue,
         'rejected' => _red,
-        'cancelled' => const Color(0xFFF87171),
-        'skipped' => const Color(0xFFCBD5E1),
-        _ => const Color(0xFFE2E8F0),
+        'cancelled' => WebPalette.danger300Xf87171,
+        'skipped' => WebPalette.neutral300,
+        _ => WebPalette.neutral200,
       };
 
   /// Thanh phân đoạn: nhìn một cái biết hồ sơ có mấy bước và đang ở đâu (web `StepBar`).
@@ -736,16 +738,16 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
               decoration: BoxDecoration(
                 color: step.status == 'pending' ? Colors.white : color,
                 shape: BoxShape.circle,
-                border: step.status == 'pending' ? Border.all(color: const Color(0xFFCBD5E1), width: 2) : null,
+                border: step.status == 'pending' ? Border.all(color: WebPalette.neutral300, width: 2) : null,
               ),
               child: switch (step.status) {
-                'completed' => const Icon(Icons.check, size: 14, color: Colors.white),
-                'rejected' || 'cancelled' => const Icon(Icons.close, size: 14, color: Colors.white),
+                'completed' => const Icon(LucideIcons.check, size: 14, color: Colors.white),
+                'rejected' || 'cancelled' => const Icon(LucideIcons.x, size: 14, color: Colors.white),
                 'ready' || 'in_progress' => const Center(child: CircleAvatar(radius: 4, backgroundColor: Colors.white)),
                 _ => null,
               },
             ),
-            if (!last) Expanded(child: Container(width: 2, color: step.status == 'completed' ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0))),
+            if (!last) Expanded(child: Container(width: 2, color: step.status == 'completed' ? WebPalette.success300X86efac : WebPalette.neutral200)),
           ]),
         ),
         Expanded(
@@ -754,7 +756,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text('${step.order}. ${step.name}',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: step.status == 'pending' ? AppColors.slate500 : const Color(0xFF0F172A))),
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: step.status == 'pending' ? AppColors.slate500 : WebPalette.neutral900)),
                 _pill(label, step.status == 'pending' || step.status == 'skipped' ? AppColors.slate500 : color),
               ]),
               if (role.isNotEmpty)
@@ -770,7 +772,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
                     'maintenance.plan.step_waiting'.tr(args: {'who': step.assigneeLabel ?? step.roleTitle ?? 'maintenance.plan.step_owner'.tr()}),
                     if (sla != null) _tx(sla.text),
                   ].join(' · '),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: (sla?.late ?? false) ? _red : const Color(0xFF1E40AF)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: (sla?.late ?? false) ? _red : WebPalette.info700X1e40af),
                 ),
               if (step.status == 'rejected' && step.completedAt != null)
                 Text(
@@ -792,7 +794,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
     final list = data.checklist;
     final stats = summarizeChecklist(list);
     Widget head(String? sub) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('maintenance.plan.task_title'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+          Text('maintenance.plan.task_title'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
           if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub, style: const TextStyle(fontSize: 12.5, color: AppColors.slate700))),
         ]);
     Widget bar(int d, int t) => Padding(
@@ -802,7 +804,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
             child: LinearProgressIndicator(
               value: t > 0 ? d / t : 0,
               minHeight: 8,
-              backgroundColor: const Color(0xFFF1F5F9),
+              backgroundColor: WebPalette.neutral100,
               valueColor: AlwaysStoppedAnimation(t > 0 && d == t ? _green : _blue),
             ),
           ),
@@ -816,10 +818,10 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFFDE68A))),
+            decoration: BoxDecoration(color: WebPalette.primary50, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.primary300Xfde68a)),
             child: Text(
               'maintenance.plan.task_planned'.tr(args: {'n': data.plannedCount, 'step': data.plannedStepName ?? ''}),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), height: 1.35),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e, height: 1.35),
             ),
           )
         else if (counted > 0) ...[
@@ -857,7 +859,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: cancelled ? AppColors.slate400 : const Color(0xFF0F172A),
+                        color: cancelled ? AppColors.slate400 : WebPalette.neutral900,
                         decoration: cancelled ? TextDecoration.lineThrough : null,
                       )),
                 ),
@@ -897,7 +899,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
         ]),
       );
 
-  Widget _text(String v) => Text(v, style: const TextStyle(fontSize: 13.5, color: Color(0xFF1E293B)));
+  Widget _text(String v) => Text(v, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral800));
 
   Widget _info(MaintOccurrence o, bool canManage) {
     final canAssign = MaintRules.canAssign(o, canManage);
@@ -918,7 +920,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
                         style: const TextStyle(fontSize: 13.5, color: _blue, fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.edit_outlined, size: 15, color: _blue),
+                  const Icon(LucideIcons.pencil, size: 15, color: _blue),
                 ]),
               )
             : _text(assignee),
@@ -954,7 +956,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
               ),
               Expanded(
                 child: Text.rich(TextSpan(children: [
-                  TextSpan(text: r.text, style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B))),
+                  TextSpan(text: r.text, style: const TextStyle(fontSize: 13, color: WebPalette.neutral800)),
                   if (r.at != null)
                     TextSpan(
                       text: '  ${formatMaintenanceDate(r.at)}',
@@ -993,7 +995,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                       a.sizeBytes != null ? '${a.fileName} (${formatMaintenanceFileSize(a.sizeBytes!)})' : a.fileName,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -1011,7 +1013,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
               if (_perm.canDeleteAttachments && open)
                 IconButton(
                   tooltip: 'maintenance.occ.attach_remove'.tr(),
-                  icon: const Icon(Icons.delete_outline, size: 20, color: _red),
+                  icon: const Icon(LucideIcons.trash2, size: 20, color: _red),
                   onPressed: () => _removeAttachment(a),
                 ),
             ]),
@@ -1066,22 +1068,22 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
 
   Widget _blocked(MaintText reason, {required bool canManage, required bool canResubmit, required bool canOverride}) {
     if (!canManage) return _note(_tx(reason));
-    return _alert(color: _amber, bg: const Color(0xFFFFFBEB), children: [
-      Text(_tx(reason), style: const TextStyle(fontSize: 13, color: Color(0xFF92400E))),
+    return _alert(color: _amber, bg: WebPalette.primary50, children: [
+      Text(_tx(reason), style: const TextStyle(fontSize: 13, color: WebPalette.warning800X92400e)),
       if (canResubmit || canOverride) ...[
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 6, children: [
           if (canResubmit)
             FilledButton.icon(
               onPressed: _resubmit,
-              icon: const Icon(Icons.send_outlined, size: 16),
+              icon: const Icon(LucideIcons.send, size: 16),
               label: Text('maintenance.occ.resubmit'.tr()),
             ),
           if (canOverride)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(foregroundColor: _red),
               onPressed: _override,
-              icon: const Icon(Icons.lock_outline, size: 16),
+              icon: const Icon(LucideIcons.lock, size: 16),
               label: Text('maintenance.occ.override'.tr()),
             ),
         ]),
@@ -1109,7 +1111,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       ),
       for (var i = 0; i < _files.length; i++)
         Row(children: [
-          const Icon(Icons.attach_file, size: 16, color: AppColors.slate500),
+          const Icon(LucideIcons.paperclip, size: 16, color: AppColors.slate500),
           const SizedBox(width: 4),
           Expanded(
             child: Text(_files[i].name,
@@ -1117,7 +1119,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close, size: 16),
+            icon: const Icon(LucideIcons.x, size: 16),
             onPressed: _busy
                 ? null
                 : () => setState(() {
@@ -1129,7 +1131,7 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: _busy ? null : _pickFiles,
-          icon: const Icon(Icons.attach_file, size: 16),
+          icon: const Icon(LucideIcons.paperclip, size: 16),
           label: Text('maintenance.occ.attach_add'.tr()),
         ),
       ),
@@ -1141,11 +1143,11 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: _green),
+          style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white),
           onPressed: _busy || _noteCtrl.text.trim().isEmpty ? null : _complete,
           icon: _busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.check_circle_outline, size: 18),
+              : const Icon(LucideIcons.circleCheck, size: 18),
           label: Text('maintenance.occ.complete'.tr()),
         ),
       ),

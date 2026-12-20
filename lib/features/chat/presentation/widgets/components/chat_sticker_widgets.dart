@@ -3,6 +3,7 @@ import 'package:lottie/lottie.dart';
 
 import '../../../data/services/chat_sticker_store.dart';
 import '../../../domain/chat_sticker_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Một nhãn dán hoạt ảnh (Lottie). Chưa tải xong hoặc tải lỗi thì hiện emoji tương ứng; chỉ vẽ khi nằm trong danh sách đang dựng
 /// (danh sách lười dựng nên nhãn dán ngoài khung nhìn không chạy). Hệ thống bật giảm chuyển động thì đứng yên ở khung đầu.
@@ -182,7 +183,7 @@ class ChatStickerSuggestionBar extends StatelessWidget {
     if (stickers.isEmpty) return const SizedBox.shrink();
     return Container(
       height: 68,
-      decoration: const BoxDecoration(color: Color(0xFFF8FAFC), border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
+      decoration: const BoxDecoration(color: WebPalette.neutral50, border: Border(top: BorderSide(color: WebPalette.neutral200))),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

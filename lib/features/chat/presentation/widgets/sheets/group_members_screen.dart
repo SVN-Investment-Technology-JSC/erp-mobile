@@ -11,6 +11,8 @@ import '../../providers/chat_provider.dart';
 import '../../thread/chat_names.dart';
 import '../../thread/chat_search_rank.dart';
 import '../components/chat_search_clear_button.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn "Thành viên nhóm" (như Zalo): tìm thành viên, nhãn Trưởng nhóm/Phó nhóm, thêm, mời ra theo cấp bậc,
 /// bổ nhiệm/gỡ phó nhóm và nhường trưởng nhóm (trưởng nhóm), mở chat 1-1.
@@ -163,7 +165,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0,
         centerTitle: true,
         title: Text('Thành viên (${all.length})', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
@@ -178,13 +180,13 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                   },
             child: const Text(
               'Thêm',
-              style: TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+              style: TextStyle(fontWeight: FontWeight.w600, color: WebPalette.info500),
             ),
           ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFF1F5F9)),
+          child: Container(height: 1, color: WebPalette.neutral100),
         ),
       ),
       body: Column(
@@ -193,19 +195,19 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
             child: Container(
               height: scaledExtent(context, 40),
-              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
               child: TextField(
                 key: const Key('groupMembersSearch'),
                 controller: _search,
                 focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _query.isNotEmpty
                       ? ChatSearchClearButton(controller: _search, focusNode: _searchFocus, onCleared: () => setState(() => _query = ''))
                       : null,
                   hintText: 'Tìm thành viên',
-                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
@@ -216,12 +218,12 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
           Expanded(
             child: shown.isEmpty
                 ? const Center(
-                    child: Text('Không tìm thấy thành viên', style: TextStyle(color: Color(0xFF94A3B8))),
+                    child: Text('Không tìm thấy thành viên', style: TextStyle(color: WebPalette.neutral400)),
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     itemCount: shown.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1, indent: 68, color: Color(0xFFF1F5F9)),
+                    separatorBuilder: (_, _) => const Divider(height: 1, indent: 68, color: WebPalette.neutral100),
                     itemBuilder: (_, index) {
                       final member = shown[index];
                       final isMe = member.userId.toLowerCase() == me;
@@ -241,7 +243,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                           isMe ? '$name (bạn)' : name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                         ),
                         subtitle: label == null
                             ? null
@@ -250,14 +252,14 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: member.role == 'owner' ? const Color(0xFFD97706) : const Color(0xFF2563EB),
+                                  color: member.role == 'owner' ? WebPalette.warning600Xd97706 : WebPalette.info500,
                                 ),
                               ),
                         trailing: actions.isEmpty
                             ? null
                             : PopupMenuButton<String>(
                                 key: Key('groupMemberMenu-${member.userId}'),
-                                icon: const Icon(Icons.more_horiz_rounded, color: Color(0xFF64748B)),
+                                icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
                                 onSelected: (value) => _onMenu(value, member, name),
                                 itemBuilder: (_) => [
                                   for (final (id, text, danger) in actions)

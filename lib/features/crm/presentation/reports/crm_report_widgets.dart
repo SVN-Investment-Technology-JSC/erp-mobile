@@ -10,6 +10,7 @@ import '../common/crm_state_views.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tải dữ liệu một báo cáo (web `useReport`): truy vấn đổi (so theo JSON) thì tải lại, bỏ kết quả cũ đang chờ.
 class CrmReportLoader<T> extends StatefulWidget {
@@ -106,7 +107,7 @@ class _CrmReportExportButtonState extends State<CrmReportExportButton> {
     height: scaledExtent(context, 36),
     child: CrmButton(
       label: 'crm.reports.export'.tr(),
-      icon: Icons.download_rounded,
+      icon: LucideIcons.download,
       outlined: true,
       busy: _busy,
       onPressed: widget.enabled ? _run : null,

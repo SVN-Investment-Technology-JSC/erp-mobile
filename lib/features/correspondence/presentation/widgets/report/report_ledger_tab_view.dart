@@ -8,6 +8,8 @@ import '../correspondence_letter_detail_bottom_sheet.dart';
 import '../../../utils/correspondence_register_exporter.dart';
 import '../../utils/correspondence_error.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tab hiển thị "Sổ công văn đến" hoặc "Sổ công văn đi" theo năm (matching LedgerView 1:1)
 class ReportLedgerTabView extends StatefulWidget {
@@ -142,7 +144,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('correspondence.report.ledger.export_success'.tr(args: {'count': count})),
-          backgroundColor: const Color(0xFF16A34A),
+          backgroundColor: WebPalette.success500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -152,7 +154,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('correspondence.report.ledger.export_failed'.tr(args: {'error': correspondenceErrorMessage(e, 'common.error_generic'.tr())})),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -177,20 +179,20 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 40, color: Color(0xFFEF4444)),
+              const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
               const SizedBox(height: 10),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
                 onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: Text('common.retry'.tr()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: WebPalette.info700X0284c7,
                   foregroundColor: Colors.white,
                 ),
               ),
@@ -215,16 +217,16 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: _selectedMonth,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                  icon: const Icon(LucideIcons.chevronDown, size: 16),
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E293B),
+                    color: WebPalette.neutral800,
                   ),
                   onChanged: (val) {
                     setState(() {
@@ -253,19 +255,19 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.assignment_outlined, size: 15, color: Color(0xFF475569)),
+                    const Icon(LucideIcons.clipboardList, size: 15, color: WebPalette.neutral600),
                     const SizedBox(width: 5),
                     Text(
                       'correspondence.report.ledger.export_excel'.tr(),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
+                        color: WebPalette.neutral700,
                       ),
                     ),
                   ],
@@ -282,7 +284,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: WebPalette.neutral300),
           ),
           child: TextField(
             controller: _searchController,
@@ -295,8 +297,8 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
             decoration: InputDecoration(
               isDense: true,
               hintText: 'correspondence.report.ledger.search_hint'.tr(),
-              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFF64748B)),
+              hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+              prefixIcon: const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral500),
               suffixIcon: _searchController.text.isNotEmpty
                   ? InkWell(
                       onTap: () {
@@ -305,7 +307,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
                           _searchQuery = '';
                         });
                       },
-                      child: const Icon(Icons.clear, size: 15, color: Color(0xFF94A3B8)),
+                      child: const Icon(LucideIcons.x, size: 15, color: WebPalette.neutral400),
                     )
                   : null,
               border: InputBorder.none,
@@ -322,7 +324,7 @@ class _ReportLedgerTabViewState extends State<ReportLedgerTabView> {
             child: Center(
               child: Text(
                 'correspondence.report.ledger.empty'.tr(),
-                style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                style: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
               ),
             ),
           )

@@ -213,6 +213,31 @@ ConnectInboxItem parseStaffConversation(Object? raw, {required String selfId}) {
   );
 }
 
+/// Kết quả "Mời khách nhanh" (`QuickInviteResponse`). [linkOf] ghép đường dẫn với địa chỉ cổng khách.
+ConnectQuickInvite parseQuickInvite(Object? raw, {required String selfId, required String Function(String path) linkOf}) {
+  final j = asMap(raw);
+  final item = j['conversation'] is Map ? parseStaffConversation(j['conversation'], selfId: selfId) : null;
+  final path = str(j['path']);
+  return ConnectQuickInvite(
+    outcome: switch (str(j['outcome'])) {
+      'relinked' => ConnectQuickInviteOutcome.relinked,
+      'existing' => ConnectQuickInviteOutcome.existing,
+      'reentry' => ConnectQuickInviteOutcome.reentry,
+      _ => ConnectQuickInviteOutcome.created,
+    },
+    conversationId: str(j['conversationId']) ?? item?.conversation.id ?? '',
+    title: item?.conversation.title ?? '',
+    item: item,
+    link: path == null || path.isEmpty ? null : linkOf(path),
+    zalo: switch (str(j['zalo'])) {
+      'sent' => ConnectZaloSend.sent,
+      'failed' => ConnectZaloSend.failed,
+      _ => ConnectZaloSend.off,
+    },
+    phone: item?.customer?.phone,
+  );
+}
+
 /// Phiên khách từ `CustomerSessionResponse`.
 CustomerSession parseSessionResponse(Object? raw) {
   final j = asMap(raw);

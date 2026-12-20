@@ -7,6 +7,8 @@ import '../utils/correspondence_error.dart';
 import '../widgets/config/config_catalog_tab.dart';
 import '../widgets/config/config_register_tab.dart';
 import '../widgets/config/config_workflow_tab.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cấu hình Văn thư cho người quản trị (web: nút bánh răng "Cấu hình"): quy trình duyệt, danh mục, sổ và đánh số
 /// (kèm cấu hình sổ văn thư, ủy quyền duyệt). Chỉ vào được khi có quyền cấu hình hay quản lý ủy quyền.
@@ -80,13 +82,13 @@ class _CorrespondenceConfigScreenState extends State<CorrespondenceConfigScreen>
   Widget build(BuildContext context) {
     final config = _config;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
         title: Text('correspondence.config.title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        actions: [IconButton(icon: const Icon(Icons.refresh), tooltip: 'common.refresh'.tr(), onPressed: _load)],
+        actions: [IconButton(icon: const Icon(LucideIcons.refreshCw), tooltip: 'common.refresh'.tr(), onPressed: _load)],
         bottom: widget.canConfigure
             ? TabBar(
                 controller: _tabs,
@@ -105,7 +107,7 @@ class _CorrespondenceConfigScreenState extends State<CorrespondenceConfigScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error ?? 'correspondence.config.load_failed'.tr(), style: const TextStyle(color: Color(0xFFDC2626))),
+                      Text(_error ?? 'correspondence.config.load_failed'.tr(), style: const TextStyle(color: WebPalette.danger500)),
                       const SizedBox(height: 8),
                       ElevatedButton(onPressed: _load, child: Text('common.retry'.tr())),
                     ],

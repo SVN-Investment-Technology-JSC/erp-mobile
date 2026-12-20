@@ -9,6 +9,8 @@ import '../serials/inventory_serials_view.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../goods/goods_store.dart';
 import '../utils/inventory_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventoryItemsScreen extends StatefulWidget {
   final String? initialWarehouseFilter;
@@ -99,7 +101,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             tooltip: 'inventory.goods.refresh'.tr(),
             onPressed: _loadAllData,
           ),
@@ -112,18 +114,18 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
               controller: _tabController,
               isScrollable: true,
               tabAlignment: TabAlignment.start,
-              labelColor: const Color(0xFF2563EB),
-              unselectedLabelColor: const Color(0xFF64748B),
+              labelColor: WebPalette.info500,
+              unselectedLabelColor: WebPalette.neutral500,
               labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-              indicatorColor: const Color(0xFF2563EB),
+              indicatorColor: WebPalette.info500,
               indicatorWeight: 3,
               tabs: [
                 Tab(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.inventory_2_outlined, size: 16),
+                      const Icon(LucideIcons.package, size: 16),
                       const SizedBox(width: 6),
                       Text('inventory.goods.tab_goods'.tr()),
                     ],
@@ -133,7 +135,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.warehouse_outlined, size: 16),
+                      const Icon(LucideIcons.warehouse, size: 16),
                       const SizedBox(width: 6),
                       Text('inventory.goods.tab_warehouse'.tr()),
                     ],
@@ -144,7 +146,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.local_shipping_outlined, size: 16),
+                      const Icon(LucideIcons.truck, size: 16),
                       const SizedBox(width: 6),
                       Text('inventory.movement.tab'.tr()),
                     ],
@@ -154,7 +156,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.swap_horiz_rounded, size: 16),
+                      const Icon(LucideIcons.arrowLeftRight, size: 16),
                       const SizedBox(width: 6),
                       Text('inventory.goods.tab_history'.tr()),
                     ],
@@ -164,7 +166,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.fact_check_outlined, size: 16),
+                      const Icon(LucideIcons.clipboardCheck, size: 16),
                       const SizedBox(width: 6),
                       Text('inventory.goods.tab_stocktakes'.tr()),
                     ],
@@ -175,7 +177,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.qr_code_2_rounded, size: 16),
+                      const Icon(LucideIcons.qrCode, size: 16),
                       const SizedBox(width: 6),
                       Text('inventory.goods.tab_serials'.tr()),
                     ],

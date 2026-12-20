@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Hộp nhập một dòng/đoạn văn bản, tự quản lý controller (dispose đúng lúc).
 /// `onSubmit` trả về thông báo lỗi (giữ hộp mở, hiện lỗi) hoặc null khi thành công.
@@ -13,7 +14,7 @@ Future<bool> showWorkspaceTextPromptDialog(
   int maxLines = 1,
   int? maxLength,
   required String confirmLabel,
-  Color accent = const Color(0xFF1D4ED8),
+  Color accent = WebPalette.info600X1d4ed8,
   IconData? icon,
   required Future<String?> Function(String text) onSubmit,
 }) async {
@@ -112,7 +113,7 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
           Flexible(
             child: Text(
               widget.title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
             ),
           ),
         ],
@@ -124,7 +125,7 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
           if (widget.subtitle != null) ...[
             Text(
               widget.subtitle!,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
           ],
@@ -139,21 +140,21 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
             decoration: InputDecoration(
               labelText: widget.label,
               hintText: widget.hint,
-              hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+              hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 6),
-            Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626))),
+            Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
           ],
         ],
       ),
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: Text('workspace.task_detail.dialog_cancel'.tr(), style: const TextStyle(color: Color(0xFF64748B))),
+          child: Text('workspace.task_detail.dialog_cancel'.tr(), style: const TextStyle(color: WebPalette.neutral500)),
         ),
         ElevatedButton(
           onPressed: canSubmit ? _submit : null,

@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../auth/data/models/platform_models.dart';
 import '../../../auth/data/services/platform_service.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
 
 class ModuleAppMetadata {
   final String code;
@@ -29,8 +33,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'BH',
     category: 'Kinh doanh & Bán hàng',
     tagline: 'Khách hàng, cơ hội, báo giá, hợp đồng, đơn bán, công nợ và bảo hành trên một luồng.',
-    bg: Color(0xFFFEF3C7),
-    fg: Color(0xFFD97706),
+    bg: WebPalette.primary100Xfef3c7,
+    fg: WebPalette.warning600Xd97706,
     businessValue: 'Mọi giao dịch với khách hàng nằm trên một luồng, biết ngay đơn nào đang chờ, khoản nào sắp đến hạn và ai đang phụ trách.',
     features: [
       'Hồ sơ khách hàng, người liên hệ, lead và cơ hội theo giai đoạn',
@@ -44,8 +48,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'HRM',
     category: 'Tài chính & Quản trị',
     tagline: 'Quản lý nhân sự, hồ sơ, chấm công và chi trả lương.',
-    bg: Color(0xFFE0F2FE),
-    fg: Color(0xFF0369A1),
+    bg: WebPalette.info100Xe0f2fe,
+    fg: WebPalette.info800X0369a1,
     businessValue: 'Chấm công, tính lương và hồ sơ nhân sự trên một nơi; minh bạch ngày công, phép năm và thu nhập thực nhận.',
     features: [
       'Hồ sơ nhân viên điện tử đồng bộ với Sơ đồ tổ chức',
@@ -58,8 +62,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'DC',
     category: 'Nền tảng dùng chung',
     tagline: 'Tài liệu công ty và dịch vụ dùng chung giữa các phòng ban.',
-    bg: Color(0xFFF1F5F9),
-    fg: Color(0xFF334155),
+    bg: WebPalette.neutral100,
+    fg: WebPalette.neutral700,
     businessValue: 'Hợp đồng, quyết định và văn bản của công ty nằm một chỗ, tìm được theo số hiệu, đối tác và hạn hiệu lực.',
     features: [
       'Cây thư mục nhiều cấp theo phòng ban, năm, loại hồ sơ',
@@ -73,8 +77,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'IV',
     category: 'Kho & Chuỗi cung ứng',
     tagline: 'Tài sản, vật tư, kho và giao dịch tồn kho.',
-    bg: Color(0xFFEEF2FF),
-    fg: Color(0xFF4338CA),
+    bg: WebPalette.neutral100Xeef2ff,
+    fg: WebPalette.info500X4338ca,
     businessValue: 'Biết chính xác từng món đang ở kho nào, lô nào, hạn dùng ra sao và đang được giữ cho đơn hàng nào.',
     features: [
       'Quản lý danh mục hàng hóa, số lô, hạn sử dụng và vị trí kệ kho',
@@ -87,8 +91,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'MT',
     category: 'Tài sản & Kỹ thuật',
     tagline: 'Thiết bị, kế hoạch và bảo trì phòng ngừa.',
-    bg: Color(0xFFFEF3C7),
-    fg: Color(0xFFB45309),
+    bg: WebPalette.primary100Xfef3c7,
+    fg: WebPalette.warning700Xb45309,
     businessValue: 'Giảm thời gian dừng máy bất ngờ nhờ lịch bảo dưỡng định kỳ và phản ứng nhanh khi có sự cố thiết bị.',
     features: [
       'Hồ sơ lý lịch máy móc, công cụ và tài sản cố định',
@@ -101,8 +105,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'MN',
     category: 'Nền tảng dùng chung',
     tagline: 'Bảng tin, bài viết, bình luận và trao đổi nội bộ công ty.',
-    bg: Color(0xFFFFE4E6),
-    fg: Color(0xFFBE123C),
+    bg: WebPalette.danger50Xffe4e6,
+    fg: WebPalette.danger600Xbe123c,
     businessValue: 'Tin tức và thông báo của công ty đến đúng người ngay trên ERP, thay cho tin nhắn rời rạc qua nhiều kênh.',
     features: [
       'Bảng tin công ty với bài viết, thông báo và chuyên mục',
@@ -129,8 +133,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'TL',
     category: 'Ứng dụng mở rộng',
     tagline: 'Hỏi cách dùng ERP và số liệu trong phạm vi quyền hạn.',
-    bg: Color(0xFFFEF9C3),
-    fg: Color(0xFF854D0E),
+    bg: WebPalette.primary200Xfef9c3,
+    fg: WebPalette.warning800X854d0e,
     businessValue: 'Người dùng tự tra cách làm và số liệu của mình ngay trên ERP, giảm câu hỏi lặp lại gửi tới quản trị viên.',
     features: [
       'Hướng dẫn thao tác theo Hướng dẫn sử dụng, kèm link mở thẳng trang ERP',
@@ -143,8 +147,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'FIN',
     category: 'Tài chính & Quản trị',
     tagline: 'Phiếu thu, phiếu chi, chuyển tiền, tài khoản và hạch toán dòng tiền.',
-    bg: Color(0xFFCCFBF1),
-    fg: Color(0xFF0F766E),
+    bg: WebPalette.success100Xccfbf1,
+    fg: WebPalette.info800X0f766e,
     businessValue: 'Kiểm soát dòng tiền công ty trên một nơi: mọi khoản thu chi có người lập, người duyệt và dấu vết kiểm toán.',
     features: [
       'Phiếu thu, phiếu chi và lệnh chuyển tiền duyệt qua quy trình, ghi sổ tài khoản khi duyệt',
@@ -157,8 +161,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'WS',
     category: 'Ứng dụng mở rộng',
     tagline: 'Dự án, công việc, tài liệu và lịch biểu.',
-    bg: Color(0xFFDBEAFE),
-    fg: Color(0xFF1D4ED8),
+    bg: WebPalette.info100Xdbeafe,
+    fg: WebPalette.info600X1d4ed8,
     businessValue: 'Dự án, công việc cá nhân, tài liệu và lịch biểu gom vào một màn hình, biết rõ ai làm gì và bao giờ xong.',
     features: [
       'Không gian làm việc linh hoạt theo dự án và nhóm dự án',
@@ -171,8 +175,8 @@ Map<String, ModuleAppMetadata> get _metadataMap => {
     code: 'PQ',
     category: 'Tài sản & Kỹ thuật',
     tagline: 'Giám sát, phân tích chất lượng điện năng và đo lường phụ tải.',
-    bg: Color(0xFFFEF3C7),
-    fg: Color(0xFFD97706),
+    bg: WebPalette.primary100Xfef3c7,
+    fg: WebPalette.warning600Xd97706,
     businessValue: 'Phát hiện sớm sự cố sóng hài, sụt áp và tiết kiệm điện năng cho nhà máy.',
     features: [
       'Đo lường điện áp, dòng điện, công suất và hệ số cos phi',
@@ -194,8 +198,8 @@ ModuleAppMetadata _getMetadata(String key, String name) {
     code: initials.isNotEmpty ? initials : 'APP',
     category: 'Ứng dụng mở rộng',
     tagline: '',
-    bg: const Color(0xFFF1F5F9),
-    fg: const Color(0xFF475569),
+    bg: WebPalette.neutral100,
+    fg: WebPalette.neutral600,
     businessValue: '',
     features: const [],
   );
@@ -300,7 +304,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                         height: 4,
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFCBD5E1),
+                          color: WebPalette.neutral300,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -324,12 +328,12 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                             const SizedBox(width: 8),
                             Text(
                               m.name,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             ),
                           ],
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
@@ -339,7 +343,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const Divider(height: 1, color: WebPalette.neutral100),
 
               // Scrollable Content
               Flexible(
@@ -357,16 +361,16 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: m.isActive ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                              color: m.isActive ? WebPalette.success50Xdcfce7 : WebPalette.neutral100,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  m.isActive ? Icons.check_circle : Icons.pause_circle_outline,
+                                  m.isActive ? LucideIcons.circleCheck : LucideIcons.circlePause,
                                   size: 13,
-                                  color: m.isActive ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                  color: m.isActive ? WebPalette.success600X15803d : WebPalette.neutral500,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -374,7 +378,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: m.isActive ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                    color: m.isActive ? WebPalette.success600X15803d : WebPalette.neutral500,
                                   ),
                                 ),
                               ],
@@ -383,21 +387,21 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                           if (m.key.isNotEmpty)
                             Text(
                               '• Mã module: ${m.key}',
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                              style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                             ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: WebPalette.neutral200),
                             ),
                             child: Text(
                               meta.category,
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                              style: const TextStyle(fontSize: 11, color: WebPalette.neutral600, fontWeight: FontWeight.w500),
                             ),
                           ),
-                          Text('v${m.version}', style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                          Text('v${m.version}', style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -405,7 +409,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       // Description (Prioritize real description from API, fallback to metadata tagline)
                       Text(
                         m.description.trim().isNotEmpty ? m.description.trim() : meta.tagline,
-                        style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155), height: 1.45, fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral700, height: 1.45, fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(height: 18),
 
@@ -414,27 +418,27 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
+                            color: WebPalette.primary50,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFFEF3C7)),
+                            border: Border.all(color: WebPalette.primary100Xfef3c7),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: const [
-                                  Icon(Icons.auto_awesome, size: 16, color: Color(0xFFD97706)),
+                                  Icon(LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
                                   SizedBox(width: 6),
                                   Text(
                                     'Giá trị mang lại cho doanh nghiệp',
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 meta.businessValue,
-                                style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E), height: 1.4),
+                                style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e, height: 1.4),
                               ),
                             ],
                           ),
@@ -446,7 +450,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       if (meta.features.isNotEmpty) ...[
                         const Text(
                           'CÁC PHÂN HỆ & TÍNH NĂNG CỐT LÕI',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B), letterSpacing: 0.4),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.neutral500, letterSpacing: 0.4),
                         ),
                         const SizedBox(height: 10),
                         ...meta.features.map(
@@ -457,13 +461,13 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                               children: [
                                 const Padding(
                                   padding: EdgeInsets.only(top: 2),
-                                  child: Icon(Icons.check_circle_outline, size: 15, color: Color(0xFF10B981)),
+                                  child: Icon(LucideIcons.circleCheck, size: 15, color: WebPalette.success500X10b981),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     f,
-                                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E293B), height: 1.35),
+                                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800, height: 1.35),
                                   ),
                                 ),
                               ],
@@ -477,7 +481,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       if (_rolesWithAccess(m.key).isNotEmpty) ...[
                         const Text(
                           'VAI TRÒ ĐƯỢC TRUY CẬP',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B), letterSpacing: 0.4),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.neutral500, letterSpacing: 0.4),
                         ),
                         const SizedBox(height: 8),
                         Wrap(
@@ -487,12 +491,12 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                             (r) => Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: WebPalette.neutral100,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 '${r.name} (${r.userIds.length})',
-                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700, fontWeight: FontWeight.w500),
                               ),
                             ),
                           ).toList(),
@@ -505,16 +509,16 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFAFBFC),
+                          color: WebPalette.neutral50Xfafbfc,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFF1F3F6)),
+                          border: Border.all(color: WebPalette.neutral100Xf1f3f6),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Trạng thái phân bổ', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                            const Text('Trạng thái phân bổ', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                             const SizedBox(height: 2),
-                            Text(_statusText(m), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+                            Text(_statusText(m), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700)),
                           ],
                         ),
                       ),
@@ -535,15 +539,15 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                               messenger.showSnackBar(
                                 SnackBar(
                                   content: Text(ok ? 'Đã gửi yêu cầu kích hoạt phân hệ ${m.name}.' : 'Không thể gửi yêu cầu kích hoạt.'),
-                                  backgroundColor: ok ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                                  backgroundColor: ok ? WebPalette.success600X059669 : WebPalette.danger500,
                                 ),
                               );
                               _loadCatalog();
                             },
-                            icon: const Icon(Icons.send_rounded, size: 15, color: Color(0xFF2563EB)),
-                            label: const Text('Gửi yêu cầu kích hoạt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Color(0xFF2563EB))),
+                            icon: const Icon(LucideIcons.send, size: 15, color: WebPalette.info500),
+                            label: const Text('Gửi yêu cầu kích hoạt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: WebPalette.info500)),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFF93C5FD)),
+                              side: const BorderSide(color: WebPalette.info300X93c5fd),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                           ),
@@ -555,8 +559,8 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                           child: OutlinedButton(
                             onPressed: () => Navigator.pop(ctx),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF475569),
-                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              foregroundColor: WebPalette.neutral600,
+                              side: const BorderSide(color: WebPalette.neutral300),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                             child: const Text('Đóng', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
@@ -608,36 +612,36 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
     final inactiveCount = _modules.where((m) => !m.isActive).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Color(0xFF0F172A)),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'Ứng dụng Doanh nghiệp',
-          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
         ),
         actions: [
           Container(
             margin: const EdgeInsets.only(right: 14),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
+              color: WebPalette.primary100Xfef3c7,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: WebPalette.primary300Xfde68a),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: const [
-                Icon(Icons.workspace_premium_rounded, size: 14, color: Color(0xFFD97706)),
+                Icon(LucideIcons.award, size: 14, color: WebPalette.warning600Xd97706),
                 SizedBox(width: 4),
                 Text(
                   'Enterprise',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e),
                 ),
               ],
             ),
@@ -645,7 +649,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+          child: Divider(height: 1, color: WebPalette.neutral200),
         ),
       ),
       body: _isLoading
@@ -658,18 +662,18 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: TextField(
                       controller: _searchCtrl,
                       onChanged: (val) => setState(() => _searchQuery = val.trim()),
                       decoration: InputDecoration(
                         hintText: 'Tìm kiếm theo tên, chức năng...',
-                        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                        prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF64748B)),
+                        hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                        prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral500),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, size: 18, color: Color(0xFF94A3B8)),
+                                icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                                 onPressed: () {
                                   _searchCtrl.clear();
                                   setState(() => _searchQuery = '');
@@ -690,7 +694,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       children: [
                         const Text(
                           'Khám phá, quản trị và khởi tạo các module phân hệ nghiệp vụ vận hành cho tổ chức của bạn.',
-                          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
+                          style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4),
                         ),
                         const SizedBox(height: 12),
 
@@ -733,16 +737,16 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: isSel ? const Color(0xFF0F172A) : Colors.white,
+                                color: isSel ? WebPalette.neutral900 : Colors.white,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: isSel ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
+                                border: Border.all(color: isSel ? WebPalette.neutral900 : WebPalette.neutral200),
                               ),
                               child: Text(
                                 cat == 'ALL' ? 'Tất cả danh mục' : cat,
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                                  color: isSel ? Colors.white : const Color(0xFF475569),
+                                  color: isSel ? Colors.white : WebPalette.neutral600,
                                 ),
                               ),
                             ),
@@ -759,16 +763,16 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Center(
                         child: Column(
                           children: const [
-                            Icon(Icons.inventory_2_outlined, size: 36, color: Color(0xFF94A3B8)),
+                            Icon(LucideIcons.package, size: 36, color: WebPalette.neutral400),
                             SizedBox(height: 10),
                             Text(
                               'Không tìm thấy ứng dụng phù hợp',
-                              style: TextStyle(fontSize: 13, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                              style: TextStyle(fontSize: 13, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
@@ -795,16 +799,16 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isSelected ? WebPalette.neutral900 : WebPalette.neutral200),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : WebPalette.neutral600,
           ),
         ),
       ),
@@ -818,7 +822,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.015),
@@ -841,13 +845,19 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
-                  child: Text(
-                    meta.code,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      color: meta.fg,
-                      letterSpacing: -0.2,
+                  // Web gán icon cho phân hệ (Vị trí sử dụng icon, `module.*`) thì vẽ icon đó thay chữ viết tắt.
+                  child: BrandSlotIcon(
+                    slot: MobileIconSlots.forModuleKey(m.key),
+                    size: 26,
+                    color: meta.fg,
+                    fallback: Text(
+                      meta.code,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        color: meta.fg,
+                        letterSpacing: -0.2,
+                      ),
                     ),
                   ),
                 ),
@@ -866,7 +876,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                             style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -874,7 +884,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                         ),
                         Text(
                           'v${m.version}',
-                          style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                          style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                         ),
                       ],
                     ),
@@ -887,18 +897,18 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: WebPalette.neutral100,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             meta.category,
-                            style: const TextStyle(fontSize: 10, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                            style: const TextStyle(fontSize: 10, color: WebPalette.neutral600, fontWeight: FontWeight.w500),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: m.isActive ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                            color: m.isActive ? WebPalette.success50Xdcfce7 : WebPalette.neutral100,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -906,7 +916,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: m.isActive ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                              color: m.isActive ? WebPalette.success600X15803d : WebPalette.neutral500,
                             ),
                           ),
                         ),
@@ -915,7 +925,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                     const SizedBox(height: 6),
                     Text(
                       meta.tagline,
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), height: 1.35),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, height: 1.35),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -925,7 +935,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
           const SizedBox(height: 10),
 
           Row(
@@ -934,8 +944,8 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
               OutlinedButton(
                 onPressed: () => _showDetailBottomSheet(m, meta),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF334155),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  foregroundColor: WebPalette.neutral700,
+                  side: const BorderSide(color: WebPalette.neutral300),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   visualDensity: VisualDensity.compact,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -947,8 +957,6 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                 ElevatedButton(
                   onPressed: () => _showDetailBottomSheet(m, meta),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     visualDensity: VisualDensity.compact,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

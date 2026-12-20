@@ -6,6 +6,8 @@ import '../../data/serials/serial_repository.dart';
 import '../../domain/serials/serial_models.dart';
 import '../utils/inventory_scope.dart';
 import 'serial_labels.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Khai báo trước các số serial của một mã vật tư (web `SerialDeclareDialog`): chỉ ghi danh mục cá thể, chưa tính vào tồn.
 class SerialDeclareSheet extends StatefulWidget {
@@ -90,7 +92,7 @@ class _SerialDeclareSheetState extends State<SerialDeclareSheet> {
                   child: TextField(
                     decoration: InputDecoration(
                       hintText: 'inventory.serial.search_material'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 20),
+                      prefixIcon: const Icon(LucideIcons.search, size: 20),
                       isDense: true,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     ),
@@ -151,7 +153,7 @@ class _SerialDeclareSheetState extends State<SerialDeclareSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text('inventory.serial.declare'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text('inventory.serial.declare_hint'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+          Text('inventory.serial.declare_hint'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
           const SizedBox(height: 14),
           Text('inventory.serial.field_material'.tr(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
           const SizedBox(height: 4),
@@ -176,7 +178,7 @@ class _SerialDeclareSheetState extends State<SerialDeclareSheet> {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('inventory.serial.count_inline'.tr(args: {'n': serials.length}), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+            child: Text('inventory.serial.count_inline'.tr(args: {'n': serials.length}), style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
@@ -196,7 +198,7 @@ class _SerialDeclareSheetState extends State<SerialDeclareSheet> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))),
+            Text(_error!, style: const TextStyle(color: WebPalette.danger600Xb91c1c)),
           ],
           const SizedBox(height: 16),
           Row(children: [

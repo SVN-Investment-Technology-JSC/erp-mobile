@@ -9,6 +9,8 @@ import '../widgets/archive/archive_dossier_sheet.dart';
 import '../widgets/correspondence_outgoing_dialog.dart';
 import '../widgets/correspondence_intake_dialog.dart';
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn hình "Kho lưu trữ" (Correspondence Archive) đồng bộ 1:1 với Savina ERP Web
 class CorrespondenceArchiveScreen extends StatefulWidget {
@@ -119,13 +121,13 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
     final canRegister = _status.canRegister || _status.isTenantAdmin;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
+          icon: const Icon(LucideIcons.arrowLeft, color: WebPalette.neutral800),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -136,16 +138,16 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
               style: const TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: WebPalette.neutral900,
               ),
             ),
             Row(
               children: [
-                const Icon(Icons.home_outlined, size: 12, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.house, size: 12, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Text(
                   'correspondence.archive.breadcrumb'.tr(),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -155,7 +157,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
           // Nút Soạn công văn đi
           if (canCreateOutgoing)
             IconButton(
-              icon: const Icon(Icons.edit_document, color: Color(0xFF0284C7)),
+              icon: const Icon(LucideIcons.filePen, color: WebPalette.info700X0284c7),
               tooltip: 'correspondence.overview.action_compose_outgoing'.tr(),
               onPressed: () => CorrespondenceOutgoingDialog.show(
                 context,
@@ -165,7 +167,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
           // Nút Tiếp nhận công văn đến
           if (canRegister)
             IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF059669)),
+              icon: const Icon(LucideIcons.circlePlus, color: WebPalette.success600X059669),
               tooltip: 'correspondence.overview.action_register_incoming'.tr(),
               onPressed: () => CorrespondenceIntakeDialog.show(
                 context,
@@ -173,7 +175,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
               ),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
+            icon: const Icon(LucideIcons.refreshCw, color: WebPalette.neutral500),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -188,7 +190,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: WebPalette.neutral300),
               ),
               child: TextField(
                 controller: _searchController,
@@ -202,8 +204,8 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: 'correspondence.archive.search_hint'.tr(),
-                  hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                  hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? InkWell(
                           onTap: () {
@@ -212,7 +214,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                               _searchQuery = '';
                             });
                           },
-                          child: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                          child: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                         )
                       : null,
                   border: InputBorder.none,
@@ -223,7 +225,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
           ),
           Expanded(
             child: RefreshIndicator(
-              color: const Color(0xFF0284C7),
+              color: WebPalette.info700X0284c7,
               onRefresh: _loadData,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -255,7 +257,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                               _onlyArchived = val ?? false;
                             });
                           },
-                          activeColor: const Color(0xFF0284C7),
+                          activeColor: WebPalette.info700X0284c7, checkColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                         ),
                       ),
@@ -265,7 +267,7 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFF334155),
+                          color: WebPalette.neutral700,
                         ),
                       ),
                     ],
@@ -289,20 +291,20 @@ class _CorrespondenceArchiveScreenState extends State<CorrespondenceArchiveScree
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline_rounded, size: 40, color: Color(0xFFEF4444)),
+                        const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger400Xef4444),
                         const SizedBox(height: 10),
                         Text(
                           _errorMessage!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+                          style: const TextStyle(fontSize: 13, color: WebPalette.neutral600),
                         ),
                         const SizedBox(height: 12),
                         ElevatedButton.icon(
                           onPressed: _loadData,
-                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          icon: const Icon(LucideIcons.refreshCw, size: 16),
                           label: Text('common.retry'.tr()),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0284C7),
+                            backgroundColor: WebPalette.info700X0284c7,
                             foregroundColor: Colors.white,
                           ),
                         ),

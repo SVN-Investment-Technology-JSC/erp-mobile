@@ -7,6 +7,8 @@ import '../../domain/assets/inventory_asset_models.dart';
 import '../utils/inventory_scope.dart';
 import 'inventory_asset_ui.dart';
 import '../utils/inventory_number.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chọn serial (web `SerialPickerDrawer`). Xuất: chỉ serial đang ở kho xuất, Trong kho, Đạt.
 /// Nhập: gõ/quét serial mới. Trả `null` khi đóng không áp dụng.
@@ -167,7 +169,7 @@ class _SerialPickerState extends State<_SerialPicker> {
             controller: _scan,
             decoration: invInputDecoration(
               hint: 'inventory.assets.serial_scan_hint'.tr(),
-              suffix: IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), onPressed: _applyScan),
+              suffix: IconButton(icon: const Icon(LucideIcons.circlePlus, size: 20), onPressed: _applyScan),
             ),
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _applyScan(),
@@ -190,8 +192,8 @@ class _SerialPickerState extends State<_SerialPicker> {
                   .map((s) => InputChip(
                         label: Text(s, style: const TextStyle(fontSize: 12.5, fontFamily: 'monospace')),
                         onDeleted: () => setState(() => _selected.remove(s)),
-                        backgroundColor: const Color(0xFFEFF6FF),
-                        side: const BorderSide(color: Color(0xFFBFDBFE)),
+                        backgroundColor: WebPalette.neutral100Xeff6ff,
+                        side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                       ))
                   .toList(),
             ),
@@ -397,7 +399,7 @@ class _LotPickerState extends State<_LotPicker> {
                             style: const TextStyle(fontSize: 12, color: AppColors.slate500),
                           ),
                           if (o.blockedReasonKey != null)
-                            Text(o.blockedReasonKey!.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+                            Text(o.blockedReasonKey!.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309)),
                         ],
                       ),
                     ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HrmAnnualLeaveSummary {
   final double total;
@@ -137,9 +139,9 @@ class HrmDashboardHeroSection extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 42),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
             gradient: const LinearGradient(
-              colors: [Color(0xFFEAF2FF), Color(0xFFF3F8FF), Color(0xFFE6F0FF)],
+              colors: [WebPalette.info50Xeaf2ff, WebPalette.neutral50Xf3f8ff, WebPalette.info50Xe6f0ff],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
@@ -156,14 +158,14 @@ class HrmDashboardHeroSection extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F1F3D),
+                        color: WebPalette.info950X0f1f3d,
                         letterSpacing: -0.3,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '${vnWeekdayName(vnNow.weekday)}, $dateStr',
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                      style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
                     ),
                   ],
                 ),
@@ -177,14 +179,14 @@ class HrmDashboardHeroSection extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F1F3D),
+                      color: WebPalette.info950X0f1f3d,
                       height: 1.0,
                     ),
                   ),
                   const SizedBox(height: 3),
                   const Text(
                     'Giờ Việt Nam (UTC+7)',
-                    style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -203,10 +205,10 @@ class HrmDashboardHeroSection extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.event_available_rounded,
-                        iconBg: const Color(0xFFECFDF5),
-                        iconColor: const Color(0xFF059669),
-                        valueColor: const Color(0xFF047857),
+                        icon: LucideIcons.calendarCheck,
+                        iconBg: WebPalette.success50Xecfdf5,
+                        iconColor: WebPalette.success600X059669,
+                        valueColor: WebPalette.success700X047857,
                         label: 'Trạng thái hôm nay',
                         value: loading ? '...' : todayStateLabel,
                         onTap: onTapTimesheet,
@@ -215,10 +217,10 @@ class HrmDashboardHeroSection extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.calendar_month_rounded,
-                        iconBg: const Color(0xFFEFF6FF),
-                        iconColor: const Color(0xFF2563EB),
-                        valueColor: const Color(0xFF2563EB),
+                        icon: LucideIcons.calendarDays,
+                        iconBg: WebPalette.neutral100Xeff6ff,
+                        iconColor: WebPalette.info500,
+                        valueColor: WebPalette.info500,
                         label: 'Phép năm: dùng được / cả năm',
                         value: annual != null
                             ? '${formatHrmUnits(annual!.remaining)} / ${formatHrmUnits(annual!.total)} ngày'
@@ -233,10 +235,10 @@ class HrmDashboardHeroSection extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.assignment_outlined,
-                        iconBg: const Color(0xFFFFF7ED),
-                        iconColor: const Color(0xFFEA580C),
-                        valueColor: const Color(0xFFEA580C),
+                        icon: LucideIcons.clipboardList,
+                        iconBg: WebPalette.warning50Xfff7ed,
+                        iconColor: WebPalette.warning500Xea580c,
+                        valueColor: WebPalette.warning500Xea580c,
                         label: 'Đơn của tôi',
                         value: loading
                             ? '...'
@@ -249,8 +251,8 @@ class HrmDashboardHeroSection extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _kpiTile(
-                        icon: Icons.fact_check_outlined,
-                        iconBg: const Color(0xFFF5F3FF),
+                        icon: LucideIcons.clipboardCheck,
+                        iconBg: WebPalette.neutral100Xf5f3ff,
                         iconColor: const Color(0xFF7C3AED),
                         valueColor: const Color(0xFF7C3AED),
                         label: 'Bảng công tháng $monthNumber',
@@ -287,9 +289,9 @@ class HrmDashboardHeroSection extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
           boxShadow: const [
-            BoxShadow(color: Color(0x0A0F172A), blurRadius: 6, offset: Offset(0, 2)),
+            BoxShadow(color: WebPalette.neutral900A0a, blurRadius: 6, offset: Offset(0, 2)),
           ],
         ),
         child: Row(
@@ -313,7 +315,7 @@ class HrmDashboardHeroSection extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -375,8 +377,8 @@ class HrmDashboardLeaveCard extends StatelessWidget {
                       child: CircularProgressIndicator(
                         value: annual != null ? ratio : 0,
                         strokeWidth: 7,
-                        backgroundColor: const Color(0xFFE2E8F0),
-                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                        backgroundColor: WebPalette.neutral200,
+                        valueColor: const AlwaysStoppedAnimation<Color>(WebPalette.success500X10b981),
                       ),
                     ),
                     Column(
@@ -387,13 +389,13 @@ class HrmDashboardLeaveCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         if (annual != null)
                           Text(
                             '/ ${formatHrmUnits(annual!.total)}',
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500),
                           ),
                       ],
                     ),
@@ -405,19 +407,19 @@ class HrmDashboardLeaveCard extends StatelessWidget {
                 child: Column(
                   children: [
                     _leaveRow(
-                      const Color(0xFF2563EB),
+                      WebPalette.info500,
                       'Đã sử dụng',
                       annual != null ? '${formatHrmUnits(annual!.used)} ngày' : '—',
                     ),
                     const SizedBox(height: 8),
                     _leaveRow(
-                      const Color(0xFF10B981),
+                      WebPalette.success500X10b981,
                       'Dùng được',
                       annual != null ? '${formatHrmUnits(annual!.remaining)} ngày' : '—',
                     ),
                     const SizedBox(height: 8),
                     _leaveRow(
-                      const Color(0xFF94A3B8),
+                      WebPalette.neutral400,
                       'Đã đăng ký',
                       annual != null ? '${formatHrmUnits(annual!.pending)} ngày' : '—',
                     ),
@@ -432,8 +434,8 @@ class HrmDashboardLeaveCard extends StatelessWidget {
             child: OutlinedButton(
               onPressed: onCreateLeaveRequest,
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF2563EB),
-                side: const BorderSide(color: Color(0xFFBFDBFE)),
+                foregroundColor: WebPalette.info500,
+                side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -457,11 +459,11 @@ class HrmDashboardLeaveCard extends StatelessWidget {
           decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(label, style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569))),
+        Text(label, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600)),
         const Spacer(),
         Text(
           value,
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
         ),
       ],
     );
@@ -501,7 +503,7 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _cardHeader(
-            icon: const Icon(Icons.description_outlined, size: 17, color: Color(0xFF2563EB)),
+            icon: const Icon(LucideIcons.fileText, size: 17, color: WebPalette.info500),
             title: 'Bảng công tháng',
             actionLabel: 'Xem chi tiết',
             onAction: onViewDetail,
@@ -510,29 +512,29 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
           // Month stepper
           Row(
             children: [
-              _stepBtn(Icons.chevron_left_rounded, () => onStepMonth(-1)),
+              _stepBtn(LucideIcons.chevronLeft, () => onStepMonth(-1)),
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.calendar_today_outlined, size: 13, color: Color(0xFF475569)),
+                    const Icon(LucideIcons.calendar, size: 13, color: WebPalette.neutral600),
                     const SizedBox(width: 6),
                     Text(
                       'Tháng ${month.toString().padLeft(2, '0')}/$year',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              _stepBtn(Icons.chevron_right_rounded, () => onStepMonth(1)),
+              _stepBtn(LucideIcons.chevronRight, () => onStepMonth(1)),
               if (loading) ...[
                 const SizedBox(width: 10),
                 const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -545,11 +547,11 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
             spacing: 10,
             runSpacing: 4,
             children: const [
-              _LegendDot(color: Color(0xFF10B981), label: 'Đã chấm công'),
-              _LegendDot(color: Color(0xFFF59E0B), label: 'Đi trễ'),
-              _LegendDot(color: Color(0xFFEF4444), label: 'Vắng mặt'),
-              _LegendDot(color: Color(0xFF2563EB), label: 'Nghỉ phép'),
-              _LegendDot(color: Color(0xFFCBD5E1), label: 'Chưa tới'),
+              _LegendDot(color: WebPalette.success500X10b981, label: 'Đã chấm công'),
+              _LegendDot(color: WebPalette.warning500, label: 'Đi trễ'),
+              _LegendDot(color: WebPalette.danger400Xef4444, label: 'Vắng mặt'),
+              _LegendDot(color: WebPalette.info500, label: 'Nghỉ phép'),
+              _LegendDot(color: WebPalette.neutral300, label: 'Chưa tới'),
             ],
           ),
           const SizedBox(height: 10),
@@ -587,9 +589,9 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
 
               return Container(
                 decoration: BoxDecoration(
-                  color: isToday ? const Color(0xFFEFF6FF) : Colors.transparent,
+                  color: isToday ? WebPalette.neutral100Xeff6ff : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
-                  border: isToday ? Border.all(color: const Color(0xFF93C5FD)) : null,
+                  border: isToday ? Border.all(color: WebPalette.info300X93c5fd) : null,
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -599,7 +601,7 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
-                        color: isToday ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
+                        color: isToday ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -631,35 +633,35 @@ class HrmDashboardMonthCalendarCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         alignment: Alignment.center,
-        child: Icon(icon, size: 17, color: const Color(0xFF475569)),
+        child: Icon(icon, size: 17, color: WebPalette.neutral600),
       ),
     );
   }
 
   Color? _dotColorForDay(HrmBoardDay? day, String iso, String todayIso) {
     if (day == null) {
-      return iso.compareTo(todayIso) > 0 ? const Color(0xFFE2E8F0) : null;
+      return iso.compareTo(todayIso) > 0 ? WebPalette.neutral200 : null;
     }
     switch (day.status.toUpperCase()) {
       case 'PRESENT':
       case 'TRIP':
-        return const Color(0xFF10B981);
+        return WebPalette.success500X10b981;
       case 'LATE':
       case 'EARLY_LEAVE':
       case 'LATE_EARLY':
       case 'ABNORMAL':
-        return const Color(0xFFF59E0B);
+        return WebPalette.warning500;
       case 'ABSENT':
-        return const Color(0xFFEF4444);
+        return WebPalette.danger400Xef4444;
       case 'ANNUAL_LEAVE':
       case 'PAID_LEAVE':
       case 'UNPAID_LEAVE':
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case 'FUTURE':
-        return const Color(0xFFCBD5E1);
+        return WebPalette.neutral300;
       default:
         return null;
     }
@@ -697,9 +699,9 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _statBox(
-                  bg: const Color(0xFFECFDF5),
-                  color: const Color(0xFF059669),
-                  icon: Icons.event_available_outlined,
+                  bg: WebPalette.success50Xecfdf5,
+                  color: WebPalette.success600X059669,
+                  icon: LucideIcons.calendarCheck,
                   value: formatHrmUnits(workdays),
                   label: 'Ngày công',
                 ),
@@ -707,9 +709,9 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _statBox(
-                  bg: const Color(0xFFFFF7ED),
-                  color: const Color(0xFFEA580C),
-                  icon: Icons.access_time_rounded,
+                  bg: WebPalette.warning50Xfff7ed,
+                  color: WebPalette.warning500Xea580c,
+                  icon: LucideIcons.clock,
                   value: '$lateDays',
                   label: 'Đi trễ',
                 ),
@@ -721,9 +723,9 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _statBox(
-                  bg: const Color(0xFFFEF2F2),
-                  color: const Color(0xFFDC2626),
-                  icon: Icons.warning_amber_rounded,
+                  bg: WebPalette.danger50Xfef2f2,
+                  color: WebPalette.danger500,
+                  icon: LucideIcons.triangleAlert,
                   value: '$missingDays',
                   label: 'Thiếu công',
                 ),
@@ -731,9 +733,9 @@ class HrmDashboardMonthTotalsCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _statBox(
-                  bg: const Color(0xFFF5F3FF),
+                  bg: WebPalette.neutral100Xf5f3ff,
                   color: const Color(0xFF7C3AED),
-                  icon: Icons.calendar_today_outlined,
+                  icon: LucideIcons.calendar,
                   value: '$leaveDays',
                   label: 'Nghỉ phép',
                 ),
@@ -790,7 +792,7 @@ class _LegendDot extends StatelessWidget {
       children: [
         Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+        Text(label, style: const TextStyle(fontSize: 11, color: WebPalette.neutral600)),
       ],
     );
   }
@@ -811,7 +813,7 @@ class _WeekdayCell extends StatelessWidget {
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
-            color: isSunday ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+            color: isSunday ? WebPalette.danger500 : WebPalette.neutral500,
           ),
         ),
       ),
@@ -826,9 +828,9 @@ Widget _dashboardCard({required Widget child}) {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE2E8F0)),
+      border: Border.all(color: WebPalette.neutral200),
       boxShadow: const [
-        BoxShadow(color: Color(0x060F172A), blurRadius: 6, offset: Offset(0, 2)),
+        BoxShadow(color: WebPalette.neutral900A06, blurRadius: 6, offset: Offset(0, 2)),
       ],
     ),
     child: child,
@@ -850,7 +852,7 @@ Widget _cardHeader({
       Expanded(
         child: Text(
           title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
         ),
       ),
       InkWell(
@@ -863,9 +865,9 @@ Widget _cardHeader({
             children: [
               Text(
                 actionLabel,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info500),
               ),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF2563EB)),
+              const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
             ],
           ),
         ),

@@ -4,10 +4,12 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../utils/finance_format.dart';
 import '../common/finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô nhập dùng chung của form phiếu (web `ui/form-parts.tsx`: Field, FormSection, MoneyInput).
 
-const _labelStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155));
+const _labelStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700);
 const _hintStyle = TextStyle(fontSize: 11.5, color: FinanceColors.muted, height: 1.35);
 
 InputDecoration voucherInputDecoration({String? hint, Widget? suffix, bool disabled = false}) => InputDecoration(
@@ -15,7 +17,7 @@ InputDecoration voucherInputDecoration({String? hint, Widget? suffix, bool disab
       hintText: hint,
       hintStyle: const TextStyle(fontSize: 13.5, color: FinanceColors.faint),
       filled: true,
-      fillColor: disabled ? const Color(0xFFF1F5F9) : Colors.white,
+      fillColor: disabled ? WebPalette.neutral100 : Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
       suffixIcon: suffix,
       suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -56,7 +58,7 @@ class _VoucherFormSectionState extends State<VoucherFormSection> {
                 AnimatedRotation(
                   turns: _open ? 0 : -0.25,
                   duration: const Duration(milliseconds: 150),
-                  child: const Icon(Icons.expand_more_rounded, size: 20, color: FinanceColors.text),
+                  child: const Icon(LucideIcons.chevronDown, size: 20, color: FinanceColors.text),
                 ),
                 const SizedBox(width: 4),
                 Expanded(
@@ -99,7 +101,7 @@ class VoucherField extends StatelessWidget {
           Text.rich(
             TextSpan(children: [
               TextSpan(text: label),
-              if (required) const TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444))),
+              if (required) const TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444)),
               if (locked)
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
@@ -108,7 +110,7 @@ class VoucherField extends StatelessWidget {
                     triggerMode: TooltipTriggerMode.tap,
                     child: const Padding(
                       padding: EdgeInsets.only(left: 4),
-                      child: Icon(Icons.lock_outline_rounded, size: 13, color: FinanceColors.faint),
+                      child: Icon(LucideIcons.lock, size: 13, color: FinanceColors.faint),
                     ),
                   ),
                 ),
@@ -336,10 +338,10 @@ class VoucherDateInput extends StatelessWidget {
           suffix: clearable && !empty && enabled
               ? IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: FinanceColors.muted),
+                  icon: const Icon(LucideIcons.x, size: 18, color: FinanceColors.muted),
                   onPressed: () => onChanged(''),
                 )
-              : const Icon(Icons.calendar_today_outlined, size: 17, color: FinanceColors.muted),
+              : const Icon(LucideIcons.calendar, size: 17, color: FinanceColors.muted),
         ),
         child: Text(
           empty ? '' : formatFinanceDate(value),

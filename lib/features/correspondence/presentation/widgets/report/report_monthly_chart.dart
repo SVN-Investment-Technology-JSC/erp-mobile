@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Biểu đồ phân bổ công văn đến và đi theo từng tháng (T1 - T12)
 class ReportMonthlyChart extends StatelessWidget {
@@ -27,7 +28,7 @@ class ReportMonthlyChart extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -49,14 +50,14 @@ class ReportMonthlyChart extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               Row(
                 children: [
-                  _buildLegendItem(const Color(0xFF2563EB), 'correspondence.report.chart.legend_incoming'.tr()),
+                  _buildLegendItem(WebPalette.info500, 'correspondence.report.chart.legend_incoming'.tr()),
                   const SizedBox(width: 12),
-                  _buildLegendItem(const Color(0xFFF59E0B), 'correspondence.report.chart.legend_outgoing'.tr()),
+                  _buildLegendItem(WebPalette.warning500, 'correspondence.report.chart.legend_outgoing'.tr()),
                 ],
               ),
             ],
@@ -88,7 +89,7 @@ class ReportMonthlyChart extends StatelessWidget {
                           Container(
                             height: 120,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: WebPalette.neutral50,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             alignment: Alignment.bottomCenter,
@@ -101,7 +102,7 @@ class ReportMonthlyChart extends StatelessWidget {
                                     width: double.infinity,
                                     height: max(incomingHeight, 3.0),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB),
+                                      color: WebPalette.info500,
                                       borderRadius: outgoingHeight > 0
                                           ? const BorderRadius.vertical(top: Radius.circular(3))
                                           : BorderRadius.circular(3),
@@ -113,7 +114,7 @@ class ReportMonthlyChart extends StatelessWidget {
                                     width: double.infinity,
                                     height: max(outgoingHeight, 3.0),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF59E0B),
+                                      color: WebPalette.warning500,
                                       borderRadius: incomingHeight > 0
                                           ? const BorderRadius.vertical(bottom: Radius.circular(3))
                                           : BorderRadius.circular(3),
@@ -133,8 +134,8 @@ class ReportMonthlyChart extends StatelessWidget {
                                   ? FontWeight.w700
                                   : FontWeight.w500,
                               color: (row.incoming > 0 || row.outgoing > 0)
-                                  ? const Color(0xFF0F172A)
-                                  : const Color(0xFF94A3B8),
+                                  ? WebPalette.neutral900
+                                  : WebPalette.neutral400,
                             ),
                           ),
                         ],
@@ -168,7 +169,7 @@ class ReportMonthlyChart extends StatelessWidget {
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w500,
-            color: Color(0xFF64748B),
+            color: WebPalette.neutral500,
           ),
         ),
       ],

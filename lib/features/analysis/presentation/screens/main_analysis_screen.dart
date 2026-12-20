@@ -7,6 +7,7 @@ import '../widgets/components/threshold_controls_panel.dart';
 import '../widgets/components/processing_results_panel.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class MainAnalysisScreen extends StatelessWidget {
   const MainAnalysisScreen({super.key});
@@ -137,7 +138,7 @@ class MainAnalysisScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(
-                          Icons.dashboard_customize_outlined,
+                          LucideIcons.layoutDashboard,
                           size: 72,
                           color: AppColors.slate300,
                         ),

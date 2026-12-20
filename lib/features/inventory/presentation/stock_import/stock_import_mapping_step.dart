@@ -4,6 +4,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import 'stock_import_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn mẫu liên kết cột (web `presetOptions`).
 class StockImportPresetOption {
@@ -64,16 +66,16 @@ class StockImportMappingStep extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
+        color: WebPalette.neutral100Xf0fdf4,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFBBF7D0)),
+        border: Border.all(color: WebPalette.success100Xbbf7d0),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.auto_awesome, size: 17, color: Color(0xFF16A34A)),
+          const Icon(LucideIcons.sparkles, size: 17, color: WebPalette.success500),
           const SizedBox(width: 8),
           Text('inventory.stock_import.preset_label'.tr(),
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF166534))),
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.success700X166534)),
         ]),
         const SizedBox(height: 8),
         SearchableDropdownField<StockImportPresetOption>(
@@ -89,7 +91,7 @@ class StockImportMappingStep extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           OutlinedButton.icon(
             onPressed: onRescan,
-            icon: const Icon(Icons.auto_awesome, size: 14, color: Color(0xFF2563EB)),
+            icon: const Icon(LucideIcons.sparkles, size: 14, color: WebPalette.info500),
             label: Text('inventory.stock_import.rescan'.tr()),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.slate700,
@@ -106,8 +108,8 @@ class StockImportMappingStep extends StatelessWidget {
           OutlinedButton(
             onPressed: onSaveProfile,
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF15803D),
-              side: const BorderSide(color: Color(0xFF86EFAC)),
+              foregroundColor: WebPalette.success600X15803d,
+              side: const BorderSide(color: WebPalette.success300X86efac),
               minimumSize: const Size(0, 34),
               textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
@@ -120,9 +122,9 @@ class StockImportMappingStep extends StatelessWidget {
 
   Widget _category(StockImportCategory cat) {
     final (icon, color) = switch (cat) {
-      StockImportCategory.identity => (Icons.inventory_2_outlined, const Color(0xFF2563EB)),
-      StockImportCategory.stock => (Icons.apartment_outlined, const Color(0xFF0891B2)),
-      StockImportCategory.cost => (Icons.layers_outlined, const Color(0xFFD97706)),
+      StockImportCategory.identity => (LucideIcons.package, WebPalette.info500),
+      StockImportCategory.stock => (LucideIcons.building2, WebPalette.info700X0891b2),
+      StockImportCategory.cost => (LucideIcons.layers, WebPalette.warning600Xd97706),
     };
     final rules = stockImportFieldRules.where((r) => r.category == cat).toList();
     return Container(
@@ -175,7 +177,7 @@ class StockImportMappingStep extends StatelessWidget {
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.slate900)),
           ),
           rule.required
-              ? _badge('inventory.stock_import.required'.tr(), const Color(0xFFFEE2E2), const Color(0xFFB91C1C))
+              ? _badge('inventory.stock_import.required'.tr(), WebPalette.danger50Xfee2e2, WebPalette.danger600Xb91c1c)
               : Text('inventory.stock_import.optional'.tr(),
                   style: const TextStyle(fontSize: 11.5, color: AppColors.slate400)),
         ]),
@@ -205,9 +207,9 @@ class StockImportMappingStep extends StatelessWidget {
           if (val.isEmpty)
             Text('inventory.stock_import.conf_skip'.tr(), style: const TextStyle(fontSize: 11.5, color: AppColors.slate300))
           else if (conf == StockImportConfidence.exact)
-            _badge('inventory.stock_import.conf_exact'.tr(), const Color(0xFFDCFCE7), const Color(0xFF15803D))
+            _badge('inventory.stock_import.conf_exact'.tr(), WebPalette.success50Xdcfce7, WebPalette.success600X15803d)
           else if (conf == StockImportConfidence.high)
-            _badge('inventory.stock_import.conf_high'.tr(), const Color(0xFFE0F2FE), const Color(0xFF0369A1))
+            _badge('inventory.stock_import.conf_high'.tr(), WebPalette.info100Xe0f2fe, WebPalette.info800X0369a1)
           else
             _badge('inventory.stock_import.conf_user'.tr(), AppColors.slate100, AppColors.slate600),
           const SizedBox(width: 10),

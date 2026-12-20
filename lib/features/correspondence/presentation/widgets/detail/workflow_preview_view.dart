@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/correspondence_models.dart';
 import '../../../utils/correspondence_flow_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ô chọn quy trình và xem trước các bước theo thứ tự đồng bộ 1:1 với Savina Web WorkflowPicker
 class WorkflowPreviewView extends StatelessWidget {
@@ -65,7 +67,7 @@ class WorkflowPreviewView extends StatelessWidget {
         // Label
         Text(
           'correspondence.workflow.label'.tr(),
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
         ),
         const SizedBox(height: 6),
 
@@ -75,7 +77,7 @@ class WorkflowPreviewView extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: WebPalette.neutral300),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
@@ -83,12 +85,12 @@ class WorkflowPreviewView extends StatelessWidget {
               value: selectedWorkflowId.isNotEmpty ? selectedWorkflowId : null,
               hint: Row(
                 children: [
-                  const Icon(Icons.search, size: 16, color: Color(0xFF94A3B8)),
+                  const Icon(LucideIcons.search, size: 16, color: WebPalette.neutral400),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       auto != null ? 'correspondence.workflow.by_config'.tr(args: {'name': auto.name}) : 'correspondence.workflow.none_active'.tr(),
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral500),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -102,10 +104,10 @@ class WorkflowPreviewView extends StatelessWidget {
                       onTap: () => onWorkflowChanged(''),
                       child: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 4),
-                        child: Icon(Icons.close, size: 16, color: Color(0xFF94A3B8)),
+                        child: Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                       ),
                     ),
-                  const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                 ],
               ),
               items: usable.map((w) {
@@ -113,12 +115,12 @@ class WorkflowPreviewView extends StatelessWidget {
                   value: w.id,
                   child: Row(
                     children: [
-                      const Icon(Icons.account_tree_outlined, size: 15, color: Color(0xFF0284C7)),
+                      const Icon(LucideIcons.network, size: 15, color: WebPalette.info700X0284c7),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           w.name,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF1E293B)),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: WebPalette.neutral800),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -137,7 +139,7 @@ class WorkflowPreviewView extends StatelessWidget {
           isExplicit
               ? 'correspondence.workflow.explicit_note'.tr()
               : 'correspondence.workflow.default_note'.tr(),
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
         ),
         const SizedBox(height: 10),
 
@@ -147,9 +149,9 @@ class WorkflowPreviewView extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,13 +195,13 @@ class WorkflowPreviewView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: WebPalette.primary50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: WebPalette.primary300Xfde68a),
             ),
             child: Text(
               'correspondence.workflow.none_for_flow'.tr(),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.warning700Xb45309),
             ),
           ),
       ],
@@ -215,7 +217,7 @@ class WorkflowPreviewView extends StatelessWidget {
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF1E293B),
+            color: WebPalette.neutral800,
           ),
         ),
         const SizedBox(height: 2),
@@ -225,7 +227,7 @@ class WorkflowPreviewView extends StatelessWidget {
             subtitle,
             style: const TextStyle(
               fontSize: 12,
-              color: Color(0xFF64748B),
+              color: WebPalette.neutral500,
               height: 1.3,
             ),
           ),

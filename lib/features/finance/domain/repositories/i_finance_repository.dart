@@ -93,6 +93,7 @@ abstract class IFinanceRepository {
   Future<void> deleteAttachment(String voucherId, String attachmentId);
 
   /* Báo cáo */
+  /// `accountId`: một mã hoặc nhiều mã cách nhau dấu phẩy (rỗng = mọi tài khoản).
   Future<FinanceReport> getReport({required String from, required String to, String? accountId, String? projectId});
   Future<FinanceLedgerReport> getLedgerReport({
     required String from,

@@ -6,6 +6,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../data/connect_push_registrar.dart';
 import '../connect_style.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Quyền thông báo của hệ điều hành (thay được khi test).
 abstract class ConnectNotifyPermission {
@@ -98,15 +100,15 @@ class _ConnectNotifyBannerState extends State<ConnectNotifyBanner> {
     if (!_show) return const SizedBox.shrink();
     return Container(
       key: const Key('notifyBanner'),
-      color: const Color(0xFFF0FDFA),
+      color: WebPalette.neutral100Xf0fdfa,
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
       child: Row(
         children: [
-          const Icon(Icons.notifications_active_outlined, size: 20, color: ConnectStyle.brandDark),
+          const Icon(LucideIcons.bellRing, size: 20, color: ConnectStyle.brandDark),
           const SizedBox(width: 10),
           Expanded(child: Text('connect.notify.prompt'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: ConnectStyle.ink))),
           TextButton(key: const Key('notifyEnable'), style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: ConnectStyle.brandDark), onPressed: _enable, child: Text('connect.notify.enable'.tr())),
-          IconButton(key: const Key('notifyDismiss'), tooltip: 'connect.common.cancel'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(Icons.close_rounded, size: 18), onPressed: _dismiss),
+          IconButton(key: const Key('notifyDismiss'), tooltip: 'connect.common.cancel'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.x, size: 18), onPressed: _dismiss),
         ],
       ),
     );

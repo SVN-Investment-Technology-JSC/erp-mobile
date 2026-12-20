@@ -12,6 +12,8 @@ import '../widgets/dialogs/comp_off_adjust_dialog.dart';
 import '../widgets/components/comp_off_conversion_view.dart';
 import '../widgets/components/comp_off_classify_view.dart';
 import '../widgets/components/comp_off_action_bar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class LeaveBalancesScreen extends StatefulWidget {
   static final Map<int, List<HrmLeaveBalanceItem>> _balancesCache = {};
@@ -331,13 +333,13 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(LucideIcons.chevronLeft, size: 20),
           tooltip: 'common.back'.tr(),
           onPressed: () => Navigator.pop(context),
         ),
@@ -350,7 +352,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             ),
             Text(
               'leave.header.breadcrumb'.tr(args: {'year': _selectedYear}),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
@@ -372,7 +374,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     '$_selectedYear',
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
-                  const Icon(Icons.arrow_drop_down, color: Colors.white, size: 20),
+                  const Icon(LucideIcons.chevronDown, color: Colors.white, size: 20),
                 ],
               ),
             ),
@@ -382,7 +384,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             ],
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadData,
           ),
@@ -396,7 +398,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(10),
               ),
               padding: const EdgeInsets.all(3),
@@ -406,7 +408,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     child: _buildSubTab(
                       index: 0,
                       label: 'leave.tab.balances'.tr(),
-                      icon: Icons.calendar_view_month_rounded,
+                      icon: LucideIcons.calendarDays,
                       count: _balances.length,
                     ),
                   ),
@@ -415,7 +417,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     child: _buildSubTab(
                       index: 1,
                       label: 'Quỹ nghỉ bù',
-                      icon: Icons.more_time_rounded,
+                      icon: LucideIcons.clockPlus,
                       count: _compOffBalances.isNotEmpty ? _compOffBalances.length : null,
                     ),
                   ),
@@ -424,7 +426,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     child: _buildSubTab(
                       index: 2,
                       label: 'leave.tab.adjustments'.tr(),
-                      icon: Icons.history_rounded,
+                      icon: LucideIcons.history,
                       count: _adjustments.isNotEmpty ? _adjustments.length : null,
                     ),
                   ),
@@ -436,10 +438,10 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
           // 2. Body view
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFFD9AB00)))
+                ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xd9ab00))
                 : RefreshIndicator(
                     onRefresh: _loadData,
-                    color: const Color(0xFFD9AB00),
+                    color: WebPalette.primary600Xd9ab00,
                     child: _activeTab == 0
                         ? _buildBalancesView()
                         : (_activeTab == 1 ? _buildCompOffView() : _buildAdjustmentsView()),
@@ -471,7 +473,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
           color: isSelected ? Colors.white : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           boxShadow: isSelected
-              ? const [BoxShadow(color: Color(0x100F172A), blurRadius: 4, offset: Offset(0, 1))]
+              ? const [BoxShadow(color: WebPalette.neutral900A10, blurRadius: 4, offset: Offset(0, 1))]
               : null,
         ),
         child: Row(
@@ -480,7 +482,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             Icon(
               icon,
               size: 13.5,
-              color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+              color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,
             ),
             const SizedBox(width: 4),
             Flexible(
@@ -491,7 +493,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                  color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,
                 ),
               ),
             ),
@@ -500,12 +502,12 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFE2E8F0) : const Color(0xFFCBD5E1),
+                  color: isSelected ? WebPalette.neutral200 : WebPalette.neutral300,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '$count',
-                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
               ),
             ],
@@ -541,7 +543,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: TextField(
               controller: _searchCtrl,
@@ -554,11 +556,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'leave.search_hint'.tr(),
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() {
@@ -591,18 +593,18 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: _selectedDept != 'ALL' ? const Color(0xFFEFF6FF) : Colors.white,
+                    color: _selectedDept != 'ALL' ? WebPalette.neutral100Xeff6ff : Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: _selectedDept != 'ALL' ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0),
+                      color: _selectedDept != 'ALL' ? WebPalette.info300X93c5fd : WebPalette.neutral200,
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        Icons.business_rounded,
+                        LucideIcons.building2,
                         size: 15,
-                        color: _selectedDept != 'ALL' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                        color: _selectedDept != 'ALL' ? WebPalette.info500 : WebPalette.neutral500,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -611,7 +613,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: _selectedDept != 'ALL' ? FontWeight.bold : FontWeight.w500,
-                            color: _selectedDept != 'ALL' ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+                            color: _selectedDept != 'ALL' ? WebPalette.info600X1d4ed8 : WebPalette.neutral900,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -626,11 +628,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                           },
                           child: const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 2),
-                            child: Icon(Icons.close, size: 14, color: Color(0xFF1D4ED8)),
+                            child: Icon(LucideIcons.x, size: 14, color: WebPalette.info600X1d4ed8),
                           ),
                         ),
                       ] else ...[
-                        const Icon(Icons.arrow_drop_down, size: 18, color: Color(0xFF64748B)),
+                        const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                       ],
                     ],
                   ),
@@ -648,15 +650,15 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.swap_vert_rounded, size: 16, color: Color(0xFF64748B)),
+                    const Icon(LucideIcons.arrowDownUp, size: 16, color: WebPalette.neutral500),
                     const SizedBox(width: 4),
                     Text(
                       sortLabel,
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                     ),
                   ],
                 ),
@@ -693,11 +695,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             children: [
               Text(
                 'leave.list_title'.tr(args: {'count': totalFiltered}),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
               Text(
                 'leave.showing'.tr(args: {'shown': displayed.length, 'total': totalFiltered}),
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
             ],
           ),
@@ -711,9 +713,9 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             alignment: Alignment.center,
             child: Column(
               children: [
-                const Icon(Icons.person_search_outlined, size: 44, color: Color(0xFF94A3B8)),
+                const Icon(LucideIcons.userSearch, size: 44, color: WebPalette.neutral400),
                 const SizedBox(height: 10),
-                Text('leave.empty_filtered'.tr(), style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                Text('leave.empty_filtered'.tr(), style: TextStyle(color: WebPalette.neutral500, fontSize: 13)),
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: () {
@@ -725,7 +727,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       _currentPage = 1;
                     });
                   },
-                  icon: const Icon(Icons.refresh, size: 14),
+                  icon: const Icon(LucideIcons.refreshCw, size: 14),
                   label: Text('leave.filter.reset'.tr(), style: TextStyle(fontSize: 12)),
                 ),
               ],
@@ -745,14 +747,14 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       _currentPage++;
                     });
                   },
-                  icon: const Icon(Icons.expand_more_rounded, size: 18),
+                  icon: const Icon(LucideIcons.chevronDown, size: 18),
                   label: Text(
                     'leave.load_more'.tr(args: {'count': totalFiltered - displayed.length}),
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF2563EB),
-                    backgroundColor: const Color(0xFFEFF6FF),
+                    foregroundColor: WebPalette.info500,
+                    backgroundColor: WebPalette.neutral100Xeff6ff,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   ),
@@ -794,7 +796,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                   margin: const EdgeInsets.only(top: 10, bottom: 8),
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -803,10 +805,10 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                     children: [
                       Text(
                         'leave.dept.select'.tr(),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const Icon(LucideIcons.x, size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -817,7 +819,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: TextField(
@@ -825,7 +827,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
                         hintText: 'leave.dept.search_hint'.tr(),
-                        prefixIcon: Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                        prefixIcon: Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       ),
@@ -833,11 +835,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                const Divider(height: 1, color: WebPalette.neutral100),
                 Expanded(
                   child: ListView.separated(
                     itemCount: depts.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                     itemBuilder: (c, i) {
                       final dept = depts[i];
                       final isSelected = _selectedDept == dept;
@@ -849,16 +851,16 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                       return ListTile(
                         dense: true,
                         leading: Icon(
-                          dept == 'ALL' ? Icons.apps_rounded : Icons.business_rounded,
+                          dept == 'ALL' ? LucideIcons.layoutGrid : LucideIcons.building2,
                           size: 18,
-                          color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                          color: isSelected ? WebPalette.info500 : WebPalette.neutral500,
                         ),
                         title: Text(
                           label,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                            color: isSelected ? WebPalette.info500 : WebPalette.neutral900,
                           ),
                         ),
                         trailing: Row(
@@ -867,7 +869,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: isSelected ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
+                                color: isSelected ? WebPalette.info100Xdbeafe : WebPalette.neutral100,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -875,13 +877,13 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                                  color: isSelected ? WebPalette.info600X1d4ed8 : WebPalette.neutral500,
                                 ),
                               ),
                             ),
                             if (isSelected) ...[
                               const SizedBox(width: 8),
-                              const Icon(Icons.check_rounded, size: 18, color: Color(0xFF2563EB)),
+                              const Icon(LucideIcons.check, size: 18, color: WebPalette.info500),
                             ],
                           ],
                         ),
@@ -906,11 +908,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
 
   void _showSortPickerSheet() {
     final options = [
-      {'key': 'NAME', 'label': 'leave.sort.name'.tr(), 'icon': Icons.sort_by_alpha_rounded},
-      {'key': 'REMAINING_DESC', 'label': 'leave.sort.remaining_desc'.tr(), 'icon': Icons.arrow_downward_rounded},
-      {'key': 'REMAINING_ASC', 'label': 'leave.sort.remaining_asc'.tr(), 'icon': Icons.arrow_upward_rounded},
-      {'key': 'USED_DESC', 'label': 'leave.sort.used_desc'.tr(), 'icon': Icons.event_busy_rounded},
-      {'key': 'CODE', 'label': 'leave.sort.code'.tr(), 'icon': Icons.tag_rounded},
+      {'key': 'NAME', 'label': 'leave.sort.name'.tr(), 'icon': LucideIcons.arrowDownAZ},
+      {'key': 'REMAINING_DESC', 'label': 'leave.sort.remaining_desc'.tr(), 'icon': LucideIcons.arrowDown},
+      {'key': 'REMAINING_ASC', 'label': 'leave.sort.remaining_asc'.tr(), 'icon': LucideIcons.arrowUp},
+      {'key': 'USED_DESC', 'label': 'leave.sort.used_desc'.tr(), 'icon': LucideIcons.calendarX},
+      {'key': 'CODE', 'label': 'leave.sort.code'.tr(), 'icon': LucideIcons.hash},
     ];
 
     showAppModalBottomSheet(
@@ -928,22 +930,22 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
           children: [
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text('leave.sort.sheet_title'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              child: Text('leave.sort.sheet_title'.tr(), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
             ),
             const SizedBox(height: 8),
             for (final opt in options)
               ListTile(
                 dense: true,
-                leading: Icon(opt['icon'] as IconData, size: 18, color: _sortBy == opt['key'] ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                leading: Icon(opt['icon'] as IconData, size: 18, color: _sortBy == opt['key'] ? WebPalette.info500 : WebPalette.neutral500),
                 title: Text(
                   opt['label'] as String,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: _sortBy == opt['key'] ? FontWeight.bold : FontWeight.w500,
-                    color: _sortBy == opt['key'] ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                    color: _sortBy == opt['key'] ? WebPalette.info500 : WebPalette.neutral900,
                   ),
                 ),
-                trailing: _sortBy == opt['key'] ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF2563EB)) : null,
+                trailing: _sortBy == opt['key'] ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null,
                 onTap: () {
                   setState(() => _sortBy = opt['key'] as String);
                   Navigator.pop(ctx);
@@ -976,16 +978,16 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isSelected ? WebPalette.neutral900 : WebPalette.neutral200),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : WebPalette.neutral600,
           ),
         ),
       ),
@@ -1068,7 +1070,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(expired > 0 ? 'Đã hết hạn $expired lô quỹ nghỉ bù.' : 'Không có lô nào quá hạn.'),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: WebPalette.success500X10b981,
           ),
         );
         _loadData();
@@ -1076,7 +1078,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Không chạy được hết hạn lô. Vui lòng thử lại.'),
-            backgroundColor: Color(0xFFEF4444),
+            backgroundColor: WebPalette.danger400Xef4444,
           ),
         );
       }
@@ -1104,7 +1106,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Đã xuất thông tin số dư của ${rows.length} nhân viên (Quy_Nghi_Bu.xlsx).'),
-        backgroundColor: const Color(0xFF10B981),
+        backgroundColor: WebPalette.success500X10b981,
       ),
     );
   }
@@ -1128,22 +1130,22 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.file_upload_outlined, size: 20, color: Color(0xFF2563EB)),
+                  child: const Icon(LucideIcons.upload, size: 20, color: WebPalette.info500),
                 ),
                 const SizedBox(width: 10),
                 const Text(
                   'Import Excel quỹ nghỉ bù',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             const Text(
               'Cấu trúc tệp Excel chuẩn gồm các cột:\n• Mã nhân viên (employeeCode)\n• Số ngày (days: dương để cộng quỹ, âm để trừ quỹ)\n• Lý do (reason: bắt buộc)\n• Hạn dùng (expiresOn: YYYY-MM-DD, tuỳ chọn)',
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.45),
+              style: TextStyle(fontSize: 12.5, color: WebPalette.neutral600, height: 1.45),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -1151,7 +1153,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(ctx),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
+                  backgroundColor: WebPalette.info500,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1181,7 +1183,7 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: TextField(
               controller: _compOffSearchCtrl,
@@ -1194,11 +1196,11 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Tìm theo mã hoặc tên nhân viên',
-                hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                 suffixIcon: _compOffSearchQuery.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear, size: 16),
+                        icon: const Icon(LucideIcons.x, size: 16),
                         onPressed: () {
                           _compOffSearchCtrl.clear();
                           setState(() {
@@ -1223,14 +1225,14 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: WebPalette.neutral100Xeff6ff,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: WebPalette.info200Xbfdbfe),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF2563EB)),
+                    Icon(LucideIcons.info, size: 18, color: WebPalette.info500),
                     SizedBox(width: 8),
                     Expanded(
                       child: Column(
@@ -1238,12 +1240,12 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
                         children: [
                           Text(
                             'Quỹ nghỉ bù',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.info800X1e3a8a),
                           ),
                           SizedBox(height: 2),
                           Text(
                             'Giờ làm thêm vượt trần của tháng đã chốt công được quy đổi thành ngày nghỉ bù. Nghỉ bù được dùng theo bước nửa ngày, lấy từ lô gần hết hạn trước.',
-                            style: TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF), height: 1.35),
+                            style: TextStyle(fontSize: 11.5, color: WebPalette.info700X1e40af, height: 1.35),
                           ),
                         ],
                       ),
@@ -1316,20 +1318,20 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
           children: [
             Text(
               'Danh sách nhân viên (${filtered.length})',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
             ),
             PopupMenuButton<String>(
               initialValue: _compOffSortBy,
               onSelected: (val) => setState(() => _compOffSortBy = val),
               child: Row(
                 children: [
-                  const Icon(Icons.sort_rounded, size: 14, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.arrowUpDown, size: 14, color: WebPalette.neutral500),
                   const SizedBox(width: 4),
                   Text(
                     _compOffSortBy == 'AVAILABLE_DESC'
                         ? 'Còn lại nhiều nhất'
                         : (_compOffSortBy == 'AVAILABLE_ASC' ? 'Còn lại ít nhất' : 'Tên A-Z'),
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -1359,23 +1361,23 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.event_available_outlined, size: 15, color: Color(0xFF475569)),
+                  const Icon(LucideIcons.calendarCheck, size: 15, color: WebPalette.neutral600),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text.rich(
                       TextSpan(
                         text: 'Hạn dùng chung của quỹ nghỉ bù: ',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                        style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600),
                         children: [
                           TextSpan(
                             text: formatted,
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                           ),
                         ],
                       ),
@@ -1395,21 +1397,21 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: const Column(
               children: [
-                Icon(Icons.more_time_rounded, size: 40, color: Color(0xFF94A3B8)),
+                Icon(LucideIcons.clockPlus, size: 40, color: WebPalette.neutral400),
                 SizedBox(height: 10),
                 Text(
                   'Chưa có nhân viên nào phát sinh quỹ nghỉ bù',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                 ),
                 SizedBox(height: 4),
                 Text(
                   'Dữ liệu số dư quỹ nghỉ bù sẽ hiển thị khi nhân viên làm thêm vượt trần được quy đổi hoặc được điều chỉnh.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               ],
             ),
@@ -1452,16 +1454,16 @@ class _LeaveBalancesScreenState extends State<LeaveBalancesScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF0F172A) : Colors.white,
+          color: isActive ? WebPalette.neutral900 : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isActive ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isActive ? WebPalette.neutral900 : WebPalette.neutral200),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 11,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? Colors.white : const Color(0xFF475569),
+            color: isActive ? Colors.white : WebPalette.neutral600,
           ),
         ),
       ),

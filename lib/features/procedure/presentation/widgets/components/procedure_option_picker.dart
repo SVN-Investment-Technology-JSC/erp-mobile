@@ -1,6 +1,8 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một lựa chọn trong hộp chọn có tìm kiếm.
 class ProcedureOption<T> {
@@ -100,9 +102,9 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(widget.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                    child: Text(widget.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: WebPalette.neutral900)),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -113,7 +115,7 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: 'procedure.picker.search'.tr(),
-                  prefixIcon: const Icon(Icons.search, size: 18),
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -126,8 +128,8 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
                   if (widget.clearLabel != null)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.clear, size: 18, color: Color(0xFF64748B)),
-                      title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                      leading: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral500),
+                      title: Text(widget.clearLabel!, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
                       onTap: () => Navigator.pop(context, ProcedureOptionResult<T>(null)),
                     ),
                   if (shown.isEmpty)
@@ -137,7 +139,7 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
                         child: Text(
                           widget.emptyText ?? 'procedure.picker.empty'.tr(),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
                         ),
                       ),
                     ),
@@ -145,17 +147,17 @@ class _OptionPickerBodyState<T> extends State<_OptionPickerBody<T>> {
                     ListTile(
                       dense: true,
                       selected: option.value == widget.selected,
-                      selectedTileColor: const Color(0xFFEFF6FF),
+                      selectedTileColor: WebPalette.neutral100Xeff6ff,
                       title: Text(option.label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       subtitle: (option.subtitle ?? '').isEmpty
                           ? null
-                          : Text(option.subtitle!, style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                          : Text(option.subtitle!, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                       trailing: option.badge == null
                           ? null
                           : Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(6)),
-                              child: Text(option.badge!, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
+                              decoration: BoxDecoration(color: WebPalette.info100Xdbeafe, borderRadius: BorderRadius.circular(6)),
+                              child: Text(option.badge!, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8)),
                             ),
                       onTap: () => Navigator.pop(context, ProcedureOptionResult<T>(option.value)),
                     ),

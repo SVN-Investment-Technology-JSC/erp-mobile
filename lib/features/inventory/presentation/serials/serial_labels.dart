@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Nhãn và màu của serial (web `inventory-labels.ts`, `stock-state-badges.tsx`).
 class SerialLabels {
@@ -17,28 +18,28 @@ class SerialLabels {
   static Color stockColor(String? s) {
     switch (s) {
       case 'IN_STOCK':
-        return const Color(0xFF047857);
+        return WebPalette.success700X047857;
       case 'ISSUED':
-        return const Color(0xFF1D4ED8);
+        return WebPalette.info600X1d4ed8;
       case 'IN_TRANSIT':
-        return const Color(0xFFB45309);
+        return WebPalette.warning700Xb45309;
       case 'SCRAPPED':
-        return const Color(0xFF991B1B);
+        return WebPalette.danger700X991b1b;
       default:
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
     }
   }
 
   static Color qualityColor(String s) {
     switch (s) {
       case 'PASSED':
-        return const Color(0xFF047857);
+        return WebPalette.success700X047857;
       case 'QUARANTINE':
-        return const Color(0xFFB45309);
+        return WebPalette.warning700Xb45309;
       case 'DEFECTIVE':
-        return const Color(0xFF991B1B);
+        return WebPalette.danger700X991b1b;
       default:
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
     }
   }
 }

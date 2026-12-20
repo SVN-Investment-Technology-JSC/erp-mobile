@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bảng Tiến độ dự án
 /// Đồng bộ 1:1 với Web React `reports-view.tsx`
@@ -27,16 +29,16 @@ class _WorkspaceReportProjectsProgressSectionState
     switch (status.toLowerCase()) {
       case 'active':
       case 'running':
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case 'planning':
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
       case 'completed':
-        return const Color(0xFF16A34A);
+        return WebPalette.success500;
       case 'archived':
       case 'cancelled':
-        return const Color(0xFF94A3B8);
+        return WebPalette.neutral400;
       default:
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
     }
   }
 
@@ -70,7 +72,7 @@ class _WorkspaceReportProjectsProgressSectionState
 
   Widget _buildClickableCount(int count, VoidCallback? onTap, {bool isDanger = false}) {
     if (count <= 0) {
-      return const Text('0', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)));
+      return const Text('0', style: TextStyle(fontSize: 12, color: WebPalette.neutral400));
     }
     return InkWell(
       onTap: onTap,
@@ -82,7 +84,7 @@ class _WorkspaceReportProjectsProgressSectionState
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+            color: isDanger ? WebPalette.danger500 : WebPalette.info500,
             decoration: TextDecoration.underline,
           ),
         ),
@@ -100,11 +102,11 @@ class _WorkspaceReportProjectsProgressSectionState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: const Center(
           child: Text('Chưa có dự án nào trong phạm vi.',
-              style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+              style: TextStyle(color: WebPalette.neutral400, fontSize: 12)),
         ),
       );
     }
@@ -120,7 +122,7 @@ class _WorkspaceReportProjectsProgressSectionState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -134,7 +136,7 @@ class _WorkspaceReportProjectsProgressSectionState
         children: [
           const Text(
             'Tiến độ dự án',
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
           const SizedBox(height: 12),
 
@@ -146,15 +148,15 @@ class _WorkspaceReportProjectsProgressSectionState
               dataRowMaxHeight: 50,
               horizontalMargin: 8,
               columnSpacing: 16,
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
+              headingRowColor: WidgetStateProperty.all(WebPalette.neutral50),
               columns: const [
-                DataColumn(label: Text('MÃ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('DỰ ÁN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('TRẠNG THÁI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('TIẾN ĐỘ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('VIỆC', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
-                DataColumn(label: Text('KỲ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)))),
+                DataColumn(label: Text('MÃ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('DỰ ÁN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('TRẠNG THÁI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('TIẾN ĐỘ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('VIỆC', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('QUÁ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
+                DataColumn(label: Text('KỲ HẠN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500))),
               ],
               rows: pageItems.map((row) {
                 final statusColor = _getStatusColor(row.status);
@@ -164,7 +166,7 @@ class _WorkspaceReportProjectsProgressSectionState
                     DataCell(
                       Text(
                         row.projectCode,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                       ),
                     ),
                     DataCell(
@@ -172,7 +174,7 @@ class _WorkspaceReportProjectsProgressSectionState
                         constraints: const BoxConstraints(maxWidth: 160),
                         child: Text(
                           row.projectName,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -201,19 +203,19 @@ class _WorkspaceReportProjectsProgressSectionState
                               child: LinearProgressIndicator(
                                 value: row.progressPercent / 100,
                                 minHeight: 6,
-                                backgroundColor: const Color(0xFFE2E8F0),
+                                backgroundColor: WebPalette.neutral200,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  row.progressPercent >= 80 ? const Color(0xFF2563EB) : const Color(0xFFEA580C),
+                                  row.progressPercent >= 80 ? WebPalette.info500 : WebPalette.warning500Xea580c,
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text('${row.progressPercent}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
+                          Text('${row.progressPercent}%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral700)),
                         ],
                       ),
                     ),
-                    DataCell(Text('${row.closedItems}/${row.totalItems}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569)))),
+                    DataCell(Text('${row.closedItems}/${row.totalItems}', style: const TextStyle(fontSize: 12, color: WebPalette.neutral600))),
                     DataCell(
                       _buildClickableCount(
                         row.overdueItems,
@@ -224,7 +226,7 @@ class _WorkspaceReportProjectsProgressSectionState
                     DataCell(
                       Text(
                         '${_formatDate(row.startDate)} → ${_formatDate(row.endDate)}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                       ),
                     ),
                   ],
@@ -240,21 +242,21 @@ class _WorkspaceReportProjectsProgressSectionState
             children: [
               Text(
                 '${startIndex + 1}–$endIndex / ${list.length}',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.chevron_left, size: 18),
+                icon: const Icon(LucideIcons.chevronLeft, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _page > 1 ? () => setState(() => _page--) : null,
               ),
               Text(
                 '$_page / $totalPages',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right, size: 18),
+                icon: const Icon(LucideIcons.chevronRight, size: 18),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: _page < totalPages ? () => setState(() => _page++) : null,

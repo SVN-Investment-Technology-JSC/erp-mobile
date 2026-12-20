@@ -10,6 +10,7 @@ import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_staff_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh bạ khách của NHÂN VIÊN. Ít chạm nhất: "Nhắn tin" một chạm, "Thêm khách" tạo khách trước + link/QR, tạo nhóm từ danh bạ,
 /// thấy khả năng liên lạc (kênh báo tin) và người phụ trách. Nút nào backend/quyền chưa có thì ẨN (không hiện rồi báo lỗi).
@@ -192,13 +193,13 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
               key: const Key('selectGroupMode'),
               tooltip: 'connect.customers.new_group'.tr(),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: Icon(_selecting ? Icons.close_rounded : Icons.group_add_outlined),
+              icon: Icon(_selecting ? LucideIcons.x : LucideIcons.userPlus),
               onPressed: () => setState(() { _selecting = !_selecting; _picked.clear(); }),
             ),
         ],
       ),
       floatingActionButton: _caps.create && !_selecting
-          ? FloatingActionButton.extended(key: const Key('addCustomer'), backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, onPressed: _create, icon: const Icon(Icons.person_add_alt_1_rounded), label: Text('connect.customers.add'.tr()))
+          ? FloatingActionButton.extended(key: const Key('addCustomer'), backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, onPressed: _create, icon: const Icon(LucideIcons.userPlus), label: Text('connect.customers.add'.tr()))
           : null,
       bottomNavigationBar: _selecting && _picked.isNotEmpty
           ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(key: const Key('createGroupButton'), style: ConnectStyle.primaryButton(), onPressed: _createGroup, child: Text('connect.customers.create_group'.tr(args: {'n': _picked.length})))))
@@ -212,7 +213,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
               key: const Key('customerSearch'),
               controller: _searchCtl,
               textInputAction: TextInputAction.search,
-              decoration: ConnectStyle.field('connect.customers.search'.tr(), prefix: const Icon(Icons.search_rounded)).copyWith(isDense: true),
+              decoration: ConnectStyle.field('connect.customers.search'.tr(), prefix: const Icon(LucideIcons.search)).copyWith(isDense: true),
               onSubmitted: (_) => _load(),
             ),
           ),
@@ -265,7 +266,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
                     key: Key('message_${c.id}'),
                     style: FilledButton.styleFrom(minimumSize: const Size(48, 44)),
                     onPressed: () => _message(c),
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                    icon: const Icon(LucideIcons.messageCircle, size: 18),
                     label: Text('connect.customers.message'.tr()),
                   ),
                 ],
@@ -276,7 +277,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
             PopupMenuButton<String>(
               key: Key('more_${c.id}'),
               tooltip: '',
-              icon: const Icon(Icons.more_vert_rounded),
+              icon: const Icon(LucideIcons.ellipsisVertical),
               onSelected: (v) {
                 switch (v) {
                   case 'group':
@@ -377,20 +378,20 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                OutlinedButton.icon(key: const Key('newCopy'), style: _btn, icon: const Icon(Icons.copy_rounded, size: 18), label: Text('connect.invite.sheet.copy'.tr()), onPressed: () => Clipboard.setData(ClipboardData(text: c.link))),
-                OutlinedButton.icon(key: const Key('newShare'), style: _btn, icon: const Icon(Icons.ios_share_rounded, size: 18), label: Text('connect.invite.sheet.share'.tr()), onPressed: () => widget.share(widget.shareText(c.link), 'connect.invite.sheet.share_subject'.tr())),
+                OutlinedButton.icon(key: const Key('newCopy'), style: _btn, icon: const Icon(LucideIcons.copy, size: 18), label: Text('connect.invite.sheet.copy'.tr()), onPressed: () => Clipboard.setData(ClipboardData(text: c.link))),
+                OutlinedButton.icon(key: const Key('newShare'), style: _btn, icon: const Icon(LucideIcons.share, size: 18), label: Text('connect.invite.sheet.share'.tr()), onPressed: () => widget.share(widget.shareText(c.link), 'connect.invite.sheet.share_subject'.tr())),
                 if (widget.directory.caps.zalo && (c.customer.phone ?? '').isNotEmpty)
                   OutlinedButton.icon(
                     key: const Key('newZalo'),
                     style: _btn,
-                    icon: const Icon(Icons.chat_rounded, size: 18),
+                    icon: const Icon(LucideIcons.messageCircle, size: 18),
                     label: Text('connect.invite.sheet.zalo'.tr()),
                     onPressed: () async {
                       final ok = await widget.directory.sendZaloInvite(c.customer.id).catchError((_) => false);
                       if (mounted) setState(() => _zaloResult = ok ? 'connect.invite.sheet.zalo_sent'.tr() : 'connect.inbox.error'.tr());
                     },
                   ),
-                FilledButton(key: const Key('newOpen'), style: FilledButton.styleFrom(backgroundColor: ConnectStyle.brand, minimumSize: const Size(48, 48)), onPressed: () => Navigator.pop(context, c), child: Text('connect.customers.open_chat'.tr())),
+                FilledButton(key: const Key('newOpen'), style: FilledButton.styleFrom(backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, minimumSize: const Size(48, 48)), onPressed: () => Navigator.pop(context, c), child: Text('connect.customers.open_chat'.tr())),
               ],
             ),
           ],

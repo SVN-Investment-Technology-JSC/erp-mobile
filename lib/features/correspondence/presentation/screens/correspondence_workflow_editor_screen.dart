@@ -5,6 +5,8 @@ import '../../domain/repositories/i_correspondence_repository.dart';
 import '../../utils/correspondence_config_logic.dart';
 import '../utils/correspondence_error.dart';
 import '../widgets/config/config_fields.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thêm / sửa một quy trình duyệt công văn (web `WorkflowDialog`): tên, điều kiện áp dụng, ô đầu, các bước ở giữa
 /// (phòng ban xử lý, văn thư kiểm tra, lãnh đạo duyệt / bút phê) và ô cuối. Giữ nguyên mọi trường lạ của bước khi lưu.
@@ -117,7 +119,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
         content: Text('correspondence.config.discard_note'.tr()),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('correspondence.config.keep_editing'.tr())),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('correspondence.config.discard'.tr(), style: const TextStyle(color: Color(0xFFDC2626)))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('correspondence.config.discard'.tr(), style: const TextStyle(color: WebPalette.danger500))),
         ],
       ),
     );
@@ -161,7 +163,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
         if (leave && context.mounted) Navigator.pop(context);
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: WebPalette.neutral50,
         appBar: AppBar(
           title: Text(
             '${widget.workflow == null ? 'common.add'.tr() : 'common.edit'.tr()} ${incoming ? 'correspondence.config.workflow_incoming_noun'.tr() : 'correspondence.config.workflow_outgoing_noun'.tr()}',
@@ -212,25 +214,25 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
             ),
             _section('correspondence.config.applies_when_title'.tr(), [
               ..._conditionFields(_conditions, (next) => setState(() => _conditions = next), prefix: 'correspondence.config.applies_when'.tr()),
-              Text('correspondence.config.applies_when_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              Text('correspondence.config.applies_when_hint'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
             ]),
             Container(
               margin: const EdgeInsets.symmetric(vertical: 8),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(8)),
               child: Wrap(
                 spacing: 4,
                 runSpacing: 2,
                 children: [
                   for (var i = 0; i < labels.length; i++) ...[
-                    Text(labels[i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1E3A8A))),
-                    if (i < labels.length - 1) const Icon(Icons.arrow_forward, size: 13, color: Color(0xFF64748B)),
+                    Text(labels[i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.info800X1e3a8a)),
+                    if (i < labels.length - 1) const Icon(LucideIcons.arrowRight, size: 13, color: WebPalette.neutral500),
                   ],
                 ],
               ),
             ),
             if (widget.directory.units.isEmpty && widget.directory.people.isEmpty)
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('correspondence.config.org_degraded'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
+              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('correspondence.config.org_degraded'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309))),
             _section('${'correspondence.config.start_cell'.tr()} · ${incoming ? 'correspondence.config.start_incoming_sub'.tr() : 'correspondence.config.start_outgoing_sub'.tr()}', [
               TextField(
                 controller: _startName,
@@ -249,7 +251,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
                 ),
               _assignNextSwitch(-1),
             ]),
-            if (_steps.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text('correspondence.config.no_steps'.tr(), style: const TextStyle(color: Color(0xFF64748B)))),
+            if (_steps.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text('correspondence.config.no_steps'.tr(), style: const TextStyle(color: WebPalette.neutral500))),
             for (var i = 0; i < _steps.length; i++) _stepCard(i, labels),
             Wrap(
               spacing: 8,
@@ -259,7 +261,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
                     onPressed: _busy || _steps.length >= CorrespondenceConfigLogic.maxWorkflowSteps
                         ? null
                         : () => setState(() => _steps.add(CorrespondenceConfigLogic.blankStep(type, _steps.length))),
-                    icon: const Icon(Icons.add, size: 16),
+                    icon: const Icon(LucideIcons.plus, size: 16),
                     label: Text(CorrespondenceConfigLogic.stepTypeLabel(type), style: const TextStyle(fontSize: 12)),
                   ),
               ],
@@ -303,7 +305,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
                 if (_endActor != null) ..._ruleDetail(_endActor!, (rule) => setState(() => _endActor = rule)),
               ],
             ]),
-            if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626)))),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500))),
             const SizedBox(height: 40),
           ],
         ),
@@ -315,7 +317,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
     return Container(
       margin: const EdgeInsets.only(top: 8, bottom: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.neutral200)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -454,7 +456,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
       key: ValueKey(step['key']),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFCBD5E1))),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.neutral300)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -466,9 +468,9 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                 ),
               ),
-              IconButton(icon: const Icon(Icons.arrow_upward, size: 18), onPressed: index == 0 || _busy ? null : () => _moveStep(index, -1)),
-              IconButton(icon: const Icon(Icons.arrow_downward, size: 18), onPressed: index == _steps.length - 1 || _busy ? null : () => _moveStep(index, 1)),
-              IconButton(icon: const Icon(Icons.close, size: 18, color: Color(0xFFDC2626)), onPressed: _busy ? null : () => setState(() => _steps.removeAt(index))),
+              IconButton(icon: const Icon(LucideIcons.arrowUp, size: 18), onPressed: index == 0 || _busy ? null : () => _moveStep(index, -1)),
+              IconButton(icon: const Icon(LucideIcons.arrowDown, size: 18), onPressed: index == _steps.length - 1 || _busy ? null : () => _moveStep(index, 1)),
+              IconButton(icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.danger500), onPressed: _busy ? null : () => setState(() => _steps.removeAt(index))),
             ],
           ),
           ConfigSelectField(
@@ -523,7 +525,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
               onChanged: _busy ? null : (v) => v ? _patchStep(index, {'directs': true}) : _patchStep(index, {}, remove: ['directs']),
             ),
             if (CorrespondenceConfigLogic.directsWithoutProcess(_steps, index))
-              Text('correspondence.config.directs_warning'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309))),
+              Text('correspondence.config.directs_warning'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.warning700Xb45309)),
           ] else if (type == 'process') ...[
             ConfigMultiField(
               label: 'correspondence.config.fixed_units'.tr(),
@@ -609,7 +611,7 @@ class _CorrespondenceWorkflowEditorScreenState extends State<CorrespondenceWorkf
           ],
           const SizedBox(height: 8),
           if (type == 'process')
-            Text('correspondence.config.process_return_note'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)))
+            Text('correspondence.config.process_return_note'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500))
           else
             ConfigSelectField(
               label: 'correspondence.config.reject_to'.tr(),

@@ -15,6 +15,7 @@ import '../crm_routes.dart';
 import '../utils/crm_scope.dart';
 import 'sheets/crm_customer_form_sheet.dart';
 import 'widgets/crm_customer_kind_pill.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách khách hàng trong phạm vi dữ liệu (web `customers/customer-list.tsx`): tìm theo mã, tên, MST; lọc nhóm,
 /// phân loại, người phụ trách; phân trang theo số trang; "Thêm khách hàng" (quyền ghi) xong mở hồ sơ.
@@ -131,7 +132,7 @@ class _CrmCustomersScreenState extends State<CrmCustomersScreen> {
                 if (_list.loading && _list.items.isEmpty)
                   const CrmStateView(loading: true)
                 else if (_list.items.isEmpty)
-                  CrmStateView(emptyIcon: Icons.people_outline_rounded, emptyText: 'crm.customers.empty'.tr())
+                  CrmStateView(emptyIcon: LucideIcons.users, emptyText: 'crm.customers.empty'.tr())
                 else
                   ValueListenableBuilder<List<CrmPerson>>(
                     valueListenable: _scope.people,

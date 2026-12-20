@@ -12,6 +12,7 @@ import '../common/crm_select.dart';
 import '../utils/crm_scope.dart';
 import 'crm_fulfillment_ui.dart';
 import '../../../../core/utils/money_input_formatter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Lập hợp đồng (phần đầu; dòng giá khung, đợt thanh toán thêm ở màn chi tiết) hoặc sửa phần đầu hợp đồng Nháp
 /// (web `ContractFormDialog`). [draft] điền sẵn khi lập mới (web `initialDraft`, vd. từ kết quả trúng thầu).
@@ -256,9 +257,9 @@ class _ContractFormSheetState extends State<_ContractFormSheet> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: WebPalette.neutral100Xeff6ff,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: WebPalette.info200Xbfdbfe),
               ),
               child: Text(
                 'crm.contracts.form.quote_preview_info'.tr(args: {
@@ -266,7 +267,7 @@ class _ContractFormSheetState extends State<_ContractFormSheet> {
                   'count': _quotePreview!.lines.length,
                   'total': formatCrmMoney(_quotePreview!.totalAmount),
                 }),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF1E3A8A), fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 12, color: WebPalette.info800X1e3a8a, fontWeight: FontWeight.w500),
               ),
             ),
         ],

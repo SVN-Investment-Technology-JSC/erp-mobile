@@ -5,13 +5,15 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/maintenance_occurrence.dart' show MaintText;
 import '../../../../core/theme/text_scale.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màu và khung dùng chung của các màn Bảo trì (cùng bảng màu với màn chi tiết phiếu).
-const Color maintBlue = Color(0xFF2563EB);
-const Color maintRed = Color(0xFFDC2626);
-const Color maintGreen = Color(0xFF16A34A);
-const Color maintAmber = Color(0xFFD97706);
-const Color maintBorder = Color(0xFFE2E8F0);
+const Color maintBlue = WebPalette.info500;
+const Color maintRed = WebPalette.danger500;
+const Color maintGreen = WebPalette.success500;
+const Color maintAmber = WebPalette.warning600Xd97706;
+const Color maintBorder = WebPalette.neutral200;
 
 /// Dịch một câu [MaintText] của lớp domain.
 String maintTx(MaintText t) => t.key.tr(args: t.args);
@@ -94,7 +96,7 @@ class MaintSearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
-          prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate400),
+          prefixIcon: const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
           filled: true,
           fillColor: Colors.white,
           isDense: true,
@@ -148,13 +150,13 @@ class MaintDropdown extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: WebPalette.neutral300),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
             isExpanded: true,
             value: options.any((o) => o.value == value) ? value : options.first.value,
-            icon: const Icon(Icons.arrow_drop_down, size: 20, color: AppColors.slate500),
+            icon: const Icon(LucideIcons.chevronDown, size: 20, color: AppColors.slate500),
             items: [
               for (final o in options)
                 DropdownMenuItem(value: o.value, child: Text(o.label, style: const TextStyle(fontSize: 12.5), overflow: TextOverflow.ellipsis)),
@@ -185,7 +187,7 @@ class MaintEmpty extends StatelessWidget {
           border: Border.all(color: maintBorder),
         ),
         child: Column(children: [
-          Icon(icon, size: 40, color: const Color(0xFFCBD5E1)),
+          Icon(icon, size: 40, color: WebPalette.neutral300),
           const SizedBox(height: 12),
           Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: AppColors.slate500, height: 1.45)),
           if (action != null) ...[const SizedBox(height: 12), action!],
@@ -288,7 +290,7 @@ class _OptionSheetState extends State<_OptionSheet> {
                   onChanged: (v) => setState(() => _q = v),
                   decoration: InputDecoration(
                     hintText: widget.searchHint ?? 'maintenance.plan.pick_search'.tr(),
-                    prefixIcon: const Icon(Icons.search, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -299,16 +301,16 @@ class _OptionSheetState extends State<_OptionSheet> {
               child: ListView(children: [
                 if (widget.clearLabel != null)
                   ListTile(
-                    leading: const Icon(Icons.block, color: AppColors.slate500),
+                    leading: const Icon(LucideIcons.ban, color: AppColors.slate500),
                     title: Text(widget.clearLabel!),
-                    trailing: (widget.currentValue ?? '').isEmpty ? const Icon(Icons.check, color: maintBlue) : null,
+                    trailing: (widget.currentValue ?? '').isEmpty ? const Icon(LucideIcons.check, color: maintBlue) : null,
                     onTap: () => Navigator.pop(context, MaintOption('', widget.clearLabel!)),
                   ),
                 for (final o in list)
                   ListTile(
                     title: Text(o.label, style: const TextStyle(fontSize: 14)),
                     subtitle: o.subtitle == null ? null : Text(o.subtitle!, style: const TextStyle(fontSize: 12)),
-                    trailing: o.value == widget.currentValue ? const Icon(Icons.check, color: maintBlue) : null,
+                    trailing: o.value == widget.currentValue ? const Icon(LucideIcons.check, color: maintBlue) : null,
                     onTap: () => Navigator.pop(context, o),
                   ),
                 if (list.isEmpty)
@@ -361,7 +363,7 @@ class MaintPickerField extends StatelessWidget {
           decoration: BoxDecoration(
             color: enabled ? Colors.white : AppColors.slate100,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: error != null ? maintRed : const Color(0xFFCBD5E1)),
+            border: Border.all(color: error != null ? maintRed : WebPalette.neutral300),
           ),
           child: Row(children: [
             Expanded(
@@ -369,10 +371,10 @@ class MaintPickerField extends StatelessWidget {
                 hasValue ? value! : placeholder,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, color: hasValue ? const Color(0xFF0F172A) : AppColors.slate400),
+                style: TextStyle(fontSize: 13.5, color: hasValue ? WebPalette.neutral900 : AppColors.slate400),
               ),
             ),
-            const Icon(Icons.arrow_drop_down, color: AppColors.slate500),
+            const Icon(LucideIcons.chevronDown, color: AppColors.slate500),
           ]),
         ),
       ),
@@ -400,7 +402,7 @@ Future<bool> confirmMaintenance(
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('maintenance.occ.cancel'.tr())),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? maintRed : maintBlue),
+          style: FilledButton.styleFrom(backgroundColor: danger ? maintRed : maintBlue, foregroundColor: Colors.white),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(confirmLabel),
         ),

@@ -5,6 +5,8 @@ import '../../data/hrm_post_approval_service.dart';
 import '../../domain/post_approval_edit_logic.dart';
 import '../../domain/post_approval_edit_models.dart';
 import 'hrm_post_approval_changes_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mục "Đã chỉnh sửa sau duyệt (n)" trong chi tiết đơn (duyệt và đơn của tôi): danh sách các lần chỉnh sửa mới nhất
 /// trước; bấm một lần để xem từng trường cũ -> mới, hậu quả, lý do, người sửa và căn cứ thẩm quyền.
@@ -75,11 +77,11 @@ class _HrmPostApprovalHistorySectionState extends State<HrmPostApprovalHistorySe
         children: [
           Row(
             children: [
-              const Icon(Icons.history_rounded, size: 16, color: Color(0xFF4338CA)),
+              const Icon(LucideIcons.history, size: 16, color: WebPalette.info500X4338ca),
               const SizedBox(width: 6),
               Text(
                 'hrm_post_edit.history_title'.tr(args: {'count': _edits.length}),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
               ),
             ],
           ),
@@ -102,9 +104,9 @@ class _EditTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFEEF2FF),
+        color: WebPalette.neutral100Xeef2ff,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE0E7FF)),
+        border: Border.all(color: WebPalette.info100Xe0e7ff),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -115,7 +117,7 @@ class _EditTile extends StatelessWidget {
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: Text(
             editHeadline(edit),
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,7 +125,7 @@ class _EditTile extends StatelessWidget {
               if (when.isNotEmpty || basis.isNotEmpty)
                 Text(
                   [if (when.isNotEmpty) when, if (basis.isNotEmpty) basis].join(' · '),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                 ),
               const SizedBox(height: 3),
               Text.rich(
@@ -134,7 +136,7 @@ class _EditTile extends StatelessWidget {
                   ),
                   TextSpan(text: edit.reason),
                 ]),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E293B)),
+                style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800),
               ),
             ],
           ),

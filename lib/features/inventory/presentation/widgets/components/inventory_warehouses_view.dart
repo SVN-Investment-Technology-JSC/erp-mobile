@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/inventory_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InventoryWarehousesView extends StatefulWidget {
   final List<WarehouseItem> warehouses;
@@ -100,7 +102,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -120,22 +122,22 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: WebPalette.neutral100Xeff6ff,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: WebPalette.info200Xbfdbfe),
                 ),
                 child: Text(
                   '$activeCount/${widget.warehouses.length} hoạt động',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF2563EB),
+                    color: WebPalette.info500,
                   ),
                 ),
               ),
@@ -148,7 +150,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                 child: _buildMiniKpi(
                   label: 'Tổng tồn tất cả kho',
                   value: _formatNumber(totalStock),
-                  color: const Color(0xFF0284C7),
+                  color: WebPalette.info700X0284c7,
                 ),
               ),
               const SizedBox(width: 10),
@@ -156,7 +158,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                 child: _buildMiniKpi(
                   label: 'Tổng loại vật tư',
                   value: '$totalMaterials mặt hàng',
-                  color: const Color(0xFF059669),
+                  color: WebPalette.success600X059669,
                 ),
               ),
             ],
@@ -174,9 +176,9 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,7 +187,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
             label,
             style: const TextStyle(
               fontSize: 11,
-              color: Color(0xFF64748B),
+              color: WebPalette.neutral500,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -208,7 +210,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -221,11 +223,11 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
         onChanged: (val) => setState(() => _searchQuery = val),
         decoration: InputDecoration(
           hintText: 'Tìm theo mã, tên hoặc vị trí kho...',
-          hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(Icons.search, size: 20, color: Color(0xFF94A3B8)),
+          hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+          prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral400),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear, size: 18, color: Color(0xFF94A3B8)),
+                  icon: const Icon(LucideIcons.x, size: 18, color: WebPalette.neutral400),
                   onPressed: () => setState(() => _searchQuery = ''),
                 )
               : null,
@@ -242,7 +244,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -263,16 +265,16 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: WebPalette.info200Xbfdbfe),
                     ),
                     child: Text(
                       wh.code,
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D4ED8),
+                        color: WebPalette.info600X1d4ed8,
                       ),
                     ),
                   ),
@@ -280,7 +282,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -288,7 +290,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
+                        color: WebPalette.neutral600,
                       ),
                     ),
                   ),
@@ -297,10 +299,10 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: wh.isActive ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                  color: wh.isActive ? WebPalette.success50Xecfdf5 : WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: wh.isActive ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA),
+                    color: wh.isActive ? WebPalette.success200Xa7f3d0 : WebPalette.danger100Xfecaca,
                   ),
                 ),
                 child: Text(
@@ -308,7 +310,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: wh.isActive ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                    color: wh.isActive ? WebPalette.success600X059669 : WebPalette.danger500,
                   ),
                 ),
               ),
@@ -322,7 +324,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: WebPalette.neutral900,
               letterSpacing: -0.2,
             ),
           ),
@@ -332,12 +334,12 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF64748B)),
+                const Icon(LucideIcons.mapPin, size: 14, color: WebPalette.neutral500),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     wh.location!,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -348,7 +350,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
           const SizedBox(height: 14),
 
           // Divider
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: WebPalette.neutral100),
           const SizedBox(height: 12),
 
           // Two metrics: Total Items & Material Types
@@ -360,7 +362,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                   children: [
                     const Text(
                       'Tổng lượng tồn',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -368,7 +370,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                   ],
@@ -380,7 +382,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                   children: [
                     const Text(
                       'Số loại vật tư',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -388,7 +390,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                   ],
@@ -403,11 +405,11 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () => widget.onSelectWarehouse?.call(wh),
-              icon: const Icon(Icons.inventory_2_outlined, size: 16),
+              icon: const Icon(LucideIcons.package, size: 16),
               label: const Text('Xem hàng hóa trong kho này'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF2563EB),
-                side: const BorderSide(color: Color(0xFFBFDBFE)),
+                foregroundColor: WebPalette.info500,
+                side: const BorderSide(color: WebPalette.info200Xbfdbfe),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -424,14 +426,14 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
         padding: const EdgeInsets.symmetric(vertical: 36),
         child: Column(
           children: [
-            const Icon(Icons.warehouse_outlined, size: 48, color: Color(0xFF94A3B8)),
+            const Icon(LucideIcons.warehouse, size: 48, color: WebPalette.neutral400),
             const SizedBox(height: 12),
             const Text(
               'Không tìm thấy nhà kho nào phù hợp.',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF475569),
+                color: WebPalette.neutral600,
               ),
             ),
             const SizedBox(height: 4),
@@ -439,7 +441,7 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
               _searchQuery.isNotEmpty
                   ? 'Thử thay đổi từ khóa tìm kiếm.'
                   : 'Chưa có thông tin kho lưu trữ trên hệ thống.',
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
             ),
           ],
         ),

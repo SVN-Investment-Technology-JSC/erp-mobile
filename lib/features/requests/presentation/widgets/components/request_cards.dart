@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String formatRequestDate(String isoString) {
   final dt = DateTime.tryParse(isoString);
@@ -16,7 +18,7 @@ Widget buildRequestDetailRow(String label, String value, {bool isHighlighted = f
       children: [
         SizedBox(
           width: 120,
-          child: Text(label, style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+          child: Text(label, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
         ),
         Expanded(
           child: Text(
@@ -24,7 +26,7 @@ Widget buildRequestDetailRow(String label, String value, {bool isHighlighted = f
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: isHighlighted ? const Color(0xFFD97706) : const Color(0xFF0F172A),
+              color: isHighlighted ? WebPalette.warning600Xd97706 : WebPalette.neutral900,
             ),
           ),
         ),
@@ -75,7 +77,7 @@ class RequestCatalogCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -112,7 +114,7 @@ class RequestCatalogCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                       ),
                     ),
@@ -120,7 +122,7 @@ class RequestCatalogCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: badgeBgColor ?? const Color(0xFFF1F5F9),
+                          color: badgeBgColor ?? WebPalette.neutral100,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -128,7 +130,7 @@ class RequestCatalogCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
-                            color: badgeTextColor ?? const Color(0xFF475569),
+                            color: badgeTextColor ?? WebPalette.neutral600,
                           ),
                         ),
                       ),
@@ -141,7 +143,7 @@ class RequestCatalogCard extends StatelessWidget {
                     description!,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: WebPalette.neutral500,
                       height: 1.4,
                     ),
                   ),
@@ -152,16 +154,16 @@ class RequestCatalogCard extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFF1F5F9)),
+                      border: Border.all(color: WebPalette.neutral100),
                     ),
                     child: Text(
                       infoBoxText!,
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
+                        color: WebPalette.neutral600,
                       ),
                     ),
                   ),
@@ -172,7 +174,7 @@ class RequestCatalogCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: onTap,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1E1B4B),
+                      backgroundColor: WebPalette.info900X1e1b4b,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
@@ -213,61 +215,61 @@ class RequestCorrectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color statusBg = const Color(0xFFFEF3C7);
-    Color statusText = const Color(0xFFD97706);
+    Color statusBg = WebPalette.primary100Xfef3c7;
+    Color statusText = WebPalette.warning600Xd97706;
     String statusLabel = c.kind == 'ot' ? 'Chờ duyệt OT' : 'requests.status.pending'.tr();
-    IconData statusIcon = Icons.hourglass_top_rounded;
+    IconData statusIcon = LucideIcons.hourglass;
 
     if (c.status == 'APPROVED') {
-      statusBg = const Color(0xFFECFDF5);
-      statusText = const Color(0xFF059669);
+      statusBg = WebPalette.success50Xecfdf5;
+      statusText = WebPalette.success600X059669;
       statusLabel = c.kind == 'ot' ? 'Đã duyệt OT' : 'requests.status.approved'.tr();
-      statusIcon = Icons.check_circle_rounded;
+      statusIcon = LucideIcons.circleCheck;
     } else if (c.status == 'REJECTED') {
-      statusBg = const Color(0xFFFEF2F2);
-      statusText = const Color(0xFFDC2626);
+      statusBg = WebPalette.danger50Xfef2f2;
+      statusText = WebPalette.danger500;
       statusLabel = 'requests.status.rejected'.tr();
-      statusIcon = Icons.cancel_rounded;
+      statusIcon = LucideIcons.circleX;
     } else if (c.status == 'CANCELLED') {
-      statusBg = const Color(0xFFF1F5F9);
-      statusText = const Color(0xFF64748B);
+      statusBg = WebPalette.neutral100;
+      statusText = WebPalette.neutral500;
       statusLabel = 'requests.status.cancelled'.tr();
-      statusIcon = Icons.remove_circle_outline;
+      statusIcon = LucideIcons.circleMinus;
     }
 
     // Kind icon and style (matching Web KIND_ICON)
-    IconData kindIcon = Icons.description_outlined;
-    Color kindBoxColor = const Color(0xFFF1F5F9);
-    Color kindColor = const Color(0xFF475569);
+    IconData kindIcon = LucideIcons.fileText;
+    Color kindBoxColor = WebPalette.neutral100;
+    Color kindColor = WebPalette.neutral600;
 
     if (c.kind == 'ot') {
-      kindIcon = Icons.access_time_rounded;
-      kindBoxColor = const Color(0xFFEDE9FE);
+      kindIcon = LucideIcons.clock;
+      kindBoxColor = WebPalette.info50Xede9fe;
       kindColor = const Color(0xFF7C3AED);
     } else if (c.kind == 'leave') {
-      kindIcon = Icons.calendar_today_outlined;
-      kindBoxColor = const Color(0xFFECFDF5);
-      kindColor = const Color(0xFF059669);
+      kindIcon = LucideIcons.calendar;
+      kindBoxColor = WebPalette.success50Xecfdf5;
+      kindColor = WebPalette.success600X059669;
     } else if (c.kind == 'business_trip') {
-      kindIcon = Icons.business_center_outlined;
-      kindBoxColor = const Color(0xFFFFF7ED);
-      kindColor = const Color(0xFFEA580C);
+      kindIcon = LucideIcons.briefcase;
+      kindBoxColor = WebPalette.warning50Xfff7ed;
+      kindColor = WebPalette.warning500Xea580c;
     } else if (c.kind == 'shift_change') {
-      kindIcon = Icons.swap_horiz_rounded;
-      kindBoxColor = const Color(0xFFF0FDFA);
-      kindColor = const Color(0xFF0D9488);
+      kindIcon = LucideIcons.arrowLeftRight;
+      kindBoxColor = WebPalette.neutral100Xf0fdfa;
+      kindColor = WebPalette.info800X0d9488;
     } else if (c.kind == 'correction') {
-      kindIcon = Icons.description_outlined;
-      kindBoxColor = const Color(0xFFFFF1F2);
-      kindColor = const Color(0xFFE11D48);
+      kindIcon = LucideIcons.fileText;
+      kindBoxColor = WebPalette.danger50Xfff1f2;
+      kindColor = WebPalette.danger500Xe11d48;
     } else if (c.kind == 'advance') {
-      kindIcon = Icons.account_balance_wallet_outlined;
-      kindBoxColor = const Color(0xFFEEF2FF);
-      kindColor = const Color(0xFF4F46E5);
+      kindIcon = LucideIcons.wallet;
+      kindBoxColor = WebPalette.neutral100Xeef2ff;
+      kindColor = WebPalette.info500X4f46e5;
     } else if (c.kind == 'absence') {
-      kindIcon = Icons.person_off_outlined;
-      kindBoxColor = const Color(0xFFFFF1F2);
-      kindColor = const Color(0xFFE11D48);
+      kindIcon = LucideIcons.userX;
+      kindBoxColor = WebPalette.danger50Xfff1f2;
+      kindColor = WebPalette.danger500Xe11d48;
     }
 
     final displayTitle = c.typeName ?? (c.leaveTypeName != null && c.leaveTypeName!.isNotEmpty ? c.leaveTypeName! : 'requests.type.leave'.tr());
@@ -285,7 +287,7 @@ class RequestCorrectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.015),
@@ -322,7 +324,7 @@ class RequestCorrectionCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: WebPalette.neutral100,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -331,7 +333,7 @@ class RequestCorrectionCard extends StatelessWidget {
                               fontFamily: 'monospace',
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF334155),
+                              color: WebPalette.neutral700,
                             ),
                           ),
                         ),
@@ -339,7 +341,7 @@ class RequestCorrectionCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             displayTitle,
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -371,12 +373,12 @@ class RequestCorrectionCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 13, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.calendar, size: 13, color: WebPalette.neutral500),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       displayPeriod,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral600, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -385,13 +387,13 @@ class RequestCorrectionCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       '(${c.durationText})',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF1E293B), fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral800, fontWeight: FontWeight.bold),
                     ),
                   ] else if (c.duration != null) ...[
                     const SizedBox(width: 8),
                     Text(
                       'requests.card.days_paren'.tr(args: {'count': c.duration!.toStringAsFixed(c.duration! % 1 == 0 ? 0 : 1)}),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF1E293B), fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: 12, color: WebPalette.neutral800, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ],
@@ -401,16 +403,16 @@ class RequestCorrectionCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
+                  border: Border.all(color: WebPalette.neutral100),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'requests.card.reason'.tr(args: {'reason': c.reason}),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -418,7 +420,7 @@ class RequestCorrectionCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Mô tả: ${c.description}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -432,10 +434,10 @@ class RequestCorrectionCard extends StatelessWidget {
                 children: [
                   Text(
                     'common.view_detail'.tr(),
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info500),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right, size: 16, color: Color(0xFF2563EB)),
+                  const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.info500),
                 ],
               ),
             ],
@@ -483,7 +485,7 @@ class RequestDraftCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: WebPalette.neutral300),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.015),
@@ -503,49 +505,49 @@ class RequestDraftCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       '#$draftCode',
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     draftType,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ],
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text('requests.card.draft_badge'.tr(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                child: Text('requests.card.draft_badge'.tr(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.neutral500)),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text('requests.card.reason'.tr(args: {'reason': draftReason}), style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+          Text('requests.card.reason'.tr(args: {'reason': draftReason}), style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton.icon(
                 onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFFEF4444)),
-                label: Text('common.delete'.tr(), style: TextStyle(color: Color(0xFFEF4444), fontSize: 12)),
+                icon: const Icon(LucideIcons.trash2, size: 16, color: WebPalette.danger400Xef4444),
+                label: Text('common.delete'.tr(), style: TextStyle(color: WebPalette.danger400Xef4444, fontSize: 12)),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined, size: 14),
+                icon: const Icon(LucideIcons.pencil, size: 14),
                 label: Text('requests.card.continue_edit_submit'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: WebPalette.neutral900,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

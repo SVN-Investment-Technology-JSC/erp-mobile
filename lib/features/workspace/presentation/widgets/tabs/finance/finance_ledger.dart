@@ -4,6 +4,8 @@ import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../data/datasources/workspace_finance_api.dart';
 import 'finance_format.dart';
 import 'finance_summary.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Bộ lọc sổ chứng từ (như `ProjectVoucherFilter`); 'all' là không lọc.
 class VoucherFilter {
@@ -35,9 +37,9 @@ String voucherStatusLabel(String status) => switch (status) {
 
 /// Màu nhãn trạng thái phiếu (như `PROJECT_VOUCHER_STATUS_TONE`).
 (Color, Color) _statusTone(String status) => switch (status) {
-      'APPROVED' => (const Color(0x2610B981), const Color(0xFF047857)),
-      'PENDING' => (const Color(0x2EF59E0B), const Color(0xFF92400E)),
-      _ => (const Color(0x263B82F6), const Color(0xFF1D4ED8)),
+      'APPROVED' => (WebPalette.success500X10b981A26, WebPalette.success700X047857),
+      'PENDING' => (WebPalette.warning500A2e, WebPalette.warning800X92400e),
+      _ => (WebPalette.info400X3b82f6A26, WebPalette.info600X1d4ed8),
     };
 
 /// Thẻ "Sổ chứng từ": dòng tổng, danh sách phiếu (mỗi phiếu một thẻ thay cho một hàng bảng), chú thích chân.
@@ -79,7 +81,7 @@ class FinanceLedger extends StatelessWidget {
                 const Spacer(),
                 TextButton.icon(
                   onPressed: onOpenFilter,
-                  icon: const Icon(Icons.filter_list, size: 16),
+                  icon: const Icon(LucideIcons.listFilter, size: 16),
                   label: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text('common.filter'.tr()),
                     if (facets > 0) ...[const SizedBox(width: 4), _Badge('$facets')],

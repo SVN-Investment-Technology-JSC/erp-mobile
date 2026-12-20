@@ -3,6 +3,8 @@ import '../components/profile_common_widgets.dart';
 import '../components/career_event_timeline_item.dart';
 import '../../../data/models/self_service_models.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfileWorkHistoryTabContent extends StatelessWidget {
   final Map<String, dynamic>? profile;
@@ -72,22 +74,22 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
+            color: WebPalette.neutral100Xeff6ff,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFDBEAFE)),
+            border: Border.all(color: WebPalette.info100Xdbeafe),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF2563EB)),
+                child: Icon(LucideIcons.info, size: 16, color: WebPalette.info500),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'profile.work.admin_notice'.tr(),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF1E40AF), height: 1.35),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.info700X1e40af, height: 1.35),
                 ),
               ),
               const SizedBox(width: 6),
@@ -96,14 +98,14 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFF93C5FD)),
+                  border: Border.all(color: WebPalette.info300X93c5fd),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.verified_rounded, size: 11, color: Color(0xFF2563EB)),
+                    Icon(LucideIcons.badgeCheck, size: 11, color: WebPalette.info500),
                     SizedBox(width: 3),
-                    Text('profile.work.verified'.tr(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+                    Text('profile.work.verified'.tr(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8)),
                   ],
                 ),
               ),
@@ -117,7 +119,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -130,11 +132,11 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: WebPalette.neutral100Xeff6ff,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFDBEAFE)),
+                      border: Border.all(color: WebPalette.info100Xdbeafe),
                     ),
-                    child: const Icon(Icons.apartment_rounded, size: 20, color: Color(0xFF021E73)),
+                    child: const Icon(LucideIcons.building2, size: 20, color: WebPalette.info900X021e73),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -146,7 +148,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 'profile.work.org_structure_title'.tr(),
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -154,13 +156,13 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFFDE68A)),
+                                border: Border.all(color: WebPalette.primary300Xfde68a),
                               ),
                               child: Text(
                                 statusLabel,
-                                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: WebPalette.warning800X92400e),
                               ),
                             ),
                           ],
@@ -171,7 +173,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               const SizedBox(height: 6),
 
               buildWebDataRow(context, 'profile.work.company'.tr(), profile?['companyName']?.toString() ?? 'profile.work.default_company'.tr()),
@@ -186,7 +188,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   'profile.work.responsibility_scope'.tr(args: {'note': profile!['note']}),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
               ],
             ],
@@ -199,7 +201,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -211,7 +213,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                     width: 3.5,
                     height: 15,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD97706),
+                      color: WebPalette.warning600Xd97706,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -219,25 +221,25 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'profile.work.history_title'.tr(),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.3),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                     ),
                     child: Text(
                       'profile.work.events_count'.tr(args: {'count': events.length}),
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF475569), fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: 10, color: WebPalette.neutral600, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               const SizedBox(height: 14),
 
               if (events.isEmpty)
@@ -245,7 +247,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Center(
-                    child: Text('profile.work.history_empty'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                    child: Text('profile.work.history_empty'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                   ),
                 )
               else
@@ -270,7 +272,7 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -279,21 +281,21 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('profile.work.contracts_title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                  Text('profile.work.contracts_title'.tr(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text('profile.work.contracts_count'.tr(args: {'count': contracts.length}), style: const TextStyle(fontSize: 10, color: Color(0xFF475569), fontWeight: FontWeight.bold)),
+                    child: Text('profile.work.contracts_count'.tr(args: {'count': contracts.length}), style: const TextStyle(fontSize: 10, color: WebPalette.neutral600, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
               const SizedBox(height: 2),
-              Text('profile.work.contracts_subtitle'.tr(), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+              Text('profile.work.contracts_subtitle'.tr(), style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
               const SizedBox(height: 12),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
               const SizedBox(height: 12),
 
               if (contracts.isEmpty)
@@ -302,9 +304,9 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Column(
                       children: [
-                        Icon(Icons.description_outlined, size: 28, color: Color(0xFFCBD5E1)),
+                        Icon(LucideIcons.fileText, size: 28, color: WebPalette.neutral300),
                         SizedBox(height: 6),
-                        Text('profile.work.contracts_empty'.tr(), style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+                        Text('profile.work.contracts_empty'.tr(), style: const TextStyle(fontSize: 12, color: WebPalette.neutral400)),
                       ],
                     ),
                   ),
@@ -338,10 +340,10 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                     return Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: isDraft ? const Color(0xFFFFFBEB) : const Color(0xFFF8FAFC),
+                        color: isDraft ? WebPalette.primary50 : WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isDraft ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                          color: isDraft ? WebPalette.primary300Xfde68a : WebPalette.neutral200,
                         ),
                       ),
                       child: Column(
@@ -355,24 +357,24 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                                   children: [
                                     Text(
                                       code,
-                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                                     ),
                                     const SizedBox(width: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: isActive
-                                            ? const Color(0xFFDCFCE7)
+                                            ? WebPalette.success50Xdcfce7
                                             : isDraft
-                                                ? const Color(0xFFFEF3C7)
-                                                : const Color(0xFFF1F5F9),
+                                                ? WebPalette.primary100Xfef3c7
+                                                : WebPalette.neutral100,
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(
                                           color: isActive
-                                              ? const Color(0xFF86EFAC)
+                                              ? WebPalette.success300X86efac
                                               : isDraft
-                                                  ? const Color(0xFFFCD34D)
-                                                  : const Color(0xFFCBD5E1),
+                                                  ? WebPalette.primary400Xfcd34d
+                                                  : WebPalette.neutral300,
                                         ),
                                       ),
                                       child: Text(
@@ -385,10 +387,10 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.bold,
                                           color: isActive
-                                              ? const Color(0xFF15803D)
+                                              ? WebPalette.success600X15803d
                                               : isDraft
-                                                  ? const Color(0xFFB45309)
-                                                  : const Color(0xFF475569),
+                                                  ? WebPalette.warning700Xb45309
+                                                  : WebPalette.neutral600,
                                         ),
                                       ),
                                     ),
@@ -397,23 +399,23 @@ class ProfileWorkHistoryTabContent extends StatelessWidget {
                               ),
                               Text(
                                 typeLabel,
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info500),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              const Icon(Icons.calendar_today_outlined, size: 12, color: Color(0xFF64748B)),
+                              const Icon(LucideIcons.calendar, size: 12, color: WebPalette.neutral500),
                               const SizedBox(width: 4),
-                              Text(range, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                              Text(range, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                             ],
                           ),
                           if (c['note'] != null && c['note'].toString().isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Text(
                               'profile.work.note_prefix'.tr(args: {'note': c['note']}),
-                              style: const TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8)),
+                              style: const TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: WebPalette.neutral400),
                             ),
                           ],
                         ],

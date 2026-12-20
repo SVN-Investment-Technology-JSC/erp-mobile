@@ -2,6 +2,8 @@ import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// BottomSheet hiển thị danh sách công việc chi tiết khi bấm vào con số trên Báo cáo
 /// Hỗ trợ Tab con theo trạng thái (Đang làm, Đã huỷ, Vướng mắc, Hoàn thành, Chưa làm)
@@ -113,19 +115,19 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'todo':
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
       case 'in_progress':
-        return const Color(0xFF3B82F6);
+        return WebPalette.info400X3b82f6;
       case 'blocked':
-        return const Color(0xFFEF4444);
+        return WebPalette.danger400Xef4444;
       case 'review':
-        return const Color(0xFFF59E0B);
+        return WebPalette.warning500;
       case 'done':
-        return const Color(0xFF10B981);
+        return WebPalette.success500X10b981;
       case 'cancelled':
-        return const Color(0xFF94A3B8);
+        return WebPalette.neutral400;
       default:
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
     }
   }
 
@@ -151,15 +153,15 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
   Color _getPriorityColor(String priority) {
     switch (priority.toLowerCase()) {
       case 'urgent':
-        return const Color(0xFFDC2626);
+        return WebPalette.danger500;
       case 'high':
-        return const Color(0xFFEA580C);
+        return WebPalette.warning500Xea580c;
       case 'normal':
-        return const Color(0xFF2563EB);
+        return WebPalette.info500;
       case 'low':
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
       default:
-        return const Color(0xFF64748B);
+        return WebPalette.neutral500;
     }
   }
 
@@ -236,13 +238,13 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? (color != null ? color.withValues(alpha: 0.15) : const Color(0xFF0F172A))
-              : const Color(0xFFF1F5F9),
+              ? (color != null ? color.withValues(alpha: 0.15) : WebPalette.neutral900)
+              : WebPalette.neutral100,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
-                ? (color ?? const Color(0xFF0F172A))
-                : const Color(0xFFCBD5E1),
+                ? (color ?? WebPalette.neutral900)
+                : WebPalette.neutral300,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -264,7 +266,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected
                     ? (color ?? Colors.white)
-                    : const Color(0xFF334155),
+                    : WebPalette.neutral700,
               ),
             ),
             const SizedBox(width: 6),
@@ -273,7 +275,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
               decoration: BoxDecoration(
                 color: isSelected
                     ? (color != null ? color.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.2))
-                    : const Color(0xFFE2E8F0),
+                    : WebPalette.neutral200,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -283,7 +285,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                   fontWeight: FontWeight.bold,
                   color: isSelected
                       ? (color ?? Colors.white)
-                      : const Color(0xFF475569),
+                      : WebPalette.neutral600,
                 ),
               ),
             ),
@@ -318,7 +320,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
@@ -331,7 +333,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: WebPalette.neutral300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -349,20 +351,20 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                         _selectedStatus != null
                             ? 'Công việc · ${_getStatusLabel(_selectedStatus!)}'
                             : widget.title,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       if (_subtitleText.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
                           _subtitleText,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                         ),
                       ],
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, color: Color(0xFF64748B), size: 20),
+                  icon: const Icon(LucideIcons.x, color: WebPalette.neutral500, size: 20),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -370,7 +372,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
           ),
           // Tab con trạng thái
           _buildStatusTabs(),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: WebPalette.neutral200),
 
           // Content body
           Expanded(
@@ -383,7 +385,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
 
   Widget _buildBody() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFFF59E0B)));
+      return const Center(child: CircularProgressIndicator(color: WebPalette.warning500));
     }
     if (_error != null) {
       return Center(
@@ -392,9 +394,9 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
+              const Icon(LucideIcons.circleAlert, size: 40, color: WebPalette.danger500),
               const SizedBox(height: 12),
-              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFDC2626))),
+              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: WebPalette.danger500)),
               const SizedBox(height: 12),
               ElevatedButton(onPressed: _fetch, child: const Text('Thử lại')),
             ],
@@ -411,9 +413,9 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.inbox_outlined, size: 48, color: Color(0xFF94A3B8)),
+              Icon(LucideIcons.inbox, size: 48, color: WebPalette.neutral400),
               SizedBox(height: 10),
-              Text('Không có công việc nào thoả điều kiện', style: TextStyle(color: Color(0xFF64748B), fontSize: 13.5)),
+              Text('Không có công việc nào thoả điều kiện', style: TextStyle(color: WebPalette.neutral500, fontSize: 13.5)),
             ],
           ),
         ),
@@ -429,13 +431,13 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
             margin: const EdgeInsets.symmetric(vertical: 8),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBEB),
+              color: WebPalette.primary50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+              border: Border.all(color: WebPalette.primary300Xfde68a),
             ),
             child: const Text(
               'Danh sách quá dài đã được thu gọn hiển thị 100 công việc đầu tiên.',
-              style: TextStyle(fontSize: 11.5, color: Color(0xFFB45309)),
+              style: TextStyle(fontSize: 11.5, color: WebPalette.warning700Xb45309),
               textAlign: TextAlign.center,
             ),
           );
@@ -451,7 +453,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,19 +463,19 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       item.code.isNotEmpty ? item.code : '#',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
                     ),
                   ),
                   const SizedBox(width: 6),
                   if (item.projectCode.isNotEmpty)
                     Text(
                       item.projectCode,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info500),
                     ),
                   const Spacer(),
                   // Priority
@@ -508,7 +510,7 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
               widget.onOpenItem == null
                   ? Text(
                       item.title,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     )
                   : InkWell(
                       onTap: () => widget.onOpenItem!(item),
@@ -517,9 +519,9 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1D4ED8),
+                          color: WebPalette.info600X1d4ed8,
                           decoration: TextDecoration.underline,
-                          decorationColor: Color(0xFF1D4ED8),
+                          decorationColor: WebPalette.info600X1d4ed8,
                         ),
                       ),
                     ),
@@ -529,14 +531,14 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _meta(Icons.person_outline,
+                  _meta(LucideIcons.user,
                       item.assigneeUserId == null || item.assigneeUserId!.isEmpty
                           ? 'workspace.report.item_unassigned'.tr()
                           : (widget.userNames[item.assigneeUserId] ?? item.assigneeUserId!)),
                   if ((item.plannedEnd ?? '').isNotEmpty)
-                    _meta(Icons.calendar_today_outlined, 'workspace.report.item_due'.tr(args: {'date': _dmy(item.plannedEnd)})),
+                    _meta(LucideIcons.calendar, 'workspace.report.item_due'.tr(args: {'date': _dmy(item.plannedEnd)})),
                   if ((item.actualEnd ?? '').isNotEmpty)
-                    _meta(Icons.check_circle_outline, 'workspace.report.item_done'.tr(args: {'date': _dmy(item.actualEnd)})),
+                    _meta(LucideIcons.circleCheck, 'workspace.report.item_done'.tr(args: {'date': _dmy(item.actualEnd)})),
                 ],
               ),
             ],
@@ -549,9 +551,9 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
   Widget _meta(IconData icon, String text) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: const Color(0xFF64748B)),
+          Icon(icon, size: 12, color: WebPalette.neutral500),
           const SizedBox(width: 4),
-          Text(text, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          Text(text, style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
         ],
       );
 }

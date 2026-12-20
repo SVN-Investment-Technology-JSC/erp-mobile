@@ -5,6 +5,8 @@ import '../../domain/report_logic.dart';
 import '../../domain/report_models.dart';
 import '../report_scope.dart';
 import 'report_view_screen.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Danh sách báo cáo (chỉ xem): ô tìm không dấu, các nhóm (Đã ghim, Mẫu hệ thống, Tôi tạo, Được chia sẻ, theo phân hệ),
 /// chạm để mở. Không có trình tạo báo cáo trên mobile.
@@ -73,17 +75,17 @@ class _ReportListScreenState extends State<ReportListScreen> {
     final group = groups.any((g) => g.key == _group) ? _group : 'all';
     final visible = filterReports(_reports, group, _search);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         title: const Text('Báo cáo', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
       ),
       body: Column(
         children: [
           Container(
-            color: const Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,12 +95,12 @@ class _ReportListScreenState extends State<ReportListScreen> {
                   onChanged: (v) => setState(() => _search = v),
                   decoration: InputDecoration(
                     hintText: 'Tìm báo cáo...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                     suffixIcon: _search.isEmpty
                         ? null
                         : IconButton(
                             tooltip: 'Xoá',
-                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 18),
                             onPressed: () {
                               _searchCtrl.clear();
                               setState(() => _search = '');
@@ -109,11 +111,11 @@ class _ReportListScreenState extends State<ReportListScreen> {
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      borderSide: const BorderSide(color: WebPalette.neutral200),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      borderSide: const BorderSide(color: WebPalette.neutral200),
                     ),
                   ),
                 ),
@@ -135,11 +137,11 @@ class _ReportListScreenState extends State<ReportListScreen> {
                                 labelStyle: TextStyle(
                                   fontSize: 12,
                                   fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                                  color: active ? const Color(0xFF92400E) : const Color(0xFF334155),
+                                  color: active ? WebPalette.warning800X92400e : WebPalette.neutral700,
                                 ),
-                                selectedColor: const Color(0xFFFEF3C7),
+                                selectedColor: WebPalette.primary100Xfef3c7,
                                 backgroundColor: Colors.white,
-                                side: BorderSide(color: active ? const Color(0xFFFCD34D) : const Color(0xFFE2E8F0)),
+                                side: BorderSide(color: active ? WebPalette.primary400Xfcd34d : WebPalette.neutral200),
                                 visualDensity: VisualDensity.compact,
                                 onSelected: (_) => setState(() => _group = g.key),
                               );
@@ -167,13 +169,13 @@ class _ReportListScreenState extends State<ReportListScreen> {
                   else if (_error.isNotEmpty && _reports.isEmpty)
                     _Message(
                       text: _error,
-                      color: const Color(0xFFB91C1C),
+                      color: WebPalette.danger600Xb91c1c,
                       action: TextButton(onPressed: _load, child: const Text('Thử lại')),
                     )
                   else if (visible.isEmpty)
                     _Message(
                       text: _search.trim().isEmpty ? 'Chưa có báo cáo nào.' : 'Không có báo cáo phù hợp.',
-                      color: const Color(0xFF94A3B8),
+                      color: WebPalette.neutral400,
                     )
                   else
                     for (final r in visible) _ReportCard(report: r, onTap: () => _open(r)),
@@ -233,7 +235,7 @@ class _ReportCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,13 +243,13 @@ class _ReportCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: report.isTemplate ? const Color(0xFFF5F3FF) : const Color(0xFFEFF6FF),
+                    color: report.isTemplate ? WebPalette.neutral100Xf5f3ff : WebPalette.neutral100Xeff6ff,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    Icons.insert_chart_outlined_rounded,
+                    LucideIcons.chartColumn,
                     size: 20,
-                    color: report.isTemplate ? const Color(0xFF7C3AED) : const Color(0xFF2563EB),
+                    color: report.isTemplate ? const Color(0xFF7C3AED) : WebPalette.info500,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -264,7 +266,7 @@ class _ReportCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                                color: WebPalette.neutral900,
                               ),
                             ),
                           ),
@@ -274,7 +276,7 @@ class _ReportCard extends StatelessWidget {
                               child: Icon(
                                 Icons.star_rounded,
                                 size: 18,
-                                color: Color(0xFFF59E0B),
+                                color: WebPalette.warning500,
                                 semanticLabel: 'Đã ghim',
                               ),
                             ),
@@ -286,13 +288,13 @@ class _ReportCard extends StatelessWidget {
                           report.description,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.3),
+                          style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral600, height: 1.3),
                         ),
                       ],
                       const SizedBox(height: 5),
                       Text(
                         kinds.isEmpty ? reportOriginLabel(report) : '${reportOriginLabel(report)} · $kinds',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                       ),
                     ],
                   ),

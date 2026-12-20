@@ -20,16 +20,16 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                 children: [
                   Text(
                     'hrm_ops.payroll.config.title'.tr(),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text('hrm_ops.payroll.config.subtitle'.tr(), style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+              Text('hrm_ops.payroll.config.subtitle'.tr(), style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
               const SizedBox(height: 16),
               _buildConfigAttributeRow(
                 'hrm_ops.payroll.config.std_days'.tr(),
@@ -68,10 +68,10 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     Navigator.pop(ctx);
                     widget.onNavigateToView('config');
                   },
-                  icon: const Icon(Icons.tune_rounded, size: 16),
+                  icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
                   label: Text('hrm_ops.payroll.config.goto_center'.tr()),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
+                    backgroundColor: WebPalette.neutral900,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -89,12 +89,12 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
   Widget _buildRequiredLabel(String text) {
     return RichText(
       text: TextSpan(
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
         children: [
           TextSpan(text: text),
           const TextSpan(
             text: ' *',
-            style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.bold),
+            style: TextStyle(color: WebPalette.danger400Xef4444, fontWeight: FontWeight.bold),
           ),
         ],
       ),
@@ -136,10 +136,10 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                       children: [
                         Text(
                           'hrm_ops.payroll.create.title'.tr(),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                          icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: () => Navigator.pop(ctx),
@@ -153,22 +153,22 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     const SizedBox(height: 8),
                     TextField(
                       controller: codeCtrl,
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                      style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: Colors.white,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: const BorderSide(color: WebPalette.neutral300),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: const BorderSide(color: WebPalette.neutral300),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                          borderSide: const BorderSide(color: WebPalette.info500, width: 1.5),
                         ),
                       ),
                     ),
@@ -196,11 +196,11 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.search, size: 17, color: Color(0xFF94A3B8)),
+                            const Icon(LucideIcons.search, size: 17, color: WebPalette.neutral400),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -210,12 +210,12 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: selectedTimesheetName != null
-                                      ? const Color(0xFF0F172A)
-                                      : const Color(0xFF94A3B8),
+                                      ? WebPalette.neutral900
+                                      : WebPalette.neutral400,
                                 ),
                               ),
                             ),
-                            const Icon(Icons.keyboard_arrow_down, size: 18, color: Color(0xFF64748B)),
+                            const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral500),
                           ],
                         ),
                       ),
@@ -242,7 +242,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: WebPalette.neutral300),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -253,10 +253,10 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                                   : 'dd/mm/yyyy',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: paymentDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                color: paymentDate != null ? WebPalette.neutral900 : WebPalette.neutral400,
                               ),
                             ),
-                            const Icon(Icons.calendar_today_outlined, size: 16, color: Color(0xFF94A3B8)),
+                            const Icon(LucideIcons.calendar, size: 16, color: WebPalette.neutral400),
                           ],
                         ),
                       ),
@@ -270,9 +270,9 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                         OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF8FAFC),
-                            foregroundColor: const Color(0xFF334155),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            backgroundColor: WebPalette.neutral50,
+                            foregroundColor: WebPalette.neutral700,
+                            side: const BorderSide(color: WebPalette.neutral300),
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -332,13 +332,13 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                                             ? 'hrm_ops.payroll.create.success'.tr(args: {'code': code})
                                             : 'Không thể tạo kỳ lương. Vui lòng kiểm tra lại kỳ công đã chốt.',
                                       ),
-                                      backgroundColor: ok ? const Color(0xFF059669) : Colors.redAccent,
+                                      backgroundColor: ok ? WebPalette.success600X059669 : Colors.redAccent,
                                     ),
                                   );
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFEAB308), // Web yellow
-                            foregroundColor: const Color(0xFF0F172A),
+                            backgroundColor: WebPalette.primary600Xeab308, // Web yellow
+                            foregroundColor: WebPalette.neutral900,
                             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             elevation: 0,
@@ -347,7 +347,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F172A)),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.neutral900),
                                 )
                               : Text(
                                   'common.confirm'.tr(),
@@ -408,10 +408,10 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     children: [
                       Text(
                         'hrm_ops.payroll.picker.title'.tr(),
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                         onPressed: () => Navigator.pop(pickerCtx),
                       ),
                     ],
@@ -423,17 +423,17 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'hrm_ops.payroll.picker.search_hint'.tr(),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                      prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral500),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: WebPalette.neutral50,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                        borderSide: const BorderSide(color: WebPalette.neutral300),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                        borderSide: const BorderSide(color: WebPalette.neutral300),
                       ),
                     ),
                   ),
@@ -443,7 +443,7 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      separatorBuilder: (_, _) => const Divider(height: 1, color: WebPalette.neutral100),
                       itemBuilder: (context, i) {
                         final item = filtered[i];
                         final isChosen = item['code'] == currentSelected;
@@ -454,14 +454,14 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: isChosen ? FontWeight.bold : FontWeight.w500,
-                              color: isChosen ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+                              color: isChosen ? WebPalette.info500 : WebPalette.neutral900,
                             ),
                           ),
                           subtitle: Text(
                             'hrm_ops.payroll.picker.code'.tr(args: {'code': item['code']}),
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                           ),
-                          trailing: isChosen ? const Icon(Icons.check, size: 18, color: Color(0xFF2563EB)) : null,
+                          trailing: isChosen ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500) : null,
                           onTap: () {
                             onSelected(item['code']!, item['name']!);
                             Navigator.pop(pickerCtx);
@@ -498,10 +498,10 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
                 children: [
                   Text(
                     p['name'] ?? 'hrm_ops.payroll.detail.default_title'.tr(),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -557,13 +557,13 @@ extension _HrmPayrollViewStateSheets on _HrmPayrollViewState {
             width: 150,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral900, fontWeight: FontWeight.w600),
             ),
           ),
         ],

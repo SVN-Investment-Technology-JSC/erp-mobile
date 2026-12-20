@@ -5,6 +5,8 @@ import '../../data/models/home_hero_settings.dart';
 import '../../data/services/home_hero_service.dart';
 import '../providers/home_hero_controller.dart';
 import '../widgets/home_hero_decoration.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 const _swatches = <String>[
   '#ffffff', '#e6eef8', '#0f172a', '#18181b', '#072144', '#0a5a96', '#0b2a55', '#052e16',
@@ -46,7 +48,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
   void _snack(String message, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: error ? const Color(0xFFDC2626) : null,
+      backgroundColor: error ? WebPalette.danger500 : null,
       behavior: SnackBarBehavior.floating,
     ));
   }
@@ -95,7 +97,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
                 trailing: id == _draft.fontFamily ||
                         (HomeHeroSettings.fontFamilyFor(id) != null &&
                             HomeHeroSettings.fontFamilyFor(id) == _draft.platformFontFamily)
-                    ? const Icon(Icons.check, color: Color(0xFF2563EB))
+                    ? const Icon(LucideIcons.check, color: WebPalette.info500)
                     : null,
                 onTap: () => Navigator.pop(sheetContext, id),
               ),
@@ -127,7 +129,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
         subtitle: contrast
             ? Text(
                 '${ratio.toStringAsFixed(1)}:1 ${ok ? 'home_hero.contrast_ok'.tr() : 'home_hero.contrast_bad'.tr()}',
-                style: TextStyle(fontSize: 12, color: ok ? const Color(0xFF047857) : const Color(0xFFB91C1C)),
+                style: TextStyle(fontSize: 12, color: ok ? WebPalette.success700X047857 : WebPalette.danger600Xb91c1c),
               )
             : null,
         trailing: Container(
@@ -136,7 +138,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
           decoration: BoxDecoration(
             color: colorFromHex(value),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: WebPalette.neutral300),
           ),
         ),
         onTap: () => _pickColor(label, value, onPicked),
@@ -165,7 +167,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('home_hero.subtitle'.tr(), style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4)),
+            Text('home_hero.subtitle'.tr(), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, height: 1.4)),
             const SizedBox(height: 12),
             _Preview(hero: _draft),
             if (issues.isNotEmpty) ...[
@@ -173,11 +175,11 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  border: Border.all(color: WebPalette.danger100Xfecaca),
                 ),
-                child: Text('home_hero.contrast_warning'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B))),
+                child: Text('home_hero.contrast_warning'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.danger700X991b1b)),
               ),
             ],
             const SizedBox(height: 16),
@@ -233,7 +235,7 @@ class _HomeHeroSettingsScreenState extends State<HomeHeroSettingsScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text('home_hero.font'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               subtitle: Text('${_fontLabel()} · ${'home_hero.font_note'.tr()}', style: const TextStyle(fontSize: 12)),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(LucideIcons.chevronRight),
               onTap: _pickFont,
             ),
             const SizedBox(height: 16),
@@ -342,7 +344,7 @@ class _ColorSheetState extends State<_ColorSheet> {
                       decoration: BoxDecoration(
                         color: colorFromHex(hex),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: hex == widget.current ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1), width: hex == widget.current ? 2 : 1),
+                        border: Border.all(color: hex == widget.current ? WebPalette.info500 : WebPalette.neutral300, width: hex == widget.current ? 2 : 1),
                       ),
                     ),
                   ),

@@ -4,6 +4,8 @@ import '../../../../data/datasources/workspace_requests_api.dart';
 import '../finance/finance_format.dart';
 import 'request_filter.dart';
 import '../../../../../../shared/widgets/user_avatar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn trạng thái đơn từ.
 class RequestStatusPill extends StatelessWidget {
@@ -76,7 +78,7 @@ class RequestCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     'workspace.requests.via_trip'.tr(args: {'code': item.linkedViaCode ?? ''}).trim(),
-                    style: TextStyle(fontSize: 11, color: theme.colorScheme.primary),
+                    style: TextStyle(fontSize: 11, color: WebPalette.info700),
                   ),
                 ),
               ),
@@ -96,9 +98,9 @@ class RequestCard extends StatelessWidget {
               line(
                 'workspace.requests.col_procedure'.tr(),
                 Row(children: [
-                  Icon(Icons.account_tree_outlined, size: 13, color: theme.colorScheme.primary),
+                  Icon(LucideIcons.network, size: 13, color: theme.colorScheme.primary),
                   const SizedBox(width: 4),
-                  Flexible(child: Text(procedure, style: TextStyle(fontSize: 13, color: theme.colorScheme.primary))),
+                  Flexible(child: Text(procedure, style: TextStyle(fontSize: 13, color: WebPalette.info700))),
                 ]),
               ),
           ],

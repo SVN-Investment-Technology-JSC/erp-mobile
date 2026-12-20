@@ -14,6 +14,8 @@ import '../widgets/assistant_form_card.dart';
 import '../widgets/assistant_insight_widgets.dart';
 import '../widgets/assistant_message_view.dart';
 import '../widgets/assistant_shortcut_bar.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Ảnh gửi kèm tối đa 5MB (web `rj`).
 const int _maxImageBytes = 5 * 1024 * 1024;
@@ -418,15 +420,15 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
           tooltip: 'assistant.deep_thinking'.tr(),
           onPressed: () => setState(() => _deepThinking = !_deepThinking),
           style: IconButton.styleFrom(
-            backgroundColor: _deepThinking ? const Color(0xFFFEF3C7) : null,
-            foregroundColor: _deepThinking ? const Color(0xFFB45309) : const Color(0xFF6B7280),
+            backgroundColor: _deepThinking ? WebPalette.primary100Xfef3c7 : null,
+            foregroundColor: _deepThinking ? WebPalette.warning700Xb45309 : WebPalette.neutral500X6b7280,
           ),
-          icon: const Icon(Icons.psychology_outlined, size: 20),
+          icon: const Icon(LucideIcons.brain, size: 20),
         ),
         IconButton(
           tooltip: 'assistant.new_conversation'.tr(),
           onPressed: _newConversation,
-          icon: const Icon(Icons.add_comment_outlined, size: 20, color: Color(0xFF6B7280)),
+          icon: const Icon(LucideIcons.messageSquarePlus, size: 20, color: WebPalette.neutral500X6b7280),
         ),
       ]);
 
@@ -440,7 +442,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
             children: [
               Text('assistant.title'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               Text('assistant.subtitle'.tr(),
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)), overflow: TextOverflow.ellipsis),
+                  style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500X6b7280), overflow: TextOverflow.ellipsis),
             ],
           ),
         ),
@@ -460,7 +462,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Text('assistant.welcome_desc'.tr(),
-            textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: Color(0xFF6B7280))),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral500X6b7280)),
         const SizedBox(height: 20),
         for (final s in suggestions)
           Padding(
@@ -471,8 +473,8 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                 alignment: Alignment.centerLeft,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                side: const BorderSide(color: Color(0xFFE5E7EB)),
-                foregroundColor: const Color(0xFF374151),
+                side: const BorderSide(color: WebPalette.neutral200Xe5e7eb),
+                foregroundColor: WebPalette.neutral700X374151,
               ),
               child: Text(s, style: const TextStyle(fontSize: 13.5)),
             ),
@@ -516,7 +518,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
     return TextFieldTapRegion(child: Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+        border: Border(top: BorderSide(color: WebPalette.neutral200Xe5e7eb)),
       ),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: SafeArea(
@@ -542,8 +544,8 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                         onTap: () => setState(() => _image = null),
                         child: const CircleAvatar(
                           radius: 10,
-                          backgroundColor: Color(0xFFEF4444),
-                          child: Icon(Icons.close, size: 12, color: Colors.white),
+                          backgroundColor: WebPalette.danger400Xef4444,
+                          child: Icon(LucideIcons.x, size: 12, color: Colors.white),
                         ),
                       ),
                     ),
@@ -565,7 +567,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                 IconButton(
                   tooltip: 'assistant.upload_image'.tr(),
                   onPressed: _sending ? null : _pickImage,
-                  icon: const Icon(Icons.image_outlined, color: Color(0xFF6B7280)),
+                  icon: const Icon(LucideIcons.image, color: WebPalette.neutral500X6b7280),
                 ),
                 Expanded(
                   child: TextField(
@@ -579,7 +581,7 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                       hintText: 'assistant.input_hint'.tr(),
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFFF3F4F6),
+                      fillColor: WebPalette.neutral100Xf3f4f6,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     ),
@@ -592,11 +594,12 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
                   child: IconButton.filled(
                     onPressed: _sending ? _stop : (canSend ? () => _send(_input.text, image: _image) : null),
                     style: IconButton.styleFrom(
-                      backgroundColor: _sending ? const Color(0xFFEF4444) : const Color(0xFF2563EB),
-                      disabledBackgroundColor: const Color(0xFFE5E7EB),
+                      backgroundColor: _sending ? WebPalette.danger400Xef4444 : WebPalette.info500,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: WebPalette.neutral200Xe5e7eb,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    icon: Icon(_sending ? Icons.stop_rounded : Icons.send_rounded, size: 20),
+                    icon: Icon(_sending ? LucideIcons.square : LucideIcons.send, size: 20),
                   ),
                 ),
               ],
@@ -627,9 +630,9 @@ class _AssistantChatScreenState extends State<AssistantChatScreen> with WidgetsB
         _composer(),
       ],
     );
-    if (widget.isEmbeddedInTab) return ColoredBox(color: const Color(0xFFF9FAFB), child: body);
+    if (widget.isEmbeddedInTab) return ColoredBox(color: WebPalette.neutral50Xf9fafb, child: body);
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
+      backgroundColor: WebPalette.neutral50Xf9fafb,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,

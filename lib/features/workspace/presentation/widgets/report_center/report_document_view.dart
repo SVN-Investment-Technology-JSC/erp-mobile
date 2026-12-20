@@ -6,6 +6,8 @@ import 'report_chart_view.dart';
 import 'report_gantt_view.dart';
 import 'report_table_view.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Vẽ một tài liệu báo cáo (xem trước) từ [ReportDocument]: đầu báo cáo, lưu ý, rồi các khối theo thứ tự.
 /// Cùng nội dung với tệp Excel / PDF vì cùng một nguồn từ máy chủ.
@@ -84,14 +86,14 @@ class ReportDocumentView extends StatelessWidget {
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF9C3),
-          border: Border.all(color: const Color(0xFFFDE68A)),
+          color: WebPalette.primary200Xfef9c3,
+          border: Border.all(color: WebPalette.primary300Xfde68a),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.info_outline, size: 16, color: Color(0xFFB45309)),
+          const Icon(LucideIcons.info, size: 16, color: WebPalette.warning700Xb45309),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning800X92400e))),
         ]),
       );
 

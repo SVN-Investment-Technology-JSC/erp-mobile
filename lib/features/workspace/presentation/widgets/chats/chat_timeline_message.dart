@@ -4,6 +4,8 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import 'chat_message_box.dart';
 import 'chat_timeline_model.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một tin trên dòng thời gian (web chat-timeline-pane.tsx `TimelineMessage` + `NodeChip`).
 class ChatTimelineMessageTile extends StatelessWidget {
@@ -60,9 +62,9 @@ class ChatTimelineMessageTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
       decoration: BoxDecoration(
-        color: flash ? const Color(0xFFE2E8F0) : Colors.white,
+        color: flash ? WebPalette.neutral200 : Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,13 +82,13 @@ class ChatTimelineMessageTile extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(author,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
                     Text(formatTimelineDateTime(message.createdAt),
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral400)),
                     if (message.isEdited)
                       Text('workspace.chat_timeline.edited'.tr(),
                           style: const TextStyle(
-                              fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8))),
+                              fontSize: 11, fontStyle: FontStyle.italic, color: WebPalette.neutral400)),
                   ],
                 ),
               ),
@@ -97,7 +99,7 @@ class ChatTimelineMessageTile extends StatelessWidget {
                   child: PopupMenuButton<String>(
                     padding: EdgeInsets.zero,
                     tooltip: 'workspace.chat_timeline.message_options'.tr(),
-                    icon: const Icon(Icons.more_horiz, size: 18, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral500),
                     onSelected: (id) {
                       if (id == 'reply') onReply();
                     },
@@ -129,17 +131,17 @@ class ChatTimelineMessageTile extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: WebPalette.neutral50,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: WebPalette.neutral300),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.attach_file, size: 12, color: Color(0xFF64748B)),
+                      const Icon(LucideIcons.paperclip, size: 12, color: WebPalette.neutral500),
                       const SizedBox(width: 3),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 220),
                         child: Text(name,
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155))),
+                            style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700)),
                       ),
                     ]),
                   ),
@@ -173,20 +175,20 @@ class ChatTimelineMessageTile extends StatelessWidget {
   }
 
   List<InlineSpan> _bodySpans(String body) {
-    const base = TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.35);
+    const base = TextStyle(fontSize: 13, color: WebPalette.neutral700, height: 1.35);
     final spans = <InlineSpan>[];
     for (final part in splitByMentions(body, scanMentions(body, members, handles))) {
       if (part.mention) {
         spans.add(TextSpan(
           text: part.text,
-          style: base.copyWith(color: const Color(0xFF2563EB), fontWeight: FontWeight.w600),
+          style: base.copyWith(color: WebPalette.info500, fontWeight: FontWeight.w600),
         ));
         continue;
       }
       for (final piece in splitByQuery(part.text, query)) {
         spans.add(TextSpan(
           text: piece.text,
-          style: piece.match ? base.copyWith(backgroundColor: const Color(0xFFFEF08A)) : base,
+          style: piece.match ? base.copyWith(backgroundColor: WebPalette.primary300Xfef08a) : base,
         ));
       }
     }
@@ -198,22 +200,22 @@ class ChatTimelineMessageTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       margin: const EdgeInsets.only(right: 6),
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        border: Border(left: BorderSide(color: Color(0xFFCBD5E1), width: 2)),
+        color: WebPalette.neutral50,
+        border: Border(left: BorderSide(color: WebPalette.neutral300, width: 2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: Icon(Icons.subdirectory_arrow_right, size: 12, color: Color(0xFF64748B)),
+            child: Icon(LucideIcons.cornerDownRight, size: 12, color: WebPalette.neutral500),
           ),
           const SizedBox(width: 4),
           Expanded(
             child: Text(text,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
           ),
         ],
       ),
@@ -242,7 +244,7 @@ class _NodeChip extends StatelessWidget {
         row.entry!.isProject
             ? 'workspace.chat_timeline.project_chip'.tr()
             : 'workspace.chat_timeline.deleted_work'.tr(),
-        style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: Color(0xFF64748B)),
+        style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: WebPalette.neutral500),
       );
     }
     final path = row.ancestors.map((a) => a.code).join(' › ');
@@ -257,12 +259,12 @@ class _NodeChip extends StatelessWidget {
           child: Text.rich(
             TextSpan(children: [
               if (path.isNotEmpty)
-                TextSpan(text: '$path › ', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                TextSpan(text: '$path › ', style: const TextStyle(fontSize: 11, color: WebPalette.neutral500)),
               TextSpan(
                 text: '${work.code} ',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
               ),
-              TextSpan(text: work.title, style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+              TextSpan(text: work.title, style: const TextStyle(fontSize: 12, color: WebPalette.neutral700)),
             ]),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

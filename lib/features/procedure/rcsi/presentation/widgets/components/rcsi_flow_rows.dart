@@ -10,6 +10,7 @@ import '../../../domain/rcsi_flow_models.dart';
 import '../../rcsi_editor_hooks.dart';
 import '../../state/rcsi_store.dart';
 import 'rcsi_step_card.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các hàng luồng của một quy trình theo đúng thứ tự `DefinitionRows` (web): bước
 /// → hàng thêm bước vào nhánh / nhánh rỗng → hàng điểm rẽ nhánh → … → thêm bước
@@ -297,7 +298,7 @@ class RcsiBranchAddRow extends StatelessWidget {
                             alignment: Alignment.centerLeft,
                             child: TextButton.icon(
                               onPressed: busy ? null : onAdd,
-                              icon: const Icon(Icons.add_rounded, size: 16),
+                              icon: const Icon(LucideIcons.plus, size: 16),
                               label: Text('procedure.rcsi.flow.add_to_branch'.tr(
                                 args: {'number': '$letter$nextNumber'},
                               )),
@@ -334,7 +335,7 @@ class RcsiTrunkAddRow extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(
           onPressed: busy ? null : onAdd,
-          icon: const Icon(Icons.add_rounded, size: 18),
+          icon: const Icon(LucideIcons.plus, size: 18),
           label: Text('procedure.rcsi.flow.add_step'.tr(args: {'number': nextNumber})),
         ),
       ),

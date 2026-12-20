@@ -6,6 +6,8 @@ import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../data/datasources/workspace_project_roles_api.dart';
 import '../../../../../core/utils/user_resolver.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 void showWorkspaceProjectMembersSheet(
   BuildContext context, {
@@ -373,7 +375,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: WebPalette.neutral300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -394,7 +396,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: WebPalette.neutral900,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -402,14 +404,14 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                           '${_members.length} thành viên',
                           style: const TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF64748B),
+                            color: WebPalette.neutral500,
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 22, color: Color(0xFF64748B)),
+                    icon: const Icon(LucideIcons.x, size: 22, color: WebPalette.neutral500),
                     onPressed: () => Navigator.pop(context),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -417,7 +419,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
 
             // Error banner inside modal (visible directly to user)
             if (_errorMessage != null) ...[
@@ -425,26 +427,26 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                 margin: const EdgeInsets.fromLTRB(20, 10, 20, 0),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: WebPalette.danger50Xfef2f2,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFCA5A5)),
+                  border: Border.all(color: WebPalette.danger200Xfca5a5),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 20, color: Color(0xFFDC2626)),
+                    const Icon(LucideIcons.circleAlert, size: 20, color: WebPalette.danger500),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         _errorMessage!,
                         style: const TextStyle(
                           fontSize: 12.5,
-                          color: Color(0xFF991B1B),
+                          color: WebPalette.danger700X991b1b,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 16, color: Color(0xFF991B1B)),
+                      icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.danger700X991b1b),
                       onPressed: () => setState(() => _errorMessage = null),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
@@ -457,7 +459,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
             // Content Area (Members list + Add Section)
             Expanded(
               child: _isLoadingDirectory && _members.isEmpty
-                  ? const Center(child: CircularProgressIndicator(color: Color(0xFFEAB308)))
+                  ? const Center(child: CircularProgressIndicator(color: WebPalette.primary600Xeab308))
                   : ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       children: [
@@ -465,7 +467,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                         for (int i = 0; i < _members.length; i++) ...[
                           _buildMemberRow(_members[i]),
                           if (i < _members.length - 1)
-                            const Divider(height: 14, color: Color(0xFFF1F5F9)),
+                            const Divider(height: 14, color: WebPalette.neutral100),
                         ],
 
                         const SizedBox(height: 24),
@@ -477,7 +479,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: WebPalette.neutral900,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -488,11 +490,11 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                             onChanged: (val) => setState(() => _addSearchQuery = val.trim()),
                             decoration: InputDecoration(
                               hintText: 'Tìm theo tên, email hoặc đơn vị',
-                              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
+                              hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
+                              prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
                               suffixIcon: _addSearchQuery.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 16, color: Color(0xFF94A3B8)),
+                                      icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
                                       onPressed: () {
                                         _searchCtrl.clear();
                                         setState(() => _addSearchQuery = '');
@@ -503,15 +505,15 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                borderSide: const BorderSide(color: WebPalette.neutral300),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                                borderSide: const BorderSide(color: WebPalette.neutral300),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFEAB308), width: 1.5),
+                                borderSide: const BorderSide(color: WebPalette.primary600Xeab308, width: 1.5),
                               ),
                             ),
                           ),
@@ -522,7 +524,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                             'Người vừa chọn hiện thành một dòng bên trên; chọn vai trò ngay tại dòng đó.',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                               fontStyle: FontStyle.italic,
                             ),
                           ),
@@ -534,7 +536,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: WebPalette.neutral200),
                                 boxShadow: [
                                   BoxShadow(
                                     color: Colors.black.withValues(alpha: 0.05),
@@ -551,12 +553,12 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                       child: Row(
                                         children: [
-                                          const Icon(Icons.person_add_alt_1, size: 16, color: Color(0xFFEAB308)),
+                                          const Icon(LucideIcons.userPlus, size: 16, color: WebPalette.primary600Xeab308),
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
                                               person.subtitle,
-                                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A)),
+                                              style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
@@ -577,7 +579,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
             ),
 
             // Bottom Actions Footer: [Huỷ] and [Lưu] (matching Web 1:1)
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: WebPalette.neutral200),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               child: Row(
@@ -586,8 +588,8 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                   OutlinedButton(
                     onPressed: () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0F172A),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: WebPalette.neutral900,
+                      side: const BorderSide(color: WebPalette.neutral300),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -598,7 +600,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                     ElevatedButton(
                       onPressed: _isSaving ? null : _saveAllMembers,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFEAB308),
+                        backgroundColor: WebPalette.primary600Xeab308,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -641,7 +643,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF1E293B),
+                color: WebPalette.neutral800,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -650,11 +652,11 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
           const SizedBox(width: 8),
 
           if (!_canEdit)
-            Text(currentRoleLabel, style: const TextStyle(fontSize: 12, color: Color(0xFF475569)))
+            Text(currentRoleLabel, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600))
           else if (isOwner && !_canTransferOwner)
             Tooltip(
               message: 'workspace.members.owner_locked'.tr(),
-              child: Text(currentRoleLabel, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+              child: Text(currentRoleLabel, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
             )
           else
             // Dropdown matching Web: [ 🔍 Role ▾ ]
@@ -678,22 +680,22 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: WebPalette.neutral300),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.search, size: 14, color: Color(0xFF94A3B8)),
+                    const Icon(LucideIcons.search, size: 14, color: WebPalette.neutral400),
                     const SizedBox(width: 4),
                     Text(
                       currentRoleLabel,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.keyboard_arrow_down, size: 16, color: Color(0xFF64748B)),
+                    const Icon(LucideIcons.chevronDown, size: 16, color: WebPalette.neutral500),
                   ],
                 ),
               ),
@@ -703,7 +705,7 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
           // Trash icon
           if (_canEdit)
             IconButton(
-              icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFF94A3B8)),
+              icon: const Icon(LucideIcons.trash2, size: 20, color: WebPalette.neutral400),
               onPressed: () => _onRemoveMember(member),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -725,12 +727,12 @@ class _WorkspaceProjectMembersSheetState extends State<WorkspaceProjectMembersSh
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? const Color(0xFFEAB308) : const Color(0xFF0F172A),
+                color: isSelected ? WebPalette.primary600Xeab308 : WebPalette.neutral900,
               ),
             ),
           ),
           if (isSelected)
-            const Icon(Icons.check, size: 16, color: Color(0xFFEAB308)),
+            const Icon(LucideIcons.check, size: 16, color: WebPalette.primary600Xeab308),
         ],
       ),
     );

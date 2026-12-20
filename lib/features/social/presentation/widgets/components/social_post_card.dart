@@ -8,6 +8,8 @@ import '../../../data/services/social_service.dart';
 import '../sheets/social_report_dialog.dart';
 import 'social_user_avatar.dart';
 import 'social_video_player.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SocialPostCard extends StatefulWidget {
   final SocialPost post;
@@ -115,7 +117,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: WebPalette.neutral200),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x26000000),
@@ -139,7 +141,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                             decoration: isSelected
                                 ? BoxDecoration(
-                                    color: const Color(0xFFEFF6FF),
+                                    color: WebPalette.neutral100Xeff6ff,
                                     borderRadius: BorderRadius.circular(16),
                                   )
                                 : null,
@@ -355,7 +357,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                 children: [
                   const Text('Sửa bài viết', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(LucideIcons.x, size: 20),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -374,8 +376,6 @@ class _SocialPostCardState extends State<SocialPostCard> {
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, textController.text.trim()),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -415,7 +415,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
           Icon(
             icon,
             size: 18,
-            color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF475569),
+            color: isDanger ? WebPalette.danger500 : WebPalette.neutral600,
           ),
           const SizedBox(width: 12),
           Text(
@@ -423,7 +423,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: isDanger ? const Color(0xFFDC2626) : const Color(0xFF1E293B),
+              color: isDanger ? WebPalette.danger500 : WebPalette.neutral800,
             ),
           ),
         ],
@@ -434,15 +434,15 @@ class _SocialPostCardState extends State<SocialPostCard> {
   Widget? _statusBadge() {
     final status = _post.status;
     final (String, Color)? badge = switch (status) {
-      'pending' => ('Chờ duyệt', const Color(0xFFD97706)),
-      'rejected' => ('Bị từ chối', const Color(0xFFDC2626)),
+      'pending' => ('Chờ duyệt', WebPalette.warning600Xd97706),
+      'rejected' => ('Bị từ chối', WebPalette.danger500),
       'scheduled' => (
           _post.scheduledAt == null
               ? 'Hẹn giờ đăng'
               : 'Hẹn giờ đăng ${_post.scheduledAt!.day.toString().padLeft(2, '0')}/'
                   '${_post.scheduledAt!.month.toString().padLeft(2, '0')}/${_post.scheduledAt!.year} '
                   '${_post.scheduledAt!.hour.toString().padLeft(2, '0')}:${_post.scheduledAt!.minute.toString().padLeft(2, '0')}',
-          const Color(0xFF059669),
+          WebPalette.success600X059669,
         ),
       _ => null,
     };
@@ -500,19 +500,19 @@ class _SocialPostCardState extends State<SocialPostCard> {
       badgeIcon = Container(
         padding: const EdgeInsets.all(3),
         decoration: const BoxDecoration(
-          color: Color(0xFF2563EB),
+          color: WebPalette.info500,
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.thumb_up, size: 9, color: Colors.white),
+        child: const Icon(LucideIcons.thumbsUp, size: 9, color: Colors.white),
       );
     } else if (topReaction == 'love') {
       badgeIcon = Container(
         padding: const EdgeInsets.all(2),
         decoration: const BoxDecoration(
-          color: Color(0xFFEF4444),
+          color: WebPalette.danger400Xef4444,
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.favorite, size: 10, color: Colors.white),
+        child: const Icon(LucideIcons.heart, size: 10, color: Colors.white),
       );
     } else {
       final emoji = switch (topReaction) {
@@ -532,7 +532,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
         const SizedBox(width: 5),
         Text(
           '${_post.reactionTotal}',
-          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
         ),
       ],
     );
@@ -542,32 +542,32 @@ class _SocialPostCardState extends State<SocialPostCard> {
     final myReaction = _post.myReaction;
     Widget iconWidget;
     String label = 'Thích';
-    Color textColor = const Color(0xFF64748B);
+    Color textColor = WebPalette.neutral500;
     FontWeight fontWeight = FontWeight.w500;
 
     if (myReaction == null) {
       iconWidget = const Icon(
-        Icons.thumb_up_alt_outlined,
+        LucideIcons.thumbsUp,
         size: 17,
-        color: Color(0xFF64748B),
+        color: WebPalette.neutral500,
       );
     } else if (myReaction == 'like') {
       iconWidget = const Icon(
-        Icons.thumb_up_rounded,
+        LucideIcons.thumbsUp,
         size: 17,
-        color: Color(0xFF2563EB),
+        color: WebPalette.info500,
       );
       label = 'Thích';
-      textColor = const Color(0xFF2563EB);
+      textColor = WebPalette.info500;
       fontWeight = FontWeight.w600;
     } else {
       final (emoji, l, color) = switch (myReaction) {
-        'love' => ('❤️', 'Yêu thích', const Color(0xFFEF4444)),
-        'haha' => ('😂', 'Haha', const Color(0xFFF59E0B)),
-        'wow' => ('😮', 'Wow', const Color(0xFFF59E0B)),
-        'sad' => ('😢', 'Buồn', const Color(0xFFF59E0B)),
-        'angry' => ('😡', 'Phẫn nộ', const Color(0xFFEA580C)),
-        _ => ('👍', 'Thích', const Color(0xFF2563EB)),
+        'love' => ('❤️', 'Yêu thích', WebPalette.danger400Xef4444),
+        'haha' => ('😂', 'Haha', WebPalette.warning500),
+        'wow' => ('😮', 'Wow', WebPalette.warning500),
+        'sad' => ('😢', 'Buồn', WebPalette.warning500),
+        'angry' => ('😡', 'Phẫn nộ', WebPalette.warning500Xea580c),
+        _ => ('👍', 'Thích', WebPalette.info500),
       };
       iconWidget = Text(emoji, style: const TextStyle(fontSize: 16));
       label = l;
@@ -626,14 +626,14 @@ class _SocialPostCardState extends State<SocialPostCard> {
               fit: BoxFit.cover,
               headers: SocialUserAvatar.authHeaders(),
               errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFFF1F5F9),
+                color: WebPalette.neutral100,
                 alignment: Alignment.center,
                 child: SocialUserAvatar(user: author, radius: 48),
               ),
               loadingBuilder: (_, child, progress) {
                 if (progress == null) return child;
                 return Container(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   alignment: Alignment.center,
                   child: const SizedBox(
                     width: 24,
@@ -665,7 +665,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(color: WebPalette.neutral100),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -700,7 +700,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF0F172A),
+                                color: WebPalette.neutral900,
                               ),
                             ),
                           ),
@@ -709,20 +709,20 @@ class _SocialPostCardState extends State<SocialPostCard> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF3C7),
+                                color: WebPalette.primary100Xfef3c7,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.push_pin, size: 10, color: Color(0xFFD97706)),
+                                  Icon(LucideIcons.pin, size: 10, color: WebPalette.warning600Xd97706),
                                   SizedBox(width: 2),
                                   Text(
                                     'Đã ghim',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFFD97706),
+                                      color: WebPalette.warning600Xd97706,
                                     ),
                                   ),
                                 ],
@@ -740,7 +740,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                         ].join(' · '),
                         style: const TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF64748B),
+                          color: WebPalette.neutral500,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -749,13 +749,13 @@ class _SocialPostCardState extends State<SocialPostCard> {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_horiz, color: Color(0xFF94A3B8), size: 20),
+                  icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral400, size: 20),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: const BorderSide(color: WebPalette.neutral200),
                   ),
                   color: Colors.white,
                   elevation: 6,
@@ -767,7 +767,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     // 1. Xem chi tiết (luôn có)
                     items.add(_buildMenuItem(
                       value: 'detail',
-                      icon: Icons.remove_red_eye_outlined,
+                      icon: LucideIcons.eye,
                       title: 'Xem chi tiết',
                     ));
 
@@ -775,7 +775,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     if (_post.canPin) {
                       items.add(_buildMenuItem(
                         value: 'pin',
-                        icon: Icons.push_pin_outlined,
+                        icon: LucideIcons.pin,
                         title: _post.pinned ? 'Bỏ ghim bài viết' : 'Ghim bài viết',
                       ));
                     }
@@ -785,8 +785,8 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       items.add(_buildMenuItem(
                         value: 'toggle_comments',
                         icon: _post.commentsDisabled
-                            ? Icons.chat_bubble_outline_rounded
-                            : Icons.comments_disabled_outlined,
+                            ? LucideIcons.messageCircle
+                            : LucideIcons.messageSquareOff,
                         title: _post.commentsDisabled ? 'Bật tính năng bình luận' : 'Tắt tính năng bình luận',
                       ));
                     }
@@ -795,7 +795,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     if (_post.canEdit && _post.activity == null) {
                       items.add(_buildMenuItem(
                         value: 'edit',
-                        icon: Icons.edit_outlined,
+                        icon: LucideIcons.pencil,
                         title: 'Sửa bài viết',
                       ));
                     }
@@ -804,7 +804,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     if (_post.canPublishNow && _post.status == 'scheduled') {
                       items.add(_buildMenuItem(
                         value: 'publish_now',
-                        icon: Icons.send_outlined,
+                        icon: LucideIcons.send,
                         title: 'Đăng ngay',
                       ));
                     }
@@ -813,7 +813,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     if (_post.canReport) {
                       items.add(_buildMenuItem(
                         value: 'report',
-                        icon: Icons.flag_outlined,
+                        icon: LucideIcons.flag,
                         title: 'Báo cáo vi phạm',
                       ));
                     }
@@ -822,7 +822,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     if (_post.canDelete) {
                       items.add(_buildMenuItem(
                         value: 'delete',
-                        icon: Icons.delete_outline_rounded,
+                        icon: LucideIcons.trash2,
                         title: 'Xóa bài viết',
                         isDanger: true,
                       ));
@@ -849,7 +849,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: WebPalette.neutral100,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -857,7 +857,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF475569),
+                    color: WebPalette.neutral600,
                   ),
                 ),
               ),
@@ -872,7 +872,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                   height: 1.35,
                 ),
               ),
@@ -889,7 +889,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     text: TextSpan(
                       style: const TextStyle(
                         fontSize: 14.5,
-                        color: Color(0xFF0F172A),
+                        color: WebPalette.neutral900,
                         height: 1.4,
                       ),
                       children: [
@@ -899,7 +899,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                         ),
                         TextSpan(
                           text: ' ${_post.activity!.label}',
-                          style: const TextStyle(fontWeight: FontWeight.w500, color: Color(0xFF334155)),
+                          style: const TextStyle(fontWeight: FontWeight.w500, color: WebPalette.neutral700),
                         ),
                       ],
                     ),
@@ -920,7 +920,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     displayText,
                     style: const TextStyle(
                       fontSize: 13.5,
-                      color: Color(0xFF334155),
+                      color: WebPalette.neutral700,
                       height: 1.45,
                     ),
                   ),
@@ -934,7 +934,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF2563EB),
+                            color: WebPalette.info500,
                           ),
                         ),
                       ),
@@ -962,14 +962,14 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       onTap: widget.onCommentTap,
                       child: Text(
                         '${_post.commentCount} bình luận',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ),
                 ],
               ),
             ),
 
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, thickness: 1, color: WebPalette.neutral100),
 
           // Actions Row: Thích | Bình luận | Lưu bài
           Padding(
@@ -987,9 +987,9 @@ class _SocialPostCardState extends State<SocialPostCard> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Icon(
-                            Icons.chat_bubble_outline_rounded,
+                            LucideIcons.messageCircle,
                             size: 17,
-                            color: Color(0xFF64748B),
+                            color: WebPalette.neutral500,
                           ),
                           const SizedBox(width: 6),
                           const Text(
@@ -997,7 +997,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF64748B),
+                              color: WebPalette.neutral500,
                             ),
                           ),
                         ],
@@ -1015,9 +1015,9 @@ class _SocialPostCardState extends State<SocialPostCard> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            _post.bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                            _post.bookmarked ? LucideIcons.bookmark : LucideIcons.bookmark,
                             size: 18,
-                            color: _post.bookmarked ? const Color(0xFFF59E0B) : const Color(0xFF64748B),
+                            color: _post.bookmarked ? WebPalette.warning500 : WebPalette.neutral500,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -1025,7 +1025,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: _post.bookmarked ? FontWeight.w600 : FontWeight.w500,
-                              color: _post.bookmarked ? const Color(0xFFF59E0B) : const Color(0xFF64748B),
+                              color: _post.bookmarked ? WebPalette.warning500 : WebPalette.neutral500,
                             ),
                           ),
                         ],
@@ -1098,13 +1098,13 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: WebPalette.neutral50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: WebPalette.neutral200),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.insert_drive_file_outlined, size: 18, color: Color(0xFF2563EB)),
+                          const Icon(LucideIcons.file, size: 18, color: WebPalette.info500),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -1117,18 +1117,18 @@ class _SocialPostCardState extends State<SocialPostCard> {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF0F172A),
+                                    color: WebPalette.neutral900,
                                   ),
                                 ),
                                 if (sizeKb.isNotEmpty)
                                   Text(
                                     sizeKb,
-                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                   ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.visibility_outlined, size: 17, color: Color(0xFF64748B)),
+                          const Icon(LucideIcons.eye, size: 17, color: WebPalette.neutral500),
                         ],
                       ),
                     ),
@@ -1175,7 +1175,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
           constraints: const BoxConstraints(maxHeight: 280),
           width: double.infinity,
           decoration: const BoxDecoration(
-            color: Color(0xFFF8FAFC),
+            color: WebPalette.neutral50,
           ),
           child: Image.network(
             imgUrl,
@@ -1183,9 +1183,9 @@ class _SocialPostCardState extends State<SocialPostCard> {
             headers: _getHeaders(),
             errorBuilder: (_, error, stackTrace) => Container(
               height: 180,
-              color: const Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               child: const Center(
-                child: Icon(Icons.broken_image, color: Color(0xFF94A3B8)),
+                child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400),
               ),
             ),
           ),
@@ -1215,8 +1215,8 @@ class _SocialPostCardState extends State<SocialPostCard> {
                 headers: _getHeaders(),
                 errorBuilder: (_, error, stackTrace) => Container(
                   width: 220,
-                  color: const Color(0xFFF1F5F9),
-                  child: const Icon(Icons.broken_image, color: Color(0xFF94A3B8)),
+                  color: WebPalette.neutral100,
+                  child: const Icon(LucideIcons.imageOff, color: WebPalette.neutral400),
                 ),
               ),
             ),
@@ -1283,9 +1283,9 @@ class _SocialImageGalleryScreenState extends State<_SocialImageGalleryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: WebPalette.neutral900,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: WebPalette.neutral900,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         title: Text(
@@ -1302,7 +1302,7 @@ class _SocialImageGalleryScreenState extends State<_SocialImageGalleryScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Icon(Icons.download_rounded),
+                : const Icon(LucideIcons.download),
           ),
         ],
       ),
@@ -1323,7 +1323,7 @@ class _SocialImageGalleryScreenState extends State<_SocialImageGalleryScreen> {
               imgUrl,
               fit: BoxFit.contain,
               headers: widget.headers,
-              errorBuilder: (_, _, _) => const Icon(Icons.broken_image, color: Color(0xFF94A3B8), size: 48),
+              errorBuilder: (_, _, _) => const Icon(LucideIcons.imageOff, color: WebPalette.neutral400, size: 48),
             ),
           );
         },

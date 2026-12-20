@@ -4,6 +4,8 @@ import '../../../domain/models/correspondence_models.dart';
 import 'unit_member_picker_sheet.dart';
 import 'letter_file_actions.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Card danh sách "Phòng ban xử lý" đồng bộ 1:1 với Savina Web AssignmentsSection
 class LetterAssignmentsSectionView extends StatefulWidget {
@@ -81,7 +83,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
           content: Text(
             'correspondence.assignment.wait_supporting'.tr(args: {'units': assignment.waitingFor.join(", ")}),
           ),
-          backgroundColor: const Color(0xFFD97706),
+          backgroundColor: WebPalette.warning600Xd97706,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -96,7 +98,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('correspondence.assignment.result_required'.tr(args: {'unit': assignment.unitName})),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -175,7 +177,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
+        border: Border.all(color: WebPalette.neutral200, width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -196,7 +198,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                 style: const TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: WebPalette.neutral900,
                 ),
               ),
               const Spacer(),
@@ -204,7 +206,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                 'correspondence.assignment.submitted_progress'.tr(args: {'done': done, 'total': handling.length}),
                 style: const TextStyle(
                   fontSize: 12.5,
-                  color: Color(0xFF64748B),
+                  color: WebPalette.neutral500,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -218,9 +220,9 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Text(
                 letter.directive?.note == letter.instruction
@@ -228,7 +230,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                     : 'correspondence.assignment.instruction_note'.tr(args: {'text': letter.instruction}),
                 style: const TextStyle(
                   fontSize: 12.5,
-                  color: Color(0xFF334155),
+                  color: WebPalette.neutral700,
                   height: 1.4,
                 ),
               ),
@@ -243,7 +245,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
             physics: const NeverScrollableScrollPhysics(),
             itemCount: assignments.length,
             separatorBuilder: (context, index) => const Divider(
-              color: Color(0xFFF1F5F9),
+              color: WebPalette.neutral100,
               thickness: 1,
               height: 24,
             ),
@@ -307,20 +309,20 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+                      color: WebPalette.neutral900,
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: assignment.role == 'lead'
-                          ? const Color(0xFFEFF6FF)
-                          : const Color(0xFFF1F5F9),
+                          ? WebPalette.neutral100Xeff6ff
+                          : WebPalette.neutral100,
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(
                         color: assignment.role == 'lead'
-                            ? const Color(0xFFBFDBFE)
-                            : const Color(0xFFE2E8F0),
+                            ? WebPalette.info200Xbfdbfe
+                            : WebPalette.neutral200,
                       ),
                     ),
                     child: Text(
@@ -329,8 +331,8 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: assignment.role == 'lead'
-                            ? const Color(0xFF1D4ED8)
-                            : const Color(0xFF2563EB),
+                            ? WebPalette.info600X1d4ed8
+                            : WebPalette.info500,
                       ),
                     ),
                   ),
@@ -349,7 +351,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
           hintParts.join(' · '),
           style: const TextStyle(
             fontSize: 12,
-            color: Color(0xFF64748B),
+            color: WebPalette.neutral500,
             height: 1.35,
           ),
         ),
@@ -363,13 +365,13 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: WebPalette.danger50Xfef2f2,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(color: WebPalette.danger100Xfecaca),
             ),
             child: Text(
               'correspondence.assignment.revision'.tr(args: {'reason': assignment.revisionReason}),
-              style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626)),
+              style: const TextStyle(fontSize: 12, color: WebPalette.danger500),
             ),
           ),
         ],
@@ -381,22 +383,22 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: WebPalette.neutral50,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: WebPalette.neutral200),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   assignment.responseNote!,
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF1E293B)),
+                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral800),
                 ),
                 if (assignment.submittedAt != null) ...[
                   const SizedBox(height: 4),
                   Text(
                     'correspondence.assignment.submitted_by'.tr(args: {'name': assignment.submittedByName ?? 'correspondence.assignment.user_fallback'.tr(), 'time': CorrespondenceDateUtils.formatDateTime(assignment.submittedAt)}),
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
                   ),
                 ],
               ],
@@ -414,7 +416,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: isBusy ? null : () => _handlePickHandler(assignment),
-            icon: const Icon(Icons.person_add_alt_1_outlined, size: 14),
+            icon: const Icon(LucideIcons.userPlus, size: 14),
             label: Text(
               assignment.handlerName != null ? 'correspondence.assignment.change_handler'.tr() : 'correspondence.assignment.assign_handler'.tr(),
               style: const TextStyle(fontSize: 12),
@@ -435,22 +437,22 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
               padding: const EdgeInsets.all(8),
               margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
+                color: WebPalette.primary50,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(color: WebPalette.primary300Xfde68a),
               ),
               child: Text(
                 'correspondence.assignment.lead_wait_note'.tr(args: {'units': assignment.waitingFor.join(", ")}),
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+                style: const TextStyle(fontSize: 11.5, color: WebPalette.warning800X92400e),
               ),
             ),
           ],
           Text.rich(
             TextSpan(
               text: 'correspondence.assignment.result_label'.tr(args: {'unit': assignment.unitName}),
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
               children: const [
-                TextSpan(text: ' *', style: TextStyle(color: Color(0xFFEF4444))),
+                TextSpan(text: ' *', style: TextStyle(color: WebPalette.danger400Xef4444)),
               ],
             ),
           ),
@@ -467,22 +469,22 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
             decoration: InputDecoration(
               hintText: 'correspondence.assignment.result_hint'.tr(),
               errorText: _errors[assignment.id],
-              errorStyle: const TextStyle(fontSize: 11, color: Color(0xFFDC2626)),
+              errorStyle: const TextStyle(fontSize: 11, color: WebPalette.danger500),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(
                   color: _errors.containsKey(assignment.id)
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFFCBD5E1),
+                      ? WebPalette.danger500
+                      : WebPalette.neutral300,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(
                   color: _errors.containsKey(assignment.id)
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFF2563EB),
+                      ? WebPalette.danger500
+                      : WebPalette.info500,
                   width: 1.5,
                 ),
               ),
@@ -501,15 +503,15 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                     ? const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
                       )
-                    : const Icon(Icons.upload_file_outlined, size: 15, color: Color(0xFF475569)),
+                    : const Icon(LucideIcons.fileUp, size: 15, color: WebPalette.neutral600),
                 label: Text(
                   isUploading ? 'correspondence.assignment.uploading'.tr() : 'correspondence.assignment.upload_result'.tr(),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  side: const BorderSide(color: WebPalette.neutral300),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -520,7 +522,7 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
                     ? null
                     : () => _handleSendResponse(assignment),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: WebPalette.info700X0284c7,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -545,23 +547,23 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: WebPalette.neutral50,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.attach_file, size: 14, color: Color(0xFF64748B)),
+              const Icon(LucideIcons.paperclip, size: 14, color: WebPalette.neutral500),
               const SizedBox(width: 4),
               Text(
                 'correspondence.assignment.result_files'.tr(args: {'count': files.length}),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF334155),
+                  color: WebPalette.neutral700,
                 ),
               ),
             ],
@@ -595,16 +597,16 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: WebPalette.neutral100,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: WebPalette.neutral200),
         ),
         child: Text(
           'correspondence.assignment.status_info'.tr(),
           style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w500,
-            color: Color(0xFF64748B),
+            color: WebPalette.neutral500,
           ),
         ),
       );
@@ -614,16 +616,16 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFDCFCE7),
+          color: WebPalette.success50Xdcfce7,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFBBF7D0)),
+          border: Border.all(color: WebPalette.success100Xbbf7d0),
         ),
         child: Text(
           'correspondence.assignment.status_submitted'.tr(),
           style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF15803D),
+            color: WebPalette.success600X15803d,
           ),
         ),
       );
@@ -632,16 +634,16 @@ class _LetterAssignmentsSectionViewState extends State<LetterAssignmentsSectionV
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
+        color: WebPalette.primary100Xfef3c7,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: WebPalette.primary300Xfde68a),
       ),
       child: Text(
         'correspondence.assignment.status_processing'.tr(),
         style: const TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w600,
-          color: Color(0xFFB45309),
+          color: WebPalette.warning700Xb45309,
         ),
       ),
     );

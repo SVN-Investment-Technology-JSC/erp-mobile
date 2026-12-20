@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class SocialUserAvatar extends StatelessWidget {
   final SocialUserRef user;
@@ -40,15 +41,15 @@ class SocialUserAvatar extends StatelessWidget {
   Map<String, String> _getHeaders() => authHeaders();
 
   Color _getBgColor(String name) {
-    if (name.isEmpty) return const Color(0xFFF59E0B);
+    if (name.isEmpty) return WebPalette.warning500;
     final hash = name.codeUnits.fold(0, (prev, elem) => prev + elem);
     const colors = [
-      Color(0xFFF59E0B),
-      Color(0xFF3B82F6),
-      Color(0xFF10B981),
+      WebPalette.warning500,
+      WebPalette.info400X3b82f6,
+      WebPalette.success500X10b981,
       Color(0xFF8B5CF6),
       Color(0xFFEC4899),
-      Color(0xFF06B6D4),
+      WebPalette.info600X06b6d4,
     ];
     return colors[hash % colors.length];
   }
@@ -115,7 +116,7 @@ class SocialUserAvatar extends StatelessWidget {
           return Container(
             width: radius * 2,
             height: radius * 2,
-            color: const Color(0xFFF1F5F9),
+            color: WebPalette.neutral100,
             alignment: Alignment.center,
             child: SizedBox(
               width: radius,

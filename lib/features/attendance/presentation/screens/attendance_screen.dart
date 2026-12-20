@@ -24,6 +24,8 @@ import '../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _AttendanceScreenCache {
   static DateTime? loadedAt;
@@ -340,7 +342,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('attendance.geo.required_failed'.tr()),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
@@ -373,7 +375,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Tháng này đã chốt đơn từ, không thể chấm công vào kỳ đã chốt.'),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
         ),
       );
       return;
@@ -414,7 +416,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_outline, color: Colors.white),
+                const Icon(LucideIcons.circleCheck, color: Colors.white),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -423,7 +425,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: WebPalette.success600X059669,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -435,7 +437,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(userMsg),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
@@ -473,7 +475,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Tháng này đã chốt đơn từ, không thể chấm công vào kỳ đã chốt.'),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
         ),
       );
       return;
@@ -516,7 +518,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_outline, color: Colors.white),
+                const Icon(LucideIcons.circleCheck, color: Colors.white),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -528,7 +530,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF2563EB),
+            backgroundColor: WebPalette.info500,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -540,7 +542,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(userMsg),
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: WebPalette.danger500,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
@@ -579,9 +581,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
   Widget build(BuildContext context) {
     final canUseDevToolkit = DevToolkitAccess.canAccess(context.watch<AuthProvider>());
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A), // Slate 900
+        backgroundColor: WebPalette.neutral900, // Slate 900
         foregroundColor: Colors.white,
         elevation: 0,
         title: Column(
@@ -593,14 +595,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             ),
             Text(
               'attendance.app_bar.subtitle'.tr(),
-              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
         actions: [
           if (canUseDevToolkit)
             IconButton(
-              icon: const Icon(Icons.developer_mode_rounded, size: 20, color: Color(0xFF38BDF8)),
+              icon: const Icon(LucideIcons.codeXml, size: 20, color: WebPalette.info400X38bdf8),
               tooltip: 'Developer Toolkit',
               onPressed: _openDevToolkit,
             ),
@@ -610,7 +612,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 clipBehavior: Clip.none,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.notifications_outlined, size: 21),
+                    icon: const Icon(LucideIcons.bell, size: 21),
                     tooltip: 'attendance.app_bar.notifications'.tr(),
                     onPressed: () => Navigator.push(
                       context,
@@ -624,7 +626,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                       child: Container(
                         padding: const EdgeInsets.all(3.5),
                         decoration: const BoxDecoration(
-                          color: Color(0xFFEF4444),
+                          color: WebPalette.danger400Xef4444,
                           shape: BoxShape.circle,
                         ),
                         constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -644,7 +646,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             },
           ),
           IconButton(
-            icon: const Icon(Icons.assignment_outlined, size: 20),
+            icon: const Icon(LucideIcons.clipboardList, size: 20),
             tooltip: 'attendance.app_bar.my_requests'.tr(),
             onPressed: () => Navigator.push(
               context,
@@ -652,17 +654,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'common.refresh'.tr(),
             onPressed: _loadAllAttendanceData,
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: const Color(0xFF38BDF8),
+          indicatorColor: WebPalette.info400X38bdf8,
           indicatorWeight: 3,
           labelColor: Colors.white,
-          unselectedLabelColor: const Color(0xFF94A3B8),
+          unselectedLabelColor: WebPalette.neutral400,
           labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           tabs: [
             Tab(text: 'attendance.tabs.today'.tr()),
@@ -685,10 +687,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          color: const Color(0xFFFEF3C7),
+                          color: WebPalette.primary100Xfef3c7,
                           child: Row(
                             children: [
-                              const Icon(Icons.gps_fixed_rounded, size: 14, color: Color(0xFFB45309)),
+                              const Icon(LucideIcons.crosshair, size: 14, color: WebPalette.warning700Xb45309),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
@@ -697,10 +699,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                                       : 'DEV Mock GPS (Dry-run): ${dev.mockLat.toStringAsFixed(5)}, ${dev.mockLng.toStringAsFixed(5)}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: WebPalette.warning800X92400e),
                                 ),
                               ),
-                              const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF92400E)),
+                              const Icon(LucideIcons.chevronRight, size: 16, color: WebPalette.warning800X92400e),
                             ],
                           ),
                         ),
@@ -801,8 +803,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF0F172A), // Slate 900
-                  Color(0xFF1E293B), // Slate 800
+                  WebPalette.neutral900, // Slate 900
+                  WebPalette.neutral800, // Slate 800
                 ],
               ),
               borderRadius: BorderRadius.circular(20),
@@ -823,24 +825,24 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0284C7).withValues(alpha: 0.2),
+                        color: WebPalette.info700X0284c7.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF0284C7)),
+                        border: Border.all(color: WebPalette.info700X0284c7),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.phone_android, size: 12, color: Color(0xFF38BDF8)),
+                          const Icon(LucideIcons.smartphone, size: 12, color: WebPalette.info400X38bdf8),
                           const SizedBox(width: 4),
                           Text(
                             'attendance.today.mobile_direct'.tr(),
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF38BDF8)),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info400X38bdf8),
                           ),
                         ],
                       ),
                     ),
                     Text(
                       dateStr,
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                     ),
                   ],
                 ),
@@ -873,7 +875,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF38BDF8),
+                            color: WebPalette.info400X38bdf8,
                           ),
                         ),
                       ],
@@ -893,7 +895,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.schedule, size: 14, color: Color(0xFFFDE047)),
+                      const Icon(LucideIcons.clock, size: 14, color: WebPalette.primary400Xfde047),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -920,7 +922,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
           // 4. Monthly KPI Summary Cards (real timesheet board of the current month)
           Text(
             'attendance.today.monthly_summary'.tr(args: {'month': _monthLabel(_currentTime)}),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.5, color: WebPalette.neutral500),
           ),
           const SizedBox(height: 10),
           Builder(builder: (context) {
@@ -935,11 +937,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             }).length;
             return Row(
               children: [
-                Expanded(child: _buildKpiCard(label: 'attendance.kpi.total_days'.tr(), value: v(() => _fmtDays(me!.totals.workdayUnits)), unit: 'attendance.kpi.unit_days'.tr(), color: const Color(0xFF2563EB))),
+                Expanded(child: _buildKpiCard(label: 'attendance.kpi.total_days'.tr(), value: v(() => _fmtDays(me!.totals.workdayUnits)), unit: 'attendance.kpi.unit_days'.tr(), color: WebPalette.info500)),
                 const SizedBox(width: 8),
-                Expanded(child: _buildKpiCard(label: 'attendance.kpi.on_time'.tr(), value: v(() => '$onTime'), unit: 'attendance.kpi.unit_days'.tr(), color: const Color(0xFF059669))),
+                Expanded(child: _buildKpiCard(label: 'attendance.kpi.on_time'.tr(), value: v(() => '$onTime'), unit: 'attendance.kpi.unit_days'.tr(), color: WebPalette.success600X059669)),
                 const SizedBox(width: 8),
-                Expanded(child: _buildKpiCard(label: 'attendance.kpi.late'.tr(), value: v(() => '${me!.totals.lateDays}'), unit: 'attendance.kpi.unit_days'.tr(), color: const Color(0xFFD97706))),
+                Expanded(child: _buildKpiCard(label: 'attendance.kpi.late'.tr(), value: v(() => '${me!.totals.lateDays}'), unit: 'attendance.kpi.unit_days'.tr(), color: WebPalette.warning600Xd97706)),
                 const SizedBox(width: 8),
                 Expanded(child: _buildKpiCard(label: 'attendance.kpi.explanation'.tr(), value: '$explanations', unit: 'attendance.kpi.unit_requests'.tr(), color: const Color(0xFF7C3AED))),
               ],
@@ -959,10 +961,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.35), width: 1.5),
+          border: Border.all(color: WebPalette.info500.withValues(alpha: 0.35), width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+              color: WebPalette.info500.withValues(alpha: 0.08),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -980,15 +982,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                     Container(
                       padding: const EdgeInsets.all(5),
                       decoration: const BoxDecoration(
-                        color: Color(0xFFEFF6FF),
+                        color: WebPalette.neutral100Xeff6ff,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.work_outline_rounded, size: 15, color: Color(0xFF2563EB)),
+                      child: const Icon(LucideIcons.briefcase, size: 15, color: WebPalette.info500),
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'attendance.punch.shift_status'.tr(),
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
                     ),
                   ],
                 ),
@@ -996,17 +998,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: WebPalette.success50Xecfdf5,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle, size: 12, color: Color(0xFF059669)),
+                      const Icon(LucideIcons.circleCheck, size: 12, color: WebPalette.success600X059669),
                       const SizedBox(width: 4),
                       Text(
                         'attendance.punch.in_shift'.tr(),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                       ),
                     ],
                   ),
@@ -1020,26 +1022,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.schedule, size: 16, color: Color(0xFF64748B)),
+                      const Icon(LucideIcons.clock, size: 16, color: WebPalette.neutral500),
                       const SizedBox(width: 6),
                       Text(
                         'attendance.punch.checkin_time'.tr(),
-                        style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
                   Text(
                     _formatTime(_todayRecord?.firstCheckInAt),
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.success600X059669),
                   ),
                 ],
               ),
@@ -1057,14 +1059,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                   padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                      colors: [WebPalette.info500, WebPalette.info600X1d4ed8],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.3),
+                        color: WebPalette.info500.withValues(alpha: 0.3),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -1081,7 +1083,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.logout_rounded, color: Colors.white, size: 24),
+                            const Icon(LucideIcons.logOut, color: Colors.white, size: 24),
                             const SizedBox(width: 10),
                             Flexible(
                               child: Text(
@@ -1116,10 +1118,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35), width: 1.5),
+        border: Border.all(color: WebPalette.success500X10b981.withValues(alpha: 0.35), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF10B981).withValues(alpha: 0.08),
+            color: WebPalette.success500X10b981.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -1137,15 +1139,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                   Container(
                     padding: const EdgeInsets.all(5),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFECFDF5),
+                      color: WebPalette.success50Xecfdf5,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.login_rounded, size: 15, color: Color(0xFF059669)),
+                    child: const Icon(LucideIcons.logIn, size: 15, color: WebPalette.success600X059669),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     'attendance.punch.shift_status'.tr(),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral500),
                   ),
                 ],
               ),
@@ -1153,7 +1155,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: hasPreviousPunches ? const Color(0xFFEFF6FF) : const Color(0xFFFEF3C7),
+                  color: hasPreviousPunches ? WebPalette.neutral100Xeff6ff : WebPalette.primary100Xfef3c7,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -1161,7 +1163,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: hasPreviousPunches ? const Color(0xFF2563EB) : const Color(0xFFD97706),
+                    color: hasPreviousPunches ? WebPalette.info500 : WebPalette.warning600Xd97706,
                   ),
                 ),
               ),
@@ -1175,18 +1177,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: WebPalette.neutral200),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.history_rounded, size: 15, color: Color(0xFF64748B)),
+                  const Icon(LucideIcons.history, size: 15, color: WebPalette.neutral500),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'attendance.punch.previous_round'.tr(args: {'in': _formatTime(_todayRecord?.firstCheckInAt), 'out': _formatTime(_todayRecord?.lastCheckOutAt), 'hours': workedHours}),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600, fontWeight: FontWeight.w500),
                     ),
                   ),
                 ],
@@ -1206,14 +1208,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                 padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF059669), Color(0xFF10B981)],
+                    colors: [WebPalette.success600X059669, WebPalette.success500X10b981],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF059669).withValues(alpha: 0.3),
+                      color: WebPalette.success600X059669.withValues(alpha: 0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -1230,7 +1232,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                     : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.fingerprint_rounded, color: Colors.white, size: 26),
+                          const Icon(LucideIcons.fingerprint, color: Colors.white, size: 26),
                           const SizedBox(width: 10),
                           Flexible(
                             child: Text(
@@ -1261,11 +1263,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)), textAlign: TextAlign.center, maxLines: 1),
+          Text(label, style: const TextStyle(fontSize: 10, color: WebPalette.neutral500), textAlign: TextAlign.center, maxLines: 1),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1274,7 +1276,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
             children: [
               Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
               const SizedBox(width: 2),
-              Text(unit, style: const TextStyle(fontSize: 9, color: Color(0xFF94A3B8))),
+              Text(unit, style: const TextStyle(fontSize: 9, color: WebPalette.neutral400)),
             ],
           ),
         ],
@@ -1337,7 +1339,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Kỳ công đã chốt đơn từ, không thể tạo đơn vào tháng đã chốt.'),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: WebPalette.danger500,
         ),
       );
       return;

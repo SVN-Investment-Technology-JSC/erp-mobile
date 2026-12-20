@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'decision_dialog_helpers.dart';
 import '../../../../../../core/i18n/app_i18n.dart';
 import '../../../../../../core/utils/money_input_formatter.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khung điều chỉnh lương trong quyết định nhân sự: mức hiện tại, tăng (%) / tăng thêm (đ) liên động với lương mới.
 /// Lương hoàn toàn theo số nhập, không còn ngạch bậc hay Gross/Net.
@@ -37,19 +38,19 @@ class DecisionSalaryForm extends StatelessWidget {
 
   InputDecoration _decoration(String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+        hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: WebPalette.neutral300),
         ),
       );
 
-  static const _valueStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A));
+  static const _valueStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900);
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +59,7 @@ class DecisionSalaryForm extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: WebPalette.neutral200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,14 +74,14 @@ class DecisionSalaryForm extends StatelessWidget {
                   height: 20,
                   child: Checkbox(
                     value: salaryChanged,
-                    activeColor: const Color(0xFF2563EB),
+                    activeColor: WebPalette.info500, checkColor: Colors.white,
                     onChanged: (v) => onSalaryChangedToggle(v ?? false),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   'hrm_decisions.salary_change'.tr(),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral800),
                 ),
               ],
             ),
@@ -92,7 +93,7 @@ class DecisionSalaryForm extends StatelessWidget {
                 children: [
                   Text(
                     '${'hrm_decisions.salary_current'.tr()}: ',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral700),
                   ),
                   Expanded(
                     child: Text(
@@ -165,19 +166,19 @@ class DecisionSalaryForm extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                          color: WebPalette.neutral900,
                         ),
                         decoration: InputDecoration(
                           hintText: 'hrm_decisions.base_salary_hint'.tr(),
-                          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                            borderSide: const BorderSide(color: WebPalette.neutral300),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                            borderSide: const BorderSide(color: WebPalette.neutral300),
                           ),
                         ),
                       ),

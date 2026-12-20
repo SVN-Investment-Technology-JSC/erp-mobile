@@ -33,6 +33,8 @@ import '../../config/presentation/views/hrm_shifts_standard_config_views.dart';
 import '../../config/presentation/views/hrm_config_static_views.dart';
 import '../../requests/presentation/views/hrm_approvals_view.dart';
 import '../../employees/presentation/views/hrm_employees_directory_view.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _HrmHubCache {
   static DateTime? loadedAt;
@@ -228,7 +230,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
           SnackBar(
             content: Text('hrm_hub.gps_updated'.tr(args: {'count': sites.length})),
             duration: const Duration(seconds: 2),
-            backgroundColor: const Color(0xFF0F766E),
+            backgroundColor: WebPalette.info800X0f766e,
           ),
         );
       }
@@ -575,13 +577,13 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     context.watch<HrmCapabilities>();
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A), // Dark slate
+        backgroundColor: WebPalette.neutral900, // Dark slate
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(LucideIcons.chevronLeft, size: 20),
           tooltip: 'common.back'.tr(),
           onPressed: () {
             if ((_activeView == 'config' || _activeView == 'policy' || _activeView == 'settings') && _configSubTab != 'OVERVIEW') {
@@ -604,25 +606,25 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
               (_activeView == 'config' || _activeView == 'policy' || _activeView == 'settings')
                   ? 'SVN DTS / ${_getConfigSubTabSubtitle()}'
                   : 'hrm_hub.appbar.breadcrumb'.tr(),
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              style: const TextStyle(fontSize: 11, color: WebPalette.neutral400),
             ),
           ],
         ),
         actions: [
           if (_activeView == 'config' || _activeView == 'policy' || _activeView == 'settings')
             IconButton(
-              icon: const Icon(Icons.view_sidebar_outlined, size: 22),
+              icon: const Icon(LucideIcons.panelRight, size: 22),
               tooltip: 'hrm_hub.appbar.config_menu'.tr(),
               onPressed: () => setState(() => _configSubTab = 'OVERVIEW'),
             ),
           if (_activeView != 'dashboard' && widget.initialView == null)
             IconButton(
-              icon: const Icon(Icons.dashboard_outlined, size: 20),
+              icon: const Icon(LucideIcons.layoutDashboard, size: 20),
               tooltip: 'hrm_hub.appbar.back_to_dashboard'.tr(),
               onPressed: () => _navigateToView('dashboard'),
             ),
           IconButton(
-            icon: const Icon(Icons.refresh, size: 20),
+            icon: const Icon(LucideIcons.refreshCw, size: 20),
             tooltip: 'common.refresh'.tr(),
             onPressed: () async {
               await _loadAllHrmData();
@@ -823,19 +825,19 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                         padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                         child: Row(
                           children: [
-                            Icon(Icons.arrow_back_ios_rounded, size: 12, color: Color(0xFF2563EB)),
+                            Icon(LucideIcons.chevronLeft, size: 12, color: WebPalette.info500),
                             SizedBox(width: 4),
-                            Text('hrm_hub.config.overview'.tr(), style: TextStyle(fontSize: 11.5, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                            Text('hrm_hub.config.overview'.tr(), style: TextStyle(fontSize: 11.5, color: WebPalette.info500, fontWeight: FontWeight.bold)),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right, size: 14, color: Color(0xFF94A3B8)),
+                    const Icon(LucideIcons.chevronRight, size: 14, color: WebPalette.neutral400),
                     const SizedBox(width: 4),
                     Text(
                       _getConfigSubTabSubtitle(),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E293B), fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral800, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -898,7 +900,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
 
   void _syncIntegrationDevices() {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('hrm_hub.sync_devices'.tr()), backgroundColor: Color(0xFF2563EB)),
+      SnackBar(content: Text('hrm_hub.sync_devices'.tr()), backgroundColor: WebPalette.info500),
     );
   }
 
@@ -923,7 +925,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
       if (mounted) {
         setState(() => _isSavingAutoAttendance = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('hrm_hub.auto_saved'.tr()), backgroundColor: Color(0xFF059669)),
+          SnackBar(content: Text('hrm_hub.auto_saved'.tr()), backgroundColor: WebPalette.success600X059669),
         );
       }
     });
@@ -959,8 +961,8 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('hrm_screens.shifts.catalog_title'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-          Text('hrm_hub.shifts.subtitle'.tr(), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          Text('hrm_screens.shifts.catalog_title'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+          Text('hrm_hub.shifts.subtitle'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
           const SizedBox(height: 14),
 
           ListView.separated(
@@ -975,7 +977,7 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: WebPalette.neutral200),
                 ),
                 child: Row(
                   children: [
@@ -983,19 +985,19 @@ class _HrmHubScreenState extends State<HrmHubScreen> with SingleTickerProviderSt
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
+                        color: WebPalette.primary50,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.schedule_rounded, color: Color(0xFFD97706)),
+                      child: const Icon(LucideIcons.clock, color: WebPalette.warning600Xd97706),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(s.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                          Text(s.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
                           const SizedBox(height: 2),
-                          Text('hrm_hub.shifts.line'.tr(args: {'start': s.startTime, 'end': s.endTime, 'minutes': s.breakMinutes}), style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                          Text('hrm_hub.shifts.line'.tr(args: {'start': s.startTime, 'end': s.endTime, 'minutes': s.breakMinutes}), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
                         ],
                       ),
                     ),

@@ -15,6 +15,8 @@ import '../../../domain/models/report_center_models.dart';
 import 'report_document_view.dart';
 import 'report_params_form.dart';
 import 'report_tone_colors.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một báo cáo đang mở: form tham số, xem trước (vẽ native từ `ReportDocument`) và các nút xuất Excel / PDF / CSV.
 class ReportRunnerScreen extends StatefulWidget {
@@ -228,13 +230,13 @@ class _ReportRunnerScreenState extends State<ReportRunnerScreen> {
     final blocked = _blocked;
     final moneyHidden = _item.hasMoney && !widget.canSeeMoney;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: WebPalette.neutral50,
       appBar: AppBar(
         title: Text(_item.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
             tooltip: 'workspace.report_center.reload'.tr(),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(LucideIcons.refreshCw),
             onPressed: blocked == null && !_loading ? _load : null,
           ),
         ],
@@ -250,7 +252,7 @@ class _ReportRunnerScreenState extends State<ReportRunnerScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text('workspace.report_center.no_money'.tr(),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFFB45309))),
+                    style: const TextStyle(fontSize: 12, color: WebPalette.warning700Xb45309)),
               ),
             const SizedBox(height: 10),
             Container(
@@ -264,14 +266,14 @@ class _ReportRunnerScreenState extends State<ReportRunnerScreen> {
             ),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 4, children: [
-              _exportButton('xlsx', 'workspace.report_center.export_excel'.tr(), Icons.table_chart_outlined),
-              _exportButton('pdf', 'workspace.report_center.export_pdf'.tr(), Icons.picture_as_pdf_outlined),
-              _exportButton('csv', 'workspace.report_center.export_csv'.tr(), Icons.description_outlined),
+              _exportButton('xlsx', 'workspace.report_center.export_excel'.tr(), LucideIcons.table2),
+              _exportButton('pdf', 'workspace.report_center.export_pdf'.tr(), LucideIcons.fileText),
+              _exportButton('csv', 'workspace.report_center.export_csv'.tr(), LucideIcons.fileText),
             ]),
             if (blocked != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(blocked, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309))),
+                child: Text(blocked, style: const TextStyle(fontSize: 12.5, color: WebPalette.warning700Xb45309)),
               ),
             if (_error != null) _errorBox(_error!),
             if (_loading && _doc == null)
@@ -295,15 +297,15 @@ class _ReportRunnerScreenState extends State<ReportRunnerScreen> {
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
-          border: Border.all(color: const Color(0xFFFECACA)),
+          color: WebPalette.danger50Xfef2f2,
+          border: Border.all(color: WebPalette.danger100Xfecaca),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.error_outline, size: 18, color: Color(0xFFDC2626)),
+            const Icon(LucideIcons.circleAlert, size: 18, color: WebPalette.danger500),
             const SizedBox(width: 6),
-            Expanded(child: Text(message, style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C)))),
+            Expanded(child: Text(message, style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c))),
           ]),
           const SizedBox(height: 6),
           TextButton(onPressed: _load, child: Text('workspace.report_center.retry'.tr())),

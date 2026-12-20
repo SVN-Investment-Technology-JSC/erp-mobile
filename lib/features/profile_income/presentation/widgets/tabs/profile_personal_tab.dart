@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../components/profile_common_widgets.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfilePersonalTabContent extends StatelessWidget {
   final Map<String, dynamic>? profile;
@@ -59,7 +61,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,7 +77,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
                             width: 4,
                             height: 16,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB),
+                              color: WebPalette.info500,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -83,7 +85,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'profile.personal.identity_block_title'.tr(),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A), letterSpacing: 0.5),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.5),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -97,16 +99,16 @@ class ProfilePersonalTabContent extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                          border: Border.all(color: WebPalette.info200Xbfdbfe),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.lock_outline_rounded, size: 11, color: Color(0xFF2563EB)),
+                            Icon(LucideIcons.lock, size: 11, color: WebPalette.info500),
                             SizedBox(width: 4),
-                            Text('profile.personal.locked_badge'.tr(), style: const TextStyle(fontSize: 9.5, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                            Text('profile.personal.locked_badge'.tr(), style: const TextStyle(fontSize: 9.5, color: WebPalette.info500, fontWeight: FontWeight.bold)),
                           ],
                         ),
                       ),
@@ -114,7 +116,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
                   ],
                 ),
               ),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
 
               Padding(
                 padding: const EdgeInsets.all(14),
@@ -140,7 +142,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,32 +151,32 @@ class ProfilePersonalTabContent extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    const Icon(Icons.phone_in_talk_rounded, size: 18, color: Color(0xFF4F46E5)),
+                    const Icon(LucideIcons.phoneCall, size: 18, color: WebPalette.info500X4f46e5),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'profile.personal.contact_title'.tr(),
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
+                        color: WebPalette.success50Xecfdf5,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.edit_outlined, size: 11, color: Color(0xFF059669)),
+                          Icon(LucideIcons.pencil, size: 11, color: WebPalette.success600X059669),
                           SizedBox(width: 4),
-                          Text('profile.personal.editable_badge'.tr(), style: const TextStyle(fontSize: 10, color: Color(0xFF059669), fontWeight: FontWeight.bold)),
+                          Text('profile.personal.editable_badge'.tr(), style: const TextStyle(fontSize: 10, color: WebPalette.success600X059669, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
                   ],
                 ),
               ),
-              const Divider(color: Color(0xFFF1F5F9), height: 1),
+              const Divider(color: WebPalette.neutral100, height: 1),
 
               Padding(
                 padding: const EdgeInsets.all(14),
@@ -185,7 +187,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
                       label: 'profile.personal.personal_email'.tr(),
                       controller: personalEmailCtrl,
                       hintText: 'profile.personal.personal_email_hint'.tr(),
-                      prefixIcon: Icons.mail_outline_rounded,
+                      prefixIcon: LucideIcons.mail,
                       keyboardType: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: 12),
@@ -193,7 +195,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
                       label: 'profile.personal.mobile_phone'.tr(),
                       controller: phoneCtrl,
                       hintText: 'profile.personal.mobile_phone_hint'.tr(),
-                      prefixIcon: Icons.phone_outlined,
+                      prefixIcon: LucideIcons.phone,
                       keyboardType: TextInputType.phone,
                     ),
                     const SizedBox(height: 12),
@@ -201,25 +203,25 @@ class ProfilePersonalTabContent extends StatelessWidget {
                       label: 'profile.personal.permanent_address'.tr(),
                       controller: permanentAddressCtrl,
                       hintText: 'profile.personal.permanent_address_hint'.tr(),
-                      prefixIcon: Icons.location_on_outlined,
+                      prefixIcon: LucideIcons.mapPin,
                     ),
                     const SizedBox(height: 12),
                     buildProfileInputField(
                       label: 'profile.personal.current_address'.tr(),
                       controller: currentAddressCtrl,
                       hintText: 'profile.personal.current_address_hint'.tr(),
-                      prefixIcon: Icons.location_on_outlined,
+                      prefixIcon: LucideIcons.mapPin,
                     ),
                     const SizedBox(height: 18),
 
                     // Sub-section: Người liên hệ khẩn cấp
                     Row(
                       children: [
-                        Icon(Icons.people_outline_rounded, size: 18, color: Color(0xFF2563EB)),
+                        Icon(LucideIcons.users, size: 18, color: WebPalette.info500),
                         SizedBox(width: 8),
                         Text(
                           'profile.personal.emergency_contact'.tr(),
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                         ),
                       ],
                     ),
@@ -229,7 +231,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
                       label: 'profile.personal.full_name'.tr(),
                       controller: emergencyNameCtrl,
                       hintText: 'profile.personal.emergency_name_hint'.tr(),
-                      prefixIcon: Icons.person_outline_rounded,
+                      prefixIcon: LucideIcons.user,
                       isRequired: true,
                     ),
                     const SizedBox(height: 12),
@@ -246,7 +248,7 @@ class ProfilePersonalTabContent extends StatelessWidget {
                       label: 'profile.personal.phone_number'.tr(),
                       controller: emergencyPhoneCtrl,
                       hintText: 'profile.personal.emergency_phone_hint'.tr(),
-                      prefixIcon: Icons.phone_outlined,
+                      prefixIcon: LucideIcons.phone,
                       keyboardType: TextInputType.phone,
                       isRequired: true,
                     ),
@@ -259,10 +261,10 @@ class ProfilePersonalTabContent extends StatelessWidget {
                         onPressed: isSavingContact ? null : onSaveContact,
                         icon: isSavingContact
                             ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Icon(Icons.save_outlined, size: 15),
+                            : const Icon(LucideIcons.save, size: 15),
                         label: Text(isSavingContact ? 'profile.personal.saving'.tr() : 'profile.personal.save_contact'.tr(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF4F46E5),
+                          backgroundColor: WebPalette.info500X4f46e5,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -284,16 +286,16 @@ class ProfilePersonalTabContent extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: WebPalette.neutral200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('profile.personal.docs_title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+              Text('profile.personal.docs_title'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
               const SizedBox(height: 3),
               Text(
                 'profile.personal.docs_subtitle'.tr(),
-                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), height: 1.35),
+                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500, height: 1.35),
               ),
               const SizedBox(height: 12),
 
@@ -314,18 +316,18 @@ class ProfilePersonalTabContent extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 14),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: WebPalette.success50Xecfdf5,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                      border: Border.all(color: WebPalette.success200Xa7f3d0),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF059669)),
+                        Icon(LucideIcons.circleCheck, size: 16, color: WebPalette.success600X059669),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'profile.personal.docs_complete'.tr(),
-                            style: TextStyle(fontSize: 11, color: Color(0xFF065F46), fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 11, color: WebPalette.success800X065f46, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -337,19 +339,19 @@ class ProfilePersonalTabContent extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 14),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
+                    color: WebPalette.primary50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
+                    border: Border.all(color: WebPalette.primary300Xfde68a),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706)),
+                      const Icon(LucideIcons.triangleAlert, size: 16, color: WebPalette.warning600Xd97706),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'profile.personal.docs_missing'.tr(args: {'docs': missingDocs.join(', ')}),
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF92400E), fontWeight: FontWeight.w600, height: 1.3),
+                          style: const TextStyle(fontSize: 11, color: WebPalette.warning800X92400e, fontWeight: FontWeight.w600, height: 1.3),
                         ),
                       ),
                     ],
@@ -397,10 +399,10 @@ class ProfilePersonalTabContent extends StatelessWidget {
               // Ngày hết hạn CCCD
               Row(
                 children: [
-                  Text('profile.personal.id_expiry_label'.tr(), style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                  Text('profile.personal.id_expiry_label'.tr(), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral600)),
                   Text(
                     formatDate(profile?['identityCardExpiryDate']),
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                   ),
                 ],
               ),

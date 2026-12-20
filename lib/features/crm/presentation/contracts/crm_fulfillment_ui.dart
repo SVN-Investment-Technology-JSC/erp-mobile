@@ -5,6 +5,7 @@ import '../common/crm_dialogs.dart';
 import '../common/crm_format.dart';
 import '../common/crm_ui.dart';
 import '../utils/crm_scope.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhãn, tông màu và khối giao diện dùng chung của hợp đồng và đơn bán (web `fulfillment.model.ts` + nhãn
 /// contracts `CONTRACT_*_LABELS`, `SALES_ORDER_*_LABELS`).
@@ -106,11 +107,11 @@ class CrmDateField extends StatelessWidget {
         decoration: crmInputDecoration().copyWith(
           enabled: enabled,
           fillColor: enabled ? Colors.white : CrmColors.divider,
-          prefixIcon: const Icon(Icons.event_rounded, size: 18, color: CrmColors.muted),
+          prefixIcon: const Icon(LucideIcons.calendar, size: 18, color: CrmColors.muted),
           suffixIcon: has && clearable && enabled
               ? IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 18, color: CrmColors.faint),
+                  icon: const Icon(LucideIcons.x, size: 18, color: CrmColors.faint),
                   onPressed: () => onChanged(''),
                 )
               : null,

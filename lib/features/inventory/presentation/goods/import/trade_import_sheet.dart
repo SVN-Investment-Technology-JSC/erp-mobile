@@ -10,6 +10,8 @@ import '../widgets/goods_form_fields.dart';
 import '../widgets/goods_ui.dart';
 import 'trade_import_model.dart';
 import 'trade_import_template.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Nhập hàng hóa, dịch vụ từ Excel (web `TradeItemImportDialog`): chọn tệp, kiểm tra việc ghép cột (tự đoán theo
 /// tiêu đề, sửa được), quyết định giá trị lạ và người tạo, xem số dòng hợp lệ rồi mới ghi. Dòng lỗi không chặn
@@ -195,7 +197,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
                     child: Text('inventory.goods_import.title'.tr(),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900)),
                   ),
-                  IconButton(onPressed: _busy ? null : _close, icon: const Icon(Icons.close, size: 20)),
+                  IconButton(onPressed: _busy ? null : _close, icon: const Icon(LucideIcons.x, size: 20)),
                 ]),
               ),
               const Divider(height: 1, color: AppColors.slate200),
@@ -230,7 +232,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _downloadTemplate,
-              icon: const Icon(Icons.download_outlined, size: 17),
+              icon: const Icon(LucideIcons.download, size: 17),
               label: Text('inventory.goods_import.template'.tr(), style: const TextStyle(fontSize: 12.5)),
               style: _outlined(),
             ),
@@ -239,7 +241,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _pickFile,
-              icon: const Icon(Icons.upload_file_outlined, size: 17),
+              icon: const Icon(LucideIcons.fileUp, size: 17),
               label: Text('inventory.goods_import.pick_file'.tr(), style: const TextStyle(fontSize: 12.5)),
               style: _outlined(),
             ),
@@ -325,7 +327,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: goodsPrimary,
+                  activeColor: goodsPrimary, checkColor: Colors.white,
                   value: _blankAuthors.contains(name),
                   onChanged: (_) => _update(() {
                     _blankAuthors = {..._blankAuthors};
@@ -443,7 +445,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
         style: ElevatedButton.styleFrom(
           backgroundColor: goodsPrimary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF93C5FD),
+          disabledBackgroundColor: WebPalette.info300X93c5fd,
           disabledForegroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -504,9 +506,9 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
         constraints: const BoxConstraints(maxHeight: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: WebPalette.danger50Xfef2f2,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFFECACA)),
+          border: Border.all(color: WebPalette.danger100Xfecaca),
         ),
         child: ListView(
           shrinkWrap: true,
@@ -514,7 +516,7 @@ class _TradeItemImportSheetState extends State<TradeItemImportSheet> {
             for (final l in lines)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('• $l', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB91C1C))),
+                child: Text('• $l', style: const TextStyle(fontSize: 12.5, color: WebPalette.danger600Xb91c1c)),
               ),
           ],
         ),
@@ -556,7 +558,7 @@ class _ChoiceField extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 13.5, color: AppColors.slate900)),
           ),
-          const Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.slate500),
+          const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.slate500),
         ]),
       ),
     );

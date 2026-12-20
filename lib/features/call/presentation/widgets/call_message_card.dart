@@ -8,6 +8,8 @@ import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../call_service.dart';
 import 'call_header_buttons.dart' show callConversationTitle;
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Gắn thẻ cuộc gọi vào khung chat và danh sách hội thoại (gọi một lần ở `main.dart`).
 void installCallChatHooks() {
@@ -44,22 +46,22 @@ class CallMessageCard extends StatelessWidget {
   final bool isMe;
   final String time;
 
-  static const Color _blue = Color(0xFF2563EB);
-  static const Color _red = Color(0xFFDC2626);
+  static const Color _blue = WebPalette.info500;
+  static const Color _red = WebPalette.danger500;
 
   @override
   Widget build(BuildContext context) {
     final view = buildCallCardView(info, myUserId);
-    final accent = view.missed ? _red : const Color(0xFF475569);
+    final accent = view.missed ? _red : WebPalette.neutral600;
     final subtitle = view.durationSeconds != null
         ? formatCallCardDuration(view.durationSeconds!, (key, args) => AppI18n.instance.translate(key, args: args))
         : trCallCard(view.subtitle);
     final directionIcon = view.missed
-        ? Icons.call_missed_rounded
+        ? LucideIcons.phoneMissed
         : view.outgoing
-            ? Icons.call_made_rounded
-            : Icons.call_received_rounded;
-    final mediaIcon = view.media == CallMedia.video ? Icons.videocam_outlined : Icons.call_outlined;
+            ? LucideIcons.phoneOutgoing
+            : LucideIcons.phoneIncoming;
+    final mediaIcon = view.media == CallMedia.video ? LucideIcons.video : LucideIcons.phone;
     final width = (MediaQuery.of(context).size.width * 0.74).clamp(200.0, 300.0);
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -67,9 +69,9 @@ class CallMessageCard extends StatelessWidget {
         width: width,
         margin: EdgeInsets.only(left: isMe ? 0 : 36),
         decoration: BoxDecoration(
-          color: view.missed ? const Color(0xFFFEF2F2) : const Color(0xFFEAF2FF),
+          color: view.missed ? WebPalette.danger50Xfef2f2 : WebPalette.info50Xeaf2ff,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: view.missed ? const Color(0xFFFECACA) : const Color(0xFFD3E3FD)),
+          border: Border.all(color: view.missed ? WebPalette.danger100Xfecaca : WebPalette.info100Xd3e3fd),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -82,7 +84,7 @@ class CallMessageCard extends StatelessWidget {
                 children: [
                   Text(
                     trCallCard(view.title),
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: view.missed ? _red : const Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: view.missed ? _red : WebPalette.neutral900),
                   ),
                   const SizedBox(height: 5),
                   Row(
@@ -94,13 +96,13 @@ class CallMessageCard extends StatelessWidget {
                       Expanded(
                         child: Text(subtitle, style: TextStyle(fontSize: 13, color: accent), overflow: TextOverflow.ellipsis),
                       ),
-                      Text(time, style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                      Text(time, style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400)),
                     ],
                   ),
                 ],
               ),
             ),
-            Divider(height: 1, thickness: 1, color: view.missed ? const Color(0xFFFECACA) : const Color(0xFFD3E3FD)),
+            Divider(height: 1, thickness: 1, color: view.missed ? WebPalette.danger100Xfecaca : WebPalette.info100Xd3e3fd),
             _CallBackButton(info: info, conversation: conversation, media: view.media),
           ],
         ),
@@ -147,7 +149,7 @@ class _CallBackButton extends StatelessWidget {
         onPressed: onPressed,
         style: TextButton.styleFrom(
           foregroundColor: CallMessageCard._blue,
-          disabledForegroundColor: const Color(0xFF94A3B8),
+          disabledForegroundColor: WebPalette.neutral400,
           minimumSize: const Size.fromHeight(44),
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(14))),
         ),

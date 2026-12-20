@@ -251,7 +251,16 @@ void main() {
       server.reply('POST /api/connect/v1/chat/conversations/c1/messages', {'message': _msg('m9', 'acc-1', 'Xin chào'), 'droppedMentions': []});
       final m = await repo.sendMessage(conversationId: 'c1', body: 'Xin chào', clientId: 'cid-1', replyToId: 'm1', mentions: const ['s1']);
       expect(m.id, 'm9');
-      expect(server.requests.last.body, {'body': 'Xin chào', 'clientId': 'cid-1', 'replyToId': 'm1', 'mentions': ['s1']});
+      // Máy chủ chỉ nhận clientId dạng UUID: mã `mob-...` / `cid-1` của màn chat được đổi sang UUID, gửi lại cùng mã thì cùng UUID.
+      final sent = Map<String, dynamic>.from(server.requests.last.body as Map);
+      final wire = sent.remove('clientId') as String;
+      expect(wire, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+      expect(sent, {'body': 'Xin chào', 'replyToId': 'm1', 'mentions': ['s1']});
+      await repo.sendMessage(conversationId: 'c1', body: 'Xin chào', clientId: 'cid-1', replyToId: 'm1', mentions: const ['s1']);
+      expect((server.requests.last.body as Map)['clientId'], wire);
+      const uuid = '0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+      await repo.sendMessage(conversationId: 'c1', body: 'Xin chào', clientId: uuid);
+      expect((server.requests.last.body as Map)['clientId'], uuid);
 
       server.reply('PATCH /api/connect/v1/chat/messages/m9', _msg('m9', 'acc-1', 'Sửa'));
       await repo.editMessage('m9', 'Sửa');
@@ -388,6 +397,38 @@ void main() {
       final org = await ApiConnectInviteRepository(api).orgInvite();
       expect(org.link, 'https://connect.svndts.com/abc/chung/C');
       expect(erp.requests.last.body['shared'], true);
+    });
+
+    test('mời khách nhanh (khung chat): POST customers/quick-invite, đọc kết quả/Zalo; khách của tôi: GET chat-list; quyền chat theo canChat', () async {
+      final invite = ApiConnectInviteRepository(api, selfIdProvider: () => 'staff-1');
+      final conv = {
+        'id': 'k1', 'kind': 'direct', 'title': '0912 345 678', 'status': 'open', 'assignedUserId': 'staff-1', 'assignedName': 'Tôi', 'labels': [], 'people': [], 'memberIds': [], 'memberCount': 1,
+        'unreadCount': 0, 'unreadMentionCount': 0, 'lastMessage': null, 'lastMessageAt': null, 'createdAt': '2026-12-20T01:00:00Z', 'muted': false,
+        'customer': {'id': 'c1', 'displayName': '0912 345 678', 'phone': '+84912345678', 'status': 'active', 'phoneVerified': false, 'verification': 'guest', 'pending': true, 'createdAt': '2026-12-20T01:00:00Z'},
+      };
+      erp.reply('POST /api/platform/v1/connect/customers/quick-invite', {'outcome': 'created', 'conversationId': 'k1', 'conversation': conv, 'path': '/abc/moi/KH9', 'zalo': 'sent'});
+      final q = await invite.quickInvite(phone: ' 0912 345 678 ', name: ' ');
+      expect(erp.requests.last.body, {'phone': '0912 345 678'});
+      expect(q.outcome, ConnectQuickInviteOutcome.created);
+      expect(q.link, 'https://connect.svndts.com/abc/moi/KH9');
+      expect(q.zalo, ConnectZaloSend.sent);
+      expect(q.title, '0912 345 678');
+      expect(q.phone, '+84912345678');
+      expect(q.item!.customer!.pending, isTrue);
+      erp.reply('POST /api/platform/v1/connect/customers/quick-invite', {'outcome': 'existing', 'conversationId': 'k1', 'conversation': conv, 'path': null, 'zalo': 'off'});
+      final again = await invite.quickInvite(name: 'Chị Mai');
+      expect(erp.requests.last.body, {'displayName': 'Chị Mai'});
+      expect(again.outcome, ConnectQuickInviteOutcome.existing);
+      expect(again.link, isNull);
+
+      final inbox = ApiConnectInboxRepository(api, selfIdProvider: () => 'staff-1');
+      erp.reply('GET /api/platform/v1/connect/chat-list', {'items': [conv], 'unreadTotal': 0});
+      expect((await inbox.chatList()).single.conversation.id, 'k1');
+      erp.reply('GET /api/platform/v1/connect/chat/conversations/k1', conv);
+      expect((await inbox.conversation('k1')).assigneeId, 'staff-1');
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': false, 'canChat': true});
+      expect(await inbox.isChatEnabled(), isTrue);
+      expect(await inbox.isFeatureEnabled(), isFalse, reason: 'không có tab Khách hàng khi thiếu connect.inbox.view');
     });
 
     test('danh bạ khách: tìm + nút hiện theo capabilities THẬT của máy chủ', () async {

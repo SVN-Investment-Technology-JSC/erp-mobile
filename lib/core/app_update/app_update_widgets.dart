@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import '../i18n/app_i18n.dart';
 import 'app_update_checker.dart';
 import 'app_update_logic.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-const _blue = Color(0xFF2563EB);
-const _slate900 = Color(0xFF0F172A);
-const _slate500 = Color(0xFF64748B);
-const _green = Color(0xFF16A34A);
-const _red = Color(0xFFDC2626);
+const _blue = WebPalette.info500;
+const _slate900 = WebPalette.neutral900;
+const _slate500 = WebPalette.neutral500;
+const _green = WebPalette.success500;
+const _red = WebPalette.danger500;
 
 String _offerTitle(UpdateOffer? offer) => offer != null && offer.versionKnown
     ? 'app_update.available'.tr(args: {'version': offer.target.version})
@@ -130,7 +132,7 @@ class AppUpdateBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Icon(Icons.system_update_rounded, size: 20, color: _blue),
+              const Icon(LucideIcons.smartphone, size: 20, color: _blue),
               const SizedBox(width: 8),
               Expanded(child: title),
             ]),
@@ -236,7 +238,7 @@ class _HelpToggleState extends State<HelpToggle> {
                 onTap: () => setState(() => _open = !_open),
                 child: const Padding(
                   padding: EdgeInsets.all(4),
-                  child: Icon(Icons.help_outline_rounded, size: 18, color: _slate500),
+                  child: Icon(LucideIcons.circleHelp, size: 18, color: _slate500),
                 ),
               ),
             ),
@@ -279,8 +281,8 @@ class AppUpdateBlockingScreen extends StatelessWidget {
                   Container(
                     width: 64,
                     height: 64,
-                    decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
-                    child: const Icon(Icons.system_update_rounded, size: 34, color: _blue),
+                    decoration: const BoxDecoration(color: WebPalette.neutral100Xeff6ff, shape: BoxShape.circle),
+                    child: const Icon(LucideIcons.smartphone, size: 34, color: _blue),
                   ),
                   const SizedBox(height: 16),
                   HelpToggle(
@@ -312,7 +314,7 @@ class AppUpdateBlockingScreen extends StatelessWidget {
                       onPressed: downloading ? null : () => unawaited(controller.startUpdate()),
                       icon: downloading
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.download_rounded),
+                          : const Icon(LucideIcons.download),
                       label: Text('app_update.update'.tr()),
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                     ),
@@ -350,10 +352,10 @@ class AppUpdateVersionTile extends StatelessWidget {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.info_outline, size: 18, color: Color(0xFF94A3B8)),
+                    child: Icon(LucideIcons.info, size: 18, color: WebPalette.neutral400),
                   ),
                   const SizedBox(width: 12),
-                  Text('home.profile.version'.tr(), style: const TextStyle(fontSize: 13, color: Color(0xFF334155))),
+                  Text('home.profile.version'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral700)),
                   if (controller.hasUpdate) ...[
                     const SizedBox(width: 6),
                     const Padding(padding: EdgeInsets.only(top: 4), child: _RedDot(key: Key('app_update.tile.dot'))),
@@ -401,7 +403,7 @@ class AppUpdateVersionTile extends StatelessWidget {
         ]);
       case AppUpdatePhase.upToDate:
         return Row(mainAxisSize: MainAxisSize.min, key: const Key('app_update.tile.latest'), children: [
-          const Icon(Icons.check_circle_rounded, size: 14, color: _green),
+          const Icon(LucideIcons.circleCheck, size: 14, color: _green),
           const SizedBox(width: 4),
           Flexible(child: Text('app_update.up_to_date'.tr(), style: small.copyWith(color: _green))),
         ]);
@@ -414,7 +416,7 @@ class AppUpdateVersionTile extends StatelessWidget {
         );
       case AppUpdatePhase.error:
         return Row(mainAxisSize: MainAxisSize.min, key: const Key('app_update.tile.error'), children: [
-          const Icon(Icons.wifi_off_rounded, size: 14, color: _red),
+          const Icon(LucideIcons.wifiOff, size: 14, color: _red),
           const SizedBox(width: 4),
           Flexible(child: Text('app_update.error'.tr(), style: small.copyWith(color: _red))),
         ]);

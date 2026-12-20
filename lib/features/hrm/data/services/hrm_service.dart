@@ -231,6 +231,29 @@ class HrmService {
       }),
     );
 
+    // `getEmployees` chỉ lấy 100 người đầu: người làm đơn nằm ngoài (hoặc đã nghỉ việc) thì tên trống và màn hiện mã.
+    // Có đơn của người chưa tra được tên thì tra cả danh bạ (kể cả người đã nghỉ), như web.
+    final unresolved = <String>{};
+    for (final entry in endpointResponses) {
+      final data = entry.res?.data;
+      if (entry.res?.statusCode != 200 || data == null) continue;
+      final raw = data['data'] ?? data['items'] ?? data;
+      if (raw is! List) continue;
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final empId = (item['employeeId'] ?? item['employee_id'])?.toString() ?? '';
+        final hasName = (item['employee_name'] ?? item['full_name'] ?? item['employeeName'] ?? (item['employee'] is Map ? item['employee']['fullName'] : null))?.toString().isNotEmpty ?? false;
+        if (empId.isNotEmpty && !hasName && !empMap.containsKey(empId)) unresolved.add(empId);
+      }
+    }
+    if (unresolved.isNotEmpty) {
+      final directory = await _loadEmployeeDirectory();
+      for (final e in directory) {
+        if (e.id.isNotEmpty) empMap.putIfAbsent(e.id, () => e);
+        if (e.userId != null && e.userId!.isNotEmpty) empMap.putIfAbsent(e.userId!, () => e);
+      }
+    }
+
     for (final entry in endpointResponses) {
       final res = entry.res;
       final ep = entry.ep;
@@ -894,6 +917,55 @@ class HrmService {
       result = result.where((e) => e.department == department).toList();
     }
     return result;
+  }
+
+  List<HrmEmployeeItem>? _employeeDirectory;
+
+  /// Danh bạ đủ mọi người (kể cả đã nghỉ việc) từ `employee-options?include_inactive=1`, đọc hết các trang, nhớ lại cho lần sau.
+  Future<List<HrmEmployeeItem>> _loadEmployeeDirectory() async {
+    final cached = _employeeDirectory;
+    if (cached != null) return cached;
+    final out = <HrmEmployeeItem>[];
+    try {
+      for (var page = 1; page <= 50; page++) {
+        final res = await _dio.get(
+          '/hrm/v1/employee-options',
+          queryParameters: {'page': page, 'page_size': 100, 'include_inactive': 1},
+          options: Options(validateStatus: (s) => s != null && s < 500),
+        );
+        final data = res.data;
+        if (res.statusCode != 200 || data == null) break;
+        final raw = data is Map ? (data['data'] ?? data['items']) : data;
+        if (raw is! List || raw.isEmpty) break;
+        for (final o in raw) {
+          if (o is! Map) continue;
+          final id = (o['employeeId'] ?? o['value'] ?? o['id'] ?? '').toString();
+          var name = (o['fullName'] ?? '').toString();
+          var code = (o['employeeCode'] ?? '').toString();
+          final label = o['label']?.toString() ?? '';
+          if (name.isEmpty && label.isNotEmpty) {
+            final idx = label.indexOf(' · ');
+            code = idx >= 0 ? label.substring(0, idx).trim() : code;
+            name = idx >= 0 ? label.substring(idx + 3).trim() : label.trim();
+          }
+          if (id.isEmpty || name.isEmpty) continue;
+          out.add(HrmEmployeeItem(
+            id: id,
+            userId: o['userId']?.toString(),
+            code: code,
+            fullName: name,
+            email: '',
+            phone: '',
+            department: (o['department'] ?? '').toString(),
+            position: '',
+            status: 'ACTIVE',
+          ));
+        }
+        if (raw.length < 100) break;
+      }
+    } catch (_) {}
+    if (out.isNotEmpty) _employeeDirectory = out;
+    return out;
   }
 
   // 6.5 Get Positions & JD (Chá»©c danh & TiÃªu chuáº©n chá»©c danh)

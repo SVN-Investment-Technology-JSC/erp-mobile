@@ -4,9 +4,10 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/finance_models.dart';
 import '../../utils/finance_format.dart';
 import 'finance_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-const Color _receiptColor = Color(0xFF059669);
-const Color _paymentColor = Color(0xFFDC2626);
+const Color _receiptColor = WebPalette.success600X059669;
+const Color _paymentColor = WebPalette.danger500;
 
 /// Mốc trục tung "đẹp" (1, 2, 5 × 10^n) cho giá trị lớn nhất (web `niceMax`).
 double financeNiceMax(double value) {
@@ -96,7 +97,7 @@ class _FinanceCashflowChartState extends State<FinanceCashflowChart> {
                 'receipts': formatFinanceMoney(sel.receipts),
                 'payments': formatFinanceMoney(sel.payments),
               }),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral600),
             ),
           ),
       ],
@@ -116,7 +117,7 @@ class _Legend extends StatelessWidget {
       children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
         const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+        Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
       ],
     );
   }
@@ -140,7 +141,7 @@ class _CashflowPainter extends CustomPainter {
     double y(double v) => _top + innerH - (v / peak) * innerH;
 
     final grid = Paint()
-      ..color = const Color(0xFFE2E8F0)
+      ..color = WebPalette.neutral200
       ..strokeWidth = 1;
     for (final f in const [0.0, 0.25, 0.5, 0.75, 1.0]) {
       final tick = f * peak;
@@ -178,7 +179,7 @@ class _CashflowPainter extends CustomPainter {
 
   void _text(Canvas canvas, String text, Offset anchor, {required TextAlign align}) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+      text: TextSpan(text: text, style: const TextStyle(fontSize: 10, color: WebPalette.neutral500)),
       textDirection: TextDirection.ltr,
     )..layout();
     final dx = switch (align) {

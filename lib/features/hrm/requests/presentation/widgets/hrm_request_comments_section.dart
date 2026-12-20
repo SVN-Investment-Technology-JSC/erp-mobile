@@ -8,6 +8,7 @@ import 'package:power_quality_analysis/features/hrm/data/services/hrm_service.da
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../shared/widgets/comment_thread_view.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Khối "Trao đổi và ý kiến" của một đơn (web `RequestComments`): tải bình luận và tự làm mới 15 giây/lần, nhắc tên
 /// bằng @, gửi trao đổi; đơn đã duyệt/từ chối/hoàn tất VẪN trao đổi tiếp được, chỉ đơn huỷ/rút (server báo `closed`) thì chỉ xem.
@@ -163,24 +164,24 @@ class HrmRequestCommentsSectionState extends State<HrmRequestCommentsSection> {
   Widget _decisionBadge(String decision) {
     final d = decision.toUpperCase();
     var label = 'hrm_requests.tab_processed'.tr();
-    var bg = const Color(0xFFF1F5F9);
-    var fg = const Color(0xFF475569);
+    var bg = WebPalette.neutral100;
+    var fg = WebPalette.neutral600;
     if (d.contains('APPROV')) {
       label = 'hrm_requests.status_approved'.tr();
-      bg = const Color(0xFFECFDF5);
-      fg = const Color(0xFF047857);
+      bg = WebPalette.success50Xecfdf5;
+      fg = WebPalette.success700X047857;
     } else if (d.contains('REJECT')) {
       label = 'hrm_requests.st_rejected_done'.tr();
-      bg = const Color(0xFFFFF1F2);
-      fg = const Color(0xFFBE123C);
+      bg = WebPalette.danger50Xfff1f2;
+      fg = WebPalette.danger600Xbe123c;
     } else if (d.contains('RETURN')) {
       label = 'hrm_requests.st_returned'.tr();
-      bg = const Color(0xFFFFFBEB);
-      fg = const Color(0xFFB45309);
+      bg = WebPalette.primary50;
+      fg = WebPalette.warning700Xb45309;
     } else if (d.contains('COMPLETE')) {
       label = 'hrm_requests.st_step_done'.tr();
-      bg = const Color(0xFFF0F9FF);
-      fg = const Color(0xFF0369A1);
+      bg = WebPalette.neutral100Xf0f9ff;
+      fg = WebPalette.info800X0369a1;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),

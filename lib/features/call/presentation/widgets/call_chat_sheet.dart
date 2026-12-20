@@ -8,6 +8,8 @@ import '../../../chat/presentation/widgets/components/chat_emoji_picker.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_files.dart';
 import '../../domain/call_models.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chat trong cuộc gọi (giống `call-chat.tsx` của web): tin chữ, biểu tượng cảm xúc (bảng chọn emoji của chat thường), gửi
 /// tệp (tối đa 20 MB/tệp, 5 tệp/lượt) qua LiveKit, xem trước tệp nhận được. Chỉ người đang trong cuộc thấy, không lưu lại:
@@ -127,7 +129,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
             width: 40,
             height: 4,
             margin: const EdgeInsets.only(top: 8, bottom: 4),
-            decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(4)),
+            decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(4)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
@@ -140,7 +142,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                       Text('Chat trong cuộc gọi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                       Text(
                         'Chỉ người đang trong cuộc thấy, không lưu lại sau khi kết thúc.',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12, color: WebPalette.neutral500),
                       ),
                     ],
                   ),
@@ -148,7 +150,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                 IconButton(
                   tooltip: 'Đóng',
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(LucideIcons.x),
                 ),
               ],
             ),
@@ -157,7 +159,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
           Expanded(
             child: messages.isEmpty
                 ? const Center(
-                    child: Text('Chưa có tin nào trong cuộc gọi này.', style: TextStyle(color: Color(0xFF94A3B8))),
+                    child: Text('Chưa có tin nào trong cuộc gọi này.', style: TextStyle(color: WebPalette.neutral400)),
                   )
                 : ListView.builder(
                     controller: _scroll,
@@ -179,12 +181,12 @@ class _CallChatPanelState extends State<CallChatPanel> {
                       setState(() => _emojiOpen = !_emojiOpen);
                       if (_emojiOpen) _focus.unfocus();
                     },
-                    icon: Icon(_emojiOpen ? Icons.keyboard_rounded : Icons.emoji_emotions_outlined, color: const Color(0xFF475569)),
+                    icon: Icon(_emojiOpen ? LucideIcons.keyboard : LucideIcons.smile, color: WebPalette.neutral600),
                   ),
                   IconButton(
                     tooltip: 'Gửi tệp cho mọi người trong cuộc gọi (tối đa 20 MB mỗi tệp, 5 tệp mỗi lượt)',
                     onPressed: c.phase == CallPhase.inCall ? _pickFiles : null,
-                    icon: const Icon(Icons.attach_file_rounded, color: Color(0xFF475569)),
+                    icon: const Icon(LucideIcons.paperclip, color: WebPalette.neutral600),
                   ),
                   Expanded(
                     child: TextField(
@@ -203,7 +205,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                         counterText: '',
                         isDense: true,
                         filled: true,
-                        fillColor: const Color(0xFFF1F5F9),
+                        fillColor: WebPalette.neutral100,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
                       ),
@@ -212,7 +214,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                   IconButton(
                     tooltip: 'Gửi tin nhắn',
                     onPressed: c.phase == CallPhase.inCall ? _send : null,
-                    icon: const Icon(Icons.send_rounded, color: Color(0xFF2563EB)),
+                    icon: const Icon(LucideIcons.send, color: WebPalette.info500),
                   ),
                 ],
               )),
@@ -246,7 +248,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
               if (showName)
                 Padding(
                   padding: const EdgeInsets.only(left: 4, bottom: 2),
-                  child: Text(c.nameOf(message.from), style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+                  child: Text(c.nameOf(message.from), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                 ),
               if (file != null)
                 _fileCard(message, file, mine)
@@ -254,14 +256,14 @@ class _CallChatPanelState extends State<CallChatPanel> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: mine ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                    color: mine ? WebPalette.info500 : WebPalette.neutral100,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: SelectableText(message.text, style: TextStyle(color: mine ? Colors.white : const Color(0xFF0F172A), fontSize: 14)),
+                  child: SelectableText(message.text, style: TextStyle(color: mine ? Colors.white : WebPalette.neutral900, fontSize: 14)),
                 ),
               Padding(
                 padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
-                child: Text(timeText, style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8))),
+                child: Text(timeText, style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400)),
               ),
             ],
           ),
@@ -290,7 +292,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
     return Tooltip(
       message: state?.available == true ? 'Bấm để xem trước' : 'Tệp chưa sẵn sàng',
       child: Material(
-        color: mine ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+        color: mine ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -299,12 +301,12 @@ class _CallChatPanelState extends State<CallChatPanel> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: failed ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0)),
+              border: Border.all(color: failed ? WebPalette.danger200Xfca5a5 : WebPalette.neutral200),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(_iconFor(file.type), color: const Color(0xFF2563EB), size: 28),
+                Icon(_iconFor(file.type), color: WebPalette.info500, size: 28),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Column(
@@ -313,7 +315,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                     children: [
                       Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                       const SizedBox(height: 2),
-                      Text(status, style: TextStyle(fontSize: 12, color: failed ? const Color(0xFFDC2626) : const Color(0xFF64748B))),
+                      Text(status, style: TextStyle(fontSize: 12, color: failed ? WebPalette.danger500 : WebPalette.neutral500)),
                       if (inFlight) ...[
                         const SizedBox(height: 4),
                         SizedBox(width: 140, child: LinearProgressIndicator(value: state!.progress, minHeight: 3)),
@@ -330,11 +332,11 @@ class _CallChatPanelState extends State<CallChatPanel> {
   }
 
   IconData _iconFor(String type) {
-    if (type.startsWith('image/')) return Icons.image_outlined;
-    if (type.startsWith('video/')) return Icons.movie_outlined;
-    if (type.startsWith('audio/')) return Icons.audiotrack_outlined;
-    if (type == 'application/pdf') return Icons.picture_as_pdf_outlined;
-    if (type.contains('zip') || type.contains('rar') || type.contains('7z')) return Icons.folder_zip_outlined;
-    return Icons.insert_drive_file_outlined;
+    if (type.startsWith('image/')) return LucideIcons.image;
+    if (type.startsWith('video/')) return LucideIcons.film;
+    if (type.startsWith('audio/')) return LucideIcons.music;
+    if (type == 'application/pdf') return LucideIcons.fileText;
+    if (type.contains('zip') || type.contains('rar') || type.contains('7z')) return LucideIcons.folderArchive;
+    return LucideIcons.file;
   }
 }

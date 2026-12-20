@@ -23,6 +23,7 @@ import 'package:power_quality_analysis/features/connect/presentation/shell/custo
 import 'package:power_quality_analysis/services/deep_link_service.dart';
 
 import 'connect_test_support.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 Map<String, dynamic> _call({String id = 'call-1', String status = 'ringing', String tenant = 'demo', String customer = 'cust-1', String? answeredAt, String? endedAt, String caller = 'staff'}) => {
   'callId': id,
@@ -375,8 +376,8 @@ void main() {
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsOneWidget);
       expect(find.byKey(const Key('connectCallVideo')), findsOneWidget);
-      expect(find.byIcon(Icons.search_rounded), findsNothing, reason: 'Tìm đã vào menu');
-      expect(find.byIcon(Icons.alarm_rounded), findsNothing, reason: 'Nhắc hẹn đã vào menu');
+      expect(find.byIcon(LucideIcons.search), findsNothing, reason: 'Tìm đã vào menu');
+      expect(find.byIcon(LucideIcons.alarmClock), findsNothing, reason: 'Nhắc hẹn đã vào menu');
       expect(find.text('Nguyễn Văn An'), findsWidgets, reason: 'tên nhân viên vẫn đủ chỗ ở 320px');
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const Key('chatToolsMenu')));

@@ -3,6 +3,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
 import '../../domain/stocktake/stocktake_models.dart';
 import 'stocktake_ui.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Các hộp thoại của hub kiểm kê (web stocktake-hub: xác nhận gửi duyệt, đếm lại, huỷ đợt, duyệt, lịch sử dòng).
 class StocktakeDialogs {
@@ -22,7 +24,7 @@ class StocktakeDialogs {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: _title(Icons.warning_amber_rounded, const Color(0xFFD97706), 'inventory.stocktake.submit_confirm_title'.tr()),
+        title: _title(LucideIcons.triangleAlert, WebPalette.warning600Xd97706, 'inventory.stocktake.submit_confirm_title'.tr()),
         content: Text.rich(TextSpan(
           style: const TextStyle(fontSize: 14, color: AppColors.slate700, height: 1.45),
           children: [
@@ -37,7 +39,7 @@ class StocktakeDialogs {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('inventory.stocktake.back'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.emerald700),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.emerald700, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('inventory.stocktake.submit_confirm_ok'.tr()),
           ),
@@ -52,7 +54,7 @@ class StocktakeDialogs {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: _title(Icons.check_circle_outline, StocktakeUi.green700, 'inventory.stocktake.approve_confirm_title'.tr()),
+        title: _title(LucideIcons.circleCheck, StocktakeUi.green700, 'inventory.stocktake.approve_confirm_title'.tr()),
         content: Text(
           'inventory.stocktake.approve_confirm_desc'.tr(args: {'code': s.code, 'n': s.differenceItems}),
           style: const TextStyle(fontSize: 14, color: AppColors.slate700, height: 1.45),
@@ -60,7 +62,7 @@ class StocktakeDialogs {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('inventory.stocktake.cancel'.tr())),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: StocktakeUi.green700),
+            style: FilledButton.styleFrom(backgroundColor: StocktakeUi.green700, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('inventory.stocktake.approve_post'.tr()),
           ),
@@ -75,7 +77,7 @@ class StocktakeDialogs {
     return showDialog<String>(
       context: context,
       builder: (ctx) => _ReasonDialog(
-        icon: Icons.replay_rounded,
+        icon: LucideIcons.rotateCcw,
         iconColor: StocktakeUi.amber700,
         title: 'inventory.stocktake.reject_title'.tr(),
         label: 'inventory.stocktake.reject_label'.tr(),
@@ -95,7 +97,7 @@ class StocktakeDialogs {
     return showDialog<String>(
       context: context,
       builder: (ctx) => _ReasonDialog(
-        icon: Icons.warning_amber_rounded,
+        icon: LucideIcons.triangleAlert,
         iconColor: StocktakeUi.red600,
         title: 'inventory.stocktake.cancel_title'.tr(args: {'code': code}),
         label: 'inventory.stocktake.cancel_label'.tr(),
@@ -247,7 +249,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(widget.cancelText)),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: widget.okColor),
+          style: FilledButton.styleFrom(backgroundColor: widget.okColor, foregroundColor: Colors.white),
           onPressed: widget.disableWhenEmpty && empty ? null : _ok,
           child: Text(widget.okText),
         ),
