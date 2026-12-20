@@ -1,3 +1,4 @@
+import '../../../../core/share/incoming_share_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -121,6 +122,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ApprovalHiddenStore.instance.addListener(_onApprovalHiddenChanged);
     _hydrateCachedCoreData();
     _loadAllPlatformData();
+    // Tệp chia sẻ từ app khác: chỉ mở màn chọn người nhận khi Trang chủ đã dựng xong (đăng nhập xong màn đăng nhập thay cả
+    // ngăn xếp bằng Trang chủ, mở sớm hơn là bị xoá mất).
+    WidgetsBinding.instance.addPostFrameCallback((_) => IncomingShareService.instance.homeReady());
   }
 
   /// Nạp nhanh dữ liệu đã cache trên máy để Trang chủ hiện ngay lập tức (0ms) trước khi đồng bộ mạng.

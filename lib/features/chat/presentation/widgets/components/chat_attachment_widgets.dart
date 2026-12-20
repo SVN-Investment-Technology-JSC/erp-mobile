@@ -471,7 +471,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (attachments.isEmpty) return const SizedBox.shrink();
     final images = attachments.where((a) => a.isImage).toList();
-    final files = attachments.where((a) => !a.isImage).toList();
+    final videos = attachments.where((a) => !a.isImage && chatAttachmentKind(a) == InAppFileKind.video).toList();
+    final files = attachments.where((a) => !a.isImage && chatAttachmentKind(a) != InAppFileKind.video).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,7 +505,18 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                 ),
             ],
           ),
-        if (images.isNotEmpty && files.isNotEmpty) const SizedBox(height: 6),
+        for (final video in videos)
+          Padding(
+            padding: EdgeInsets.only(top: images.isNotEmpty || video != videos.first ? 6 : 0),
+            child: ChatVideoTile(
+              attachment: video,
+              urlLoader: urlLoader,
+              downloadUrlLoader: downloadUrlLoader,
+              onReply: onReply,
+              onForward: onForward,
+            ),
+          ),
+        if ((images.isNotEmpty || videos.isNotEmpty) && files.isNotEmpty) const SizedBox(height: 6),
         ...files.map(
           (att) => _ChatFileCard(
             attachment: att,
@@ -630,6 +642,89 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
                           const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
                     )
                   : const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ô video trong tin (như Zalo): khung 16:9 tối có nút phát và dung lượng. KHÔNG giải mã khung hình nào khi cuộn danh sách
+/// (không tốn CPU/pin, không đụng âm thanh của cuộc gọi); bấm mới mở trình phát trong app.
+class ChatVideoTile extends StatefulWidget {
+  final ChatAttachment attachment;
+  final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
+
+  const ChatVideoTile({super.key, required this.attachment, this.urlLoader, this.downloadUrlLoader, this.onReply, this.onForward});
+
+  @override
+  State<ChatVideoTile> createState() => _ChatVideoTileState();
+}
+
+class _ChatVideoTileState extends State<ChatVideoTile> {
+  bool _opening = false;
+
+  Future<void> _open() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    await previewChatAttachment(
+      context,
+      widget.attachment,
+      urlLoader: widget.urlLoader,
+      downloadUrlLoader: widget.downloadUrlLoader,
+      onReply: widget.onReply,
+      onForward: widget.onForward,
+    );
+    if (mounted) setState(() => _opening = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Phát video ${widget.attachment.fileName}',
+      child: GestureDetector(
+        onTap: _open,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: 220,
+            height: 124,
+            color: const Color(0xFF18181B),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: Icon(LucideIcons.film, size: 56, color: Color(0xFF3F3F46))),
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(color: Color(0x8C000000), shape: BoxShape.circle),
+                    child: _opening
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(LucideIcons.play, size: 30, color: Colors.white),
+                  ),
+                ),
+                if (widget.attachment.sizeBytes > 0)
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(color: const Color(0x8C000000), borderRadius: BorderRadius.circular(6)),
+                      child: Text(
+                        formatChatFileSize(widget.attachment.sizeBytes),
+                        style: const TextStyle(fontSize: 10.5, color: Colors.white),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

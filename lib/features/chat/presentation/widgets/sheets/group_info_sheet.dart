@@ -29,6 +29,7 @@ import 'group_manage_screen.dart';
 import 'group_members_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../dialogs/leave_group_dialog.dart';
 
 /// Màn "Thông tin hội thoại" kiểu Zalo (toàn màn hình): ảnh + tên, hàng nút nhanh (tắt thông báo, ghim, thêm thành viên, quản lý nhóm),
 /// Thành viên nhóm, Bảng tin nhóm (nhắc hẹn, ghi chú, bình chọn), Tin nhắn đã ghim, Ảnh/Video, File, Link, Thiết lập bảo mật.
@@ -458,10 +459,11 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
   }
 
   Future<void> _leaveGroup() async {
-    final confirm = await _confirm('Rời khỏi nhóm?', 'Rời nhóm', content: 'Bạn sẽ không còn nhận tin nhắn mới từ nhóm "$_title".');
-    if (!confirm || !mounted) return;
+    // null = huỷ; true = rời trong im lặng (chỉ trưởng/phó nhóm biết, như Zalo).
+    final silent = await showLeaveGroupDialog(context, groupTitle: _title, isOwner: _isOwner);
+    if (silent == null || !mounted) return;
     setState(() => _isMutating = true);
-    final ok = await _chatService.leaveGroup(widget.conversationId);
+    final ok = await _chatService.leaveGroup(widget.conversationId, silent: silent);
     if (!mounted) return;
     setState(() => _isMutating = false);
     if (ok) {

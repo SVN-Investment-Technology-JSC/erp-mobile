@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,14 +6,15 @@ import 'package:provider/provider.dart';
 
 import '../../core/i18n/app_i18n.dart';
 import '../../core/share/incoming_share_models.dart';
+import '../../core/share/incoming_share_sender.dart';
 import '../../core/theme/colors.dart';
 import '../../core/utils/app_toast.dart';
 import '../../core/utils/user_resolver.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../utils/search_match.dart';
 import '../../features/chat/data/models/chat_models.dart';
-import '../../features/chat/data/services/chat_service.dart';
 import '../../features/chat/data/services/work_attachment_api.dart';
 import '../../features/chat/presentation/providers/chat_provider.dart';
-import '../../features/chat/presentation/thread/chat_attachment_mime.dart';
 import '../../features/mail/data/mail_api.dart';
 import '../../features/mail/domain/mail_logic.dart';
 import '../../features/mail/presentation/mail_scope.dart';
@@ -48,7 +50,11 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
   bool _loadingWork = false;
   String? _workError;
 
-  final Set<String> _selectedChatIds = {};
+  /// Người/nhóm đã chọn ở tab Chat (theo [ShareChatTarget.key]).
+  final Map<String, ShareChatTarget> _selectedChats = {};
+
+  /// Tiến độ tải lên (0..1) khi đang gửi; null khi chưa có số.
+  double? _progress;
   List<WorkspaceChatInboxItem> _workChannels = [];
   String? _selectedWorkChannelId;
 
@@ -73,7 +79,17 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
     _tabController.dispose();
     _searchController.dispose();
     _captionController.dispose();
+    _deleteTempFiles();
     super.dispose();
+  }
+
+  /// Xoá bản chép tạm của tệp chia sẻ khi rời màn (gửi xong hay huỷ): không để đầy bộ nhớ máy. Chỉ xoá tệp trong thư mục
+  /// chia sẻ tạm của app, không bao giờ đụng tệp gốc của người dùng.
+  void _deleteTempFiles() {
+    for (final f in widget.payload.files) {
+      if (!isIncomingShareTempPath(f.path)) continue;
+      File(f.path).delete().then((_) {}, onError: (_) {});
+    }
   }
 
   Future<void> _loadInitialData() async {
@@ -113,93 +129,54 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
   }
 
   Future<void> _sendToCoreChats() async {
-    if (_sending || _selectedChatIds.isEmpty) return;
-    // Máy chủ Chat chỉ nhận một số loại tệp (ảnh, PDF, Office, zip, txt, csv); báo rõ tệp nào không gửi được
-    // thay vì để lỗi chung chung sau khi đã tải lên.
-    final unsupported = widget.payload.files.where((f) {
-      final guessed = guessChatMimeType(f.name);
-      return !isChatAllowedContentType(
-        guessed != 'application/octet-stream' ? guessed : f.mimeType,
-      );
-    }).toList();
-    if (unsupported.isNotEmpty) {
-      AppToast.error(
-        context,
-        'incoming_share.type_not_allowed'.tr(
-          args: {'names': unsupported.map((f) => f.name).join(', ')},
-        ),
-      );
+    if (_sending || _selectedChats.isEmpty) return;
+    final files = widget.payload.chatFiles;
+    final caption = _captionController.text.trim();
+    if (files.isEmpty && caption.isEmpty) {
+      AppToast.error(context, 'incoming_share.nothing_to_send'.tr());
       return;
     }
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _progress = files.isEmpty ? null : 0;
+    });
 
-    final service = ChatService();
-    final caption = _captionController.text.trim();
-    var okCount = 0;
-    var failCount = 0;
-
-    for (final convId in _selectedChatIds.toList()) {
-      try {
-        final attachmentIds = <String>[];
-        for (final shared in widget.payload.files) {
-          final file = File(shared.path);
-          if (!await file.exists()) continue;
-          final bytes = await file.readAsBytes();
-          if (bytes.isEmpty) continue;
-          final guessed = guessChatMimeType(shared.name);
-          final contentType = guessed != 'application/octet-stream'
-              ? guessed
-              : shared.mimeType;
-          final uploaded = await service.uploadAttachment(
-            conversationId: convId,
-            bytes: bytes,
-            fileName: shared.name,
-            contentType: contentType,
-          );
-          if (uploaded != null) {
-            attachmentIds.add(uploaded.id);
-          }
-        }
-        // Nếu người dùng chia sẻ tệp nhưng không tải lên được tệp nào thì báo lỗi, không gửi tin chỉ có chữ.
-        if ((widget.payload.files.isNotEmpty && attachmentIds.isEmpty) ||
-            (attachmentIds.isEmpty && caption.isEmpty)) {
-          failCount++;
-          continue;
-        }
-        final clientId =
-            'mob-share-${DateTime.now().microsecondsSinceEpoch}-${convId.hashCode.abs()}';
-        final result = await service.sendMessageWithStatus(
-          convId,
-          caption,
-          attachmentIds: attachmentIds,
-          clientId: clientId,
-        );
-        if (result.ok) {
-          okCount++;
-        } else {
-          failCount++;
-        }
-      } catch (_) {
-        failCount++;
-      }
-    }
+    final outcome = await sendShareToChats(
+      targets: _selectedChats.values.toList(),
+      files: files,
+      caption: caption,
+      api: ChatServiceShareApi(),
+      onProgress: (sent, total) {
+        if (!mounted || total <= 0) return;
+        final next = (sent / total).clamp(0.0, 1.0);
+        if (_progress == null || (next - _progress!).abs() >= 0.01 || next >= 1) setState(() => _progress = next);
+      },
+    );
 
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() {
+      _sending = false;
+      _progress = null;
+    });
 
-    if (okCount > 0) {
-      context.read<ChatProvider>().loadConversations(silent: true);
-      AppToast.show(
-        context,
-        failCount == 0
-            ? 'incoming_share.sent_success'.tr(args: {'count': '$okCount'})
-            : 'incoming_share.sent_partial'.tr(
-                args: {'ok': '$okCount', 'fail': '$failCount'},
-              ),
-      );
+    if (outcome.sent > 0) {
+      unawaited(context.read<ChatProvider>().loadConversations(silent: true));
+      final skipped = widget.payload.chatRejected.length;
+      final base = outcome.failed == 0
+          ? 'incoming_share.sent_success'.tr(args: {'count': '${outcome.sent}'})
+          : 'incoming_share.sent_partial'.tr(args: {'ok': '${outcome.sent}', 'fail': '${outcome.failed}'});
+      final problems = [
+        if (skipped > 0) 'incoming_share.skipped_files'.tr(args: {'count': '$skipped'}),
+        ...outcome.errors.take(1),
+      ];
+      if (problems.isEmpty) {
+        AppToast.show(context, base);
+      } else {
+        AppToast.error(context, '$base ${problems.join(' ')}');
+      }
       Navigator.pop(context);
     } else {
-      AppToast.error(context, 'incoming_share.sent_failed'.tr());
+      AppToast.error(context, outcome.errors.isNotEmpty ? outcome.errors.first : 'incoming_share.sent_failed'.tr());
     }
   }
 
@@ -215,24 +192,28 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
       final attachmentIds = <String>[];
       final uploadApi = WorkAttachmentApi();
       final isProject = channel.kind == 'project';
+      final fileErrors = <String>[];
       for (final shared in widget.payload.files) {
+        // Kiểm dung lượng TRƯỚC khi đọc tệp (không nạp video lớn vào bộ nhớ chỉ để bị từ chối).
+        if (shared.error != null || shared.sizeBytes > kWorkChatMaxFileBytes) {
+          fileErrors.add('${shared.name}: vượt quá ${kWorkChatMaxFileBytes ~/ 1024 ~/ 1024} MB.');
+          continue;
+        }
         final file = File(shared.path);
         if (!await file.exists()) continue;
         final bytes = await file.readAsBytes();
         if (bytes.isEmpty) continue;
-        final guessed = guessChatMimeType(shared.name);
-        final contentType = guessed != 'application/octet-stream'
-            ? guessed
-            : shared.mimeType;
         final res = await uploadApi.uploadBytes(
           projectId: channel.projectId,
           workItemId: isProject ? null : channel.workItemId,
           bytes: bytes,
           fileName: shared.name,
-          contentType: contentType,
+          contentType: shared.uploadContentType,
         );
         if (res.attachment != null) {
           attachmentIds.add(res.attachment!.id);
+        } else if (res.error != null) {
+          fileErrors.add(res.error!);
         }
       }
 
@@ -241,7 +222,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
           (attachmentIds.isEmpty && caption.isEmpty)) {
         if (!mounted) return;
         setState(() => _sending = false);
-        AppToast.error(context, 'incoming_share.upload_failed'.tr());
+        AppToast.error(context, fileErrors.isNotEmpty ? fileErrors.first : 'incoming_share.upload_failed'.tr());
         return;
       }
 
@@ -255,7 +236,11 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
       setState(() => _sending = false);
 
       if (sendRes.ok) {
-        AppToast.show(context, 'incoming_share.sent_work_success'.tr());
+        if (fileErrors.isEmpty) {
+          AppToast.show(context, 'incoming_share.sent_work_success'.tr());
+        } else {
+          AppToast.error(context, '${'incoming_share.sent_work_success'.tr()} ${fileErrors.first}');
+        }
         Navigator.pop(context);
       } else {
         AppToast.error(
@@ -287,13 +272,25 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
         return;
       }
       final uploads = <MailUpload>[];
+      final limit = status.maxAttachmentMb * 1024 * 1024;
+      var total = 0;
+      var skipped = 0;
       for (final shared in widget.payload.files) {
+        // Thư có giới hạn tổng dung lượng: tệp vượt thì bỏ (không đọc vào bộ nhớ).
+        if (shared.error != null || shared.path.isEmpty || total + shared.sizeBytes > limit) {
+          skipped++;
+          continue;
+        }
         final file = File(shared.path);
         if (!await file.exists()) continue;
         final bytes = await file.readAsBytes();
         if (bytes.isNotEmpty) {
           uploads.add(MailUpload(shared.name, bytes));
+          total += bytes.length;
         }
+      }
+      if (skipped > 0 && mounted) {
+        AppToast.error(context, 'mail.attach_limit'.tr(args: {'mb': status.maxAttachmentMb}));
       }
       if (!mounted) return;
       setState(() => _sending = false);
@@ -322,7 +319,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
   Widget build(BuildContext context) {
     final tabIndex = _tabController.index;
     final canSend = tabIndex == 0
-        ? _selectedChatIds.isNotEmpty
+        ? _selectedChats.isNotEmpty
         : tabIndex == 1
         ? _selectedWorkChannelId != null
         : true;
@@ -417,6 +414,8 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                   ? LucideIcons.alignLeft
                   : files.every((f) => f.isImage)
                   ? LucideIcons.image
+                  : files.every((f) => f.isImage || f.isVideo)
+                  ? LucideIcons.images
                   : LucideIcons.fileText,
               color: Colors.white,
               size: 20,
@@ -455,6 +454,19 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                     color: WebPalette.info400X3b82f6,
                   ),
                 ),
+                // Tệp chat nội bộ không gửi được (quá 100 MB, loại không nhận): báo trước, các tệp khác vẫn gửi.
+                if (_tabController.index == 0 && widget.payload.chatRejected.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'incoming_share.rejected_line'.tr(args: {
+                        'names': widget.payload.chatRejected.map((f) => '${f.name} (${f.chatProblem})').join(', '),
+                      }),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: WebPalette.danger600Xb91c1c),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -491,12 +503,26 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
       return 'incoming_share.tab_chat'.tr();
     }
 
-    final filtered = chat.conversations.where((c) {
-      if (_query.isEmpty) return true;
-      return titleOf(c).toLowerCase().contains(_query);
-    }).toList();
+    final folded = foldSearchText(_query);
+    bool matches(String text) => _query.isEmpty || foldSearchText(text).contains(folded);
 
-    if (filtered.isEmpty) {
+    final conversations = [
+      for (final c in chat.conversations)
+        if (matches(titleOf(c))) (target: ShareChatTarget.conversation(c.id, label: titleOf(c)), conv: c),
+    ];
+    // Người chưa có cuộc 1-1 cũng chọn được (như Zalo): gửi thì mở cuộc 1-1 với họ.
+    final directPeers = {
+      for (final c in chat.conversations)
+        if (c.kind == 'direct' && c.peerUserId != null) c.peerUserId!.toLowerCase(),
+    };
+    final me = context.read<AuthProvider>().userId?.toLowerCase();
+    final people = [
+      for (final p in chat.people)
+        if (!directPeers.contains(p.id.toLowerCase()) && p.id.toLowerCase() != me && matches('${p.fullName} ${p.email}'))
+          (target: ShareChatTarget.person(p.id, label: p.fullName.isNotEmpty ? p.fullName : p.email), person: p),
+    ];
+
+    if (conversations.isEmpty && people.isEmpty) {
       return Center(
         child: Text(
           'incoming_share.empty_chat'.tr(),
@@ -505,53 +531,58 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: filtered.length,
-      separatorBuilder: (_, _) =>
-          const Divider(height: 1, indent: 68, color: AppColors.slate100),
-      itemBuilder: (context, index) {
-        final conv = filtered[index];
-        final title = titleOf(conv);
-        final selected = _selectedChatIds.contains(conv.id);
-        return CheckboxListTile(
-          value: selected,
-          onChanged: _sending
-              ? null
-              : (checked) {
-                  setState(() {
-                    if (checked == true) {
-                      _selectedChatIds.add(conv.id);
-                    } else {
-                      _selectedChatIds.remove(conv.id);
-                    }
-                  });
-                },
-          secondary: UserAvatar(
-            userId: conv.peerUserId,
-            name: title,
-            size: 40,
-            fontSize: 15,
-          ),
-          title: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-          subtitle: conv.kind == 'group' || conv.kind == 'company'
-              ? Text(
-                  conv.kind == 'company'
-                      ? 'incoming_share.company_channel'.tr()
-                      : 'incoming_share.group_chat'.tr(),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.slate500,
-                  ),
-                )
-              : null,
+    Widget header(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+          child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate500)),
         );
-      },
+
+    Widget tile({required ShareChatTarget target, required String? avatarUserId, required String title, String? subtitle}) {
+      final selected = _selectedChats.containsKey(target.key);
+      return CheckboxListTile(
+        value: selected,
+        dense: true,
+        activeColor: WebPalette.info500,
+        onChanged: _sending
+            ? null
+            : (checked) {
+                setState(() {
+                  if (checked == true) {
+                    _selectedChats[target.key] = target;
+                  } else {
+                    _selectedChats.remove(target.key);
+                  }
+                });
+              },
+        secondary: UserAvatar(userId: avatarUserId, name: title, size: 40, fontSize: 15),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+        subtitle: subtitle == null
+            ? null
+            : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 8),
+      children: [
+        if (conversations.isNotEmpty) header('incoming_share.section_recent'.tr()),
+        for (final item in conversations)
+          tile(
+            target: item.target,
+            avatarUserId: item.conv.peerUserId,
+            title: item.target.label,
+            subtitle: item.conv.kind == 'group' || item.conv.kind == 'company'
+                ? (item.conv.kind == 'company' ? 'incoming_share.company_channel'.tr() : 'incoming_share.group_chat'.tr())
+                : null,
+          ),
+        if (people.isNotEmpty) header('incoming_share.section_people'.tr()),
+        for (final item in people)
+          tile(
+            target: item.target,
+            avatarUserId: item.person.id,
+            title: item.target.label,
+            subtitle: item.person.email.isNotEmpty ? item.person.email : null,
+          ),
+      ],
     );
   }
 
@@ -690,9 +721,11 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
   Widget _buildBottomBar({required int tabIndex, required bool canSend}) {
     final buttonLabel = tabIndex == 2
         ? 'incoming_share.open_mail'.tr()
-        : tabIndex == 0 && _selectedChatIds.isNotEmpty
+        : _sending && _progress != null
+        ? 'incoming_share.sending_progress'.tr(args: {'percent': '${(_progress! * 100).round()}'})
+        : tabIndex == 0 && _selectedChats.isNotEmpty
         ? 'incoming_share.send_count'.tr(
-            args: {'count': '${_selectedChatIds.length}'},
+            args: {'count': '${_selectedChats.length}'},
           )
         : 'incoming_share.send'.tr();
 

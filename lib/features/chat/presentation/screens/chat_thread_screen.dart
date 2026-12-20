@@ -523,8 +523,19 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       });
     } on ChatUploadFailure catch (e) {
       if (!mounted) return;
-      setState(() => _isUploadingAttachments = false);
-      _snack('Không thể tải lên ${e.count} tệp đính kèm', error: true);
+      // Tệp nào lên được thì vẫn giữ để gửi; báo đúng lý do của tệp lỗi (quá 100 MB, loại không nhận, mất mạng).
+      setState(() {
+        _isUploadingAttachments = false;
+        for (final a in e.uploaded) {
+          if (!_pendingAttachments.any((x) => x.id == a.id)) _pendingAttachments.add(a);
+        }
+      });
+      final detail = e.messages.isEmpty
+          ? 'Không thể tải lên ${e.count} tệp đính kèm'
+          : e.messages.length == 1
+              ? e.messages.first
+              : '${e.messages.first} (và ${e.messages.length - 1} tệp lỗi khác)';
+      _snack(detail, error: true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isUploadingAttachments = false);

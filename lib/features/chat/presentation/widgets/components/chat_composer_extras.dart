@@ -208,7 +208,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
 
   static IconData _iconOf(ChatComposerAction action) => switch (action) {
     ChatComposerAction.camera => LucideIcons.camera,
-    ChatComposerAction.image => LucideIcons.image,
+    ChatComposerAction.image => LucideIcons.images,
     ChatComposerAction.file => LucideIcons.paperclip,
     ChatComposerAction.contact => LucideIcons.contact,
     ChatComposerAction.location => LucideIcons.mapPin,
@@ -216,7 +216,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
 
   static String _labelOf(ChatComposerAction action) => switch (action) {
     ChatComposerAction.camera => 'chat.composer.camera'.tr(),
-    ChatComposerAction.image => 'Hình ảnh',
+    ChatComposerAction.image => 'Ảnh, video',
     ChatComposerAction.file => 'Tệp',
     ChatComposerAction.contact => 'Danh thiếp',
     ChatComposerAction.location => 'Vị trí',

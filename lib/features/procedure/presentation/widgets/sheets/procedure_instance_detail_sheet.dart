@@ -15,6 +15,7 @@ import '../components/procedure_step_extras.dart';
 import '../components/procedure_linked_panel.dart';
 import '../components/procedure_project_allocation_editor.dart';
 import '../components/procedure_linked_refs.dart';
+import '../components/procedure_skipped_branch.dart';
 import '../components/procedure_wbs_section.dart';
 import '../components/procedure_material_status.dart';
 import '../../../../../core/lifecycle/polling_controller.dart';
@@ -359,9 +360,8 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
     final availableActions = auth?.availableActions ?? [];
     final submitterName = currentItem.submitterDisplayName;
 
-    final completedSteps = currentItem.steps.where((s) => s.isCompleted).length;
-    final totalSteps = currentItem.steps.length;
-    final progressLabel = '$completedSteps/$totalSteps';
+    // Tiến độ trên ĐƯỜNG ĐI thực tế (máy chủ tính), không đếm bước ở nhánh không đi: "2/3" chứ không phải "2/13".
+    final progressLabel = currentItem.progressLabel;
 
     final comments = currentItem.activity.where((a) => a.action == 'comment').toList();
     final historyActivities = currentItem.activity.where((a) => a.action != 'comment').toList();
@@ -812,7 +812,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                                 .expand((step) => step.financeVoucher?.vouchers ?? const <ProcedureStepFinanceVoucherItem>[])
                                 .toList(),
                           ),
-                        ...currentItem.steps.map((step) {
+                        ...currentItem.pathSteps.map((step) {
                         final isCurrent = step.id == currentItem.currentStepId;
                         final isDone = step.isCompleted;
                         final isRejected = step.status == 'rejected';
@@ -1318,6 +1318,7 @@ class _ProcedureDetailSheetWidgetState extends State<ProcedureDetailSheetWidget>
                         );
                       }),
                       ...currentItem.decisions.map((d) => ProcedureDecisionCard(decision: d)),
+                      ProcedureSkippedBranch(steps: currentItem.skippedSteps),
                     ],
                     ),
                   ),

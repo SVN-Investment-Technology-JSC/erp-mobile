@@ -203,7 +203,7 @@ class _FinanceMultiSelectSheetState extends State<FinanceMultiSelectSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: FinanceColors.text)),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.x)),
                 ],
               ),
             ),
@@ -215,7 +215,7 @@ class _FinanceMultiSelectSheetState extends State<FinanceMultiSelectSheet> {
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
                     isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                     hintText: 'common.search'.tr(),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   ),

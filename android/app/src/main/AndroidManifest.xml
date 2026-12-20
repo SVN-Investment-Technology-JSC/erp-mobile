@@ -103,7 +103,18 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="savinaerp"/>
             </intent-filter>
-            <!-- Nhận tệp / ảnh / văn bản chia sẻ từ ứng dụng khác (Share Sheet) -->
+        </activity>
+        <!-- Nhận tệp / ảnh / văn bản chia sẻ từ ứng dụng khác (Share Sheet). KHÔNG đặt bộ lọc SEND lên MainActivity: bảng Chia
+             sẻ sẽ dựng MainActivity mới (engine + Dart thứ hai: socket trùng, chuông gọi kêu hai lần) trong task của app gửi.
+             Activity nhẹ này chép tệp vào cache rồi đưa MainActivity đang chạy lên (onNewIntent), xem ShareReceiverActivity.kt. -->
+        <activity
+            android:name=".ShareReceiverActivity"
+            android:exported="true"
+            android:label="SVN ERP"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
