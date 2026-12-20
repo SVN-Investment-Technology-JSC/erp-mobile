@@ -92,6 +92,32 @@ class ConnectChatListController extends ChangeNotifier {
   }
 }
 
+/// Giữ số tin chưa đọc của KHÁCH ([ConnectChatListController.unread]) cập nhật cho cả app (bong bóng chat, huy hiệu), kể cả khi chưa
+/// mở màn Chat: một bộ đếm nền theo người dùng/doanh nghiệp đang đăng nhập; đăng xuất hoặc đổi người thì dừng và về 0.
+class ConnectUnreadWatcher {
+  ConnectUnreadWatcher._();
+
+  static ConnectChatListController? _controller;
+  static String? _key;
+
+  static void bind(AuthProvider auth) {
+    final key = auth.isLoggedIn && !auth.isCustomerSession ? '${auth.tenantId ?? auth.tenantSlug ?? ''}|${auth.userId ?? ''}' : null;
+    if (key == _key) return;
+    unbind();
+    if (key == null) return;
+    _key = key;
+    _controller = ConnectChatListController(pollInterval: const Duration(seconds: 45));
+    unawaited(_controller!.start(auth));
+  }
+
+  static void unbind() {
+    _controller?.dispose();
+    _controller = null;
+    _key = null;
+    ConnectChatListController.unread.value = 0;
+  }
+}
+
 /// Mốc xếp thứ tự của hội thoại khách: tin cuối, chưa có tin thì lúc mời (tạo khách).
 DateTime? connectChatActivityAt(ConnectInboxItem item) => (item.conversation.lastMessageAt ?? item.customer?.joinedAt)?.toUtc();
 

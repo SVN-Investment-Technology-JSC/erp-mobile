@@ -14,6 +14,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import '../../../connect/presentation/chat_list/connect_chat_list.dart';
 
 /// Bong bóng chat nổi toàn cục: hiện trên mọi màn hình sau khi đăng nhập, kéo thả tự do, hít vào mép, nhớ vị trí.
 /// Đặt trong `MaterialApp.builder` (nằm ngoài Navigator nên mở màn hình bằng [navigatorKey]).
@@ -136,7 +137,11 @@ class _ChatBubbleOverlayState extends State<ChatBubbleOverlay> {
         onPanEnd: (_) => _finishDrag(bounds),
         onPanCancel: () => _finishDrag(bounds),
         child: Consumer<ChatProvider>(
-          builder: (context, chat, _) => ChatBubbleView(unread: chat.unreadTotal, scaled: dragging),
+          // Gồm cả tin chưa đọc của khách (Connect) hiện trong danh sách chat, như huy hiệu tab Nội bộ.
+          builder: (context, chat, _) => ValueListenableBuilder<int>(
+            valueListenable: ConnectChatListController.unread,
+            builder: (_, customers, _) => ChatBubbleView(unread: chat.unreadTotal + customers, scaled: dragging),
+          ),
         ),
       ),
     );

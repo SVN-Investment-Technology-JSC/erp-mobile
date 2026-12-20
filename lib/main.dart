@@ -36,6 +36,7 @@ import 'core/share/incoming_share_service.dart';
 import 'features/connect/domain/connect_links.dart';
 import 'features/connect/call/connect_call_binding.dart';
 import 'features/auth/data/services/login_theme_service.dart';
+import 'features/connect/presentation/chat_list/connect_chat_list.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -168,11 +169,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             PersonalizationController.instance.bindUser(uid);
             WebThemeController.instance.bindTenant(authProvider.tenantId);
             BrandSlotService.instance.refresh();
+            // Tin chưa đọc của khách (Connect) vào bong bóng chat ngay cả khi chưa mở màn Chat.
+            ConnectUnreadWatcher.bind(authProvider);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
             IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
           });
         } else {
           IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: false);
+          WidgetsBinding.instance.addPostFrameCallback((_) => ConnectUnreadWatcher.unbind());
         }
         // Phiên khách kết thúc (đăng xuất / hết hạn): bỏ mọi màn đang chồng lên (hội thoại...) để về màn gốc.
         if (_hadCustomerSession && !authProvider.isCustomerSession) {
