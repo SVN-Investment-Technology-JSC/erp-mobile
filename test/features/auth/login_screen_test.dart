@@ -100,7 +100,7 @@ void main() {
     final gradient = (surface.decoration as BoxDecoration).gradient! as LinearGradient;
     expect(gradient.colors, [parseLoginColor('#2563eb'), parseLoginColor('#1b47a9')]);
     expect(find.byKey(const Key('login.app_version')), findsOneWidget);
-    expect(find.byKey(const Key('loginCustomerLink')), AppEnvironment.connectEnabled ? findsOneWidget : findsNothing);
+    expect(find.byKey(const Key('loginCustomerLink')), AppEnvironment.connectStaffEnabled ? findsOneWidget : findsNothing);
     // Khung hẹp: không có cột giới thiệu.
     expect(find.byKey(const Key('login.intro')), findsNothing);
   });

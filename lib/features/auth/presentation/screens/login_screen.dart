@@ -242,8 +242,9 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: _handleLogin,
             ),
             LoginCardFooter(theme: t, text: loginThemeText(t.texts.footer, d.footer, 'login.theme.footer')),
-            // Lối Khách hàng (SVN Connect): chỉ hiện khi kênh khách được bật; luồng nhân viên ở trên không đổi.
-            if (AppEnvironment.connectEnabled) ...[
+            // Lối Khách hàng (SVN Connect): khách không có link/QR vẫn vào được (quét QR, dán link, QR từ máy khác, số điện thoại).
+            // Luồng nhân viên ở trên không đổi; chỉ là một dòng chữ nhỏ dưới thẻ.
+            if (AppEnvironment.connectStaffEnabled) ...[
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
