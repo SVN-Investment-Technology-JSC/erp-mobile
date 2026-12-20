@@ -13,6 +13,8 @@ import '../../../connect/data/connect_inbox_access.dart';
 import '../../../connect/presentation/inbox/connect_inbox_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
@@ -200,7 +202,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.messageCircle, size: 16),
+                      BrandSlotIcon.lucide(MobileIconSlots.chatInternal, LucideIcons.messageCircle, size: 16),
                       const SizedBox(width: 6),
                       const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
                       if (unreadTotal > 0) ...[
@@ -230,7 +232,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.briefcase, size: 16),
+                      BrandSlotIcon.lucide(MobileIconSlots.chatWork, LucideIcons.briefcase, size: 16),
                       const SizedBox(width: 6),
                       const Text('Công việc', style: TextStyle(fontSize: 13)),
                       if (_workspaceInboxUnread > 0) ...[
@@ -263,7 +265,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(LucideIcons.headset, size: 16),
+                          BrandSlotIcon.lucide(MobileIconSlots.chatCustomers, LucideIcons.headset, size: 16),
                           const SizedBox(width: 6),
                           const Text('Khách hàng', style: TextStyle(fontSize: 12.5)),
                           ValueListenableBuilder<int>(

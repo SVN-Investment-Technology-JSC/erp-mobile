@@ -51,6 +51,7 @@ import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../../core/theme/web_theme/mobile_icon_slots.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -220,6 +221,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     final page = crmPageOf(view);
     return {
       'title': page.label,
+      'slot': page.slot,
       'visible': _crmVisible(view),
       'icon': page.icon,
       'imageAsset': page.imageAsset,
@@ -371,6 +373,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Công việc của tôi',
+                  'slot': MobileIconSlots.sidebarWorkspaceMyWork,
                   'visible': _mod('workspace'),
                   'icon': LucideIcons.list,
                   'imageAsset': 'assets/images/icons/sidebar_workspace_tasks.png',
@@ -380,6 +383,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Công việc khác',
+                  'slot': MobileIconSlots.sidebarWorkspaceTasks,
                   'visible': _mod('workspace'),
                   'icon': LucideIcons.clipboardList,
                   'imageAsset': 'assets/images/icons/dashboard_work_todo.png',
@@ -389,6 +393,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Dự án',
+                  'slot': MobileIconSlots.sidebarWorkspaceProjects,
                   'visible': _mod('workspace'),
                   'icon': LucideIcons.briefcase,
                   'imageAsset': 'assets/images/icons/sidebar_workspace_projects.png',
@@ -398,6 +403,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Tài liệu',
+                  'slot': MobileIconSlots.sidebarWorkspaceDocuments,
                   'visible': _mod('workspace'),
                   'icon': LucideIcons.fileText,
                   'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
@@ -407,6 +413,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Báo cáo',
+                  'slot': MobileIconSlots.workspaceReports,
                   'visible': _mod('workspace'),
                   'icon': LucideIcons.chartColumn,
                   'imageAsset': 'assets/images/icons/nav_reports.png',
@@ -416,6 +423,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Khách hàng & HĐ',
+                  'slot': MobileIconSlots.workspaceCustomers,
                   'visible': _mod('workspace'),
                   'icon': LucideIcons.handshake,
                   'imageAsset': 'assets/images/icons/sidebar_crm_leads.png',
@@ -433,6 +441,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 // Tổng quan & Chấm công nhanh
                 {
                   'title': 'Bàn làm việc',
+                  'slot': MobileIconSlots.hrmDashboard,
                   'visible': _hrm('/'),
                   'icon': LucideIcons.layoutGrid,
                   'imageAsset': 'assets/images/icons/nav_dashboard.png',
@@ -442,6 +451,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Chấm công GPS',
+                  'slot': MobileIconSlots.hrmPunch,
                   'visible': _canPunch(auth, context.watch<HrmCapabilities>()),
                   'icon': LucideIcons.fingerprint,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_gps.png',
@@ -451,6 +461,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Giám sát chấm công',
+                  'slot': MobileIconSlots.sidebarHrmAttendanceMonitor,
                   'visible': _hrm('/attendance-monitor'),
                   'icon': LucideIcons.activity,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_attendance_monitor.png',
@@ -460,6 +471,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Đơn từ cần xử lý',
+                  'slot': MobileIconSlots.sidebarHrmApprovals,
                   'visible': _hrm('/approvals'),
                   'icon': LucideIcons.clipboardCheck,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_approvals.png',
@@ -471,6 +483,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 // Cá nhân
                 {
                   'title': 'Bảng công của tôi',
+                  'slot': MobileIconSlots.sidebarHrmMyWork,
                   'visible': _hrm('/my-work'),
                   'icon': LucideIcons.clock,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_my_work.png',
@@ -480,6 +493,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Phép của tôi',
+                  'slot': MobileIconSlots.hrmMyLeave,
                   'visible': context.watch<HrmCapabilities>().can('hrm.self.leave'),
                   'icon': LucideIcons.calendarCheck,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_leave.png',
@@ -489,6 +503,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Đơn từ của tôi',
+                  'slot': MobileIconSlots.sidebarHrmRequests,
                   'visible': _hrm('/requests'),
                   'icon': LucideIcons.fileText,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_requests.png',
@@ -498,6 +513,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Hồ sơ & Thu nhập',
+                  'slot': MobileIconSlots.sidebarHrmProfile,
                   'visible': _hrm('/profile'),
                   'icon': LucideIcons.circleUser,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_profile.png',
@@ -507,6 +523,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Tài khoản & Mật khẩu',
+                  'slot': MobileIconSlots.navAccount,
                   'visible': _mod('hrm'),
                   'icon': LucideIcons.userCog,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_account.png',
@@ -518,6 +535,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 // Quản lý
                 {
                   'title': 'Nhân sự',
+                  'slot': MobileIconSlots.hrmEmployees,
                   'visible': _hrm('/employees'),
                   'icon': LucideIcons.users,
                   'imageAsset': 'assets/images/icons/nav_users.png',
@@ -527,6 +545,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Bảng công tổng hợp',
+                  'slot': MobileIconSlots.sidebarHrmTimekeeping,
                   'visible': _hrm('/timekeeping'),
                   'icon': LucideIcons.calendarCog,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_timekeeping.png',
@@ -536,6 +555,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Quỹ phép năm',
+                  'slot': MobileIconSlots.sidebarHrmLeave,
                   'visible': _hrm('/leave'),
                   'icon': LucideIcons.calendarRange,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_leave.png',
@@ -545,6 +565,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Lương và chi trả',
+                  'slot': MobileIconSlots.sidebarHrmPayroll,
                   'visible': _hrm('/payroll'),
                   'icon': LucideIcons.trendingUp,
                   'imageAsset': 'assets/images/icons/sidebar_hrm_payroll.png',
@@ -561,6 +582,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.procedureOverview,
                   'visible': _modProcedure,
                   'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/sidebar_procedure_workspace.png',
@@ -570,6 +592,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Hồ sơ xử lý',
+                  'slot': MobileIconSlots.sidebarProcedureWorkspace,
                   'visible': _modProcedure,
                   'icon': LucideIcons.clipboardList,
                   'imageAsset': 'assets/images/icons/dashboard_procedure_tasks.png',
@@ -579,6 +602,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'procedure.rcsi.title'.tr(),
+                  'slot': MobileIconSlots.sidebarProcedureRaci,
                   'visible': _modProcedure,
                   'icon': LucideIcons.table2,
                   'imageAsset': 'assets/images/icons/sidebar_procedure_raci.png',
@@ -595,6 +619,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'finance.nav.dashboard'.tr(),
+                  'slot': MobileIconSlots.financeOverview,
                   'visible': _financeVisible(FinancePage.dashboard),
                   'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/sidebar_finance_overview.png',
@@ -604,6 +629,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'finance.nav.receipts'.tr(),
+                  'slot': MobileIconSlots.sidebarFinanceReceipts,
                   'visible': _financeVisible(FinancePage.receipts),
                   'icon': LucideIcons.arrowDown,
                   'imageAsset': 'assets/images/icons/sidebar_finance_receipts.png',
@@ -613,6 +639,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'finance.nav.payments'.tr(),
+                  'slot': MobileIconSlots.sidebarFinancePayments,
                   'visible': _financeVisible(FinancePage.payments),
                   'icon': LucideIcons.arrowUp,
                   'imageAsset': 'assets/images/icons/sidebar_finance_payments.png',
@@ -622,6 +649,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'finance.nav.transfers'.tr(),
+                  'slot': MobileIconSlots.sidebarFinanceTransfers,
                   'visible': _financeVisible(FinancePage.transfers),
                   'icon': LucideIcons.arrowLeftRight,
                   'imageAsset': 'assets/images/icons/sidebar_finance_transfers.png',
@@ -631,6 +659,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'finance.nav.accounts'.tr(),
+                  'slot': MobileIconSlots.sidebarFinanceAccounts,
                   'visible': _financeVisible(FinancePage.accounts),
                   'icon': LucideIcons.wallet,
                   'imageAsset': 'assets/images/icons/sidebar_finance_accounts.png',
@@ -640,6 +669,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'finance.nav.reports'.tr(),
+                  'slot': MobileIconSlots.financeReports,
                   'visible': _financeVisible(FinancePage.reports),
                   'icon': LucideIcons.chartPie,
                   'imageAsset': 'assets/images/icons/sidebar_finance_reports.png',
@@ -656,6 +686,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.correspondenceOverview,
                   'visible': true,
                   'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_overview.png',
@@ -665,6 +696,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Cần tôi xử lý',
+                  'slot': MobileIconSlots.sidebarCorrespondenceMine,
                   'visible': true,
                   'icon': LucideIcons.squareUser,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_mine.png',
@@ -674,6 +706,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Theo dõi đôn đốc',
+                  'slot': MobileIconSlots.sidebarCorrespondenceTracking,
                   'visible': true,
                   'icon': LucideIcons.bellRing,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_tracking.png',
@@ -683,6 +716,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Công văn đến',
+                  'slot': MobileIconSlots.sidebarCorrespondenceIncoming,
                   'visible': true,
                   'icon': LucideIcons.inbox,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_incoming.png',
@@ -692,6 +726,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Công văn đi',
+                  'slot': MobileIconSlots.sidebarCorrespondenceOutgoing,
                   'visible': true,
                   'icon': LucideIcons.send,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_outgoing.png',
@@ -701,6 +736,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Kho lưu trữ',
+                  'slot': MobileIconSlots.sidebarCorrespondenceArchive,
                   'visible': true,
                   'icon': LucideIcons.archive,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_archive.png',
@@ -710,6 +746,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Báo cáo',
+                  'slot': MobileIconSlots.correspondenceReports,
                   'visible': true,
                   'icon': LucideIcons.chartColumn,
                   'imageAsset': 'assets/images/icons/sidebar_correspondence_reports.png',
@@ -726,6 +763,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.inventoryOverview,
                   'visible': canShowInventory,
                   'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/module_inventory.png',
@@ -735,6 +773,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Kho hàng',
+                  'slot': MobileIconSlots.sidebarInventoryStock,
                   'visible': canShowInventory,
                   'icon': LucideIcons.warehouse,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_stock.png',
@@ -744,6 +783,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Cây tài sản',
+                  'slot': MobileIconSlots.sidebarInventoryAssetsTree,
                   'visible': canShowInventory,
                   'icon': LucideIcons.network,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_assets_tree.png',
@@ -753,6 +793,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Tài sản',
+                  'slot': MobileIconSlots.sidebarInventoryCustody,
                   'visible': canShowInventory,
                   'icon': LucideIcons.hardDrive,
                   'imageAsset': 'assets/images/icons/sidebar_inventory_custody.png',
@@ -762,6 +803,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Báo cáo kho',
+                  'slot': MobileIconSlots.inventoryReports,
                   'visible': canShowInventory,
                   'icon': LucideIcons.chartColumn,
                   'imageAsset': 'assets/images/icons/nav_reports.png',
@@ -798,6 +840,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Tổng quan',
+                  'slot': MobileIconSlots.maintenanceOverview,
                   'visible': true,
                   'icon': LucideIcons.layoutDashboard,
                   'imageAsset': 'assets/images/icons/module_maintenance.png',
@@ -807,6 +850,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Ma trận bảo trì',
+                  'slot': MobileIconSlots.sidebarMaintenanceMatrix,
                   'visible': true,
                   'icon': LucideIcons.layoutGrid,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_matrix.png',
@@ -816,6 +860,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Lịch bảo trì',
+                  'slot': MobileIconSlots.sidebarMaintenanceSchedules,
                   'visible': true,
                   'icon': LucideIcons.calendarDays,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_schedules.png',
@@ -825,6 +870,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Phiếu phát sinh',
+                  'slot': MobileIconSlots.sidebarMaintenanceOccurrences,
                   'visible': true,
                   'icon': LucideIcons.triangleAlert,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_occurrences.png',
@@ -834,6 +880,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Lịch sử',
+                  'slot': MobileIconSlots.sidebarMaintenanceHistory,
                   'visible': true,
                   'icon': LucideIcons.history,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_history.png',
@@ -850,6 +897,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'home.modules.connect_inbox'.tr(),
+                  'slot': MobileIconSlots.connectInbox,
                   'visible': _connectVisible,
                   'dot': ConnectInboxAccess.unread.value > 0,
                   'icon': LucideIcons.headset,
@@ -859,6 +907,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'home.modules.connect_customers'.tr(),
+                  'slot': MobileIconSlots.connectCustomers,
                   'visible': _connectVisible,
                   'icon': LucideIcons.bookUser,
                   'bg': WebPalette.neutral100Xf0f9ff,
@@ -867,6 +916,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'home.modules.connect_invite'.tr(),
+                  'slot': MobileIconSlots.connectInvite,
                   'visible': _connectVisible && ConnectInboxAccess.canInvite(auth),
                   'icon': LucideIcons.qrCode,
                   'bg': WebPalette.neutral100Xf0f9ff,
@@ -875,6 +925,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'home.modules.connect_settings'.tr(),
+                  'slot': MobileIconSlots.connectSettings,
                   'visible': _connectVisible && _connectConfigure,
                   'icon': LucideIcons.settings,
                   'bg': WebPalette.neutral100Xf0f9ff,
@@ -890,6 +941,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               items: [
                 {
                   'title': 'Trợ lý AI Savina',
+                  'slot': MobileIconSlots.moduleAssistant,
                   'icon': LucideIcons.sparkles,
                   'imageAsset': 'assets/images/icons/module_assistant.png',
                   'bg': WebPalette.neutral100Xeff6ff, // Sky 50
@@ -898,6 +950,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Ứng dụng phân hệ',
+                  'slot': MobileIconSlots.navApplications,
                   'icon': LucideIcons.package,
                   'imageAsset': 'assets/images/icons/nav_applications.png',
                   'bg': WebPalette.neutral100Xf0fdf4, // Green 50
@@ -912,6 +965,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   // Phân hệ Hồ sơ & Tài liệu (web: tab Tài liệu công ty). Quyền trong từng thư mục do máy chủ quyết định.
                   'title': 'Tài liệu công ty',
+                  'slot': MobileIconSlots.sidebarSharedLibrary,
                   'visible': _mod('shared'),
                   'icon': LucideIcons.folderOpen,
                   'imageAsset': 'assets/images/icons/sidebar_shared_library.png',
@@ -922,6 +976,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   // Như web: tab Kho NAS chỉ hiện khi NAS được bật cho công ty; tài khoản NAS và thư mục được vào do máy chủ trả.
                   'title': 'Kho NAS',
+                  'slot': MobileIconSlots.sidebarSharedNas,
                   'visible': _mod('shared') && _nasEnabled,
                   'icon': LucideIcons.server,
                   'bg': WebPalette.neutral100Xf0f9ff,
@@ -931,6 +986,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   // Cỡ chữ + font chữ của riêng mình (mọi tài khoản đều có), tìm được bằng "cá nhân".
                   'title': 'personal.title'.tr(),
+                  'slot': MobileIconSlots.navAppearance,
                   'icon': LucideIcons.type,
                   'bg': WebPalette.neutral100Xf0f9ff,
                   'iconColor': WebPalette.info700X0284c7,
@@ -938,6 +994,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Tài khoản người dùng',
+                  'slot': MobileIconSlots.navUsers,
                   'visible': auth.canViewUsers,
                   'icon': LucideIcons.users,
                   'imageAsset': 'assets/images/icons/nav_users.png',
@@ -947,6 +1004,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Vai trò & phân quyền',
+                  'slot': MobileIconSlots.navAuthorization,
                   'visible': auth.canViewRoles,
                   'icon': LucideIcons.shieldCheck,
                   'imageAsset': 'assets/images/icons/nav_authorization.png',
@@ -956,6 +1014,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 },
                 {
                   'title': 'Lịch biểu',
+                  'slot': MobileIconSlots.moduleCalendar,
                   'visible': auth.canViewCalendar,
                   'icon': LucideIcons.calendarDays,
                   'imageAsset': 'assets/images/icons/sidebar_maintenance_schedules.png',
@@ -966,6 +1025,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   // Ứng dụng lõi Mail (web `/mail`): đọc, gửi thư công ty qua IMAP/SMTP; cấu hình máy chủ chỉ ở web.
                   'title': 'Mail',
+                  'slot': MobileIconSlots.moduleMail,
                   'visible': MailScope.instance.status.value != null,
                   'icon': LucideIcons.mail,
                   'bg': WebPalette.neutral100Xf0f9ff,
@@ -975,6 +1035,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                 {
                   // Ứng dụng lõi Báo cáo tuỳ biến (web `/reports`): chỉ xem trên mobile.
                   'title': 'Báo cáo',
+                  'slot': MobileIconSlots.moduleReport,
                   'visible': ReportScope.instance.capabilities.value != null,
                   'icon': LucideIcons.chartColumn,
                   'bg': WebPalette.neutral100Xf0f9ff,
@@ -1294,14 +1355,16 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: item['imageAsset'] != null
-                              // Ô ảnh đóng gói; web gán icon cho vị trí đó (Vị trí sử dụng icon) thì vẽ icon web.
+                              // Ô ảnh đóng gói; web gán icon cho vị trí của ô (Vị trí sử dụng icon) thì vẽ icon web.
                               ? BrandAssetTile(
+                                  slot: item['slot'] as String?,
                                   asset: item['imageAsset'] as String,
                                   size: 54,
+                                  color: iconColor,
                                   fallback: Center(child: Icon(icon, color: iconColor, size: 26)),
                                 )
                               : Center(
-                                  child: Icon(icon, color: iconColor, size: 26),
+                                  child: BrandSlotIcon.lucide(item['slot'] as String?, icon, color: iconColor, size: 26),
                                 ),
                         ),
                       ),
@@ -1371,12 +1434,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                             borderRadius: BorderRadius.circular(10),
                             child: item['imageAsset'] != null
                                 ? BrandAssetTile(
+                                    slot: item['slot'] as String?,
                                     asset: item['imageAsset'] as String,
                                     size: 38,
+                                    color: iconColor,
                                     fallback: Center(child: Icon(icon, color: iconColor, size: 20)),
                                   )
                                 : Center(
-                                    child: Icon(icon, color: iconColor, size: 20),
+                                    child: BrandSlotIcon.lucide(item['slot'] as String?, icon, color: iconColor, size: 20),
                                   ),
                           ),
                         ),

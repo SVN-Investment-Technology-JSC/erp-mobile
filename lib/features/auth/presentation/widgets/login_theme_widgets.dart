@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
 import '../../data/login_theme.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -291,7 +292,7 @@ class LoginLogo extends StatelessWidget {
     return ListenableBuilder(
       listenable: BrandSlotService.instance,
       builder: (context, _) {
-        final custom = BrandSlotService.instance.svgFor('brand.logo');
+        final custom = BrandSlotService.instance.svgFor(MobileIconSlots.brandLogo);
         Widget fallback(BuildContext context, Object error, StackTrace? stack) =>
             Image.asset('assets/images/svn_logo.png', width: size, height: size, fit: BoxFit.contain);
         return SizedBox(

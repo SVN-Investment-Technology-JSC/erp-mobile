@@ -5,6 +5,8 @@ import '../../../auth/data/services/platform_service.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
 
 class ModuleAppMetadata {
   final String code;
@@ -843,13 +845,19 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
-                  child: Text(
-                    meta.code,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      color: meta.fg,
-                      letterSpacing: -0.2,
+                  // Web gán icon cho phân hệ (Vị trí sử dụng icon, `module.*`) thì vẽ icon đó thay chữ viết tắt.
+                  child: BrandSlotIcon(
+                    slot: MobileIconSlots.forModuleKey(m.key),
+                    size: 26,
+                    color: meta.fg,
+                    fallback: Text(
+                      meta.code,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        color: meta.fg,
+                        letterSpacing: -0.2,
+                      ),
                     ),
                   ),
                 ),

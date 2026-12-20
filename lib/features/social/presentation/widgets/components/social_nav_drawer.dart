@@ -5,6 +5,8 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import 'social_user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class SocialNavDrawer extends StatelessWidget {
   final String activeSection; // 'feed', 'wall', 'pending', 'groups', 'scheduled'
@@ -157,48 +159,56 @@ class SocialNavDrawer extends StatelessWidget {
                 children: [
                   _buildNavItem(
                     title: 'Bảng tin',
+                    slot: MobileIconSlots.sidebarSocialFeed,
                     section: 'feed',
                     icon: LucideIcons.newspaper,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Tường công ty',
+                    slot: MobileIconSlots.socialWall,
                     section: 'wall',
                     icon: LucideIcons.building2,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết chờ duyệt',
+                    slot: MobileIconSlots.socialPending,
                     section: 'pending',
                     icon: LucideIcons.hourglass,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Nhóm, thảo luận',
+                    slot: MobileIconSlots.sidebarSocialGroups,
                     section: 'groups',
                     icon: LucideIcons.users,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết hẹn giờ',
+                    slot: MobileIconSlots.socialScheduled,
                     section: 'scheduled',
                     icon: LucideIcons.clock,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Bài viết đã lưu',
+                    slot: MobileIconSlots.sidebarSocialSaved,
                     section: 'saved',
                     icon: LucideIcons.bookmark,
                     context: context,
                   ),
                   _buildNavItem(
                     title: 'Sinh nhật',
+                    slot: MobileIconSlots.sidebarSocialBirthday,
                     section: 'birthdays',
                     icon: LucideIcons.cake,
                     context: context,
                   ),
                   _buildNavItem(
                     title: socialDirectoryTitle,
+                    slot: MobileIconSlots.socialDirectory,
                     section: 'directory',
                     icon: LucideIcons.bookUser,
                     context: context,
@@ -275,6 +285,7 @@ class SocialNavDrawer extends StatelessWidget {
   Widget _buildNavItem({
     required String title,
     required String section,
+    required String slot,
     required IconData icon,
     required BuildContext context,
   }) {
@@ -289,7 +300,8 @@ class SocialNavDrawer extends StatelessWidget {
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         dense: true,
-        leading: Icon(
+        leading: BrandSlotIcon.lucide(
+          slot,
           icon,
           size: 19,
           color: isSelected ? WebPalette.neutral900 : WebPalette.neutral500,

@@ -28,7 +28,6 @@ class BrandSlotService extends ChangeNotifier {
   Future<(int, Object?, String?)> Function(String? etag)? fetcher;
 
   Map<String, String> _svg = const {};
-  Map<String, String> _byAssetName = const {};
   String? _etag;
   String? _hash;
   DateTime? _fetchedAt;
@@ -36,13 +35,11 @@ class BrandSlotService extends ChangeNotifier {
   Dio? _dio;
 
   /// SVG của vị trí [slot] (null: web chưa gán icon cho vị trí đó).
-  String? svgFor(String slot) => _svg[slot];
+  String? svgFor(String? slot) => slot == null ? null : _svg[slot];
 
-  /// Vị trí ứng với ảnh đóng gói `assets/images/icons/<tên>.png` (tên = mã vị trí, `.`/`-` thành `_`).
-  String? slotForAsset(String assetPath) {
-    final name = assetPath.split('/').last.split('.').first;
-    return _byAssetName[name];
-  }
+  /// Dùng manifest [manifest] như vừa tải về (chỉ cho test).
+  @visibleForTesting
+  void debugUseManifest(Object? manifest) => _use(manifest, null, notify: true);
 
   Future<void> init() async {
     try {
@@ -106,16 +103,13 @@ class BrandSlotService extends ChangeNotifier {
       return;
     }
     final svg = <String, String>{};
-    final byAsset = <String, String>{};
     slots.forEach((key, value) {
       if (key is! String || value is! Map) return;
       final rendered = brandSvgFromModel(value['model']);
       if (rendered == null) return;
       svg[key] = rendered;
-      byAsset[key.replaceAll(RegExp(r'[.\-]'), '_')] = key;
     });
     _svg = svg;
-    _byAssetName = byAsset;
     _hash = hash;
     _etag = etag;
     if (notify) notifyListeners();
@@ -189,12 +183,17 @@ void _node(StringBuffer b, Object? node) {
 String _esc(String v) =>
     v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-/// Icon của vị trí [slot]. Web chưa gán icon thì vẽ [fallback].
-/// Icon chế độ `mono` của web dùng `currentColor`: lấy [color] hoặc màu icon của theme.
+/// Icon của vị trí [slot] (mã trong `MobileIconSlots`). Web chưa gán icon (hoặc [slot] null) thì vẽ [fallback].
+/// Icon chế độ `mono` của web dùng `currentColor`: lấy [color] hoặc màu icon của theme; chế độ `brand` giữ màu của icon.
+/// Vẽ lại ngay khi manifest đổi (BrandSlotService là Listenable).
 class BrandSlotIcon extends StatelessWidget {
   const BrandSlotIcon({super.key, required this.slot, this.size = 24, this.color, this.fallback});
 
-  final String slot;
+  /// Icon Lucide mặc định của vị trí: `BrandSlotIcon.lucide(slot, LucideIcons.x, size: .., color: ..)`.
+  BrandSlotIcon.lucide(this.slot, IconData icon, {super.key, this.size = 24, this.color})
+      : fallback = Icon(icon, size: size, color: color);
+
+  final String? slot;
   final double size;
   final Color? color;
   final Widget? fallback;
@@ -217,23 +216,30 @@ class BrandSlotIcon extends StatelessWidget {
   }
 }
 
-/// Ảnh ô chức năng đóng gói sẵn (`assets/images/icons/<vị trí>.png`, ô trắng bo góc có icon). Web gán icon cho vị trí đó thì
-/// vẽ icon web trong ô trắng cùng kiểu; không thì vẽ ảnh cũ; ảnh lỗi thì [fallback].
+/// Ảnh ô chức năng đóng gói sẵn (`assets/images/icons/<tên>.png`, ô trắng bo góc có icon). Web gán icon cho vị trí [slot]
+/// thì vẽ icon web trong ô trắng cùng kiểu (icon `mono` lấy màu [color]); không thì vẽ ảnh cũ; ảnh lỗi thì [fallback].
 class BrandAssetTile extends StatelessWidget {
-  const BrandAssetTile({super.key, required this.asset, required this.size, required this.fallback});
+  const BrandAssetTile({
+    super.key,
+    required this.slot,
+    required this.asset,
+    required this.size,
+    required this.fallback,
+    this.color,
+  });
 
+  final String? slot;
   final String asset;
   final double size;
   final Widget fallback;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: BrandSlotService.instance,
       builder: (context, _) {
-        final service = BrandSlotService.instance;
-        final slot = service.slotForAsset(asset);
-        final svg = slot == null ? null : service.svgFor(slot);
+        final svg = BrandSlotService.instance.svgFor(slot);
         if (svg == null) {
           return Image.asset(
             asset,
@@ -251,7 +257,7 @@ class BrandAssetTile extends StatelessWidget {
               svg,
               width: size * 0.56,
               height: size * 0.56,
-              theme: SvgTheme(currentColor: IconTheme.of(context).color ?? const Color(0xFF2563EB)),
+              theme: SvgTheme(currentColor: color ?? IconTheme.of(context).color ?? const Color(0xFF2563EB)),
             ),
           ),
         );

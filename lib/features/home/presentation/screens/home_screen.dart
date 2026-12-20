@@ -60,6 +60,8 @@ import '../../../../core/app_update/app_update_service.dart';
 import '../../../../core/app_update/app_update_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/theme/web_theme/brand_slot_icons.dart';
+import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -483,6 +485,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   // Tab 0: Trang chủ
                   _buildBottomNavItem(
+                    slot: MobileIconSlots.shellHome,
                     icon: LucideIcons.house,
                     activeIcon: LucideIcons.house,
                     label: 'home_shell.nav.home'.tr(),
@@ -492,6 +495,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tab 1: Phân hệ
                   _buildBottomNavItem(
+                    slot: MobileIconSlots.navApplications,
                     icon: LucideIcons.layoutGrid,
                     activeIcon: LucideIcons.layoutGrid,
                     label: 'home_shell.nav.modules'.tr(),
@@ -508,6 +512,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tab 2: Mạng nội bộ (Social Feed - Enterprise Social Network)
                   _buildBottomNavItem(
+                    slot: MobileIconSlots.sidebarSocialFeed,
                     icon: LucideIcons.newspaper,
                     activeIcon: LucideIcons.newspaper,
                     label: 'home_shell.nav.social'.tr(),
@@ -517,6 +522,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
                   // Tài khoản
                   _buildBottomNavItem(
+                    slot: MobileIconSlots.navAccount,
                     icon: LucideIcons.user,
                     activeIcon: LucideIcons.user,
                     label: 'home_shell.nav.account'.tr(),
@@ -561,7 +567,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             ),
                           ],
                         ),
-                        child: Icon(
+                        child: BrandSlotIcon.lucide(
+                          MobileIconSlots.hrmPunch,
                           LucideIcons.fingerprint,
                           color: Theme.of(context).colorScheme.onPrimary,
                           size: 30,
@@ -589,6 +596,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildBottomNavItem({
+    required String slot,
     required IconData icon,
     required IconData activeIcon,
     required String label,
@@ -597,7 +605,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     bool updateDot = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final glyph = Icon(
+    final glyph = BrandSlotIcon.lucide(
+      slot,
       isSelected ? activeIcon : icon,
       size: 22,
       color: isSelected ? scheme.onPrimary : WebPalette.neutral400,
@@ -769,6 +778,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   _buildDrawerSectionTitle('TỔNG QUAN & ỨNG DỤNG'),
                   _buildDrawerItem(
                     title: 'Bảng điều khiển',
+                    slot: MobileIconSlots.navDashboard,
                     icon: LucideIcons.layoutGrid,
                     isSelected: _mobileNavIndex == 0,
                     onTap: () {
@@ -778,6 +788,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildDrawerItem(
                     title: 'Mạng nội bộ',
+                    slot: MobileIconSlots.sidebarSocialFeed,
                     icon: LucideIcons.newspaper,
                     isSelected: _mobileNavIndex == 2,
                     onTap: () {
@@ -787,6 +798,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildDrawerItem(
                     title: 'Ứng dụng phân hệ',
+                    slot: MobileIconSlots.navApplications,
                     icon: LucideIcons.package,
                     isSelected: _mobileNavIndex == 1,
                     onTap: () {
@@ -802,6 +814,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _buildDrawerSectionTitle('TỔ CHỨC & BỘ MÁY'),
                     _buildDrawerItem(
                       title: 'Sơ đồ tổ chức',
+                      slot: MobileIconSlots.navOrganization,
                       icon: LucideIcons.workflow,
                       onTap: () {
                         Navigator.pop(context);
@@ -835,6 +848,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (auth.canViewUsers)
                       _buildDrawerItem(
                         title: 'Tài khoản người dùng',
+                        slot: MobileIconSlots.navUsers,
                         icon: LucideIcons.users,
                         onTap: () {
                           Navigator.pop(context);
@@ -844,6 +858,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (auth.canViewRoles)
                       _buildDrawerItem(
                         title: 'Vai trò & phân quyền',
+                        slot: MobileIconSlots.navAuthorization,
                         icon: LucideIcons.shield,
                         onTap: () {
                           Navigator.pop(context);
@@ -877,12 +892,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     border: Border.all(color: WebPalette.neutral800),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(LucideIcons.logOut, color: Colors.white60, size: 18),
-                      SizedBox(width: 8),
-                      Text(
+                      BrandSlotIcon.lucide(MobileIconSlots.shellLogout, LucideIcons.logOut, color: Colors.white60, size: 18),
+                      const SizedBox(width: 8),
+                      const Text(
                         'Đăng xuất',
                         style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
                       ),
@@ -914,6 +929,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _buildDrawerItem({
     required String title,
+    required String slot,
     required IconData icon,
     bool isSelected = false,
     required VoidCallback onTap,
@@ -931,7 +947,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           child: Row(
             children: [
-              Icon(
+              BrandSlotIcon.lucide(
+                slot,
                 icon,
                 size: 20,
                 color: isSelected ? Colors.white : WebPalette.neutral400,

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/models/notification_models.dart';
 import '../providers/notification_provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/theme/web_theme/brand_slot_icons.dart';
 import '../../data/services/notification_router.dart';
 import '../../../call/presentation/widgets/call_push_guide.dart';
 import '../../../../core/theme/text_scale.dart';
@@ -229,7 +230,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                       color: p.module.color.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: Icon(p.module.icon, size: 18, color: p.module.color),
+                                    child: BrandSlotIcon.lucide(p.module.slot, p.module.icon, size: 18, color: p.module.color),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -618,7 +619,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 color: n.module.color.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(n.module.icon, size: 20, color: n.module.color),
+              child: BrandSlotIcon.lucide(n.module.slot, n.module.icon, size: 20, color: n.module.color),
             ),
             const SizedBox(width: 12),
 
