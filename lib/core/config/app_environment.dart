@@ -20,6 +20,7 @@ class AppEnvironment {
   static const String playStoreUrl = String.fromEnvironment('PLAY_STORE_URL', defaultValue: 'https://play.google.com/store/apps/details?id=com.savina.enterprise.platform');
 
   static const String _connectEnabledRaw = String.fromEnvironment('CONNECT_ENABLED', defaultValue: '');
+  static const String _connectStaffEnabledRaw = String.fromEnvironment('CONNECT_STAFF_ENABLED', defaultValue: '');
   static const String _connectMockRaw = String.fromEnvironment('CONNECT_USE_MOCK', defaultValue: '');
 
   static const String _envRaw = String.fromEnvironment('APP_ENV', defaultValue: '');
@@ -78,6 +79,17 @@ class AppEnvironment {
     if (v == 'true' || v == '1') return true;
     if (v == 'false' || v == '0') return false;
     return !isProduction;
+  }
+
+  /// Phía NHÂN VIÊN của Connect (mời khách, khách của mình trong danh sách chat, tab Khách hàng theo quyền). Khác [connectEnabled]
+  /// (lối đăng nhập "Khách hàng"): bản phát hành bật sẵn, vì máy chủ đã kiểm tính năng theo từng doanh nghiệp (`feature.connect`)
+  /// và quyền. Tắt bằng `--dart-define=CONNECT_STAFF_ENABLED=false` hoặc `CONNECT_ENABLED=false`.
+  static bool get connectStaffEnabled {
+    for (final raw in [_connectStaffEnabledRaw, _connectEnabledRaw]) {
+      final v = raw.trim().toLowerCase();
+      if (v == 'false' || v == '0') return false;
+    }
+    return true;
   }
 
   /// Host cổng khách, dùng để nhận diện link mời / App Links.

@@ -6,7 +6,7 @@ import '../domain/connect_repositories.dart';
 import 'connect_services.dart';
 
 /// Quyết định nhân viên có thấy tab "Khách hàng" không: cần ĐỦ ba điều kiện
-/// 1) kênh khách bật ở bản build (`AppEnvironment.connectEnabled`),
+/// 1) kênh khách bật ở bản build (`AppEnvironment.connectStaffEnabled`),
 /// 2) có quyền `connect.inbox.view` (cấu hình trên web, theo cách app kiểm quyền hiện có),
 /// 3) máy chủ đã bật tính năng cho doanh nghiệp (`ConnectInboxRepository.isFeatureEnabled`).
 class ConnectInboxAccess {
@@ -48,13 +48,13 @@ class ConnectInboxAccess {
 
   /// Kết quả đã biết (đồng bộ, để vẽ tab ngay lần mở sau); null là chưa biết.
   static bool? cachedVisible(AuthProvider auth) {
-    if (!AppEnvironment.connectEnabled || !canView(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canView(auth)) return false;
     return _featureCache[_key(auth)];
   }
 
   /// Thiếu quyền hoặc tắt build -> false KHÔNG gọi máy chủ. Lỗi mạng -> false (ẩn, không làm vỡ hub).
   static Future<bool> resolve(AuthProvider auth, {ConnectInboxRepository? repository}) async {
-    if (!AppEnvironment.connectEnabled || !canView(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canView(auth)) return false;
     try {
       final repo = repository ?? (ConnectServices.instance..ensureReady()).inbox;
       final enabled = await repo.isFeatureEnabled();
@@ -86,7 +86,7 @@ class ConnectInboxAccess {
   static bool canConfigureCached(AuthProvider auth) => _configureCache[_key(auth)] == true;
 
   static Future<bool> resolveConfigure(AuthProvider auth, {ConnectCustomerDirectoryRepository? directory}) async {
-    if (!AppEnvironment.connectEnabled || !canView(auth)) return false;
+    if (!AppEnvironment.connectStaffEnabled || !canView(auth)) return false;
     try {
       final d = directory ?? (ConnectServices.instance..ensureReady()).directory;
       await d.refreshCaps();
