@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/chat/data/services/work_chat_filter_memory.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:power_quality_analysis/features/chat/presentation/thread/work_chat_grouping.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/workspace_chat_inbox_view.dart';
 import 'package:power_quality_analysis/features/workspace/data/datasources/workspace_api_base.dart';
@@ -41,6 +43,11 @@ WorkspaceChatInboxItem ch(
 String name(String id) => 'An';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    WorkChatFilterMemory.resetForTest();
+  });
+
   group('gom theo dự án', () {
     test('200 kênh của 50 dự án thành 50 dòng', () {
       final items = [

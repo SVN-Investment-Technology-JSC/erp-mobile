@@ -16,6 +16,7 @@ import 'work_chat_thread_launcher.dart';
 import '../../../../workspace/data/services/workspace_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'chat_conversation_actions.dart';
+import '../../../data/services/work_chat_filter_memory.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -59,7 +60,8 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   final Set<String> _expanded = <String>{};
   List<WorkChatProjectGroup> _groups = const [];
   String _query = '';
-  String _filter = 'all'; // 'all' | 'unread' | 'mentions'
+  // 'all' | 'unread' | 'mentions': nhớ lựa chọn cuối của người dùng (WorkChatFilterMemory).
+  String _filter = WorkChatFilterMemory.cached ?? 'all';
   bool _openedInitialDeepLink = false;
   VoidCallback? _offRealtime;
   Timer? _realtimeDebounce;
@@ -74,7 +76,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
   @override
   void initState() {
     super.initState();
-    _loadInitial();
+    _restoreFilterThenLoad();
     // Mục 5 & 6: nhận `workspace.chat.changed` (kể cả `change == 'prefs'`) -> làm mới hộp thư + tổng chưa đọc.
     _offRealtime = RealtimeService.instance.listen(
       'workspace.chat.changed',
@@ -91,6 +93,15 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _restoreFilterThenLoad() async {
+    if (WorkChatFilterMemory.cached == null) {
+      final saved = await WorkChatFilterMemory.load();
+      if (!mounted) return;
+      if (saved != _filter) setState(() => _filter = saved);
+    }
+    _loadInitial();
   }
 
   void _scheduleSilentRefresh() {
@@ -447,6 +458,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
                         onSelected: (_) {
                           if (_filter != opt.$1) {
                             setState(() => _filter = opt.$1);
+                            unawaited(WorkChatFilterMemory.save(opt.$1));
                             _loadInitial();
                           }
                         },
