@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
+import '../../../core/theme/web_theme/mobile_icon_slots.dart';
 import '../domain/crm_capabilities.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -76,6 +77,9 @@ class CrmPage {
   final String group;
   final IconData icon;
 
+  /// Vị trí icon (web "Vị trí sử dụng icon", `MobileIconSlots`); web gán icon cho vị trí này thì ô vẽ icon web.
+  final String slot;
+
   /// Ảnh biểu tượng (cùng bộ ảnh slot `AppIcon` của web); null → [icon].
   final String? imageAsset;
   final Color tint;
@@ -88,6 +92,7 @@ class CrmPage {
     required this.view,
     required this.group,
     required this.icon,
+    required this.slot,
     this.imageAsset,
     required this.tint,
     required this.iconColor,
@@ -109,6 +114,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.customers,
     group: 'care',
     icon: LucideIcons.users,
+    slot: MobileIconSlots.crmCustomers,
     imageAsset: 'assets/images/icons/nav_users.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -117,6 +123,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.leads,
     group: 'care',
     icon: LucideIcons.userPlus,
+    slot: MobileIconSlots.sidebarCrmLeads,
     imageAsset: 'assets/images/icons/sidebar_crm_leads.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -125,6 +132,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.activities,
     group: 'care',
     icon: LucideIcons.calendarClock,
+    slot: MobileIconSlots.sidebarCrmActivities,
     imageAsset: 'assets/images/icons/sidebar_crm_activities.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -133,6 +141,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.overview,
     group: 'sales',
     icon: LucideIcons.layoutDashboard,
+    slot: MobileIconSlots.crmOverview,
     imageAsset: 'assets/images/icons/nav_dashboard.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -141,6 +150,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.tasks,
     group: 'sales',
     icon: LucideIcons.clipboardCheck,
+    slot: MobileIconSlots.sidebarCrmTasks,
     imageAsset: 'assets/images/icons/dashboard_work_todo.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -149,6 +159,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.opportunities,
     group: 'sales',
     icon: LucideIcons.target,
+    slot: MobileIconSlots.sidebarCrmOpportunities,
     imageAsset: 'assets/images/icons/sidebar_workspace_projects.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -157,6 +168,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.quotes,
     group: 'sales',
     icon: LucideIcons.fileText,
+    slot: MobileIconSlots.sidebarCrmQuotes,
     imageAsset: 'assets/images/icons/sidebar_inventory_documents.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -165,6 +177,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.contracts,
     group: 'transactions',
     icon: LucideIcons.fileSignature,
+    slot: MobileIconSlots.sidebarCrmContracts,
     imageAsset: 'assets/images/icons/sidebar_correspondence_archive.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -173,6 +186,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.orders,
     group: 'transactions',
     icon: LucideIcons.shoppingCart,
+    slot: MobileIconSlots.sidebarCrmOrders,
     imageAsset: 'assets/images/icons/sidebar_inventory_issue_requests.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -181,6 +195,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.receivables,
     group: 'transactions',
     icon: LucideIcons.wallet,
+    slot: MobileIconSlots.sidebarCrmReceivables,
     imageAsset: 'assets/images/icons/sidebar_finance_receipts.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -189,6 +204,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.warranty,
     group: 'after_sales',
     icon: LucideIcons.shieldCheck,
+    slot: MobileIconSlots.sidebarCrmWarranty,
     imageAsset: 'assets/images/icons/sidebar_maintenance_history.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -197,6 +213,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.reports,
     group: 'after_sales',
     icon: LucideIcons.chartColumn,
+    slot: MobileIconSlots.crmReports,
     imageAsset: 'assets/images/icons/nav_reports.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,
@@ -206,6 +223,7 @@ const List<CrmPage> kCrmPages = [
     view: CrmView.settings,
     group: 'admin',
     icon: LucideIcons.slidersHorizontal,
+    slot: MobileIconSlots.crmSettings,
     imageAsset: 'assets/images/icons/nav_settings.png',
     tint: Colors.white,
     iconColor: WebPalette.info700X0284c7,

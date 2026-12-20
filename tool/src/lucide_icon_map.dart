@@ -281,7 +281,9 @@ const Map<String, String> kMaterialToLucide = {
   'grid_on_rounded': 'grid3x3', // web Grid3x3 (Ma trận bảo trì)
   'grid_view_outlined': 'layoutGrid',
   'grid_view_rounded': 'layoutGrid',
-  'group_add_outlined': 'userPlus',
+  'group_add': 'usersRound', // nút Tạo nhóm chat: khác userPlus của nút Mời khách bên cạnh
+  'group_add_outlined': 'usersRound',
+  'group_add_rounded': 'usersRound',
   'group_off_outlined': 'userX',
   'group_off_rounded': 'userX',
   'group_outlined': 'users',

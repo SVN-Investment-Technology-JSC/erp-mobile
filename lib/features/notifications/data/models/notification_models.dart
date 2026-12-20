@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -154,6 +155,36 @@ enum NotificationModule {
         return LucideIcons.messagesSquare;
       case NotificationModule.chat:
         return LucideIcons.messageCircle;
+    }
+  }
+
+  /// Vị trí icon web của nhóm thông báo (Super admin → Vị trí sử dụng icon); chưa gán thì vẽ [icon].
+  String get slot {
+    switch (this) {
+      case NotificationModule.hrm:
+        return MobileIconSlots.notificationHrm;
+      case NotificationModule.procedure:
+        return MobileIconSlots.notificationProcedure;
+      case NotificationModule.workspace:
+        return MobileIconSlots.notificationWorkspace;
+      case NotificationModule.maintenance:
+        return MobileIconSlots.notificationMaintenance;
+      case NotificationModule.inventory:
+        return MobileIconSlots.notificationInventory;
+      case NotificationModule.identity:
+        return MobileIconSlots.notificationIdentity;
+      case NotificationModule.correspondence:
+        return MobileIconSlots.moduleCorrespondence;
+      case NotificationModule.finance:
+        return MobileIconSlots.notificationFinance;
+      case NotificationModule.calendar:
+        return MobileIconSlots.moduleCalendar;
+      case NotificationModule.mail:
+        return MobileIconSlots.moduleMail;
+      case NotificationModule.social:
+        return MobileIconSlots.notificationSocial;
+      case NotificationModule.chat:
+        return MobileIconSlots.moduleChat;
     }
   }
 

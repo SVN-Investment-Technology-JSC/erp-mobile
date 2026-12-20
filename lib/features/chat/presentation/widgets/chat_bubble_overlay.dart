@@ -12,6 +12,8 @@ import '../screens/communication_hub_screen.dart';
 import 'chat_bubble_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Bong bóng chat nổi toàn cục: hiện trên mọi màn hình sau khi đăng nhập, kéo thả tự do, hít vào mép, nhớ vị trí.
 /// Đặt trong `MaterialApp.builder` (nằm ngoài Navigator nên mở màn hình bằng [navigatorKey]).
@@ -181,7 +183,7 @@ class ChatBubbleView extends StatelessWidget {
                   BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4)),
                 ],
               ),
-              child: const Icon(LucideIcons.messageCircle, size: 26, color: WebPalette.neutral800),
+              child: BrandSlotIcon.lucide(MobileIconSlots.moduleChat, LucideIcons.messageCircle, size: 26, color: WebPalette.neutral800),
             ),
             if (unread > 0)
               Positioned(

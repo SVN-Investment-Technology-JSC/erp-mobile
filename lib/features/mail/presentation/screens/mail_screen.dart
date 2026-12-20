@@ -16,6 +16,8 @@ import 'mail_reader_screen.dart';
 import 'mail_settings_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Ứng dụng Mail trên điện thoại: kiểm trạng thái (chưa cấu hình, chưa nối hộp thư) rồi vào hộp thư kiểu Outlook mobile.
 /// Cấu hình máy chủ chung chỉ có trên web.
@@ -642,7 +644,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
           children: [
             if (_accounts.length > 1)
               ListTile(
-                leading: const Icon(LucideIcons.inbox),
+                leading: BrandSlotIcon.lucide(MobileIconSlots.mailUnified, LucideIcons.inbox),
                 title: Text('mail.unified_inbox'.tr()),
                 trailing: totalUnseen > 0 ? Text('$totalUnseen', style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8)) : null,
                 selected: _unified,
@@ -664,7 +666,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
                     ListTile(
                       dense: true,
                       contentPadding: const EdgeInsets.only(left: 36, right: 16),
-                      leading: Icon(_roleIcon(f.role), size: 18),
+                      leading: BrandSlotIcon.lucide(_roleSlot(f.role), _roleIcon(f.role), size: 18),
                       title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                       trailing: f.unseen > 0 && !{'drafts', 'sent', 'trash'}.contains(f.role) ? Text('${f.unseen}', style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8)) : null,
                       selected: !_unified && _accountId == a.id && _folder == f.path,
@@ -679,6 +681,17 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
       ),
     );
   }
+
+  /// Vị trí icon (web "Vị trí sử dụng icon") của thư mục theo vai trò.
+  String _roleSlot(String role) => switch (role) {
+    'inbox' => MobileIconSlots.mailInbox,
+    'drafts' => MobileIconSlots.mailDrafts,
+    'sent' => MobileIconSlots.mailSent,
+    'archive' => MobileIconSlots.mailArchive,
+    'junk' => MobileIconSlots.mailJunk,
+    'trash' => MobileIconSlots.mailTrash,
+    _ => MobileIconSlots.mailFolder,
+  };
 
   IconData _roleIcon(String role) => switch (role) {
     'inbox' => LucideIcons.inbox,
