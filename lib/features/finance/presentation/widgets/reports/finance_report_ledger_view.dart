@@ -18,6 +18,7 @@ const int _allLimit = 5000;
 class FinanceReportLedgerView extends StatefulWidget {
   final String from;
   final String to;
+  /// Một mã hoặc nhiều mã tài khoản cách nhau dấu phẩy; rỗng = mọi tài khoản.
   final String accountId;
   final int refreshKey;
   final Widget header;

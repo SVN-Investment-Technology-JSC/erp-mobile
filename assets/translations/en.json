@@ -6829,6 +6829,8 @@
   "finance.reports.preset_year": "This year",
   "finance.reports.preset_30d": "Last 30 days",
   "finance.reports.all_accounts": "All accounts",
+  "finance.reports.pick_accounts": "Choose accounts",
+  "finance.reports.n_accounts": "{count} accounts",
   "finance.reports.all_projects": "All projects",
   "finance.reports.load_error": "Could not load the report.",
   "finance.reports.load_more_error": "Could not load more report rows.",

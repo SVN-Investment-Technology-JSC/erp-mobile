@@ -15,6 +15,7 @@ import 'finance_select_sheet.dart';
 class FinanceReportAnalysisView extends StatefulWidget {
   final String from;
   final String to;
+  /// Một mã hoặc nhiều mã tài khoản cách nhau dấu phẩy; rỗng = mọi tài khoản.
   final String accountId;
   final int refreshKey;
 
