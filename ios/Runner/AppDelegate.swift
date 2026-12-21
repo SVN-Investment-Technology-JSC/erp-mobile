@@ -500,6 +500,15 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         result(nil)
       case "appActive":
         result(UIApplication.shared.applicationState == .active)
+      case "isAnswered":
+        // Màn CallKit của cuộc này còn và đã bấm Nghe: Dart chỉ giao âm thanh cho CallKit khi đúng như vậy. Kênh chạy trên luồng
+        // chính, cùng luồng với delegate của CXProvider (`setDelegate(queue: nil)`), nên đọc `calls` an toàn.
+        let callId = args?["callId"] as? String ?? ""
+        if let uuid = self.uuidByCallId[callId], self.calls[uuid]?.answered == true {
+          result(true)
+        } else {
+          result(false)
+        }
       case "apnsEnvironment":
         result(Self.apnsEnvironment())
       default:

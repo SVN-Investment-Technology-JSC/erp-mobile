@@ -272,6 +272,9 @@ class CallController extends ChangeNotifier {
   bool _rejoining = false;
   bool _disposed = false;
   String? _remoteCallId;
+
+  /// Cuộc gọi đang được nhận qua [confirmPreview] (hộp cuộc gọi đến đã đóng, máy chủ chưa xác nhận nên [_call] còn trống).
+  String? _acceptingCallId;
   String _remoteCaller = '';
   String? _meetingCode;
   String? _meetingTitle;
@@ -331,6 +334,13 @@ class CallController extends ChangeNotifier {
   /// Đang nhận một cuộc gọi từ thông báo và chờ socket nối / máy chủ xác nhận (màn "Đang kết nối...").
   bool get isConnectingRemote => _remoteCallId != null && _phase == CallPhase.joining && _call == null;
   String? get remoteCallId => _remoteCallId;
+
+  /// Id cuộc gọi máy này đang ở trong hoặc đang vào (kể cả khoảnh khắc vừa bấm Nghe: hộp cuộc gọi đến đã đóng mà máy chủ chưa
+  /// xác nhận). Dùng để KHÔNG coi cuộc vừa nhận là "đã bỏ" (iOS: tắt nhầm màn CallKit vừa bấm Nghe → mất tiếng, tự tắt).
+  String? get activeCallId {
+    if (_phase == CallPhase.idle || _phase == CallPhase.ended) return null;
+    return _call?.callId ?? _remoteCallId ?? (_phase == CallPhase.joining ? _acceptingCallId : null) ?? _preview?.call?.callId;
+  }
   String get remoteCaller => _remoteCaller;
   String nameOf(String userId) => _nameOf(userId);
 
@@ -686,6 +696,7 @@ class CallController extends ChangeNotifier {
     _savePrefs?.call(choice);
     _preview = null;
     _phase = CallPhase.joining;
+    _acceptingCallId = intent.isAccept ? intent.call?.callId : null;
     _error = null;
     _ended = null;
     _emit();

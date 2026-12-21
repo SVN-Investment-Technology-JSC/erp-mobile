@@ -115,6 +115,18 @@ class CallVoipIos {
     }
   }
 
+  /// Màn CallKit của [callId] còn và đã được bấm Nghe (chưa kết thúc). Bản native cũ / lỗi kênh → `false` (vào phòng với phiên
+  /// âm thanh app tự quản, an toàn hơn chờ một phiên CallKit không còn).
+  static Future<bool> isAnswered(String callId) async {
+    if (!supported || callId.isEmpty) return false;
+    try {
+      return await _channel.invokeMethod<bool>('isAnswered', {'callId': callId}) ?? false;
+    } catch (e) {
+      debugPrint('[CallVoip] isAnswered failed: $e');
+      return false;
+    }
+  }
+
   /// Lấy và xoá các thao tác đang chờ (cũ nhất trước).
   static Future<List<CallVoipAction>> takePending() async {
     if (!supported) return const [];

@@ -24,6 +24,7 @@ import '../domain/call_controller.dart';
 import '../domain/call_keep_awake.dart';
 import '../domain/call_incoming_logic.dart';
 import '../domain/call_ringing_logic.dart';
+import '../domain/call_session_key.dart';
 import '../domain/call_state_merge.dart';
 import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
@@ -109,11 +110,31 @@ class CallService with WidgetsBindingObserver {
   }) {
     _navigatorKey = navigatorKey;
     _chat = chat;
-    final key = loggedIn && userId != null && userId.isNotEmpty ? '$userId|${tenant ?? ''}' : null;
+    final key = staffCallSessionKey(loggedIn: loggedIn, userId: userId);
     if (key == _sessionKey) return;
     _sessionKey = key;
     _stop();
     if (key != null) _start(StaffCallBinding(userId!, key));
+  }
+
+  /// Gắn với phiên đăng nhập NGAY khi [auth] đổi, không chờ khung hình của giao diện. iOS đánh thức app đã tắt bằng push VoIP
+  /// khi máy khoá: không có màn hình nên Flutter không vẽ khung hình, gắn từ widget ([CallOverlayHost]) sẽ không bao giờ chạy và
+  /// cú bấm Nghe trên CallKit nằm chờ tới khi người dùng mở khoá vào app. Gọi từ `main.dart`; widget vẫn gắn như cũ (cùng phiên
+  /// thì không làm gì).
+  void bindAuth({
+    required bool loggedIn,
+    required String? userId,
+    required String? tenant,
+    required bool customer,
+    required ChatProvider chat,
+    required GlobalKey<NavigatorState> navigatorKey,
+  }) {
+    if (customer) {
+      final binding = customerBindingFactory?.call();
+      attachCustomer(binding, navigatorKey: navigatorKey);
+      return;
+    }
+    attach(loggedIn: loggedIn, userId: userId, tenant: tenant, navigatorKey: navigatorKey, chat: chat);
   }
 
   /// Gắn với phiên KHÁCH (SVN Connect) của doanh nghiệp đang mở; [binding] null = không còn phiên khách. Cùng khoá thì không làm gì.
@@ -647,6 +668,7 @@ class CallService with WidgetsBindingObserver {
     if (id == _activeMarked) return;
     _activeMarked = id;
     unawaited(_coordinator.setActiveCall(id));
+    unawaited(CallNative.setCallActive(id != null));
     // Hết cuộc gọi: trả quyền "hiện trên màn hình khoá" (đã bật khi app được mở từ cuộc gọi đến lúc máy khoá).
     if (id == null) unawaited(CallNative.releaseLockScreen());
   }
@@ -995,11 +1017,11 @@ class CallService with WidgetsBindingObserver {
       final c = controller.value;
       if (c == null) return;
       if (action.action == 'end') {
-        if (c.call?.callId == action.callId || c.remoteCallId == action.callId) unawaited(c.hangup());
+        if (c.activeCallId == action.callId) unawaited(c.hangup());
         continue;
       }
       if (action.action == 'mute' || action.action == 'unmute') {
-        if (c.call?.callId == action.callId) unawaited(c.setMicOn(action.action == 'unmute'));
+        if (c.activeCallId == action.callId) unawaited(c.setMicOn(action.action == 'unmute'));
         continue;
       }
       if (action.action == 'callback') {
@@ -1008,7 +1030,9 @@ class CallService with WidgetsBindingObserver {
         continue;
       }
       if (action.action == 'accept') {
-        _acceptViaCallKit.add(action.callId);
+        // Âm thanh do CallKit bật CHỈ khi màn CallKit của cuộc này còn (đã bấm Nghe, chưa kết thúc). Cú bấm Nghe cũ lấy ra lúc mở
+        // app sau khi màn CallKit đã tắt thì vào phòng với phiên âm thanh app tự quản, nếu không sẽ chờ CallKit mãi → không tiếng.
+        if (await CallVoipIos.isAnswered(action.callId)) _acceptViaCallKit.add(action.callId);
         if (!await CallVoipIos.appActive()) _acceptInBackground.add(action.callId);
       }
       CallLaunchInbox.put(CallLaunchIntent(
@@ -1025,13 +1049,16 @@ class CallService with WidgetsBindingObserver {
   void _syncCallKit(CallController c) {
     if (!CallVoipIos.supported) return;
     final incomingId = c.incoming?.call.callId;
+    // Cuộc đang ở trong / đang vào, KỂ CẢ khoảnh khắc vừa bấm Nghe (hộp cuộc gọi đến đã đóng, máy chủ chưa xác nhận): trước đây
+    // chỉ xét `call`/`remoteCallId` nên lúc đó coi như cuộc bị bỏ và tắt luôn màn CallKit vừa nhận → iOS tắt phiên âm thanh
+    // ("bấm Nghe là tự tắt", vào phòng mà không có tiếng, phải mở khoá vào app).
+    final nowActive = c.activeCallId;
     if (incomingId != _callKitIncomingId) {
       final previous = _callKitIncomingId;
       _callKitIncomingId = incomingId;
-      final nowActive = c.call?.callId ?? c.remoteCallId;
       if (previous != null && previous != nowActive) unawaited(CallVoipIos.endCall(previous));
     }
-    final activeId = (c.phase == CallPhase.idle || c.phase == CallPhase.ended) ? null : (c.call?.callId ?? c.remoteCallId);
+    final activeId = nowActive;
     if (activeId != _callKitActiveId) {
       final previous = _callKitActiveId;
       _callKitActiveId = activeId;
