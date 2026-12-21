@@ -149,43 +149,16 @@ class LiveKitCallRoom implements CallRoom {
     await _prepareAudioSession(callKit: media.callKit);
     // Loa đặt TRƯỚC khi nối: gọi thoại không bị "phụt" ra loa ngoài một nhịp rồi mới về loa trong.
     await setSpeaker(media.speakerOn).catchError((Object _) {});
-    // Android: chế độ gọi (MODE_IN_COMMUNICATION + audio focus) phải có TRƯỚC khi micro mở để khử vọng phần cứng ăn đúng — như
-    // khi bật micro sau khi nối (LiveKit gọi lại hàm này trong `connect`, không có tác dụng phụ).
-    if (media.micOn && !kIsWeb && Platform.isAndroid) {
-      try {
-        // ignore: invalid_use_of_internal_member
-        await AudioManager.instance.applyOptionsForConnect();
-      } catch (e) {
-        debugPrint('[Call] apply audio session before mic failed: $e');
-      }
-    }
-    // Mở micro SONG SONG với bắt tay/ICE (thay vì đợi nối xong mới mở): người gọi nghe tiếng mình sớm hơn.
-    final Future<LocalAudioTrack?> micTrack = media.micOn
-        ? LocalAudioTrack.create(kCallAudioCapture).then<LocalAudioTrack?>((t) => t, onError: (Object error) {
-            _handlers.onDeviceError(error, 'mic');
-            return null;
-          })
-        : Future<LocalAudioTrack?>.value(null);
-    try {
-      await _room.connect(url, token, connectOptions: const ConnectOptions(autoSubscribe: true));
-    } catch (_) {
-      final track = await micTrack;
-      if (track != null) unawaited(track.stop().then((_) {}, onError: (Object _) {}));
-      rethrow;
-    }
+    await _room.connect(url, token, connectOptions: const ConnectOptions(autoSubscribe: true));
     final pick = media.audioPick;
     if (pick != null) await routeAudio(pick).catchError((Object _) {});
     if (media.outputMuted) await setOutputMuted(true).catchError((Object _) {});
-    // Mic/camera có thể thất bại (bị từ chối quyền, thiết bị bận): vẫn vào phòng được, giao diện báo lý do.
-    final track = await micTrack;
-    if (track != null) {
-      try {
-        await _local?.publishAudioTrack(track, publishOptions: kCallAudioPublish);
-      } catch (_) {
-        unawaited(track.stop().then((_) {}, onError: (Object _) {}));
-        // Đăng sẵn thất bại: thử đường thường một lần (tự tạo lại track).
-        await setMic(true).catchError((Object error) => _handlers.onDeviceError(error, 'mic'));
-      }
+    // Micro mở SAU khi đã vào phòng (phiên âm thanh đã ở chế độ cuộc gọi, đã chọn đường loa), bằng đường chuẩn
+    // `setMicrophoneEnabled` — đúng như bản chạy tốt trước 17/12. Bản 17/12 mở micro riêng SONG SONG với nối phòng cho
+    // nhanh; từ đó cuộc họp bị vọng/hú. Mic/camera có thể thất bại (bị từ chối quyền, thiết bị bận): vẫn vào phòng được,
+    // giao diện báo lý do.
+    if (media.micOn) {
+      await setMic(true).catchError((Object error) => _handlers.onDeviceError(error, 'mic'));
     }
     if (media.cameraOn) {
       await setCamera(true, frontCamera: media.frontCamera).catchError((Object error) => _handlers.onDeviceError(error, 'camera'));
