@@ -54,11 +54,12 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
 
   @override
   Future<ConnectLoginOptions> loginOptions({String? tenantCode}) async {
-    if (tenantCode == null || tenantCode.isEmpty) return const ConnectLoginOptions();
     try {
-      final j = asMap(await client.publicCall('GET', '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}'));
-      // Máy chủ bật Turnstile (có khoá site) thì app không xin được mã OTP (cần token trình duyệt): ẩn xác minh số.
-      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true && str(j['captchaSiteKey']) == null);
+      // Chưa biết doanh nghiệp (màn "Kết nối doanh nghiệp" trước khi quét link): hỏi tuỳ chọn CHUNG; có mã doanh nghiệp thì hỏi của doanh nghiệp đó.
+      final path = tenantCode == null || tenantCode.isEmpty ? '/api/connect/v1/auth/options' : '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}';
+      final j = asMap(await client.publicCall('GET', path));
+      // Máy chủ bật captcha (khoá site) vẫn cho app xin mã: app không giải được captcha nên máy chủ áp hạn mức chặt hơn cho yêu cầu của app.
+      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true);
     } on ConnectApiException {
       return const ConnectLoginOptions();
     }

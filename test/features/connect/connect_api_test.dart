@@ -85,7 +85,12 @@ void main() {
       server.reply('GET /api/connect/v1/portal/abc', {'tenantCode': 'ABC', 'tenantName': 'Công ty ABC', 'channels': {'zalo': false}, 'invitation': null});
       await expectLater(repo.resolveInvite('abc', inviteCode: 'het-han'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'error', ConnectAuthError.invalidRequest)));
       expect((await repo.loginOptions(tenantCode: 'abc')).phoneVerificationAvailable, isFalse, reason: 'OA chưa cấu hình thì ẩn xác minh số');
+      // Chưa có mã doanh nghiệp (màn "Kết nối doanh nghiệp"): hỏi tuỳ chọn chung.
+      server.reply('GET /api/connect/v1/auth/options', {'channels': {'zalo': false}, 'captchaSiteKey': null});
       expect((await repo.loginOptions()).phoneVerificationAvailable, isFalse);
+      expect(server.requests.last.uri.path, '/api/connect/v1/auth/options');
+      server.reply('GET /api/connect/v1/auth/options', {'channels': {'zalo': true}, 'captchaSiteKey': null});
+      expect((await repo.loginOptions()).phoneVerificationAvailable, isTrue);
     });
 
     test('Bearer thẻ doanh nghiệp + 401 -> làm mới MỘT lần rồi gọi lại với thẻ mới', () async {
@@ -565,11 +570,13 @@ void syncTests() {
     await expectLater(repo.startWithInvite(tenantCode: 'abc', inviteCode: 'KH1', displayName: 'A'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'e', ConnectAuthError.rateLimited)));
   });
 
-  test('Turnstile bật: app báo captchaRequired (mở trình duyệt) và ẩn xác minh số', () async {
+  test('Turnstile bật: "Bắt đầu" bằng link báo captchaRequired (mở trình duyệt), nhưng xác minh số vẫn hiện (máy chủ cho app xin mã với hạn mức chặt hơn)', () async {
     final repo = ApiConnectAuthRepository(client);
     server.reply('GET /api/connect/v1/portal/abc', {'tenantCode': 'ABC', 'tenantName': 'ABC', 'channels': {'zalo': true}, 'captchaSiteKey': '0x4AAA', 'invitation': {'kind': 'tenant', 'label': 'x'}});
     expect((await repo.resolveInvite('abc', inviteCode: 'KH1')).captchaRequired, isTrue);
-    expect((await repo.loginOptions(tenantCode: 'abc')).phoneVerificationAvailable, isFalse);
+    expect((await repo.loginOptions(tenantCode: 'abc')).phoneVerificationAvailable, isTrue);
+    server.reply('GET /api/connect/v1/auth/options', {'channels': {'zalo': true}, 'captchaSiteKey': '0x4AAA'});
+    expect((await repo.loginOptions()).phoneVerificationAvailable, isTrue);
   });
 
   test('ghép QR: xem trước có tên máy + địa chỉ đã che', () async {
