@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
+import '../../../domain/workspace_search.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -46,7 +48,8 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
   String _statusFilter = 'ALL';
   String _priorityFilter = 'ALL';
   String _projectFilter = 'ALL';
-  String _searchQuery = '';
+  /// Chữ đang tìm (luật chung `search_match.dart`); null là không tìm.
+  CompiledSearch? _search;
   bool _standaloneExpanded = false;
   bool _mentionsExpanded = false;
 
@@ -131,19 +134,22 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
         (allProjectTasks.where((t) => t.status == 'done').length +
             widget.tasks.where((t) => t.status == 'done').length);
 
-    // Filter projects
-    final filteredProjects = effectiveProjects.where((p) {
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        final matchesProject = p.name.toLowerCase().contains(q) || p.code.toLowerCase().contains(q);
-        final matchesTask = p.tasks.any((t) => t.title.toLowerCase().contains(q) || t.code.toLowerCase().contains(q));
-        if (!matchesProject && !matchesTask) return false;
-      }
-      if (_projectFilter != 'ALL' && p.id != _projectFilter && p.code != _projectFilter) {
-        return false;
-      }
-      return true;
-    }).toList();
+    // Lọc dự án. Đang tìm thì dự án hiện khi chính nó hoặc một việc của nó khớp; dự án liên quan nhất (điểm cao nhất của dự án hoặc
+    // một việc) lên đầu, cùng điểm giữ thứ tự cũ.
+    final search = _search;
+    final pickedProjects = effectiveProjects
+        .where((p) => _projectFilter == 'ALL' || p.id == _projectFilter || p.code == _projectFilter)
+        .toList();
+    final filteredProjects = search == null
+        ? pickedProjects
+        : rankByScore(pickedProjects, (p) {
+            var best = searchScore(search, projectSearchFields(p));
+            for (final t in p.tasks) {
+              final score = searchScore(search, taskSearchFields(t, project: p));
+              if (score > best) best = score;
+            }
+            return best;
+          });
 
     return Column(
       children: [
@@ -156,7 +162,7 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
               border: Border.all(color: WebPalette.neutral200),
             ),
             child: TextField(
-              onChanged: (val) => setState(() => _searchQuery = val),
+              onChanged: (val) => setState(() => _search = compileSearch(val)),
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'workspace.task.search_hint'.tr(),
@@ -636,16 +642,16 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
     final highCount = project.tasks.where((t) => t.priority == 'high').length;
     final normalCount = project.tasks.where((t) => t.priority == 'normal' || t.priority == 'low').length;
 
-    // Filter project's tasks by current filters
-    final filteredTasks = project.tasks.where((t) {
-      if (_statusFilter != 'ALL' && t.status != _statusFilter) return false;
-      if (_priorityFilter != 'ALL' && t.priority != _priorityFilter) return false;
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        if (!t.title.toLowerCase().contains(q) && !t.code.toLowerCase().contains(q)) return false;
-      }
-      return true;
-    }).toList();
+    // Lọc việc của dự án theo bộ lọc; đang tìm thì việc liên quan nhất lên đầu (gõ tên/mã dự án thì ra mọi việc của dự án đó).
+    final filteredTasks = rankBySearch(
+      project.tasks.where((t) {
+        if (_statusFilter != 'ALL' && t.status != _statusFilter) return false;
+        if (_priorityFilter != 'ALL' && t.priority != _priorityFilter) return false;
+        return true;
+      }),
+      _search,
+      (t) => taskSearchFields(t, project: project),
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -1074,17 +1080,16 @@ class _WorkspaceMyTasksViewState extends State<WorkspaceMyTasksView> {
   }
 
   Widget _buildStandaloneAccordionCard(List<StandaloneTaskItem> tasks) {
-    final visibleTasks = tasks.where((t) {
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        if (!t.title.toLowerCase().contains(q) && !t.code.toLowerCase().contains(q)) {
-          return false;
-        }
-      }
-      if (_statusFilter != 'ALL' && t.status != _statusFilter) return false;
-      if (_priorityFilter != 'ALL' && t.priority != _priorityFilter) return false;
-      return true;
-    }).toList();
+    // Đang tìm thì việc liên quan nhất lên đầu, cùng điểm giữ thứ tự cũ.
+    final visibleTasks = rankBySearch(
+      tasks.where((t) {
+        if (_statusFilter != 'ALL' && t.status != _statusFilter) return false;
+        if (_priorityFilter != 'ALL' && t.priority != _priorityFilter) return false;
+        return true;
+      }),
+      _search,
+      taskSearchFields,
+    );
 
     if (visibleTasks.isEmpty) return const SizedBox.shrink();
 

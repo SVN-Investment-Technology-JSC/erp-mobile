@@ -500,10 +500,13 @@ void _openProjectSearchSheet({
               }
             });
           }
-          // Dạng %text%, không phân biệt dấu; nhiều từ thì đủ mọi từ (mã, tên, trạng thái).
-          final filtered = searchQuery.trim().isEmpty
-              ? localProjects
-              : localProjects.where((p) => matchesSearch(searchQuery, [p.code, p.name, hrmProjectStatusLabel(p.status)])).toList();
+          // Luật chung ô tìm Dự án: mỗi từ khớp đầu từ (gõ có dấu thì so dấu), mã khớp mọi đoạn, đủ mọi từ (mã, tên, trạng thái);
+          // dự án liên quan nhất lên đầu.
+          final filtered = rankBySearch(
+            localProjects,
+            compileSearch(searchQuery),
+            (p) => [...projectSearchFields(p), SearchField(hrmProjectStatusLabel(p.status))],
+          );
 
           return Container(
             constraints: BoxConstraints(

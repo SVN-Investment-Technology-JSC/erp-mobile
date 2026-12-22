@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/project_involvement.dart';
+import '../../../domain/workspace_search.dart';
 import '../../controllers/workspace_controller.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -63,10 +64,14 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
     final controller = widget.controller;
     final allProjects = controller.projects;
 
-    // Filter projects
+    // Lọc dự án. Ô tìm theo luật chung (khớp đầu từ, gõ có dấu thì so dấu, mã khớp mọi đoạn); điểm liên quan để xếp kết quả.
+    final search = compileSearch(controller.projectSearch);
+    final searchRank = Map<ProjectItem, int>.identity();
     final filtered = allProjects.where((p) {
-      if (controller.projectSearch.isNotEmpty && !matchesSearch(controller.projectSearch, [p.name, p.code])) {
-        return false;
+      if (search != null) {
+        final score = searchScore(search, projectSearchFields(p));
+        if (score == 0) return false;
+        searchRank[p] = score;
       }
       if (controller.projectStatusFilter != 'ALL' && p.status != controller.projectStatusFilter) {
         return false;
@@ -85,13 +90,19 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       return true;
     }).toList();
 
-    // Sort projects
-    filtered.sort((a, b) {
+    // Sắp dự án: đang tìm thì dự án liên quan nhất lên đầu, cùng điểm thì theo mã/tên như cũ.
+    int compareProjects(ProjectItem a, ProjectItem b) {
+      if (search != null) {
+        final byRank = (searchRank[b] ?? 0) - (searchRank[a] ?? 0);
+        if (byRank != 0) return byRank;
+      }
       if (controller.projectSort == 'code') {
         return a.code.compareTo(b.code);
       }
       return a.name.compareTo(b.name);
-    });
+    }
+
+    filtered.sort(compareProjects);
 
     // Group projects by Nhóm (projectType)
     final Map<String, List<ProjectItem>> groupedProjects = {};
@@ -105,12 +116,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
     // Sort groups alphabetically matching Web (Bán hàng ngoài EVN -> Bán hàng trong EVN -> Dịch vụ Thí nghiệm...)
     final sortedGroupKeys = groupedProjects.keys.toList()..sort();
     for (final k in sortedGroupKeys) {
-      groupedProjects[k]!.sort((a, b) {
-        if (controller.projectSort == 'code') {
-          return a.code.compareTo(b.code);
-        }
-        return a.name.compareTo(b.name);
-      });
+      groupedProjects[k]!.sort(compareProjects);
     }
 
     // Default open all groups on first load

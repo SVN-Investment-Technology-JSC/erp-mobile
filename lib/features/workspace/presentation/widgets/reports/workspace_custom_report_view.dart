@@ -7,6 +7,7 @@ import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
 import '../../../domain/models/custom_report_models.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import '../../../domain/workspace_search.dart';
 import '../../utils/custom_report_excel.dart';
 import '../searchable_dropdown_field.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -415,6 +416,7 @@ class _WorkspaceCustomReportViewState extends State<WorkspaceCustomReportView> {
         hintText: 'Tất cả dự án',
         icon: LucideIcons.briefcase,
         itemLabel: (p) => '${p.code} · ${p.name}',
+        searchFields: projectSearchFields,
         onChanged: (p) {
           setState(() => _projectId = p.id);
           _load();

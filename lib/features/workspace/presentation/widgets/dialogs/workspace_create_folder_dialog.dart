@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../domain/models/document_explorer_models.dart';
+import '../../../domain/workspace_search.dart';
 import '../sheets/workspace_folder_picker_sheet.dart';
 import '../../../data/datasources/workspace_remote_datasource.dart';
 import '../searchable_dropdown_field.dart';
@@ -267,6 +269,7 @@ class _CreateWorkspaceFolderDialogState extends State<_CreateWorkspaceFolderDial
                     ? 'Kho đơn vị (Dùng chung toàn công ty)'
                     : (p.code.isNotEmpty ? '${p.code} - ${p.name}' : p.name),
                 itemSubtitle: (p) => p.id.isEmpty ? null : (p.typeLabel.isNotEmpty ? p.typeLabel : null),
+                searchFields: (p) => [...projectSearchFields(p), if (p.id.isNotEmpty) SearchField(p.typeLabel)],
                 maxHeight: 250,
                 showClear: true,
                 onChanged: (p) {

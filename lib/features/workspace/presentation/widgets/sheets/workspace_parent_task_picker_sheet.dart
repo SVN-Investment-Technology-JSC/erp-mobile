@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
@@ -12,12 +13,24 @@ class ParentCandidate {
   final int depth;
   final bool done;
 
+  /// Mã và tiêu đề việc, để ô tìm so khớp theo luật chung (mã khớp mọi đoạn, tiêu đề khớp đầu từ).
+  final String code;
+  final String title;
+
   const ParentCandidate({
     required this.id,
     required this.label,
     required this.depth,
     required this.done,
+    this.code = '',
+    this.title = '',
   });
+
+  /// Trường tìm: tiêu đề là trường chính, mã khớp mọi đoạn; chưa có tiêu đề thì dùng nhãn.
+  List<SearchField> get searchFields => [
+        SearchField(title.isEmpty ? label : title, primary: true),
+        SearchField(code, substring: true),
+      ];
 }
 
 /// Port của web `parentCandidateOptions` (project-tree.model.ts):
@@ -56,6 +69,8 @@ List<ParentCandidate> buildParentCandidates(List<StandaloneTaskItem> items) {
         label: '${item.code} · ${item.title}$suffix',
         depth: depth,
         done: done,
+        code: item.code,
+        title: item.title,
       ));
     }
     final children = [...(childrenOf[item.id] ?? const <StandaloneTaskItem>[])]..sort(bySortOrder);
@@ -101,10 +116,8 @@ class _ParentTaskPickerSheetState extends State<ParentTaskPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = widget.options.where((t) {
-      if (_query.isEmpty) return true;
-      return t.label.toLowerCase().contains(_query.toLowerCase());
-    }).toList();
+    // Ô tìm theo luật chung (khớp đầu từ, gõ có dấu thì so dấu, mã khớp mọi đoạn); việc liên quan nhất lên đầu.
+    final filtered = rankBySearch(widget.options, compileSearch(_query), (t) => t.searchFields);
     final rootLabel = 'workspace.create_item.project_root'.tr();
 
     return Container(
