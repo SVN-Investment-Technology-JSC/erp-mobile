@@ -17,6 +17,7 @@ import '../../../hrm/data/models/hrm_models.dart';
 import '../models/notification_models.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../presentation/providers/notification_provider.dart';
+import '../../../chat/data/services/chat_list_tab_memory.dart';
 import '../../../chat/data/services/chat_service.dart';
 import 'notification_target.dart';
 import '../../../call/domain/call_launch_inbox.dart';
@@ -194,7 +195,7 @@ class NotificationRouter {
         Provider.of<NotificationProvider>(context, listen: false).markAsRead(notificationId.toString());
       } catch (_) {}
     }
-    // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở tab "Khách hàng" đúng hội thoại.
+    // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở đúng hội thoại, danh sách chat sang tab con "Khách hàng".
     final inboxConversation = ConnectLink.staffInboxConversationId(data);
     if (inboxConversation != null) {
       openConnectInboxConversation(context, inboxConversation);
@@ -395,6 +396,8 @@ class NotificationRouter {
     String conversationId,
     Map<String, dynamic> data,
   ) async {
+    // Tin nội bộ: danh sách chat về tab con "Nội bộ" (đối xứng với tin khách sang tab "Khách hàng").
+    unawaited(ChatListTabMemory.select(ChatListTab.internal));
     final nav = Navigator.of(context);
     ChatConversation? targetConv;
 

@@ -24,6 +24,39 @@ ConnectEvent? connectEventFromSignal(String event, Object? payload, {String? ten
   return ConnectEvent(kind, conversationId: conv, messageId: str(j['messageId']), participantId: str(j['actorId']), tenantCode: tenantCode);
 }
 
+/// Tín hiệu tới NHÂN VIÊN (`connect.staff.changed`, qua socket ERP chung). Máy chủ gửi cho mọi nhân viên của công ty và cố ý KHÔNG kèm mã hội thoại
+/// (khách ngoài phạm vi không được lộ dù chỉ là mã): sự kiện ra có `conversationId` rỗng, nghĩa là "có thay đổi, hãy tải lại qua API".
+ConnectEvent connectStaffEventFromSignal(Map<String, dynamic> data) {
+  final kind = switch (data['change']?.toString()) {
+    'read' => ConnectEventKind.read,
+    'members' || 'conversation' || 'assignment' => ConnectEventKind.conversation,
+    _ => ConnectEventKind.message,
+  };
+  return ConnectEvent(kind, conversationId: str(data['conversationId']) ?? '', messageId: str(data['messageId']));
+}
+
+/// Tên sự kiện realtime tới nhân viên (web `CONNECT_STAFF_SIGNAL_EVENT`).
+const String connectStaffSignalEvent = 'connect.staff.changed';
+
+/// Nguồn tín hiệu realtime của nhân viên: đăng ký [onData] cho sự kiện, trả hàm huỷ. Mặc định socket ERP chung (`RealtimeService`).
+typedef ConnectStaffSignalSource = VoidCallback Function(void Function(Map<String, dynamic> data) onData);
+
+/// Luồng [ConnectEvent] của nhân viên từ [source]: nối lười khi có người nghe, huỷ khi hết người nghe.
+Stream<ConnectEvent> connectStaffEvents(ConnectStaffSignalSource source) {
+  VoidCallback? off;
+  late StreamController<ConnectEvent> controller;
+  controller = StreamController<ConnectEvent>.broadcast(
+    onListen: () => off = source((data) {
+      if (!controller.isClosed) controller.add(connectStaffEventFromSignal(data));
+    }),
+    onCancel: () {
+      off?.call();
+      off = null;
+    },
+  );
+  return controller.stream;
+}
+
 /// Kết nối socket `/realtime/socket.io` bằng thẻ doanh nghiệp (`auth.token`), chỉ vào phòng riêng của khách (không phòng tenant/presence).
 /// Nối LƯỜI khi có người nghe và đóng khi hết người nghe hoặc đổi thẻ (đổi doanh nghiệp = luồng mới).
 class ConnectRealtime {

@@ -182,13 +182,13 @@ void main() {
     await settle(tester);
     // Không phải chọn doanh nghiệp: mọi hội thoại nằm chung danh sách.
     expect(find.byKey(const Key('customerThreads')), findsOneWidget);
-    expect(find.text('Công ty Demo'), findsOneWidget, reason: 'chat 1-1 hiện tên doanh nghiệp');
-    expect(find.text('ABC Logistics'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')), findsOneWidget, reason: 'chat 1-1 hiện tên nhân viên phụ trách');
+    expect(find.text('Lê Văn Kho'), findsOneWidget);
     expect(find.text('Nhóm dự án ABC'), findsOneWidget, reason: 'nhóm hiện tên nhóm');
     expect(find.text('2'), findsWidgets, reason: 'ABC có 2 tin chưa đọc');
     expect(find.byKey(const Key('workspaceSwitcher')), findsNothing, reason: 'không còn bộ chuyển doanh nghiệp');
 
-    await tester.tap(find.text('ABC Logistics'));
+    await tester.tap(find.text('Lê Văn Kho'));
     await settle(tester, frames: 10);
     expect(auth.customerSession!.tenantCode, 'abc');
     expect(find.byType(ChatThreadScreen), findsOneWidget);
@@ -197,7 +197,7 @@ void main() {
     Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
     await settle(tester);
 
-    await tester.tap(find.text('Công ty Demo'));
+    await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
     await settle(tester, frames: 10);
     expect(auth.customerSession!.tenantCode, 'demo');
     expect(find.text('Chào anh, em cần báo giá lô hàng mới.'), findsWidgets);

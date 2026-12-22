@@ -5,7 +5,7 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/connect_repositories.dart';
 import 'connect_services.dart';
 
-/// Quyết định nhân viên có thấy tab "Khách hàng" không: cần ĐỦ ba điều kiện
+/// Quyết định nhân viên có thấy màn Khách hàng riêng (hộp thư quản lý, mục Khách hàng ở màn hình chính) không: cần ĐỦ ba điều kiện
 /// 1) kênh khách bật ở bản build (`AppEnvironment.connectStaffEnabled`),
 /// 2) có quyền `connect.inbox.view` (cấu hình trên web, theo cách app kiểm quyền hiện có),
 /// 3) máy chủ đã bật tính năng cho doanh nghiệp (`ConnectInboxRepository.isFeatureEnabled`).
@@ -35,6 +35,13 @@ class ConnectInboxAccess {
 
   /// Số hội thoại khách chưa đọc (chấm báo ở mục Khách hàng và tab Khách hàng); cập nhật bởi [refreshUnread].
   static final ValueNotifier<int> unread = ValueNotifier<int>(0);
+
+  /// Nhịp "số chưa đọc của khách có thể đã đổi" (vừa đọc một hội thoại khách, vừa có thông báo đẩy tin khách, vừa đóng khung chat khách):
+  /// bộ đếm nền ([ConnectUnreadWatcher]) và các danh sách khách đang mở nghe nhịp này để tải lại ngay thay vì chờ chu kỳ.
+  static final ValueNotifier<int> refreshPulse = ValueNotifier<int>(0);
+
+  /// Yêu cầu làm mới mọi số chưa đọc của khách (huy hiệu chat, tab Nội bộ, tab Khách hàng, mục Khách hàng ở màn hình chính).
+  static void requestRefresh() => refreshPulse.value++;
 
   @visibleForTesting
   static void resetCache() {
@@ -97,7 +104,9 @@ class ConnectInboxAccess {
   }
 
   /// Làm mới số chưa đọc (`GET unread`); lỗi thì giữ số cũ. Thiếu quyền hoặc tính năng tắt thì về 0, không gọi máy chủ.
+  /// Chưa biết tính năng có bật không (bộ đếm nền chạy trước khi vào màn nào) thì hỏi máy chủ trước, không vội về 0.
   static Future<int> refreshUnread(AuthProvider auth, {ConnectInboxRepository? repository}) async {
+    if (cachedVisible(auth) == null) await resolve(auth, repository: repository);
     if (cachedVisible(auth) != true) {
       unread.value = 0;
       return 0;

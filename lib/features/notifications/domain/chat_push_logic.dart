@@ -50,6 +50,19 @@ bool isConnectMessagePush(Map<String, dynamic> data) {
   return (type == 'connect.message' || type == _staffInboxMessageType) && _text(data, 'conversationId').isNotEmpty;
 }
 
+/// Thẻ thông báo tin khách của một hội thoại khách (máy chủ `chatExternalNoticeTag('connect', id)`): mở hội thoại thì gỡ thẻ này.
+String connectConversationNoticeTag(String conversationId) => 'ep-chat-x:connect:${conversationId.trim().toLowerCase()}';
+
+/// Các thẻ cần gỡ khi người dùng mở cuộc [conversationId]: thẻ chat nội bộ và thẻ tin khách (cùng màn chat dùng cho cả hai).
+List<String> chatActiveConversationTags(String conversationId) => [chatConversationTag(conversationId), connectConversationNoticeTag(conversationId)];
+
+/// Gói đẩy làm đổi số chưa đọc của khách phía NHÂN VIÊN: tin khách / khách gọi nhỡ (`connect.inbox.*`) và chuông kênh khách
+/// (`category = customer-chat`: khách mới vào, được phân công, được giao trao đổi). Nhận được thì làm mới huy hiệu ngay.
+bool isConnectStaffPush(Map<String, dynamic> data) {
+  final type = _text(data, 'type').isNotEmpty ? _text(data, 'type') : _text(data, 'eventType');
+  return type.startsWith('connect.inbox.') || _text(data, 'category') == 'customer-chat';
+}
+
 /// Gói chat tin mới (kể cả máy chủ cũ không gửi `tag`).
 bool isChatMessagePush(Map<String, dynamic> data) {
   final type = _text(data, 'type').isNotEmpty ? _text(data, 'type') : _text(data, 'eventType');

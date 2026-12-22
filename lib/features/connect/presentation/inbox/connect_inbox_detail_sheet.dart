@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../chat/connect_group_info_screen.dart';
+import '../chat/connect_shared_media.dart';
 import '../connect_style.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
+import 'connect_staff_actions.dart';
 import 'connect_staff_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Bảng thông tin hội thoại khách cho NHÂN VIÊN: thông tin khách, trạng thái, người phụ trách, nhãn, ghi chú nội bộ.
-/// Ghi chú nội bộ CHỈ có ở màn này (không bao giờ nằm trong DTO tin nhắn của khách).
+/// Mở màn "Thông tin khách" (CHỈ nhân viên) toàn màn hình như "Thông tin hội thoại" của chat nội bộ. [chat] (kênh khách phía nhân viên)
+/// có thì thêm mục Ảnh/Video, Tệp, Liên kết và (nhóm) Thành viên nhóm.
 Future<void> showConnectInboxDetailSheet(
   BuildContext context, {
   required ConnectInboxItem item,
@@ -19,25 +24,59 @@ Future<void> showConnectInboxDetailSheet(
   VoidCallback? onChanged,
   ConnectCustomerDirectoryRepository? directory,
   Future<void> Function(String conversationId)? onOpenConversation,
+  ConnectChatRepository? chat,
+  String? selfId,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => ConnectInboxDetail(item: item, inbox: inbox, canManage: canManage, onChanged: onChanged, directory: directory, onOpenConversation: onOpenConversation),
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => ConnectInboxDetail(
+        item: item,
+        inbox: inbox,
+        canManage: canManage,
+        onChanged: onChanged,
+        directory: directory,
+        onOpenConversation: onOpenConversation,
+        chat: chat,
+        selfId: selfId,
+      ),
+    ),
   );
 }
 
+/// Che số điện thoại như web (`0901 ••• 567`); số quá ngắn thì giữ nguyên.
+String maskConnectPhone(String phone) {
+  final local = phone.replaceFirst(RegExp(r'^\+?84'), '0').replaceAll(RegExp(r'\D'), '');
+  if (local.length < 7) return phone;
+  return '${local.substring(0, 4)} ••• ${local.substring(local.length - 3)}';
+}
+
+/// Màn thông tin hội thoại khách cho NHÂN VIÊN, dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`):
+/// phần đầu (ảnh, tên, kênh liên lạc) + nút nhanh (Giao trao đổi, Chuyển phụ trách, Tạo nhóm, Cấp lại link vào / Gửi lại link — bộ dùng chung
+/// `connect_staff_actions.dart`), mục "Thông tin khách" (có "Cùng xem": thêm/bớt đồng nghiệp, thu hồi lượt giao)
+/// (điện thoại che/hiện/sao chép, liên lạc, trạng thái, phụ trách, chia sẻ, nhãn), "Ghi chú nội bộ", nhóm (thành viên, khách trong nhóm),
+/// Ảnh/Video, Tệp, Liên kết và "Chặn khách" ở cuối. Ghi chú nội bộ CHỈ có ở màn này (không bao giờ nằm trong DTO tin nhắn của khách).
 class ConnectInboxDetail extends StatefulWidget {
-  const ConnectInboxDetail({super.key, required this.item, required this.inbox, required this.canManage, this.onChanged, this.directory, this.onOpenConversation});
+  const ConnectInboxDetail({
+    super.key,
+    required this.item,
+    required this.inbox,
+    required this.canManage,
+    this.onChanged,
+    this.directory,
+    this.onOpenConversation,
+    this.chat,
+    this.selfId,
+  });
   final ConnectCustomerDirectoryRepository? directory;
   final Future<void> Function(String conversationId)? onOpenConversation;
   final ConnectInboxItem item;
   final ConnectInboxRepository inbox;
   final bool canManage;
   final VoidCallback? onChanged;
+
+  /// Kênh khách phía nhân viên: mục chia sẻ và màn thành viên nhóm. Bỏ trống thì ẩn hai mục đó.
+  final ConnectChatRepository? chat;
+  final String? selfId;
 
   @override
   State<ConnectInboxDetail> createState() => _ConnectInboxDetailState();
@@ -51,16 +90,75 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
   final _noteCtl = TextEditingController();
   bool _busy = false;
   String? _error;
+  bool _showPhone = false;
+  late ConnectShareLevel? _shareLevel = widget.item.customer?.shareLevel;
+  late bool _blocked = widget.item.customer?.blocked ?? false;
+
+  /// Phạm vi xem khách 1-1 (`GET customers/:id/access`): ai cùng xem, các lượt giao, có được đổi không. Null khi chưa tải/không có API.
+  ConnectCustomerAccess? _access;
 
   String get _id => _item.conversation.id;
+
+  /// Khách 1-1 (nhóm khách không có phụ trách/cùng xem theo khách).
+  ConnectCustomerInfo? get _directCustomer => _item.conversation.isGroup ? null : _item.customer;
+
+  /// Được đổi phụ trách / giao / bớt người: theo máy chủ (access) nếu đã tải, không thì theo dòng danh sách.
+  bool get _canShare => _access?.canShare ?? _item.customer?.canShare ?? false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadAccess();
     widget.directory?.refreshCaps().then((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _loadAccess() async {
+    final customer = _directCustomer;
+    final dir = widget.directory;
+    if (customer == null || dir == null) return;
+    try {
+      final a = await dir.access(customer.id);
+      if (mounted) setState(() => _access = a);
+    } catch (_) {
+      // Máy chủ cũ chưa có route: giữ mục "Cùng xem" ẩn, các nút vẫn theo dòng danh sách.
+    }
+  }
+
+  ConnectStaffActionRunner get _runner => ConnectStaffActionRunner(
+    item: _item,
+    inbox: widget.inbox,
+    directory: widget.directory,
+    onOpenConversation: _openConversation,
+    colleagueIds: {for (final c in _access?.colleagues ?? const <ConnectColleague>[]) c.userId},
+    selfId: widget.selfId,
+  );
+
+  /// Mở hội thoại khác (nhóm vừa tạo): đóng màn thông tin rồi mở.
+  Future<void> _openConversation(String id) async {
+    final open = widget.onOpenConversation;
+    if (open == null) return;
+    if (mounted) Navigator.of(context).pop();
+    await open(id);
+  }
+
+  /// Chạy một thao tác dùng chung; có đổi thì tải lại phụ trách/cùng xem và báo danh sách.
+  Future<void> _runAction(ConnectStaffAction a) async {
+    final changed = await _runner.run(context, a);
+    if (!changed || !mounted) return;
+    widget.onChanged?.call();
+    if (a == ConnectStaffAction.assign) await _refreshItem();
+    await _loadAccess();
+  }
+
+  /// Tải lại hội thoại (người phụ trách mới) sau khi đổi phụ trách.
+  Future<void> _refreshItem() async {
+    try {
+      final fresh = await widget.inbox.conversation(_id);
+      if (mounted) setState(() => _item = fresh);
+    } catch (_) {}
   }
 
   @override
@@ -98,60 +196,47 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     }
   }
 
-  /// Nút một chạm CHỈ nhân viên: giao trao đổi, mời đồng nghiệp, chuyển phụ trách, nhắn riêng từ nhóm. Ẩn khi thiếu quyền / backend chưa hỗ trợ.
-  List<Widget> _actions(ConnectCustomerInfo? customer) {
+  void _snack(String text) => ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
+
+  /// Nút nhanh CHỈ nhân viên (cùng bộ thao tác với đầu khung chat và menu nhấn giữ): giao trao đổi, mời đồng nghiệp, chuyển phụ trách,
+  /// tạo nhóm, cấp lại link vào / gửi lại link. Ẩn khi thiếu quyền / backend chưa hỗ trợ.
+  List<Widget> _quickActions() {
     final dir = widget.directory;
     if (dir == null) return const [];
-    final caps = dir.caps;
-    final canShare = caps.share && (customer?.canShare ?? false);
-    final buttons = <Widget>[
-      if (canShare) _chipButton('actShare', LucideIcons.share2, 'connect.customers.share'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.share'.tr(), run: (ids) => dir.share(customer!.id, userIds: ids))),
-      if (caps.share && widget.canManage) _chipButton('actInvite', LucideIcons.userPlus, 'connect.customers.invite'.tr(), () => _pickAndRun(multi: true, title: 'connect.customers.invite'.tr(), run: (ids) => dir.inviteColleagues(_id, userIds: ids))),
-      if (caps.transfer && (customer?.canShare ?? false)) _chipButton('actTransfer', LucideIcons.arrowLeftRight, 'connect.customers.transfer'.tr(), () => _pickAndRun(multi: false, title: 'connect.customers.transfer'.tr(), run: (ids) => dir.transferOwner(customer!.id, ids.first))),
+    final actions = connectStaffActionsFor(_item, dir.caps, canManage: widget.canManage, selfId: widget.selfId, canShare: _canShare, blocked: _blocked);
+    const keys = {
+      ConnectStaffAction.share: Key('actShare'),
+      ConnectStaffAction.assign: Key('actTransfer'),
+      ConnectStaffAction.createGroup: Key('actCreateGroup'),
+      ConnectStaffAction.reentry: Key('reentryLink'),
+      ConnectStaffAction.resend: Key('resendLink'),
+    };
+    return [
+      for (final a in actions)
+        if (keys[a] != null) ChatInfoQuickAction(key: keys[a], icon: connectStaffActionIcon(a), label: connectStaffActionLabel(a), onTap: () => _runAction(a)),
     ];
-    final privateDm = <Widget>[
-      if (caps.message && _item.conversation.isGroup)
-        for (final p in _item.conversation.participants.where((p) => !p.isStaff))
-          _chipButton('dm_${p.id}', LucideIcons.messageCircle, 'connect.customers.dm'.tr(args: {'name': p.displayName}), () async {
-            try {
-              final id = await dir.messagePrivately(p.id);
-              if (!mounted) return;
-              Navigator.of(context).pop();
-              await widget.onOpenConversation?.call(id);
-            } catch (_) {
-              if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
-            }
-          }),
-    ];
-    if (buttons.isEmpty && privateDm.isEmpty) return const [];
-    return [const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: [...buttons, ...privateDm])];
   }
 
-  Widget _chipButton(String key, IconData icon, String label, VoidCallback onTap) => OutlinedButton.icon(
-    key: Key(key),
-    style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-    icon: Icon(icon, size: 18),
-    label: Text(label),
-    onPressed: onTap,
-  );
-
-  Future<void> _pickAndRun({required bool multi, required String title, required Future<void> Function(List<String> ids) run}) async {
-    final ids = await pickColleagues(context, widget.inbox, multiple: multi, title: title);
-    if (ids == null || ids.isEmpty) return;
+  /// Bớt một đồng nghiệp cùng xem / thu hồi một lượt giao.
+  Future<void> _removeAccess(Future<void> Function() call) async {
     try {
-      await run(ids);
+      await call();
       widget.onChanged?.call();
       if (mounted) setState(() => _error = null);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
+      await _loadAccess();
+    } catch (e) {
+      if (mounted) setState(() => _error = connectActionError(e));
     }
   }
 
-  Future<void> _resend() async {
-    final customer = _item.customer;
-    if (customer == null) return;
+  Future<void> _privateMessage(ConnectParticipant p) async {
     try {
-      await widget.directory!.resendLink(customer.id);
+      final id = await widget.directory!.messagePrivately(p.id);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      await widget.onOpenConversation?.call(id);
     } catch (_) {
       if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
     }
@@ -173,155 +258,404 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     }
   }
 
+  Future<void> _setShareLevel(ConnectCustomerInfo customer, ConnectShareLevel level) async {
+    final before = _shareLevel;
+    setState(() { _shareLevel = level; _error = null; });
+    try {
+      await widget.directory!.setShareLevel(customer.id, level);
+      widget.onChanged?.call();
+    } catch (_) {
+      if (mounted) setState(() { _shareLevel = before; _error = 'connect.inbox.error'.tr(); });
+    }
+  }
+
+  /// Chặn cần xác nhận (khách không nhắn được nữa); bỏ chặn thì làm ngay.
+  Future<void> _toggleBlock(ConnectCustomerInfo customer) async {
+    final block = !_blocked;
+    if (block) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('connect.inbox.info.block_title'.tr()),
+          content: Text('connect.inbox.info.block_body'.tr()),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('connect.common.cancel'.tr())),
+            ElevatedButton(
+              key: const Key('confirmBlock'),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('connect.inbox.info.block'.tr()),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    try {
+      await widget.directory!.setCustomerBlocked(customer.id, block);
+      if (!mounted) return;
+      setState(() { _blocked = block; _error = null; });
+      widget.onChanged?.call();
+    } catch (_) {
+      if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
+    }
+  }
+
+  Future<void> _openGroupMembers() async {
+    final chat = widget.chat;
+    if (chat == null) return;
+    final left = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ConnectGroupInfoScreen(repository: chat, conversationId: _id, selfId: widget.selfId ?? '')),
+    );
+    widget.onChanged?.call();
+    if (left == true && mounted) Navigator.of(context).pop();
+  }
+
+  /// Dòng phụ dưới tên: kênh khách đang dùng (như web), hoặc số thành viên của nhóm.
+  String _subtitle(ConnectCustomerInfo? customer) {
+    final c = _item.conversation;
+    if (customer == null) return 'connect.inbox.info.group_sub'.tr(args: {'n': c.participants.length});
+    if (_blocked) return 'connect.inbox.info.via_blocked'.tr();
+    if (customer.pending) return 'connect.inbox.info.via_pending'.tr();
+    if (customer.reach.app) return 'connect.inbox.info.via_app'.tr();
+    if (customer.reach.browser) return 'connect.inbox.info.via_browser'.tr();
+    return 'connect.inbox.info.via_none'.tr();
+  }
+
   @override
   Widget build(BuildContext context) {
     final customer = _item.customer;
+    final c = _item.conversation;
     final enabled = widget.canManage && !_busy;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          Text(_item.conversation.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ConnectStyle.ink)),
-          const SizedBox(height: 10),
-          if (customer != null) ...[
-            _kv('connect.inbox.customer.phone'.tr(), customer.phone ?? '-'),
-            if (customer.groupTitles.isNotEmpty) _kv('connect.inbox.customer.groups'.tr(), customer.groupTitles.join(', ')),
-          ] else
-            _kv('connect.inbox.members'.tr(), _item.conversation.participants.map((p) => p.displayName).join(', ')),
-          if (customer != null) ...[
-            const SizedBox(height: 6),
-            ConnectOwnerLabel(ownerName: _item.assigneeName ?? customer.ownerName, level: customer.shareLevel),
-            const SizedBox(height: 8),
-            ConnectReachRow(reach: customer.reach, pending: customer.pending, onResend: (widget.directory?.caps.create ?? false) ? _resend : null),
-          ],
-          ..._actions(customer),
-          const Divider(height: 24),
-          Text('connect.inbox.status.title'.tr(), style: _label),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final s in ConnectInboxStatus.values)
-                ChoiceChip(
-                  key: Key('status_${s.name}'),
-                  label: Text(connectStatusLabel(s)),
-                  selected: _item.status == s,
-                  selectedColor: WebPalette.success100Xccfbf1,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  onSelected: enabled && _item.status != s ? (_) => _run(() => widget.inbox.setStatus(_id, s), () => _item.copyWith(status: s)) : null,
-                ),
-            ],
+    final dir = widget.directory;
+    final actions = _quickActions();
+    final groupCustomers = c.isGroup && (dir?.caps.message ?? false) ? c.participants.where((p) => !p.isStaff).toList() : const <ConnectParticipant>[];
+    return ChatInfoScaffold(
+      title: 'connect.inbox.info.title'.tr(),
+      children: [
+        ChatInfoHero(
+          avatar: ConnectAvatar(name: c.title, group: c.isGroup, size: 84),
+          title: c.title,
+          subtitle: _subtitle(customer),
+        ),
+        if (actions.isNotEmpty) ...[const SizedBox(height: 18), ChatInfoQuickActions(children: actions)],
+        const SizedBox(height: 22),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(_error!, key: const Key('detailError'), style: const TextStyle(color: ConnectStyle.danger, fontSize: 13)),
           ),
-          const SizedBox(height: 16),
-          Text('connect.inbox.assignee'.tr(), style: _label),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String?>(
-            key: const Key('assigneeDropdown'),
-            initialValue: _staff.any((s) => s.id == _item.assigneeId) ? _item.assigneeId : null,
-            isExpanded: true,
-            decoration: ConnectStyle.field('connect.inbox.assignee'.tr()),
-            items: [
-              DropdownMenuItem<String?>(value: null, child: Text('connect.inbox.unassigned'.tr())),
-              for (final s in _staff) DropdownMenuItem<String?>(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
-            ],
-            onChanged: enabled
-                ? (v) => _run(
-                    () => widget.inbox.assign(_id, v),
-                    () => v == null ? _item.copyWith(clearAssignee: true) : _item.copyWith(assigneeId: v, assigneeName: _staff.firstWhere((s) => s.id == v).name),
-                  )
-                : null,
-          ),
-          const SizedBox(height: 16),
-          Text('connect.inbox.labels'.tr(), style: _label),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final l in _labels)
-                FilterChip(
-                  label: Text(l),
-                  selected: _item.labels.contains(l),
-                  selectedColor: WebPalette.success100Xccfbf1,
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  onSelected: enabled
-                      ? (on) {
-                          final next = [..._item.labels.where((x) => x != l), if (on) l];
-                          _run(() => widget.inbox.setLabels(_id, next), () => _item.copyWith(labels: next));
-                        }
-                      : null,
-                ),
-            ],
-          ),
-          const Divider(height: 28),
-          Row(
-            children: [
-              const Icon(LucideIcons.lock, size: 16, color: ConnectStyle.muted),
-              const SizedBox(width: 6),
-              Expanded(child: Text('connect.inbox.notes'.tr(), style: _label)),
-              const ConnectHelpButton('connect.inbox.notes_hint'),
-            ],
-          ),
-          for (final n in _notes)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: WebPalette.primary50Xfefce8, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.primary300Xfde68a)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+
+        // Thông tin khách (1-1) / hội thoại (nhóm): liên lạc, trạng thái, phụ trách, chia sẻ, nhãn.
+        ChatInfoCollapsible(
+          toggleKey: const Key('infoCustomer-toggle'),
+          title: customer != null ? 'connect.inbox.info.title'.tr() : 'connect.inbox.detail'.tr(),
+          children: [
+            if (customer != null) ...[
+              ChatInfoField(label: 'connect.inbox.customer.phone'.tr(), child: _phone(customer)),
+              ChatInfoField(label: 'connect.inbox.info.reach'.tr(), child: ConnectReachRow(reach: customer.reach, pending: customer.pending)),
+              if (customer.groupTitles.isNotEmpty) ChatInfoField(label: 'connect.inbox.customer.groups'.tr(), child: Text(customer.groupTitles.join(', '))),
+            ] else
+              ChatInfoField(label: 'connect.inbox.members'.tr(), child: Text(c.participants.map((p) => p.displayName).join(', '))),
+            ChatInfoField(
+              label: 'connect.inbox.status.title'.tr(),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
                 children: [
-                  Text(n.authorName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ConnectStyle.muted)),
-                  const SizedBox(height: 2),
-                  Text(n.body, style: const TextStyle(fontSize: 13.5, color: ConnectStyle.ink)),
+                  for (final s in ConnectInboxStatus.values)
+                    ChoiceChip(
+                      key: Key('status_${s.name}'),
+                      label: Text(connectStatusLabel(s)),
+                      selected: _item.status == s,
+                      selectedColor: WebPalette.info100Xdbeafe,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      onSelected: enabled && _item.status != s ? (_) => _run(() => widget.inbox.setStatus(_id, s), () => _item.copyWith(status: s)) : null,
+                    ),
                 ],
               ),
             ),
-          if (widget.canManage)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('noteField'),
-                    controller: _noteCtl,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: ConnectStyle.field('connect.inbox.note_hint'.tr()),
-                  ),
+            // Người phụ trách: người quản lý hộp thư hoặc người được chia sẻ khách này đổi được (như web).
+            ChatInfoField(label: 'connect.inbox.assignee'.tr(), child: _assignee((_canShare || (widget.canManage && (_item.assigneeId ?? '').isEmpty) || (widget.canManage && _directCustomer == null)) && !_busy)),
+            if (_directCustomer != null && _access != null) ChatInfoField(label: 'connect.actions.watchers'.tr(), child: _watchers(_directCustomer!, _access!)),
+            if (customer != null) ChatInfoField(label: 'connect.inbox.info.share'.tr(), child: _share(customer)),
+            if (_labels.isNotEmpty)
+              ChatInfoField(
+                label: 'connect.inbox.labels'.tr(),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final l in _labels)
+                      FilterChip(
+                        label: Text(l),
+                        selected: _item.labels.contains(l),
+                        selectedColor: WebPalette.info100Xdbeafe,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: enabled
+                            ? (on) {
+                                final next = [..._item.labels.where((x) => x != l), if (on) l];
+                                _run(() => widget.inbox.setLabels(_id, next), () => _item.copyWith(labels: next));
+                              }
+                            : null,
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  key: const Key('noteAdd'),
-                  style: IconButton.styleFrom(
-                    backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, minimumSize: const Size(52, 52)),
-                  tooltip: 'connect.inbox.note_add'.tr(),
-                  onPressed: _busy ? null : _addNote,
-                  icon: const Icon(LucideIcons.plus),
-                ),
-              ],
-            ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(color: ConnectStyle.danger, fontSize: 13)),
+              ),
           ],
+        ),
+        const SizedBox(height: 14),
+
+        // Ghi chú nội bộ: chỉ nhân viên thấy.
+        ChatInfoCollapsible(
+          toggleKey: const Key('infoNotes-toggle'),
+          title: 'connect.inbox.notes'.tr(),
+          children: [
+            ChatInfoNotice('connect.inbox.notes_hint'.tr()),
+            for (final n in _notes)
+              ChatInfoTile(icon: LucideIcons.stickyNote, title: n.body, subtitle: n.authorName, showChevron: false),
+            if (widget.canManage)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('noteField'),
+                        controller: _noteCtl,
+                        minLines: 1,
+                        maxLines: 4,
+                        decoration: InputDecoration(
+                          hintText: 'connect.inbox.note_hint'.tr(),
+                          hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
+                          filled: true,
+                          fillColor: WebPalette.neutral100,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      key: const Key('noteAdd'),
+                      tooltip: 'connect.inbox.note_add'.tr(),
+                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                      onPressed: _busy ? null : _addNote,
+                      icon: const Icon(LucideIcons.send, size: 20, color: WebPalette.info500),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+
+        // Nhóm: thành viên (màn thông tin nhóm) và khách trong nhóm (nhắn riêng).
+        if (c.isGroup && widget.chat != null) ...[
+          const SizedBox(height: 14),
+          ChatInfoCard(
+            children: [
+              ChatInfoTile(
+                key: const Key('infoGroupMembers'),
+                icon: LucideIcons.users,
+                title: 'connect.inbox.info.group_members'.tr(),
+                trailingText: '${c.participants.length}',
+                onTap: _openGroupMembers,
+              ),
+            ],
+          ),
         ],
+        if (groupCustomers.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          ChatInfoCollapsible(
+            toggleKey: const Key('infoGroupCustomers-toggle'),
+            title: 'connect.inbox.info.group_customers'.tr(),
+            children: [
+              for (final p in groupCustomers)
+                ChatInfoTile(
+                  key: Key('dm_${p.id}'),
+                  leading: ConnectAvatar(name: p.displayName, size: 36),
+                  title: p.displayName,
+                  subtitle: 'connect.inbox.info.dm_hint'.tr(),
+                  showChevron: false,
+                  trailing: Tooltip(
+                    message: 'connect.customers.dm'.tr(args: {'name': p.displayName}),
+                    child: const Icon(LucideIcons.messageCirclePlus, size: 20, color: WebPalette.neutral500),
+                  ),
+                  onTap: () => _privateMessage(p),
+                ),
+            ],
+          ),
+        ],
+
+        // Ảnh/Video, Tệp, Liên kết
+        if (widget.chat != null) ...[
+          const SizedBox(height: 14),
+          ConnectSharedMediaCard(repository: widget.chat!, conversationId: _id, isGroup: c.isGroup, people: c.participants),
+        ],
+
+        // Vùng nguy hiểm: chặn / bỏ chặn khách (1-1, người quản lý hộp thư).
+        if (customer != null && widget.canManage && dir != null) ...[
+          const SizedBox(height: 18),
+          ChatInfoCard(
+            children: [
+              ChatInfoTile(
+                key: const Key('blockCustomer'),
+                icon: LucideIcons.ban,
+                title: _blocked ? 'connect.inbox.info.unblock'.tr() : 'connect.inbox.info.block'.tr(),
+                isDanger: true,
+                showChevron: false,
+                onTap: () => _toggleBlock(customer),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Điện thoại che sẵn; bấm mắt để hiện, hiện rồi thì sao chép được.
+  Widget _phone(ConnectCustomerInfo customer) {
+    final phone = customer.phone;
+    if (phone == null || phone.isEmpty) return Text('connect.inbox.info.none'.tr(), style: const TextStyle(color: WebPalette.neutral500));
+    const compact = BoxConstraints(minWidth: 36, minHeight: 36);
+    return Row(
+      children: [
+        Flexible(child: Text(_showPhone ? phone : maskConnectPhone(phone), key: const Key('customerPhone'))),
+        if (!_showPhone)
+          IconButton(
+            key: const Key('phoneReveal'),
+            tooltip: 'connect.inbox.info.phone_show'.tr(),
+            constraints: compact,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(LucideIcons.eye, size: 17, color: WebPalette.neutral500),
+            onPressed: () => setState(() => _showPhone = true),
+          )
+        else
+          IconButton(
+            key: const Key('phoneCopy'),
+            tooltip: 'connect.inbox.info.phone_copy'.tr(),
+            constraints: compact,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(LucideIcons.copy, size: 17, color: WebPalette.neutral500),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: phone));
+              if (mounted) _snack('connect.inbox.info.copied'.tr());
+            },
+          ),
+      ],
+    );
+  }
+
+  /// "Cùng xem": đồng nghiệp cùng xem và trả lời khách (khách chỉ thấy người đã nhắn) + các lượt giao trao đổi. Người được chia sẻ khách
+  /// bớt được bất kỳ ai và thêm người; mỗi người tự rời được (bớt chính mình).
+  Widget _watchers(ConnectCustomerInfo customer, ConnectCustomerAccess access) {
+    final ownerId = _item.assigneeId ?? access.ownerUserId;
+    final self = widget.selfId ?? '';
+    final colleagues = [for (final c in access.colleagues) if (c.userId != ownerId) c];
+    final canAdd = _canShare;
+    Widget chip({required Key key, required String label, String? tooltip, VoidCallback? onDeleted}) => Chip(
+      key: key,
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      labelStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
+      backgroundColor: WebPalette.neutral100,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      deleteIcon: onDeleted == null ? null : const Icon(LucideIcons.x, size: 15),
+      deleteButtonTooltipMessage: tooltip,
+      onDeleted: onDeleted,
+    );
+    final chips = <Widget>[
+      for (final c in colleagues)
+        chip(
+          key: Key('watcher_${c.userId}'),
+          label: c.name,
+          tooltip: 'connect.actions.remove_watcher'.tr(args: {'name': c.name}),
+          onDeleted: _canShare || c.userId == self ? () => _removeAccess(() => widget.directory!.removeColleague(_id, c.userId)) : null,
+        ),
+      for (final s in access.shares)
+        chip(
+          key: Key('share_${s.id}'),
+          label: s.unit ? 'connect.actions.unit_share'.tr(args: {'name': s.granteeName}) : s.granteeName,
+          tooltip: 'connect.actions.revoke_share'.tr(args: {'name': s.granteeName}),
+          onDeleted: _canShare ? () => _removeAccess(() => widget.directory!.unshare(customer.id, s.id)) : null,
+        ),
+    ];
+    return Wrap(
+      spacing: 6,
+      runSpacing: 0,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (chips.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text('connect.actions.watchers_none'.tr(), key: const Key('watchersNone'), style: const TextStyle(color: WebPalette.neutral500)),
+          ),
+        ...chips,
+        if (canAdd)
+          IconButton(
+            key: const Key('watcherAdd'),
+            tooltip: 'connect.actions.add_watcher'.tr(),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            icon: const Icon(LucideIcons.plus, size: 18, color: WebPalette.info500),
+            onPressed: () => _runAction(ConnectStaffAction.share),
+          ),
+      ],
+    );
+  }
+
+  Widget _assignee(bool enabled) {
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<String?>(
+        key: const Key('assigneeDropdown'),
+        value: _staff.any((s) => s.id == _item.assigneeId) ? _item.assigneeId : null,
+        isExpanded: true,
+        isDense: true,
+        style: const TextStyle(fontSize: 14, color: WebPalette.neutral900),
+        icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral400),
+        items: [
+          DropdownMenuItem<String?>(value: null, child: Text('connect.inbox.unassigned'.tr())),
+          for (final s in _staff) DropdownMenuItem<String?>(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: enabled
+            ? (v) => _run(
+                () => widget.inbox.assign(_id, v),
+                () => v == null ? _item.copyWith(clearAssignee: true) : _item.copyWith(assigneeId: v, assigneeName: _staff.firstWhere((s) => s.id == v).name),
+              ).then((_) => _loadAccess())
+            : null,
       ),
     );
   }
 
-  static const TextStyle _label = TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: ConnectStyle.ink);
-
-  Widget _kv(String k, String v) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  /// Mức chia sẻ nội bộ: đổi được khi có quyền chia sẻ khách, không thì chỉ hiện.
+  Widget _share(ConnectCustomerInfo customer) {
+    final level = _shareLevel ?? customer.shareLevel;
+    final dir = widget.directory;
+    Widget label(ConnectShareLevel l) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(width: 96, child: Text(k, style: const TextStyle(fontSize: 13, color: ConnectStyle.muted))),
-        Expanded(child: Text(v, style: const TextStyle(fontSize: 13.5, color: ConnectStyle.ink))),
+        Icon(shareLevelIcon(l), key: Key('shareIcon_${l.name}'), size: 15, color: WebPalette.neutral500),
+        const SizedBox(width: 6),
+        Flexible(child: Text(shareLevelLabel(l), overflow: TextOverflow.ellipsis)),
       ],
-    ),
-  );
+    );
+    if (dir == null || !dir.caps.share || !customer.canShare) return label(level);
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<ConnectShareLevel>(
+        key: const Key('shareLevelDropdown'),
+        value: level,
+        isExpanded: true,
+        isDense: true,
+        style: const TextStyle(fontSize: 14, color: WebPalette.neutral900),
+        icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral400),
+        items: [for (final l in ConnectShareLevel.values) DropdownMenuItem(value: l, child: label(l))],
+        onChanged: (v) {
+          if (v != null && v != level) _setShareLevel(customer, v);
+        },
+      ),
+    );
+  }
 }

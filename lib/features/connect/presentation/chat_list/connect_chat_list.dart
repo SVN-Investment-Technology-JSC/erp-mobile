@@ -10,21 +10,27 @@ import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_list_tile.dart';
-import '../connect_style.dart';
+import '../../../chat/presentation/thread/chat_search_rank.dart';
+import '../connect_style.dart' show ConnectAvatar;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Khách CỦA MÌNH trong tab chat "Nội bộ" (web: danh sách Tin nhắn): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
+/// Khách CỦA MÌNH ở tab con "Khách hàng" của danh sách chat nội bộ (web: tab Khách hàng của khung Tin nhắn): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
 /// (`GET chat-list`). Chỉ chạy khi đủ quyền (`connect.inbox.view` hoặc `connect.invite.manage`) VÀ máy chủ bật tính năng. Tải lại khi có sự kiện
 /// realtime của kênh khách (gom nhịp) và theo chu kỳ dự phòng; lỗi mạng giữ danh sách cũ.
 class ConnectChatListController extends ChangeNotifier {
-  ConnectChatListController({ConnectInboxRepository? inbox, ConnectChatRepository? chat, this.pollInterval = const Duration(seconds: 60)})
+  ConnectChatListController({ConnectInboxRepository? inbox, ConnectChatRepository? chat, this.pollInterval = const Duration(seconds: 60), this.syncInboxUnread = false})
     : _inboxOverride = inbox,
       _chatOverride = chat;
 
   final ConnectInboxRepository? _inboxOverride;
   final ConnectChatRepository? _chatOverride;
   final Duration pollInterval;
+
+  /// Mỗi lần tải lại thì làm mới luôn số của tab/mục "Khách hàng" ([ConnectInboxAccess.unread], `GET unread`). Chỉ bộ đếm nền bật
+  /// (một nơi duy nhất gọi, không mỗi danh sách một lần).
+  final bool syncInboxUnread;
+  AuthProvider? _auth;
 
   /// Tổng tin chưa đọc của khách (cộng vào huy hiệu tab Nội bộ).
   static final ValueNotifier<int> unread = ValueNotifier<int>(0);
@@ -51,31 +57,46 @@ class ConnectChatListController extends ChangeNotifier {
 
   /// Bật theo quyền của [auth]; không đủ quyền thì không gọi máy chủ.
   Future<void> start(AuthProvider auth) async {
-    // Số chưa đọc là chung toàn app (huy hiệu tab Nội bộ): không giữ số của phiên/người dùng trước.
-    unread.value = 0;
-    if (!ConnectInboxAccess.canChat(auth)) return;
+    // Số chưa đọc là chung toàn app (huy hiệu tab Nội bộ). Người không được chat với khách thì về 0; người được thì giữ số hiện có
+    // tới khi tải xong (mở màn Chat không làm huy hiệu nháy về 0). Đổi người/đăng xuất đã về 0 ở [ConnectUnreadWatcher.unbind].
+    if (!ConnectInboxAccess.canChat(auth)) {
+      unread.value = 0;
+      return;
+    }
+    _auth = auth;
     _canInvite = ConnectInboxAccess.canInvite(auth);
     final known = ConnectInboxAccess.cachedChat(auth);
     final ok = known ?? await ConnectInboxAccess.resolveChat(auth, repository: _inboxOverride);
-    if (_disposed || !ok) return;
+    if (_disposed) return;
+    if (!ok) {
+      unread.value = 0;
+      return;
+    }
     _enabled = true;
     notifyListeners();
-    _sub = _chat.events().listen((_) {
-      _debounce?.cancel();
-      _debounce = Timer(const Duration(milliseconds: 400), reload);
-    }, onError: (_) {});
+    _sub = _chat.events().listen((_) => _scheduleReload(), onError: (_) {});
+    ConnectInboxAccess.refreshPulse.addListener(_scheduleReload);
     _poll = PollingController(name: 'connect_chat_list', interval: pollInterval, onTick: reload)..start();
     await reload();
+  }
+
+  /// Gom nhiều tín hiệu sát nhau (realtime, nhịp làm mới) thành một lần tải.
+  void _scheduleReload() {
+    if (_disposed) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), reload);
   }
 
   Future<void> reload() async {
     if (!_enabled || _disposed) return;
     final seq = ++_seq;
+    final auth = _auth;
+    if (syncInboxUnread && auth != null) unawaited(ConnectInboxAccess.refreshUnread(auth, repository: _inboxOverride));
     try {
       final list = await _inbox.chatList();
       if (_disposed || seq != _seq) return;
       _items = list;
-      unread.value = list.where((i) => !i.conversation.muted).fold<int>(0, (n, i) => n + i.conversation.unreadCount);
+      unread.value = connectChatListUnread(list);
       notifyListeners();
     } catch (_) {
       // giữ danh sách cũ
@@ -86,6 +107,7 @@ class ConnectChatListController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _sub?.cancel();
+    ConnectInboxAccess.refreshPulse.removeListener(_scheduleReload);
     _poll?.dispose();
     _debounce?.cancel();
     super.dispose();
@@ -99,6 +121,7 @@ class ConnectUnreadWatcher {
 
   static ConnectChatListController? _controller;
   static String? _key;
+  static AppLifecycleListener? _lifecycle;
 
   static void bind(AuthProvider auth) {
     final key = auth.isLoggedIn && !auth.isCustomerSession ? '${auth.tenantId ?? auth.tenantSlug ?? ''}|${auth.userId ?? ''}' : null;
@@ -106,20 +129,68 @@ class ConnectUnreadWatcher {
     unbind();
     if (key == null) return;
     _key = key;
-    _controller = ConnectChatListController(pollInterval: const Duration(seconds: 45));
+    _controller = ConnectChatListController(pollInterval: const Duration(seconds: 45), syncInboxUnread: true);
+    // Quay lại app (tin khách tới lúc ở nền): làm mới số ngay, không chờ hết chu kỳ.
+    _lifecycle = AppLifecycleListener(onResume: ConnectInboxAccess.requestRefresh);
     unawaited(_controller!.start(auth));
   }
 
   static void unbind() {
     _controller?.dispose();
     _controller = null;
+    _lifecycle?.dispose();
+    _lifecycle = null;
     _key = null;
     ConnectChatListController.unread.value = 0;
+    ConnectInboxAccess.unread.value = 0;
   }
+}
+
+/// Số tin chưa đọc của khách cộng vào biểu tượng chat / tab Nội bộ, đúng như `unreadTotal` của máy chủ và web: cộng tin chưa đọc của từng
+/// hội thoại, bỏ hội thoại đã tắt thông báo, mỗi hội thoại chỉ tính một lần.
+int connectChatListUnread(List<ConnectInboxItem> items) {
+  final seen = <String>{};
+  var total = 0;
+  for (final i in items) {
+    final c = i.conversation;
+    if (c.muted || !seen.add(c.id)) continue;
+    total += c.unreadCount;
+  }
+  return total;
 }
 
 /// Mốc xếp thứ tự của hội thoại khách: tin cuối, chưa có tin thì lúc mời (tạo khách).
 DateTime? connectChatActivityAt(ConnectInboxItem item) => (item.conversation.lastMessageAt ?? item.customer?.joinedAt)?.toUtc();
+
+/// Ô tìm chung khi đang ở tab "Khách hàng": khớp tên hội thoại/tên khách/nhóm của khách (bỏ dấu), hoặc số điện thoại
+/// (gõ 0912..., 912..., 84912... đều ra; cần ít nhất 3 chữ số).
+bool connectChatListMatches(ConnectInboxItem item, String query) {
+  final q = query.trim();
+  if (q.isEmpty) return true;
+  final needle = foldVietnamese(q);
+  final customer = item.customer;
+  final names = [item.conversation.title, customer?.displayName ?? '', ...?customer?.groupTitles];
+  if (names.any((n) => foldVietnamese(n).contains(needle))) return true;
+  final digits = q.replaceAll(RegExp(r'\D'), '');
+  final phone = (customer?.phone ?? '').replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 3 || phone.isEmpty) return false;
+  final local = phone.startsWith('84') ? '0${phone.substring(2)}' : phone;
+  return phone.contains(digits) || local.contains(digits);
+}
+
+/// Xếp hội thoại khách theo hoạt động mới nhất (tin cuối, chưa có tin thì lúc mời); cùng mốc giữ thứ tự máy chủ.
+List<ConnectInboxItem> sortConnectChatItemsByLatest(List<ConnectInboxItem> items) {
+  final indexed = [for (final (i, item) in items.indexed) (i: i, at: connectChatActivityAt(item), item: item)];
+  indexed.sort((a, b) {
+    final x = a.at;
+    final y = b.at;
+    if (x != null && y != null && x != y) return y.compareTo(x);
+    if (x == null && y != null) return 1;
+    if (x != null && y == null) return -1;
+    return a.i.compareTo(b.i);
+  });
+  return [for (final e in indexed) e.item];
+}
 
 /// Dòng phụ: tin cuối ("Bạn: ..."), chưa có tin thì trạng thái lời mời.
 String connectChatListPreview(ConnectInboxItem item, {required String selfId}) {
@@ -128,19 +199,21 @@ String connectChatListPreview(ConnectInboxItem item, {required String selfId}) {
   return item.customer?.pending == true ? 'connect.chat.list_pending'.tr() : 'connect.chat.list_joined'.tr();
 }
 
-/// Dòng hội thoại khách trong tab Nội bộ: cùng khung với dòng chat nội bộ, có nhãn "Khách".
+/// Dòng hội thoại khách trong tab con "Khách hàng" của danh sách chat: cùng khung với dòng chat nội bộ (đã nằm riêng một tab nên không cần nhãn "Khách").
 class ConnectChatListRow extends StatelessWidget {
-  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.timeText});
+  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText});
   final ConnectInboxItem item;
   final String selfId;
   final VoidCallback onTap;
+
+  /// Nhấn giữ: menu thao tác với khách (phụ trách, giao trao đổi, mời đồng nghiệp, tạo nhóm...), như menu nhấn giữ của chat nội bộ.
+  final VoidCallback? onLongPress;
 
   /// Giờ đã định dạng như dòng chat nội bộ (truyền từ danh sách để giống hệt).
   final String? timeText;
 
   @override
   Widget build(BuildContext context) {
-    final p = ConnectPalette.of(context);
     final c = item.conversation;
     final unread = c.unreadCount > 0 || c.markedUnread;
     return Container(
@@ -152,6 +225,7 @@ class ConnectChatListRow extends StatelessWidget {
       ),
       child: ListTile(
         onTap: onTap,
+        onLongPress: onLongPress,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         leading: ConnectAvatar(name: c.title, size: 40),
         title: Row(
@@ -163,13 +237,6 @@ class ConnectChatListRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14, fontWeight: unread ? FontWeight.w800 : FontWeight.w600, color: WebPalette.neutral900),
               ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              key: const Key('connectChatTag'),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-              decoration: BoxDecoration(color: p.brandSoft, borderRadius: BorderRadius.circular(6)),
-              child: Text('connect.chat.list_tag'.tr(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: p.dark ? p.ink : WebPalette.info800X0f766e)),
             ),
             if (c.muted)
               const Padding(
@@ -188,7 +255,7 @@ class ConnectChatListRow extends StatelessWidget {
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
-                child: Text('${c.unreadCount > 0 ? c.unreadCount : 1}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                child: Text(c.unreadCount > 99 ? '99+' : '${c.unreadCount > 0 ? c.unreadCount : 1}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
               )
             : (timeText == null || timeText!.isEmpty ? null : Text(timeText!, style: const TextStyle(fontSize: 11, color: WebPalette.neutral400))),
       ),

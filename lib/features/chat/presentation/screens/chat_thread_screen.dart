@@ -352,6 +352,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         state == AppLifecycleState.detached) {
       _persistDraftNow();
     }
+    // Quay lại app với khung chat đang mở: giờ mới đánh dấu đã đọc phần tin tới lúc ở nền.
+    if (state == AppLifecycleState.resumed && _readPending) _markLastRead();
   }
 
   void _onComposerTextChanged() {
@@ -696,6 +698,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     super.didChangeDependencies();
     final poll = _poll;
     if (poll != null) syncPollingVisibility(poll, context);
+    // Màn khác vừa đóng, khung chat hiện lại: đánh dấu đã đọc phần tin tới trong lúc bị che.
+    if (_readPending) _markLastRead();
   }
 
   Future<void> _loadMessages({bool silent = false}) async {
@@ -806,8 +810,25 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
   }
 
+  /// Có tin tới trong lúc khung chat không hiện (app ở nền / màn khác che): chờ hiện lại mới đánh dấu đã đọc.
+  bool _readPending = false;
+
+  /// Chỉ đánh dấu đã đọc khi người dùng THẬT SỰ đang nhìn khung chat: app ở phía trước và màn này trên cùng. Socket còn nối ~30 giây
+  /// sau khi vào nền nên tin mới vẫn được tải lại; đánh dấu lúc đó sẽ làm mất số chưa đọc và thông báo (lỗi web vừa sửa).
+  bool get _canMarkRead {
+    final state = WidgetsBinding.instance.lifecycleState;
+    final foreground = state == null || state == AppLifecycleState.resumed;
+    return foreground && (ModalRoute.of(context)?.isCurrent ?? true);
+  }
+
   void _markLastRead() {
-    if (_messages.isNotEmpty) _backend.markRead(_messages.last.id);
+    if (_messages.isEmpty || !mounted) return;
+    if (!_canMarkRead) {
+      _readPending = true;
+      return;
+    }
+    _readPending = false;
+    _backend.markRead(_messages.last.id);
   }
 
   void _scrollToBottom() {

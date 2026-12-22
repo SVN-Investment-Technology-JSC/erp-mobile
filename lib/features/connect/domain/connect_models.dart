@@ -510,6 +510,32 @@ class ConnectConversation {
   );
 }
 
+/// Loại mục chia sẻ trong hội thoại (như chat nội bộ).
+enum ConnectSharedKind { media, file, link }
+
+/// Một mục đã chia sẻ: tệp (ảnh/video/tệp khác) hoặc liên kết trong nội dung tin.
+class ConnectSharedItem {
+  const ConnectSharedItem({required this.kind, required this.key, required this.messageId, required this.senderId, required this.createdAt, this.attachment, this.url, this.isVideo = false});
+  final ConnectSharedKind kind;
+
+  /// Duy nhất trong hội thoại: `<mã tin>:<chỉ số>`.
+  final String key;
+  final String messageId;
+  final String senderId;
+  final DateTime createdAt;
+  final ConnectAttachment? attachment;
+  final String? url;
+  final bool isVideo;
+}
+
+class ConnectSharedPage {
+  const ConnectSharedPage({this.items = const [], this.hasMore = false, this.nextBefore, this.nextAfter});
+  final List<ConnectSharedItem> items;
+  final bool hasMore;
+  final String? nextBefore;
+  final String? nextAfter;
+}
+
 /// Thông tin nhóm cho màn quản lý nhóm.
 class ConnectGroupInfo {
   const ConnectGroupInfo({required this.id, required this.title, required this.members, required this.myRole, this.inviteLink});
@@ -567,6 +593,55 @@ class ConnectNotification {
 
 enum ConnectInboxStatus { open, pending, resolved }
 
+/// Đồng nghiệp đang cùng xem/trả lời khách (thành viên nhân viên của hội thoại 1-1 với khách).
+class ConnectColleague {
+  const ConnectColleague({required this.userId, required this.name});
+  final String userId;
+  final String name;
+}
+
+/// Một lượt "Giao trao đổi" còn hiệu lực (cho một người hoặc cả đơn vị).
+class ConnectCustomerShare {
+  const ConnectCustomerShare({required this.id, required this.granteeName, this.unit = false, this.note, this.expiresAt});
+  final String id;
+  final String granteeName;
+
+  /// Giao cho cả đơn vị (phòng ban) thay vì một người.
+  final bool unit;
+  final String? note;
+  final DateTime? expiresAt;
+}
+
+/// Phạm vi xem một khách (`GET customers/:id/access`, CHỈ nhân viên): người phụ trách, ai cùng xem, các lượt giao trao đổi.
+class ConnectCustomerAccess {
+  const ConnectCustomerAccess({
+    this.shareLevel = ConnectShareLevel.private,
+    this.ownerUserId,
+    this.ownerName,
+    this.canShare = false,
+    this.colleagues = const [],
+    this.shares = const [],
+  });
+  final ConnectShareLevel shareLevel;
+  final String? ownerUserId;
+  final String? ownerName;
+
+  /// Người đang xem được đổi phụ trách / giao / bớt người.
+  final bool canShare;
+  final List<ConnectColleague> colleagues;
+  final List<ConnectCustomerShare> shares;
+}
+
+/// Link "Cấp lại link vào" (`POST customers/:id/reentry-link`): khách ĐÃ vào mất phiên/đổi máy, link dùng 1 lần, 7 ngày, vào lại đúng tài khoản cũ.
+class ConnectReentryLink {
+  const ConnectReentryLink({required this.link, this.expiresAt, this.zalo = ConnectZaloSend.off});
+  final String link;
+  final DateTime? expiresAt;
+
+  /// Kết quả gửi qua Zalo OA (chỉ khi yêu cầu gửi).
+  final ConnectZaloSend zalo;
+}
+
 class ConnectCustomerInfo {
   const ConnectCustomerInfo({
     required this.id,
@@ -580,11 +655,15 @@ class ConnectCustomerInfo {
     this.shareLevel = ConnectShareLevel.private,
     this.ownerName,
     this.canShare = false,
+    this.blocked = false,
   });
 
   final String id;
   final String displayName;
   final String? phone;
+
+  /// Khách đang bị chặn (`status: blocked`).
+  final bool blocked;
   final DateTime? joinedAt;
   final List<String> groupTitles;
   final bool verified;
