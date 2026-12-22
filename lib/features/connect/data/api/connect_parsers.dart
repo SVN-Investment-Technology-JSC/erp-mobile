@@ -50,6 +50,11 @@ ConnectMessage parseMessage(Object? raw) {
             excerpt: str(reply['excerpt']) ?? '',
             isDeleted: reply['isDeleted'] == true,
             hasAttachments: reply['hasAttachments'] == true,
+            // Trả lời đúng một ảnh (máy chủ mới); vắng ở máy chủ cũ.
+            text: reply['text'] is String ? reply['text'] as String : null,
+            attachment: reply['attachment'] is Map && str(asMap(reply['attachment'])['id']) != null ? parseAttachment(reply['attachment']) : null,
+            attachmentIndex: reply['attachmentIndex'] is num ? (reply['attachmentIndex'] as num).toInt() : null,
+            attachmentCount: reply['attachmentCount'] is num ? (reply['attachmentCount'] as num).toInt() : null,
           ),
     mentions: [for (final m in asList(j['mentions'])) m.toString()],
     reactions: reactions,

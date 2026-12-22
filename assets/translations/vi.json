@@ -733,6 +733,8 @@
   "correspondence.detail_view.step_approvers": "Người duyệt: {names}",
   "correspondence.detail_view.step_decision_returned": "Trả lại",
   "correspondence.detail_view.step_status_active": "Đang chờ duyệt",
+  "correspondence.detail_view.step_status_processing": "Đang xử lý",
+  "correspondence.detail_view.step_status_checking": "Đang kiểm tra",
   "correspondence.detail_view.step_status_failed": "Không đạt",
   "correspondence.detail_view.step_status_passed": "Đạt",
   "correspondence.detail_view.step_status_pending": "Chưa tới",

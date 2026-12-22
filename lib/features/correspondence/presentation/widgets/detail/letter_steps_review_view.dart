@@ -75,7 +75,13 @@ class LetterStepsReviewView extends StatelessWidget {
       textColor = WebPalette.success600X059669;
       dotColor = WebPalette.success500X10b981;
     } else if (step.status == 'active') {
-      statusLabel = 'correspondence.detail_view.step_status_active'.tr();
+      // Bước phòng ban xử lý đang chạy là "Đang xử lý" (chờ phòng ban gửi kết quả), văn thư kiểm tra là "Đang kiểm tra";
+      // chỉ bước duyệt mới là "Đang chờ duyệt" (như web).
+      statusLabel = step.type == 'process'
+          ? 'correspondence.detail_view.step_status_processing'.tr()
+          : step.type == 'check'
+          ? 'correspondence.detail_view.step_status_checking'.tr()
+          : 'correspondence.detail_view.step_status_active'.tr();
       bgColor = WebPalette.primary100Xfef3c7;
       textColor = WebPalette.warning600Xd97706;
       dotColor = WebPalette.warning500;
