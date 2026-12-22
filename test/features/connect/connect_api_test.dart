@@ -536,6 +536,56 @@ void main() {
       expect(erp.requests.every((r) => r.uri.host == 'erp.test'), isTrue);
     });
 
+    test('cùng xem, bớt người, thu hồi giao, cấp lại link vào: đúng route web', () async {
+      final dir = ApiConnectDirectoryRepository(api);
+      erp.reply('GET /api/platform/v1/connect/customers/cu1/access', {
+        'shareLevel': 'unit', 'ownerUserId': 'u1', 'ownerName': 'An', 'canShare': true,
+        'colleagues': [{'userId': 'u1', 'name': 'An'}, {'userId': 'u2', 'name': 'Bích'}],
+        'shares': [{'id': 's1', 'granteeType': 'unit', 'granteeId': 'd1', 'granteeName': 'Kinh doanh', 'note': null, 'expiresAt': null, 'createdBy': null, 'createdByName': null, 'createdAt': 'x'}],
+        'activity': [],
+      });
+      final a = await dir.access('cu1');
+      expect((a.shareLevel, a.ownerUserId, a.canShare), (ConnectShareLevel.unit, 'u1', true));
+      expect(a.colleagues.map((c) => c.name), ['An', 'Bích']);
+      expect((a.shares.single.id, a.shares.single.unit, a.shares.single.granteeName), ('s1', true, 'Kinh doanh'));
+
+      erp.reply('DELETE /api/platform/v1/connect/conversations/c1/colleagues/u2', null, status: 204);
+      await dir.removeColleague('c1', 'u2');
+      expect(erp.requests.last.method, 'DELETE');
+      erp.reply('DELETE /api/platform/v1/connect/customers/cu1/shares/s1', null, status: 204);
+      await dir.unshare('cu1', 's1');
+      expect(erp.requests.last.toString(), 'DELETE /api/platform/v1/connect/customers/cu1/shares/s1');
+
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/reentry-link', {'code': 'R1', 'path': '/abc/moi/R1', 'expiresAt': '2026-12-29T00:00:00.000Z', 'zalo': 'off'});
+      final r = await dir.reentryLink('cu1');
+      expect(erp.requests.last.body, {'sendZalo': false});
+      expect((r.link, r.zalo, r.expiresAt?.toUtc().day), ('https://connect.svndts.com/abc/moi/R1', ConnectZaloSend.off, 29));
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/reentry-link', {'code': 'R2', 'path': '/abc/moi/R2', 'expiresAt': '', 'zalo': 'sent'});
+      final sent = await dir.reentryLink('cu1', sendZalo: true);
+      expect(erp.requests.last.body, {'sendZalo': true});
+      expect(sent.zalo, ConnectZaloSend.sent);
+    });
+
+    test('realtime nhân viên: connect.staff.changed (không mã hội thoại) thành sự kiện "tải lại"; nối lười, huỷ khi hết người nghe', () async {
+      void Function(Map<String, dynamic>)? handler;
+      var offs = 0;
+      final chat = ApiConnectChatRepository(StaffChatTransport(api, selfIdProvider: () => 'u1', signals: (onData) {
+        handler = onData;
+        return () => offs++;
+      }));
+      final stream = chat.events();
+      expect(handler, isNull, reason: 'chưa ai nghe thì chưa đăng ký');
+      final got = <ConnectEvent>[];
+      final sub = stream.listen(got.add);
+      handler!({'conversationId': '', 'messageId': null, 'change': 'message', 'actorType': 'customer', 'actorId': null});
+      handler!({'conversationId': '', 'change': 'read', 'actorType': 'staff'});
+      handler!({'conversationId': '', 'change': 'assignment', 'actorType': 'staff'});
+      await Future<void>.delayed(Duration.zero);
+      expect(got.map((e) => (e.kind, e.conversationId)), [(ConnectEventKind.message, ''), (ConnectEventKind.read, ''), (ConnectEventKind.conversation, '')]);
+      await sub.cancel();
+      expect(offs, 1);
+    });
+
     test('tạo nhóm từ danh bạ: POST groups với khách + nhân viên; thêm vào nhóm bằng PATCH groups', () async {
       final dir = ApiConnectDirectoryRepository(api);
       erp.reply('POST /api/platform/v1/connect/groups', {'id': 'g1'});

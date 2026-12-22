@@ -9,6 +9,7 @@ import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_b
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_info_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_detail_sheet.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'connect_test_support.dart';
 
@@ -66,7 +67,9 @@ void main() {
     expect(find.byType(ChatInfoHero), findsOneWidget);
     expect(find.text('Khách hàng · Chưa bật thông báo'), findsOneWidget, reason: 'khách mẫu chưa có kênh nào');
     expect(find.byType(ChatInfoQuickAction), findsWidgets);
-    expect(find.byKey(const Key('resendLink')), findsOneWidget, reason: 'khách có thể không thấy tin: Gửi lại link thành nút nhanh');
+    expect(find.byKey(const Key('reentryLink')), findsOneWidget, reason: 'khách đã vào: Cấp lại link vào (như web)');
+    expect(find.byKey(const Key('resendLink')), findsNothing, reason: 'Gửi lại link chỉ cho khách chưa vào');
+    expect(find.byKey(const Key('actCreateGroup')), findsOneWidget);
     // Mục thu gọn: Thông tin khách, Ghi chú nội bộ.
     expect(find.byKey(const Key('infoCustomer-toggle')), findsOneWidget);
     expect(find.byKey(const Key('infoNotes-toggle')), findsOneWidget);
@@ -85,7 +88,7 @@ void main() {
     expect(find.byKey(const Key('assigneeDropdown')), findsOneWidget);
   });
 
-  testWidgets('điện thoại che sẵn, Hiện số rồi Sao chép; Gửi lại link sao chép link mới', (tester) async {
+  testWidgets('điện thoại che sẵn, Hiện số rồi Sao chép; Cấp lại link vào mở QR + link dùng 1 lần, gửi Zalo OA đổi link', (tester) async {
     await openDetail(tester, 'conv-direct');
     expect(find.text('0901 ••• 567'), findsOneWidget);
     expect(find.text('0901234567'), findsNothing);
@@ -94,9 +97,65 @@ void main() {
     await tapKey(tester, 'phoneCopy');
     expect(copied.last, '0901234567');
 
-    await tapKey(tester, 'resendLink');
-    expect(copied.last, contains('/moi/'));
-    expect(find.text('Đã tạo link mới và sao chép'), findsOneWidget);
+    await tapKey(tester, 'reentryLink');
+    expect(backend.calls, contains('dir.reentry'));
+    expect(find.byKey(const Key('inviteQr')), findsOneWidget);
+    final first = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
+    expect(first, contains('/moi/'));
+    expect(find.textContaining('giữ lịch sử chat'), findsOneWidget);
+    await tapKey(tester, 'inviteCopy');
+    expect(copied.last, first);
+    await tapKey(tester, 'inviteSendZaloOa');
+    expect(backend.zaloSent, contains('cust-1'));
+    expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, isNot(first), reason: 'gửi Zalo OA cấp link mới');
+    expect(find.byKey(const Key('inviteZaloStatus')), findsOneWidget);
+  });
+
+  testWidgets('Cùng xem: Giao trao đổi thêm người, bớt người bằng dấu x; Tạo nhóm với khách này + đồng nghiệp rồi mở nhóm', (tester) async {
+    final opened = <String>[];
+    await setScreen(tester, width: 400, height: 1000);
+    mockClipboard(tester);
+    final s = ConnectServices.instance;
+    final item = (await s.inbox.listConversations()).firstWhere((i) => i.conversation.id == 'conv-direct');
+    await tester.pumpWidget(wrapApp(
+      auth: TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'}),
+      home: Builder(
+        builder: (ctx) => Scaffold(
+          body: Center(
+            child: TextButton(
+              key: const Key('openInfo'),
+              onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: s.inbox, canManage: true, directory: s.directory, chat: s.staffChat, selfId: MockConnectBackend.staffId, onOpenConversation: (id) async => opened.add(id)),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.byKey(const Key('openInfo')));
+    await settle(tester);
+    expect(find.byKey(const Key('watchersNone')), findsOneWidget, reason: 'chưa ai cùng xem');
+    await tapKey(tester, 'watcherAdd');
+    await tester.tap(find.byKey(const Key('pick_staff-2')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('pickOk')));
+    await settle(tester);
+    expect(find.byKey(const Key('watcher_staff-2')), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byKey(const Key('watcher_staff-2')), matching: find.byIcon(LucideIcons.x)));
+    await settle(tester);
+    expect(backend.calls, contains('dir.removeColleague'));
+    expect(find.byKey(const Key('watcher_staff-2')), findsNothing);
+
+    await tapKey(tester, 'actCreateGroup');
+    expect(tester.widget<TextField>(find.byKey(const Key('newGroupTitle'))).controller!.text, 'Nhóm Phạm Quốc Khách');
+    await tester.tap(find.byKey(const Key('groupStaff_staff-2')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('newGroupCreate')));
+    await settle(tester, frames: 15);
+    expect(opened.single, startsWith('conv-'));
+    final group = backend.tenant('demo').conversations[opened.single]!;
+    expect((group.isGroup, group.title), (true, 'Nhóm Phạm Quốc Khách'));
+    expect(group.participants.map((p) => p.id), contains('cust-1'));
+    expect(find.byType(ConnectInboxDetail), findsNothing, reason: 'đóng màn thông tin rồi mở nhóm mới');
   });
 
   testWidgets('Chặn khách: hỏi lại rồi PUT trạng thái; dòng phụ thành "Đã chặn", nút thành Bỏ chặn', (tester) async {

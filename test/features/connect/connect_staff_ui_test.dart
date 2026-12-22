@@ -168,28 +168,23 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('1-1: Phụ trách + biểu tượng + khả năng liên lạc; Giao / Mời / Chuyển phụ trách chạy', (tester) async {
+    testWidgets('1-1: Phụ trách + biểu tượng + khả năng liên lạc; Giao trao đổi (kèm lời nhắn) / Chuyển phụ trách chạy', (tester) async {
       await openDetail(tester, 'conv-direct');
       expect(find.byKey(const Key('assigneeDropdown')), findsOneWidget, reason: 'dòng Người phụ trách');
       expect(find.byKey(const Key('shareIcon_private')), findsWidgets, reason: 'mức chia sẻ Riêng tư');
       expect(find.text('Ứng dụng'), findsOneWidget, reason: 'khả năng liên lạc');
       expect(find.byKey(const Key('actShare')), findsOneWidget);
+      expect(find.byKey(const Key('actInvite')), findsNothing, reason: 'như web: Giao trao đổi = thêm đồng nghiệp cùng xem, không còn nút riêng');
       await tester.tap(find.byKey(const Key('actShare')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('pick_staff-2')));
       await tester.pump();
+      await tester.enterText(find.byKey(const Key('pickNote')), 'Nhờ chị báo giá');
       await tester.tap(find.byKey(const Key('pickOk')));
       await settle(tester);
-      expect(backend.calls, contains('dir.share'), reason: backend.calls.join(','));
-      expect(backend.shares.last.$2, 'staff-2');
-
-      await tester.tap(find.byKey(const Key('actInvite')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('pick_staff-2')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('pickOk')));
-      await settle(tester);
-      expect(backend.shares.last.$2, startsWith('invite:'));
+      expect(backend.calls, contains('dir.inviteColleagues'), reason: backend.calls.join(','));
+      expect(backend.shares.last.$2, 'invite:staff-2');
+      expect(backend.lastColleagueNote, 'Nhờ chị báo giá');
 
       await tester.tap(find.byKey(const Key('actTransfer')));
       await settle(tester);

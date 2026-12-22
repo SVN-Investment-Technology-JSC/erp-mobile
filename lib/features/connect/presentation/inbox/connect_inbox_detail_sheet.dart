@@ -9,6 +9,7 @@ import '../chat/connect_group_info_screen.dart';
 import '../chat/connect_shared_media.dart';
 import '../connect_style.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
+import 'connect_staff_actions.dart';
 import 'connect_staff_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -50,7 +51,8 @@ String maskConnectPhone(String phone) {
 }
 
 /// Màn thông tin hội thoại khách cho NHÂN VIÊN, dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`):
-/// phần đầu (ảnh, tên, kênh liên lạc) + nút nhanh (Giao trao đổi, Mời đồng nghiệp, Chuyển phụ trách, Gửi lại link), mục "Thông tin khách"
+/// phần đầu (ảnh, tên, kênh liên lạc) + nút nhanh (Giao trao đổi, Chuyển phụ trách, Tạo nhóm, Cấp lại link vào / Gửi lại link — bộ dùng chung
+/// `connect_staff_actions.dart`), mục "Thông tin khách" (có "Cùng xem": thêm/bớt đồng nghiệp, thu hồi lượt giao)
 /// (điện thoại che/hiện/sao chép, liên lạc, trạng thái, phụ trách, chia sẻ, nhãn), "Ghi chú nội bộ", nhóm (thành viên, khách trong nhóm),
 /// Ảnh/Video, Tệp, Liên kết và "Chặn khách" ở cuối. Ghi chú nội bộ CHỈ có ở màn này (không bao giờ nằm trong DTO tin nhắn của khách).
 class ConnectInboxDetail extends StatefulWidget {
@@ -92,15 +94,71 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
   late ConnectShareLevel? _shareLevel = widget.item.customer?.shareLevel;
   late bool _blocked = widget.item.customer?.blocked ?? false;
 
+  /// Phạm vi xem khách 1-1 (`GET customers/:id/access`): ai cùng xem, các lượt giao, có được đổi không. Null khi chưa tải/không có API.
+  ConnectCustomerAccess? _access;
+
   String get _id => _item.conversation.id;
+
+  /// Khách 1-1 (nhóm khách không có phụ trách/cùng xem theo khách).
+  ConnectCustomerInfo? get _directCustomer => _item.conversation.isGroup ? null : _item.customer;
+
+  /// Được đổi phụ trách / giao / bớt người: theo máy chủ (access) nếu đã tải, không thì theo dòng danh sách.
+  bool get _canShare => _access?.canShare ?? _item.customer?.canShare ?? false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadAccess();
     widget.directory?.refreshCaps().then((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _loadAccess() async {
+    final customer = _directCustomer;
+    final dir = widget.directory;
+    if (customer == null || dir == null) return;
+    try {
+      final a = await dir.access(customer.id);
+      if (mounted) setState(() => _access = a);
+    } catch (_) {
+      // Máy chủ cũ chưa có route: giữ mục "Cùng xem" ẩn, các nút vẫn theo dòng danh sách.
+    }
+  }
+
+  ConnectStaffActionRunner get _runner => ConnectStaffActionRunner(
+    item: _item,
+    inbox: widget.inbox,
+    directory: widget.directory,
+    onOpenConversation: _openConversation,
+    colleagueIds: {for (final c in _access?.colleagues ?? const <ConnectColleague>[]) c.userId},
+    selfId: widget.selfId,
+  );
+
+  /// Mở hội thoại khác (nhóm vừa tạo): đóng màn thông tin rồi mở.
+  Future<void> _openConversation(String id) async {
+    final open = widget.onOpenConversation;
+    if (open == null) return;
+    if (mounted) Navigator.of(context).pop();
+    await open(id);
+  }
+
+  /// Chạy một thao tác dùng chung; có đổi thì tải lại phụ trách/cùng xem và báo danh sách.
+  Future<void> _runAction(ConnectStaffAction a) async {
+    final changed = await _runner.run(context, a);
+    if (!changed || !mounted) return;
+    widget.onChanged?.call();
+    if (a == ConnectStaffAction.assign) await _refreshItem();
+    await _loadAccess();
+  }
+
+  /// Tải lại hội thoại (người phụ trách mới) sau khi đổi phụ trách.
+  Future<void> _refreshItem() async {
+    try {
+      final fresh = await widget.inbox.conversation(_id);
+      if (mounted) setState(() => _item = fresh);
+    } catch (_) {}
   }
 
   @override
@@ -142,46 +200,34 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     ?..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
 
-  /// Nút nhanh CHỈ nhân viên: giao trao đổi, mời đồng nghiệp, chuyển phụ trách, gửi lại link. Ẩn khi thiếu quyền / backend chưa hỗ trợ.
-  List<Widget> _quickActions(ConnectCustomerInfo? customer) {
+  /// Nút nhanh CHỈ nhân viên (cùng bộ thao tác với đầu khung chat và menu nhấn giữ): giao trao đổi, mời đồng nghiệp, chuyển phụ trách,
+  /// tạo nhóm, cấp lại link vào / gửi lại link. Ẩn khi thiếu quyền / backend chưa hỗ trợ.
+  List<Widget> _quickActions() {
     final dir = widget.directory;
     if (dir == null) return const [];
-    final caps = dir.caps;
-    final canShare = caps.share && (customer?.canShare ?? false);
-    final canResend = caps.create && customer != null && (customer.pending || !customer.reach.canNotify);
+    final actions = connectStaffActionsFor(_item, dir.caps, canManage: widget.canManage, selfId: widget.selfId, canShare: _canShare, blocked: _blocked);
+    const keys = {
+      ConnectStaffAction.share: Key('actShare'),
+      ConnectStaffAction.assign: Key('actTransfer'),
+      ConnectStaffAction.createGroup: Key('actCreateGroup'),
+      ConnectStaffAction.reentry: Key('reentryLink'),
+      ConnectStaffAction.resend: Key('resendLink'),
+    };
     return [
-      if (canShare)
-        ChatInfoQuickAction(key: const Key('actShare'), icon: LucideIcons.share2, label: 'connect.customers.share'.tr(), onTap: () => _pickAndRun(multi: true, title: 'connect.customers.share'.tr(), run: (ids) => dir.share(customer!.id, userIds: ids))),
-      if (caps.share && widget.canManage)
-        ChatInfoQuickAction(key: const Key('actInvite'), icon: LucideIcons.userPlus, label: 'connect.customers.invite'.tr(), onTap: () => _pickAndRun(multi: true, title: 'connect.customers.invite'.tr(), run: (ids) => dir.inviteColleagues(_id, userIds: ids))),
-      if (caps.transfer && (customer?.canShare ?? false))
-        ChatInfoQuickAction(key: const Key('actTransfer'), icon: LucideIcons.arrowLeftRight, label: 'connect.customers.transfer'.tr(), onTap: () => _pickAndRun(multi: false, title: 'connect.customers.transfer'.tr(), run: (ids) => dir.transferOwner(customer!.id, ids.first))),
-      if (canResend) ChatInfoQuickAction(key: const Key('resendLink'), icon: LucideIcons.link2, label: 'connect.reach.resend'.tr(), onTap: _resend),
+      for (final a in actions)
+        if (keys[a] != null) ChatInfoQuickAction(key: keys[a], icon: connectStaffActionIcon(a), label: connectStaffActionLabel(a), onTap: () => _runAction(a)),
     ];
   }
 
-  Future<void> _pickAndRun({required bool multi, required String title, required Future<void> Function(List<String> ids) run}) async {
-    final ids = await pickColleagues(context, widget.inbox, multiple: multi, title: title);
-    if (ids == null || ids.isEmpty) return;
+  /// Bớt một đồng nghiệp cùng xem / thu hồi một lượt giao.
+  Future<void> _removeAccess(Future<void> Function() call) async {
     try {
-      await run(ids);
+      await call();
       widget.onChanged?.call();
       if (mounted) setState(() => _error = null);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
-    }
-  }
-
-  /// Gửi lại link: máy chủ cấp link mới, sao chép để dán vào Zalo/SMS.
-  Future<void> _resend() async {
-    final customer = _item.customer;
-    if (customer == null) return;
-    try {
-      final link = await widget.directory!.resendLink(customer.id);
-      if (link.isNotEmpty) await Clipboard.setData(ClipboardData(text: link));
-      if (mounted) _snack('connect.inbox.info.link_copied'.tr());
-    } catch (_) {
-      if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
+      await _loadAccess();
+    } catch (e) {
+      if (mounted) setState(() => _error = connectActionError(e));
     }
   }
 
@@ -282,7 +328,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     final c = _item.conversation;
     final enabled = widget.canManage && !_busy;
     final dir = widget.directory;
-    final actions = _quickActions(customer);
+    final actions = _quickActions();
     final groupCustomers = c.isGroup && (dir?.caps.message ?? false) ? c.participants.where((p) => !p.isStaff).toList() : const <ConnectParticipant>[];
     return ChatInfoScaffold(
       title: 'connect.inbox.info.title'.tr(),
@@ -329,7 +375,9 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                 ],
               ),
             ),
-            ChatInfoField(label: 'connect.inbox.assignee'.tr(), child: _assignee(enabled)),
+            // Người phụ trách: người quản lý hộp thư hoặc người được chia sẻ khách này đổi được (như web).
+            ChatInfoField(label: 'connect.inbox.assignee'.tr(), child: _assignee((_canShare || (widget.canManage && (_item.assigneeId ?? '').isEmpty) || (widget.canManage && _directCustomer == null)) && !_busy)),
+            if (_directCustomer != null && _access != null) ChatInfoField(label: 'connect.actions.watchers'.tr(), child: _watchers(_directCustomer!, _access!)),
             if (customer != null) ChatInfoField(label: 'connect.inbox.info.share'.tr(), child: _share(customer)),
             if (_labels.isNotEmpty)
               ChatInfoField(
@@ -500,6 +548,65 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     );
   }
 
+  /// "Cùng xem": đồng nghiệp cùng xem và trả lời khách (khách chỉ thấy người đã nhắn) + các lượt giao trao đổi. Người được chia sẻ khách
+  /// bớt được bất kỳ ai và thêm người; mỗi người tự rời được (bớt chính mình).
+  Widget _watchers(ConnectCustomerInfo customer, ConnectCustomerAccess access) {
+    final ownerId = _item.assigneeId ?? access.ownerUserId;
+    final self = widget.selfId ?? '';
+    final colleagues = [for (final c in access.colleagues) if (c.userId != ownerId) c];
+    final canAdd = _canShare;
+    Widget chip({required Key key, required String label, String? tooltip, VoidCallback? onDeleted}) => Chip(
+      key: key,
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      labelStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
+      backgroundColor: WebPalette.neutral100,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      deleteIcon: onDeleted == null ? null : const Icon(LucideIcons.x, size: 15),
+      deleteButtonTooltipMessage: tooltip,
+      onDeleted: onDeleted,
+    );
+    final chips = <Widget>[
+      for (final c in colleagues)
+        chip(
+          key: Key('watcher_${c.userId}'),
+          label: c.name,
+          tooltip: 'connect.actions.remove_watcher'.tr(args: {'name': c.name}),
+          onDeleted: _canShare || c.userId == self ? () => _removeAccess(() => widget.directory!.removeColleague(_id, c.userId)) : null,
+        ),
+      for (final s in access.shares)
+        chip(
+          key: Key('share_${s.id}'),
+          label: s.unit ? 'connect.actions.unit_share'.tr(args: {'name': s.granteeName}) : s.granteeName,
+          tooltip: 'connect.actions.revoke_share'.tr(args: {'name': s.granteeName}),
+          onDeleted: _canShare ? () => _removeAccess(() => widget.directory!.unshare(customer.id, s.id)) : null,
+        ),
+    ];
+    return Wrap(
+      spacing: 6,
+      runSpacing: 0,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (chips.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text('connect.actions.watchers_none'.tr(), key: const Key('watchersNone'), style: const TextStyle(color: WebPalette.neutral500)),
+          ),
+        ...chips,
+        if (canAdd)
+          IconButton(
+            key: const Key('watcherAdd'),
+            tooltip: 'connect.actions.add_watcher'.tr(),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            icon: const Icon(LucideIcons.plus, size: 18, color: WebPalette.info500),
+            onPressed: () => _runAction(ConnectStaffAction.share),
+          ),
+      ],
+    );
+  }
+
   Widget _assignee(bool enabled) {
     return DropdownButtonHideUnderline(
       child: DropdownButton<String?>(
@@ -517,7 +624,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             ? (v) => _run(
                 () => widget.inbox.assign(_id, v),
                 () => v == null ? _item.copyWith(clearAssignee: true) : _item.copyWith(assigneeId: v, assigneeName: _staff.firstWhere((s) => s.id == v).name),
-              )
+              ).then((_) => _loadAccess())
             : null,
       ),
     );

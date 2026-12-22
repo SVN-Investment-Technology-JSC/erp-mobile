@@ -225,6 +225,38 @@ ConnectDirectoryCustomer parseDirectoryCustomer(Object? raw) {
   );
 }
 
+/// `GET customers/:id/access`: phụ trách, đồng nghiệp cùng xem (`colleagues`), lượt giao trao đổi (`shares`).
+ConnectCustomerAccess parseCustomerAccess(Object? raw) {
+  final j = asMap(raw);
+  return ConnectCustomerAccess(
+    shareLevel: shareLevelOf(j['shareLevel']),
+    ownerUserId: str(j['ownerUserId']),
+    ownerName: str(j['ownerName']),
+    canShare: j['canShare'] == true,
+    colleagues: [
+      for (final c in asList(j['colleagues']))
+        if (str(asMap(c)['userId']) != null) ConnectColleague(userId: str(asMap(c)['userId'])!, name: str(asMap(c)['name']) ?? ''),
+    ],
+    shares: [
+      for (final s in asList(j['shares']))
+        if (str(asMap(s)['id']) != null)
+          ConnectCustomerShare(
+            id: str(asMap(s)['id'])!,
+            granteeName: str(asMap(s)['granteeName']) ?? '',
+            unit: asMap(s)['granteeType'] == 'unit',
+            note: str(asMap(s)['note']),
+            expiresAt: date(asMap(s)['expiresAt']),
+          ),
+    ],
+  );
+}
+
+ConnectZaloSend zaloSendOf(Object? v) => switch (str(v)) {
+  'sent' => ConnectZaloSend.sent,
+  'failed' => ConnectZaloSend.failed,
+  _ => ConnectZaloSend.off,
+};
+
 ConnectInboxStatus statusOf(Object? v) => switch (v?.toString()) {
   'pending' => ConnectInboxStatus.pending,
   'resolved' => ConnectInboxStatus.resolved,
@@ -260,11 +292,7 @@ ConnectQuickInvite parseQuickInvite(Object? raw, {required String selfId, requir
     title: item?.conversation.title ?? '',
     item: item,
     link: path == null || path.isEmpty ? null : linkOf(path),
-    zalo: switch (str(j['zalo'])) {
-      'sent' => ConnectZaloSend.sent,
-      'failed' => ConnectZaloSend.failed,
-      _ => ConnectZaloSend.off,
-    },
+    zalo: zaloSendOf(j['zalo']),
     phone: item?.customer?.phone,
   );
 }

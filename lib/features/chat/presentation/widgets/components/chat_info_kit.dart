@@ -172,6 +172,7 @@ class ChatInfoQuickAction extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: WebPalette.neutral600),
             ),
           ],

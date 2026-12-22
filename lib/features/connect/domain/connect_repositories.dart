@@ -295,4 +295,16 @@ abstract class ConnectCustomerDirectoryRepository {
 
   /// "Nhắn riêng" từ nhóm khi cùng nhóm với khách (cần `connect.customer.message` hoặc trong phạm vi).
   Future<String> messagePrivately(String customerId);
+
+  /// Phạm vi xem khách (`GET customers/:id/access`): phụ trách, đồng nghiệp cùng xem, các lượt giao trao đổi, có được đổi không.
+  Future<ConnectCustomerAccess> access(String customerId);
+
+  /// Bớt một đồng nghiệp khỏi hội thoại với khách (`DELETE conversations/:id/colleagues/:userId`).
+  Future<void> removeColleague(String conversationId, String userId);
+
+  /// Thu hồi một lượt giao trao đổi (`DELETE customers/:id/shares/:shareId`).
+  Future<void> unshare(String customerId, String shareId);
+
+  /// "Cấp lại link vào" (`POST customers/:id/reentry-link`): khách đã vào mất phiên/đổi máy; [sendZalo] gửi luôn qua Zalo OA tới số của khách.
+  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false});
 }

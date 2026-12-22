@@ -13,6 +13,7 @@ import '../../domain/connect_repositories.dart';
 import '../chat/connect_chat_thread_backend.dart';
 import 'connect_case_banner.dart';
 import 'connect_inbox_detail_sheet.dart';
+import 'connect_staff_actions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -41,7 +42,11 @@ Future<void> openConnectStaffThread(
     selfId: selfId,
     participants: c.participants,
     isGroup: c.isGroup,
+    // Đã đọc xong ở máy chủ: số chưa đọc ở huy hiệu chat, tab Nội bộ / Khách hàng và mục Khách hàng giảm ngay.
+    onRead: ConnectInboxAccess.requestRefresh,
   );
+  final canManage = ConnectInboxAccess.canManage(auth);
+  void openInfo(BuildContext ctx) => showConnectInboxDetailSheet(ctx, item: item, inbox: repo, canManage: canManage, onChanged: () => onChanged?.call(), directory: services.directory, onOpenConversation: open, chat: chatRepo, selfId: selfId);
   await Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => ChatThreadScreen(
@@ -56,12 +61,34 @@ Future<void> openConnectStaffThread(
           selfId: selfId,
           onChanged: () => onChanged?.call(),
           trailing: Builder(
-            builder: (ctx) => IconButton(
-              key: const Key('inboxDetailButton'),
-              tooltip: 'connect.inbox.detail'.tr(),
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
-              onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: repo, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => onChanged?.call(), directory: services.directory, onOpenConversation: open, chat: chatRepo, selfId: selfId),
+            builder: (ctx) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Phụ trách & chia sẻ: đổi người phụ trách, giao trao đổi, mời đồng nghiệp, tạo nhóm, cấp lại link vào (cùng bộ với web).
+                IconButton(
+                  key: const Key('staffActionsButton'),
+                  tooltip: 'connect.actions.title'.tr(),
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+                  icon: const Icon(LucideIcons.userRoundCog, size: 22, color: WebPalette.neutral600),
+                  onPressed: () => showConnectStaffActionsSheet(
+                    ctx,
+                    item: item,
+                    canManage: canManage,
+                    inbox: repo,
+                    directory: services.directory,
+                    onOpenConversation: open,
+                    onInfo: () => openInfo(ctx),
+                    onChanged: () => onChanged?.call(),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('inboxDetailButton'),
+                  tooltip: 'connect.inbox.detail'.tr(),
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
+                  icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
+                  onPressed: () => openInfo(ctx),
+                ),
+              ],
             ),
           ),
         ),
@@ -71,6 +98,7 @@ Future<void> openConnectStaffThread(
       ),
     ),
   );
+  ConnectInboxAccess.requestRefresh();
   onChanged?.call();
 }
 

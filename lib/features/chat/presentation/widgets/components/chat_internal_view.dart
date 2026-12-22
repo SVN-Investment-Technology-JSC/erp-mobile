@@ -24,9 +24,13 @@ import 'chat_conversation_actions.dart';
 import '../../screens/chat_thread_screen.dart';
 import '../dialogs/create_group_dialog.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import '../../../../connect/data/connect_inbox_access.dart';
+import '../../../../connect/data/connect_services.dart';
 import '../../../../connect/domain/connect_models.dart';
 import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
+import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
+import '../../../../connect/presentation/inbox/connect_staff_actions.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../thread/chat_list_entries.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -120,6 +124,38 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   Future<void> _openCustomer(ConnectInboxItem item) async {
     await openConnectStaffThread(context, item, inbox: _customers.inbox, chat: _customers.chat, onChanged: () => unawaited(_customers.reload()));
     _rebindDrafts();
+  }
+
+  /// Nhấn giữ dòng khách (như menu nhấn giữ của chat nội bộ): phụ trách, giao trao đổi, mời đồng nghiệp, tạo nhóm, cấp lại link vào, thông tin.
+  Future<void> _customerActions(ConnectInboxItem item) async {
+    final auth = context.read<AuthProvider>();
+    final canManage = ConnectInboxAccess.canManage(auth);
+    Future<void> openById(String id) async {
+      await _customers.reload();
+      if (!mounted) return;
+      await openConnectStaffThreadById(context, id, inbox: _customers.inbox, chat: _customers.chat, onChanged: () => unawaited(_customers.reload()));
+      _rebindDrafts();
+    }
+
+    await showConnectStaffActionsSheet(
+      context,
+      item: item,
+      canManage: canManage,
+      inbox: _customers.inbox,
+      onOpenConversation: openById,
+      onInfo: () => showConnectInboxDetailSheet(
+        context,
+        item: item,
+        inbox: _customers.inbox,
+        canManage: canManage,
+        onChanged: () => unawaited(_customers.reload()),
+        directory: (ConnectServices.instance..ensureReady()).directory,
+        onOpenConversation: openById,
+        chat: _customers.chat,
+        selfId: auth.userId,
+      ),
+      onChanged: () => unawaited(_customers.reload()),
+    );
   }
 
   /// "Mời khách": nhập SĐT -> link/QR (Zalo OA tự gửi khi đã cấu hình); khách vào là hiện trong danh sách này.
@@ -408,6 +444,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                       selfId: myUserId,
                       timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
                       onTap: () => _openCustomer(item),
+                      onLongPress: () => _customerActions(item),
                     ),
                   ),
                 },

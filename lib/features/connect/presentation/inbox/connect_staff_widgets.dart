@@ -103,10 +103,12 @@ class ConnectReachRow extends StatelessWidget {
 }
 
 /// Chọn đồng nghiệp (một hoặc nhiều) từ danh sách có thể phân công. Trả mã đã chọn; null nếu huỷ.
-Future<List<String>?> pickColleagues(BuildContext context, ConnectInboxRepository inbox, {bool multiple = true, String? title}) async {
+/// [exclude]: người đã có (đang phụ trách, đã cùng xem) không hiện lại. [note] (chỉ khi chọn nhiều): thêm ô "Lời nhắn" trên nút tiếp tục,
+/// người gọi đọc chữ trong đó.
+Future<List<String>?> pickColleagues(BuildContext context, ConnectInboxRepository inbox, {bool multiple = true, String? title, Set<String> exclude = const {}, TextEditingController? note}) async {
   List<ConnectStaffMember> staff;
   try {
-    staff = await inbox.listAssignableStaff();
+    staff = [for (final m in await inbox.listAssignableStaff()) if (!exclude.contains(m.id)) m];
   } catch (_) {
     staff = const [];
   }
@@ -118,7 +120,9 @@ Future<List<String>?> pickColleagues(BuildContext context, ConnectInboxRepositor
     useSafeArea: true,
     backgroundColor: Colors.white,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setS) => Column(
+      builder: (ctx, setS) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(padding: const EdgeInsets.all(16), child: Align(alignment: Alignment.centerLeft, child: Text(title ?? 'connect.pick.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ConnectStyle.ink)))),
@@ -129,17 +133,31 @@ Future<List<String>?> pickColleagues(BuildContext context, ConnectInboxRepositor
                 if (staff.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text('connect.pick.empty'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.muted))),
                 for (final m in staff)
                   multiple
-                      ? CheckboxListTile(key: Key('pick_${m.id}'), value: picked.contains(m.id), title: Text(m.name), onChanged: (v) => setS(() => v == true ? picked.add(m.id) : picked.remove(m.id)))
-                      : ListTile(key: Key('pick_${m.id}'), minTileHeight: 52, title: Text(m.name), onTap: () => Navigator.pop(ctx, [m.id])),
+                      ? CheckboxListTile(key: Key('pick_${m.id}'), value: picked.contains(m.id), title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis), onChanged: (v) => setS(() => v == true ? picked.add(m.id) : picked.remove(m.id)))
+                      : ListTile(key: Key('pick_${m.id}'), minTileHeight: 52, title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => Navigator.pop(ctx, [m.id])),
               ],
             ),
           ),
+          if (multiple && note != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                key: const Key('pickNote'),
+                controller: note,
+                minLines: 1,
+                maxLines: 3,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: ConnectStyle.field('connect.actions.note'.tr()),
+              ),
+            ),
           if (multiple)
             Padding(
               padding: const EdgeInsets.all(16),
               child: FilledButton(key: const Key('pickOk'), style: ConnectStyle.primaryButton(), onPressed: picked.isEmpty ? null : () => Navigator.pop(ctx, picked.toList()), child: Text('connect.common.continue'.tr())),
             ),
         ],
+        ),
       ),
     ),
   );

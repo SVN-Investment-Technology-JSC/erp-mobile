@@ -95,6 +95,13 @@ class MockConnectBackend {
   bool captchaRequired = false;
   final List<(String, String)> shares = [];
 
+  /// Đồng nghiệp cùng xem theo hội thoại (mời đồng nghiệp) và lượt giao trao đổi theo khách (mục "Cùng xem").
+  final Map<String, Map<String, String>> colleagues = {};
+  final Map<String, List<ConnectCustomerShare>> customerShares = {};
+
+  /// Lời nhắn của lần "Giao trao đổi" (mời đồng nghiệp) gần nhất.
+  String? lastColleagueNote;
+
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
   final List<String> calls = [];
 
@@ -702,6 +709,9 @@ class MockConnectChatRepository implements ConnectChatRepository {
     if (c == null) return;
     (_t.reads[conversationId] ??= {})[_me] = DateTime.now();
     if (side == MockConnectSide.customer) _t.conversations[conversationId] = c.copyWith(unreadCount: 0, markedUnread: false);
+    // Nhân viên đọc: hết chưa đọc ở hộp thư (`GET unread`, `chat-list`).
+    final i = _t.inbox[conversationId];
+    if (side == MockConnectSide.staff && i != null) _t.inbox[conversationId] = i.copyWith(conversation: i.conversation.copyWith(unreadCount: 0, markedUnread: false));
     backend.events.add(ConnectEvent(ConnectEventKind.read, conversationId: conversationId, participantId: _me, tenantCode: _code));
   });
 
@@ -1197,13 +1207,65 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
     return id;
   });
 
-  @override
-  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) =>
-      backend.run('dir.share', () => backend.shares.add((customerId, userIds.join(','))));
+  static String _staffName(String id) => id == MockConnectBackend.staffId ? 'Nguyễn Văn An' : id == 'staff-2' ? 'Trần Thị Bích' : id;
 
   @override
-  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) =>
-      backend.run('dir.inviteColleagues', () => backend.shares.add((conversationId, 'invite:${userIds.join(',')}')));
+  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) => backend.run('dir.share', () {
+    backend.shares.add((customerId, userIds.join(',')));
+    final list = backend.customerShares.putIfAbsent(customerId, () => []);
+    for (final u in userIds) {
+      list.add(ConnectCustomerShare(id: backend.nextId('share'), granteeName: _staffName(u), note: note));
+    }
+  });
+
+  @override
+  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) => backend.run('dir.inviteColleagues', () {
+    backend.shares.add((conversationId, 'invite:${userIds.join(',')}'));
+    backend.lastColleagueNote = note;
+    final map = backend.colleagues.putIfAbsent(conversationId, () => {});
+    for (final u in userIds) {
+      map[u] = _staffName(u);
+    }
+  });
+
+  @override
+  Future<ConnectCustomerAccess> access(String customerId) => backend.run('dir.access', () {
+    final item = _t.inbox.values.where((i) => i.customer?.id == customerId && !i.conversation.isGroup).firstOrNull;
+    final conv = item?.conversation.id;
+    return ConnectCustomerAccess(
+      shareLevel: item?.customer?.shareLevel ?? ConnectShareLevel.private,
+      ownerUserId: item?.assigneeId,
+      ownerName: item?.assigneeName,
+      canShare: item?.customer?.canShare ?? true,
+      colleagues: [
+        if (item?.assigneeId != null) ConnectColleague(userId: item!.assigneeId!, name: item.assigneeName ?? ''),
+        for (final e in (backend.colleagues[conv] ?? const <String, String>{}).entries) ConnectColleague(userId: e.key, name: e.value),
+      ],
+      shares: List.of(backend.customerShares[customerId] ?? const []),
+    );
+  });
+
+  @override
+  Future<void> removeColleague(String conversationId, String userId) => backend.run('dir.removeColleague', () {
+    backend.colleagues[conversationId]?.remove(userId);
+  });
+
+  @override
+  Future<void> unshare(String customerId, String shareId) => backend.run('dir.unshare', () {
+    backend.customerShares[customerId]?.removeWhere((s) => s.id == shareId);
+  });
+
+  @override
+  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false}) => backend.run('dir.reentry', () {
+    final code = backend.nextId('VL');
+    backend.inviteTenant[code] = MockConnectBackend.staffTenant;
+    if (sendZalo && backend.zaloAutoAvailable) backend.zaloSent.add(customerId);
+    return ConnectReentryLink(
+      link: '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code',
+      expiresAt: DateTime.now().add(const Duration(days: 7)),
+      zalo: !sendZalo ? ConnectZaloSend.off : (backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.failed),
+    );
+  });
 
   @override
   Future<void> transferOwner(String customerId, String userId) => backend.run('dir.transfer', () {
