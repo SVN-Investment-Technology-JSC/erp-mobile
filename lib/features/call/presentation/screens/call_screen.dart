@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../domain/call_audio_logic.dart';
+import '../../domain/call_connect_logic.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
@@ -15,6 +16,7 @@ import '../../domain/call_video_layout.dart';
 import '../../domain/meeting_logic.dart';
 import '../call_headset_watcher.dart';
 import '../call_service.dart';
+import '../call_status_text.dart';
 import '../widgets/call_audio_route_sheet.dart';
 import '../widgets/call_chat_sheet.dart';
 import '../widgets/call_people_sheets.dart';
@@ -467,7 +469,15 @@ class _JoiningView extends StatelessWidget {
               style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            Text(controller.isConnectingRemote ? 'Đang kết nối...' : (controller.isMeeting ? 'meeting.joining'.tr() : 'Đang vào cuộc gọi...'), style: const TextStyle(color: WebPalette.neutral300)),
+            Text(
+              controller.connectAttempt > 1
+                  ? 'Mạng chậm, đang thử kết nối lại…'
+                  : controller.isConnectingRemote
+                      ? 'Đang kết nối…'
+                      : (controller.isMeeting ? 'meeting.joining'.tr() : 'Đang vào cuộc gọi...'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: WebPalette.neutral300),
+            ),
             const SizedBox(height: 30),
             _ControlButton(icon: LucideIcons.phoneOff, label: controller.isMeeting ? 'meeting.leave'.tr() : 'Rời cuộc gọi', danger: true, onTap: () => unawaited(controller.hangup())),
           ],
@@ -502,7 +512,25 @@ class _EndedView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Đóng')),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                // Không kết nối được / mất kết nối: gọi lại ngay (như Zalo), không bắt người dùng tìm lại hội thoại.
+                if (callEndOffersCallBack(controller.ended?.reason) && controller.call != null && !controller.isMeeting)
+                  FilledButton.icon(
+                    key: const Key('callEndedCallBack'),
+                    style: FilledButton.styleFrom(backgroundColor: WebPalette.success500X10b981, foregroundColor: Colors.white),
+                    onPressed: () {
+                      if (!CallService.instance.callBack()) Navigator.of(context).maybePop();
+                    },
+                    icon: const Icon(LucideIcons.phone),
+                    label: const Text('Gọi lại'),
+                  ),
+                FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Đóng')),
+              ],
+            ),
           ],
         ),
       ),
@@ -554,15 +582,9 @@ class _InCallViewState extends State<_InCallView> {
     super.dispose();
   }
 
-  String _status() {
-    if (c.connection == CallConnection.reconnecting) return 'Đang nối lại...';
-    if (c.connection == CallConnection.connecting) return 'Đang kết nối...';
-    // Họp: tính giờ từ lúc phòng mở (không có người "bắt máy").
-    final started = c.call?.answeredAt ?? (c.isMeeting ? c.call?.startedAt : null);
-    final answered = started != null ? DateTime.tryParse(started) : null;
-    if (answered == null) return c.isMeeting ? '' : 'Đang gọi...';
-    return formatCallDuration(DateTime.now().difference(answered));
-  }
+  /// Theo tiếng thật: "Đang gọi…" → (bên kia bắt máy) "Đang kết nối…" → (có tiếng của họ) đồng hồ; mất mạng giữa chừng →
+  /// "Đang kết nối lại…". Họp: tính giờ từ lúc phòng mở.
+  String _status() => callStatusText(c);
 
   String _nameFor(CallParticipantView p) {
     final name = c.nameOf(p.identity);
@@ -631,7 +653,7 @@ class _InCallViewState extends State<_InCallView> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: c.connection == CallConnection.reconnecting || c.networkWeak
+                                color: callStatusIsWarning(c) || c.networkWeak
                                     ? WebPalette.primary500Xfbbf24
                                     : WebPalette.neutral300,
                                 fontSize: 12.5,

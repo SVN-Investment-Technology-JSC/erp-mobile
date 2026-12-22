@@ -13,7 +13,11 @@ class CallVoipAction {
     this.expiresAtMs = 0,
     this.conversationId = '',
     this.video = false,
+    this.atMs = 0,
   });
+
+  /// Giờ người dùng bấm trên màn CallKit (native ghi, ms epoch); 0 = không rõ. Dùng cho đo đạc (bấm Nghe → có tiếng).
+  final int atMs;
 
   final String callId;
 
@@ -42,6 +46,7 @@ class CallVoipAction {
       return null;
     }
     final expires = raw['expiresAtMs'];
+    final at = raw['atMs'];
     return CallVoipAction(
       callId: callId,
       action: action,
@@ -49,7 +54,16 @@ class CallVoipAction {
       expiresAtMs: expires is num ? expires.toInt() : int.tryParse('$expires') ?? 0,
       conversationId: conversationId,
       video: raw['video'] == true || raw['video']?.toString() == 'true',
+      atMs: at is num ? at.toInt() : int.tryParse('${at ?? ''}') ?? 0,
     );
+  }
+
+  /// Giờ bấm (máy) nếu native có ghi và hợp lý (không ở tương lai, không quá 10 phút trước [now]).
+  DateTime? tappedAt(DateTime now) {
+    if (atMs <= 0) return null;
+    final at = DateTime.fromMillisecondsSinceEpoch(atMs);
+    if (at.isAfter(now.add(const Duration(seconds: 5))) || now.difference(at) > const Duration(minutes: 10)) return null;
+    return at;
   }
 }
 
@@ -87,6 +101,11 @@ class CallVoipIos {
   /// Gọi khi có thao tác mới trên màn hình CallKit (người nghe gọi [takePending] để lấy).
   static void Function()? onPending;
 
+  /// Gói VoIP vừa đến khi Dart đang chạy: [callKit] = `false` → app ĐANG MỞ (native không hiện CallKit, màn trong app lo) — nhặt
+  /// cuộc đang đổ chuông NGAY phòng khi socket đang đứt (không để cuộc gọi đến "mất tích"); `true` → app ở nền, CallKit đang đổ
+  /// chuông — nhặt cuộc để khởi động trước trong lúc đổ chuông và hỏi máy chủ (gói đến muộn của cuộc đã kết thúc thì tắt chuông).
+  static void Function(String callId, bool callKit)? onIncomingPush;
+
   static Future<void> init() async {
     if (!supported || _initialized) return;
     _initialized = true;
@@ -99,6 +118,11 @@ class CallVoipIos {
           onTokenChanged?.call();
         case 'onPending':
           onPending?.call();
+        case 'onIncomingPush':
+          final args = call.arguments;
+          final callId = args is Map ? args['callId']?.toString() ?? '' : '';
+          final callKit = args is Map && (args['callKit'] == true || args['callKit']?.toString() == 'true');
+          if (callId.isNotEmpty) onIncomingPush?.call(callId, callKit);
       }
       return null;
     });
@@ -124,6 +148,30 @@ class CallVoipIos {
     } catch (e) {
       debugPrint('[CallVoip] isAnswered failed: $e');
       return false;
+    }
+  }
+
+  /// Các cuộc CallKit đang ĐỔ CHUÔNG (chưa bấm Nghe) trên máy này — để Dart hỏi máy chủ và tắt chuông "ma" của cuộc đã kết thúc
+  /// (gói huỷ chuông bị lỡ khi app đang tắt). Bản native cũ / lỗi → rỗng.
+  static Future<List<String>> ringingCalls() async {
+    if (!supported) return const [];
+    try {
+      final raw = await _channel.invokeMethod<List<Object?>>('ringingCalls');
+      return [for (final item in raw ?? const <Object?>[]) if (item is String && item.isNotEmpty) item];
+    } catch (e) {
+      debugPrint('[CallVoip] ringingCalls failed: $e');
+      return const [];
+    }
+  }
+
+  /// Cuộc máy này đang ở trong (`null` = rảnh): gói VoIP của cuộc KHÁC đến lúc này được báo cho CallKit rồi kết thúc ngay (máy bận),
+  /// không đổ chuông chồng lên cuộc đang gọi. Native giữ trong bộ nhớ (app khởi động lại thì rảnh).
+  static Future<void> setActiveCall(String? callId) async {
+    if (!supported) return;
+    try {
+      await _channel.invokeMethod<void>('setActiveCall', {'callId': callId ?? ''});
+    } catch (e) {
+      debugPrint('[CallVoip] setActiveCall failed: $e');
     }
   }
 

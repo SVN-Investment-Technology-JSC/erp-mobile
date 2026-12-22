@@ -1,17 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/utils/app_toast.dart';
+import '../../auth/presentation/providers/auth_provider.dart';
 import '../../chat/data/models/chat_models.dart';
 import '../../chat/presentation/providers/chat_provider.dart';
 import '../../chat/presentation/thread/chat_thread_parts.dart' show chatSenderName;
 import '../../notifications/data/services/push_notification_service.dart';
 import '../data/call_api_client.dart';
 import '../data/call_push_store.dart';
+import '../data/call_warmup.dart';
 import '../data/staff_call_binding.dart';
 import '../data/meeting_api_client.dart';
 import '../domain/meeting_api.dart';
@@ -20,7 +25,9 @@ import '../domain/call_accept_logic.dart';
 import '../domain/call_api.dart';
 import '../domain/call_audio_logic.dart';
 import '../domain/call_binding.dart';
+import '../domain/call_connect_logic.dart';
 import '../domain/call_controller.dart';
+import '../domain/call_telemetry.dart';
 import '../domain/call_keep_awake.dart';
 import '../domain/call_incoming_logic.dart';
 import '../domain/call_ringing_logic.dart';
@@ -206,6 +213,12 @@ class CallService with WidgetsBindingObserver {
     PushNotificationService.callPushForegroundHandler = _onForegroundPush;
     PushNotificationService.callMissedForegroundHandler = _onMissedPush;
     CallVoipIos.onPending = () => unawaited(_drainVoip());
+    CallVoipIos.onIncomingPush = (callId, callKit) {
+      unawaited(pickupRinging(force: true));
+      if (callKit) {
+        unawaited(_verifyCallKitRinging().catchError((Object e) => debugPrint('[Call] verify CallKit ringing failed: $e')));
+      }
+    };
     final c = CallController(
       me: userId,
       api: binding.api,
@@ -215,6 +228,13 @@ class CallService with WidgetsBindingObserver {
     );
     c.addListener(_onControllerChanged);
     c.onMissedCall = _onMissedCall;
+    final sink = binding.telemetry;
+    final telemetry = sink == null ? null : CallTelemetry(sink: sink, context: _telemetryContext);
+    _telemetry = telemetry;
+    if (telemetry != null) {
+      c.onTelemetry = (callId, stage, {detail, at}) => telemetry.record(callId, stage, detail: detail, at: at);
+    }
+    c.onIncomingShown = (call) => _warmUpForIncoming(c, call);
     controller.value = c;
     _lastPhase = CallPhase.idle;
     unawaited(_loadPrefs(c));
@@ -291,6 +311,85 @@ class CallService with WidgetsBindingObserver {
   /// Kéo socket nối lại ngay (bỏ nhịp lùi dần) khi người dùng thao tác với cuộc gọi đến từ thông báo / CallKit.
   void _kickRealtime() => _binding?.reconnectNow();
 
+  /* ------------------------------------------------------------ đo đạc + nối sẵn khi đổ chuông */
+
+  CallTelemetry? _telemetry;
+  static String? _appVersion;
+
+  Future<CallTelemetryContext> _telemetryContext() async {
+    var version = _appVersion;
+    if (version == null) {
+      try {
+        final info = await PackageInfo.fromPlatform();
+        version = '${info.version}+${info.buildNumber}';
+      } catch (_) {
+        version = 'unknown';
+      }
+      _appVersion = version;
+    }
+    var network = 'unknown';
+    try {
+      final results = await Connectivity().checkConnectivity().timeout(const Duration(seconds: 1));
+      network = callTelemetryNetwork(results.map((r) => r.name));
+    } catch (_) {}
+    final platform = Platform.isIOS ? 'ios' : (Platform.isAndroid ? 'android' : Platform.operatingSystem);
+    return CallTelemetryContext(platform: platform, appVersion: version, network: network);
+  }
+
+  DateTime? _warmedAt;
+
+  /// Có cuộc gọi đến (hộp Nhận/Từ chối vừa hiện): TRONG LÚC ĐỔ CHUÔNG làm trước những gì có thể để bấm Nghe là vào ngay —
+  /// làm mới phiên đăng nhập nếu sắp hết hạn (khỏi chờ làm mới lúc nhận), hâm nóng kết nối REST (lần nhận dùng lại kết nối TLS
+  /// đang mở), hâm nóng đường tới máy chủ cuộc gọi (DNS/TLS, đánh thức 4G), kéo socket nối lại. KHÔNG vào phòng (bên gọi coi
+  /// "thấy người kia trong phòng" là đã nghe máy). Bắn rồi quên, lỗi nào cũng bỏ qua.
+  void _warmUpForIncoming(CallController c, CallState call) {
+    final now = DateTime.now();
+    final last = _warmedAt;
+    if (last != null && now.difference(last) < const Duration(seconds: 8)) return;
+    _warmedAt = now;
+    if (!isCustomer) unawaited(AuthProvider.refreshIfExpiringSoon().then((_) {}, onError: (Object _) {}));
+    unawaited(_api.config().then((config) {
+      if (config != null && controller.value == c) c.setConfig(config);
+    }, onError: (Object _) {}));
+    unawaited(CallWarmup.warmLiveKit());
+    _kickRealtime();
+  }
+
+  /// iOS: tắt chuông CallKit "ma" — cuộc đang đổ chuông trên CallKit nhưng máy chủ báo đã kết thúc / đã xử lý ở máy khác (gói huỷ
+  /// chuông bị lỡ lúc app đang tắt). Gọi khi khởi động và mỗi lần app trở lại phía trước.
+  Future<void> _verifyCallKitRinging() async {
+    if (!CallVoipIos.supported) return;
+    final c = controller.value;
+    if (c == null) return;
+    for (final callId in await CallVoipIos.ringingCalls()) {
+      if (controller.value != c) return;
+      if (c.incoming?.call.callId == callId || c.activeCallId == callId) continue;
+      final ack = await _api.heartbeat(callId);
+      if (controller.value != c) return;
+      final call = ack.ok ? ack.call : null;
+      if (call != null) {
+        final reason = callKitEndReasonFor(call, me: c.me, mine: false);
+        if (reason != null) unawaited(CallVoipIos.endCall(callId, reason: reason));
+      } else if (!ack.ok && (ack.error == 'not_found' || ack.error == 'ended')) {
+        // Chỉ tắt khi máy chủ nói rõ cuộc không còn (lỗi mạng / quyền thì để nguyên — đổ chuông thêm còn hơn tắt nhầm cuộc thật).
+        unawaited(CallVoipIos.endCall(callId, reason: 'missed'));
+      }
+    }
+  }
+
+  /// Màn "không kết nối được / mất kết nối": gọi lại đúng hội thoại (chuyển sang màn xem trước trên cùng màn hình). `false` nếu
+  /// không gọi lại được.
+  bool callBack() {
+    final c = controller.value;
+    final call = c?.call;
+    if (c == null || call == null || c.phase != CallPhase.ended) return false;
+    final target = callBackTarget(call, me: c.me);
+    if (target == null) return false;
+    final title = titleFor(c);
+    _titles[target] = title;
+    return c.restartAfterEnded(target, call.media, title, group: !callIsPair(call));
+  }
+
   /// Việc sau khi có bộ điều khiển: dọn cờ cũ, gửi bù từ chối chưa gửi được, mở cuộc gọi từ thông báo đang chờ, nhặt cuộc gọi
   /// đang đổ chuông do push.
   Future<void> _afterStart(CallController c) async {
@@ -316,6 +415,8 @@ class CallService with WidgetsBindingObserver {
     // Nghe / Từ chối bấm trên màn hình CallKit lúc app còn tắt hoặc chưa đăng nhập xong.
     await _drainVoip();
     if (controller.value != c) return;
+    // Chuông CallKit của cuộc đã kết thúc trong lúc app tắt (lỡ gói huỷ chuông): tắt, không để đổ chuông "ma".
+    unawaited(_verifyCallKitRinging().catchError((Object e) => debugPrint('[Call] verify CallKit ringing failed: $e')));
     final pendingMeeting = CallLaunchInbox.takeMeeting();
     if (pendingMeeting != null) {
       // Link họp bấm lúc app còn tắt / chưa đăng nhập: vào đúng cuộc họp sau khi đăng nhập.
@@ -340,16 +441,23 @@ class CallService with WidgetsBindingObserver {
   /// Hỏi máy chủ cuộc gọi nào đang đổ chuông cho mình (`calls/ringing`) và dựng hộp Nhận/Từ chối cho cuộc đó, như khi nhận
   /// `call.incoming`. Gọi khi: vừa đăng nhập/khởi động, app trở lại phía trước, socket nối lại. Chỉ khi đang rảnh; chống trùng
   /// với socket/FCM theo `callId` (hộp đang hiện, cuộc đã xử lý, từ chối đang chờ gửi bù). Máy chủ chưa có endpoint thì im lặng.
-  Future<void> pickupRinging() async {
+  ///
+  /// [force]: có tín hiệu chắc chắn là vừa có cuộc gọi đến (gói VoIP đến lúc app đang mở) → hỏi ngay, bỏ khoảng cách tối thiểu;
+  /// đang có lượt hỏi dở thì hỏi lại ngay sau lượt đó (lượt dở có thể đã bắt đầu trước khi máy chủ ghi cuộc gọi).
+  Future<void> pickupRinging({bool force = false}) async {
     final c = controller.value;
     if (c == null) return;
     final now = DateTime.now();
+    if (force && _pickupBusy) {
+      _pickupAgain = true;
+      return;
+    }
     if (!shouldPollRinging(
       idle: c.phase == CallPhase.idle,
       hasIncoming: c.incoming != null,
       inFlight: _pickupBusy,
       now: now,
-      lastAt: _pickupAt,
+      lastAt: force ? null : _pickupAt,
     )) {
       return;
     }
@@ -369,8 +477,14 @@ class CallService with WidgetsBindingObserver {
       debugPrint('[Call] pickupRinging failed: $e');
     } finally {
       _pickupBusy = false;
+      if (_pickupAgain) {
+        _pickupAgain = false;
+        unawaited(pickupRinging(force: true));
+      }
     }
   }
+
+  bool _pickupAgain = false;
 
   void _onMissedCall(CallState call) {
     _missedShown.add(call.callId);
@@ -427,6 +541,17 @@ class CallService with WidgetsBindingObserver {
 
   void _stop() {
     CallVoipIos.onPending = null;
+    CallVoipIos.onIncomingPush = null;
+    final telemetry = _telemetry;
+    _telemetry = null;
+    if (telemetry != null) unawaited(telemetry.close());
+    if (_voipBusyWith != null) {
+      _voipBusyWith = null;
+      unawaited(CallVoipIos.setActiveCall(null));
+    }
+    // Khách đổi doanh nghiệp để nhận cuộc vừa bấm Nghe trên CallKit (`_afterRebind`): giữ dấu "nhận từ CallKit" cho phiên mới,
+    // nếu không phiên mới vào phòng với phiên âm thanh app tự quản trong khi CallKit đang giữ phiên.
+    if (_afterRebind == null) _voipTappedAt.clear();
     CallLaunchInbox.listen(null);
     CallLaunchInbox.listenMeeting(null);
     if (PushNotificationService.callPushForegroundHandler == _onForegroundPush) {
@@ -441,7 +566,7 @@ class CallService with WidgetsBindingObserver {
       _proximityOn = false;
       unawaited(CallNative.setProximity(false));
     }
-    _acceptViaCallKit.clear();
+    if (_afterRebind == null) _acceptViaCallKit.clear();
     if (_activeMarked != null) {
       _activeMarked = null;
       unawaited(_coordinator.setActiveCall(null));
@@ -458,6 +583,11 @@ class CallService with WidgetsBindingObserver {
       c.removeListener(_onControllerChanged);
       c.dispose();
     }
+    // Phiên đăng nhập đổi giữa cuộc gọi: cuộc đã rời → tắt màn CallKit của nó (bộ nghe đã gỡ nên _syncCallKit không chạy nữa).
+    final leftover = _callKitActiveId;
+    _callKitActiveId = null;
+    _callKitIncomingId = null;
+    if (leftover != null && _afterRebind == null) unawaited(CallVoipIos.endCall(leftover));
     _endedTimer?.cancel();
     minimized.value = false;
     _releaseSocket?.call();
@@ -895,12 +1025,16 @@ class CallService with WidgetsBindingObserver {
     unawaited(_coordinator.finishRinging(intent.callId));
     switch (intent.action) {
       case CallNotificationAction.accept:
+        final fromCallKit = _voipTappedAt.containsKey(intent.callId);
+        final tappedAt = _voipTappedAt.remove(intent.callId);
         unawaited(c.beginAcceptRemote(
           intent.callId,
           withPreview: false,
           callerName: intent.caller,
           allowCamera: !_acceptInBackground.remove(intent.callId),
           viaCallKit: _acceptViaCallKit.remove(intent.callId),
+          via: fromCallKit ? 'callkit' : 'notification',
+          tappedAt: tappedAt,
         ));
       case CallNotificationAction.open:
         unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller));
@@ -1010,6 +1144,9 @@ class CallService with WidgetsBindingObserver {
   /// Cuộc nhận bằng nút Nghe của CallKit: âm thanh chỉ chạy khi CallKit đã bật phiên âm thanh.
   final Set<String> _acceptViaCallKit = {};
 
+  /// Cú bấm Nghe trên CallKit theo cuộc: giờ bấm thật do native ghi (đo đạc "bấm Nghe → có tiếng"; `null` = không rõ giờ).
+  final Map<String, DateTime?> _voipTappedAt = {};
+
   /// Lấy các thao tác bấm trên màn hình CallKit và xử lý như bấm thông báo cuộc gọi: Nghe → nhận và vào phòng ngay,
   /// Từ chối → từ chối (gửi bù khi socket chưa nối), Kết thúc → rời cuộc gọi đang diễn ra.
   Future<void> _drainVoip() async {
@@ -1034,6 +1171,7 @@ class CallService with WidgetsBindingObserver {
         // app sau khi màn CallKit đã tắt thì vào phòng với phiên âm thanh app tự quản, nếu không sẽ chờ CallKit mãi → không tiếng.
         if (await CallVoipIos.isAnswered(action.callId)) _acceptViaCallKit.add(action.callId);
         if (!await CallVoipIos.appActive()) _acceptInBackground.add(action.callId);
+        _voipTappedAt[action.callId] = action.tappedAt(DateTime.now());
       }
       CallLaunchInbox.put(CallLaunchIntent(
         callId: action.callId,
@@ -1053,18 +1191,28 @@ class CallService with WidgetsBindingObserver {
     // chỉ xét `call`/`remoteCallId` nên lúc đó coi như cuộc bị bỏ và tắt luôn màn CallKit vừa nhận → iOS tắt phiên âm thanh
     // ("bấm Nghe là tự tắt", vào phòng mà không có tiếng, phải mở khoá vào app).
     final nowActive = c.activeCallId;
+    final going = c.phase == CallPhase.preview || c.phase == CallPhase.joining || c.phase == CallPhase.inCall;
     if (incomingId != _callKitIncomingId) {
       final previous = _callKitIncomingId;
       _callKitIncomingId = incomingId;
-      if (previous != null && previous != nowActive) unawaited(CallVoipIos.endCall(previous));
+      // Hộp cuộc đến vừa đóng vì đang nhận chính cuộc đó (kể cả khi id cuộc đang vào chưa kịp có): không tắt.
+      if (previous != null && previous != nowActive && !(going && nowActive == null)) unawaited(CallVoipIos.endCall(previous));
     }
-    final activeId = nowActive;
-    if (activeId != _callKitActiveId) {
-      final previous = _callKitActiveId;
-      _callKitActiveId = activeId;
-      if (previous != null) unawaited(CallVoipIos.endCall(previous));
+    // Chỉ tắt màn CallKit của cuộc trước khi thật sự rời nó (về rảnh / đã kết thúc / sang cuộc khác) — không bao giờ ở nhịp chuyển
+    // tiếp đang vào cuộc (xem callKitActiveChange).
+    final change = callKitActiveChange(previous: _callKitActiveId, now: nowActive, going: going);
+    _callKitActiveId = change.keep;
+    final end = change.end;
+    if (end != null) unawaited(CallVoipIos.endCall(end));
+    // Báo native cuộc máy này đang ở trong: gói VoIP của cuộc KHÁC đến lúc đang gọi (app ở nền) không đổ chuông CallKit chồng lên.
+    final busyWith = going ? (nowActive ?? _voipBusyWith) : null;
+    if (busyWith != _voipBusyWith) {
+      _voipBusyWith = busyWith;
+      unawaited(CallVoipIos.setActiveCall(busyWith));
     }
   }
+
+  String? _voipBusyWith;
 
   /// `call.state` từ máy chủ: cuộc đã kết thúc, hoặc mình đã nhận/từ chối ở máy khác mà máy này không ở trong cuộc → tắt
   /// màn CallKit đang đổ chuông của cuộc đó.
@@ -1072,7 +1220,7 @@ class CallService with WidgetsBindingObserver {
     if (!CallVoipIos.supported) return;
     final c = controller.value;
     if (c == null) return;
-    final mine = c.call?.callId == state.callId || c.remoteCallId == state.callId;
+    final mine = c.activeCallId == state.callId || c.call?.callId == state.callId || c.remoteCallId == state.callId;
     final reason = callKitEndReasonFor(state, me: c.me, mine: mine);
     if (reason != null) unawaited(CallVoipIos.endCall(state.callId, reason: reason));
   }
@@ -1082,6 +1230,11 @@ class CallService with WidgetsBindingObserver {
     _lifecycle = state;
     final c = controller.value;
     if (c == null) return;
+    // Vào nền: gửi nốt mốc đo đạc (hệ điều hành có thể cho app ngủ / tắt ngay sau đó).
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) unawaited(_telemetry?.flush());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_verifyCallKitRinging().catchError((Object e) => debugPrint('[Call] verify CallKit ringing failed: $e')));
+    }
     final incoming = c.incoming;
     if (incoming != null && (state == AppLifecycleState.resumed || state == AppLifecycleState.paused)) {
       _ring(c, incoming);

@@ -464,6 +464,9 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
   private var calls: [UUID: Ringing] = [:]
   private var uuidByCallId: [String: UUID] = [:]
   private var timers: [UUID: DispatchWorkItem] = [:]
+  /// Cuộc gọi Dart đang ở trong (báo qua `setActiveCall`): gói VoIP của cuộc KHÁC đến lúc này là "máy bận" — báo CallKit rồi kết
+  /// thúc ngay, không đổ chuông chồng lên cuộc đang gọi. Chỉ trong bộ nhớ: app khởi động lại thì rảnh.
+  private var busyCallId: String?
 
   func start() {
     guard registry == nil else { return }
@@ -511,6 +514,14 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         }
       case "apnsEnvironment":
         result(Self.apnsEnvironment())
+      case "ringingCalls":
+        // Các cuộc CallKit đang đổ chuông (chưa bấm Nghe): Dart hỏi máy chủ, cuộc đã kết thúc thì tắt (không đổ chuông "ma").
+        let ringing: [String] = self.calls.values.filter { !$0.answered && !$0.callId.isEmpty }.map { $0.callId }
+        result(ringing)
+      case "setActiveCall":
+        let id = (args?["callId"] as? String) ?? ""
+        self.busyCallId = id.isEmpty ? nil : id
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -582,12 +593,15 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     update.supportsUngrouping = false
     update.supportsDTMF = false
 
-    // Không cần đổ chuông nữa: gói hỏng, hết giờ, cuộc đã kết thúc trước đó, hay app đang mở (màn trong app đã đổ chuông).
-    let stale = callId.isEmpty
-      || expiresAtMs <= nowMs
-      || wasEnded(callId)
+    // Không cần đổ chuông nữa: gói hỏng, hết giờ, cuộc đã kết thúc trước đó, máy đang ở trong cuộc khác (bận), hay app đang mở
+    // (màn trong app đã đổ chuông).
+    let appActive = UIApplication.shared.applicationState == .active
+    let expired = callId.isEmpty || expiresAtMs <= nowMs || wasEnded(callId)
+    let busy = busyCallId != nil && busyCallId != callId
+    let stale = expired
+      || busy
       || calls.values.contains(where: { $0.callId == callId })
-      || UIApplication.shared.applicationState == .active
+      || appActive
 
     if stale {
       // Vẫn PHẢI báo CallKit (luật PushKit) nhưng qua bộ báo riêng không ghi Nhật ký cuộc gọi, với UUID riêng (không đụng cuộc
@@ -596,6 +610,11 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
       staleProvider.reportNewIncomingCall(with: staleId, update: update) { [weak self] _ in
         defer { completion() }
         self?.staleProvider.reportCall(with: staleId, endedAt: nil, reason: .remoteEnded)
+      }
+      // App đang mở: màn trong app đổ chuông — báo Dart nhặt cuộc này NGAY (socket có thể đang đứt, không có `call.incoming`).
+      if appActive && !expired && !busy {
+        let payload: [String: Any] = ["callId": callId, "callKit": false]
+        channel?.invokeMethod("onIncomingPush", arguments: payload)
       }
       return
     }
@@ -617,6 +636,13 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         video: isVideo
       )
       self.scheduleTimeout(uuid, afterMs: expiresAtMs - nowMs)
+      // Dart đang chạy (app ở nền, chưa bị tắt): báo để nó nhặt cuộc này (khởi động trước trong lúc đổ chuông) và hỏi máy chủ —
+      // gói VoIP đến muộn của cuộc đã kết thúc thì tắt ngay, không đổ chuông "ma". App đã tắt hẳn thì Dart tự làm lúc khởi động.
+      // Kênh Flutter chỉ được gọi trên luồng chính (khối hoàn tất của CallKit không hứa chạy trên luồng nào).
+      let payload: [String: Any] = ["callId": callId, "callKit": true]
+      DispatchQueue.main.async {
+        self.channel?.invokeMethod("onIncomingPush", arguments: payload)
+      }
     }
   }
 
