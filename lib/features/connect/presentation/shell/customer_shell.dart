@@ -367,10 +367,6 @@ class _MessagesTabState extends State<_MessagesTab> {
     final p = ConnectPalette.of(context);
     final c = widget.inbox;
     final list = c.visible;
-    final tenantDirects = <String, int>{};
-    for (final t in c.items) {
-      if (!t.conversation.isGroup) tenantDirects[t.tenantCode] = (tenantDirects[t.tenantCode] ?? 0) + 1;
-    }
     Widget content;
     if (c.loading) {
       content = Center(child: CircularProgressIndicator(color: p.brand));
@@ -393,9 +389,8 @@ class _MessagesTabState extends State<_MessagesTab> {
                   final t = list[i];
                   final conv = t.conversation;
                   final staff = t.staff;
-                  final title = conv.isGroup
-                      ? conv.title
-                      : ((tenantDirects[t.tenantCode] ?? 0) > 1 && staff != null ? '${t.session.tenantName} · ${staff.displayName}' : t.session.tenantName);
+                  // Chat 1-1: tên NHÂN VIÊN phụ trách/đang chat (máy chủ đặt người phụ trách đứng đầu); chưa có ai thì tên doanh nghiệp.
+                  final title = conv.isGroup ? conv.title : (staff?.isStaff == true ? staff!.displayName : t.session.tenantName);
                   return ConnectThreadTile(
                     key: Key('thread_${t.key}'),
                     avatar: conv.isGroup ? ConnectAvatar(name: conv.title, group: true, size: 52) : ConnectTenantLogo(name: t.session.tenantName, logoUrl: t.session.logoUrl, size: 52),

@@ -108,7 +108,10 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     final p = ConnectPalette.of(context);
     final preview = _preview;
     final tenant = preview?.tenant;
-    final inviter = [preview?.inviterName, preview?.inviterTitle].where((s) => (s ?? '').trim().isNotEmpty).join(' · ');
+    // Link cá nhân: khách trò chuyện với NHÂN VIÊN mời (tên người đứng đầu, công ty + chức danh ở dòng dưới); link chung/QR công ty: tên công ty.
+    final inviterName = (preview?.inviterName ?? '').trim();
+    final heading = inviterName.isNotEmpty ? inviterName : (tenant?.name ?? '');
+    final inviter = (inviterName.isNotEmpty ? [tenant?.name, preview?.inviterTitle] : <String?>[]).where((s) => (s ?? '').trim().isNotEmpty).join(' · ');
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
@@ -148,7 +151,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                       Center(child: ConnectTenantLogo(name: tenant.name, logoUrl: tenant.logoUrl, size: 76)),
                       const SizedBox(height: 18),
                       Text(
-                        'connect.invite.chat_with'.tr(args: {'tenant': tenant.name}),
+                        'connect.invite.chat_with'.tr(args: {'tenant': heading}),
                         key: const Key('inviteTenantName'),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.ink, height: 1.25),

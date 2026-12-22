@@ -83,7 +83,7 @@ void main() {
           await settle(tester);
           await check(tester, '$tab $tag');
         }
-        await tester.tap(find.text('Công ty Demo'));
+        await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
         await settle(tester, frames: 10);
         await check(tester, 'CustomerChat $tag');
 
