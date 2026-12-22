@@ -8,27 +8,18 @@ import '../providers/chat_provider.dart';
 import '../widgets/components/chat_internal_view.dart';
 import '../widgets/components/workspace_chat_inbox_view.dart';
 import '../../../../core/theme/text_scale.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
-import '../../../connect/data/connect_inbox_access.dart';
 import '../../../connect/presentation/chat_list/connect_chat_list.dart';
-import '../../../connect/presentation/inbox/connect_inbox_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
+/// Khung Tin nhắn: hai tab lớn Nội bộ | Công việc. Chat với khách nằm ở tab con "Khách hàng" bên trong tab Nội bộ; hộp thư quản lý khách
+/// đầy đủ (Của tôi / Chờ nhận / Tất cả, danh bạ, cài đặt) là màn Khách hàng riêng ([ConnectStaffAreaScreen], mục Khách hàng ở màn hình
+/// chính), như web bỏ tab lớn "Khách hàng" khỏi khung chat (`/customers` riêng).
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
   final String? initialWorkChatId;
-
-  /// Vị trí tab "Khách hàng" (chỉ có khi nhân viên có quyền `connect.inbox.view` và máy chủ đã bật kênh khách).
-  static const int customersTabIndex = 2;
-
-  /// Mở tab "Khách hàng" đúng hội thoại này (bấm thông báo đẩy).
-  final String? initialConnectConversationId;
-
-  /// Màn mở sẵn trong tab Khách hàng (mục Khách hàng ở màn hình chính).
-  final ConnectStaffView initialConnectView;
 
   /// Chỉ dùng trong test: thay các tab nặng (cần mạng/provider) bằng widget giả.
   @visibleForTesting
@@ -36,19 +27,14 @@ class CommunicationHubScreen extends StatefulWidget {
   @visibleForTesting
   final Widget? debugWorkView;
   @visibleForTesting
-  final Widget? debugCustomersView;
-  @visibleForTesting
   final bool debugSkipWorkUnread;
 
   const CommunicationHubScreen({
     super.key,
     this.initialIndex = 0,
     this.initialWorkChatId,
-    this.initialConnectConversationId,
-    this.initialConnectView = ConnectStaffView.inbox,
     this.debugInternalView,
     this.debugWorkView,
-    this.debugCustomersView,
     this.debugSkipWorkUnread = false,
   });
 
@@ -59,7 +45,6 @@ class CommunicationHubScreen extends StatefulWidget {
 class _CommunicationHubScreenState extends State<CommunicationHubScreen> with TickerProviderStateMixin {
   late TabController _tabController;
   int _workspaceInboxUnread = 0;
-  bool _showCustomers = false;
 
   void _onTabChanged() {
     if (_tabController.indexIsChanging) {
@@ -71,24 +56,8 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
   void initState() {
     super.initState();
     ChatBubbleVisibility.enterChatScreen();
-    final auth = context.read<AuthProvider>();
-    // Tab "Khách hàng": chỉ hiện khi đủ quyền VÀ máy chủ đã bật tính năng. Đã biết kết quả (lần mở trước) thì vẽ ngay.
-    _showCustomers = ConnectInboxAccess.cachedVisible(auth) == true;
-    _tabController = TabController(
-      length: _showCustomers ? 3 : 2,
-      vsync: this,
-      initialIndex: widget.initialIndex.clamp(0, _showCustomers ? 2 : 1),
-    );
+    _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialIndex.clamp(0, 1));
     _tabController.addListener(_onTabChanged);
-    if (ConnectInboxAccess.cachedVisible(auth) == null && ConnectInboxAccess.canView(auth)) {
-      ConnectInboxAccess.resolve(auth).then((ok) {
-        if (mounted && ok && !_showCustomers) {
-          _enableCustomersTab();
-          ConnectInboxAccess.refreshUnread(auth);
-        }
-      });
-    }
-    if (_showCustomers) ConnectInboxAccess.refreshUnread(auth);
     if (!widget.debugSkipWorkUnread) {
       WorkspaceChatInboxApi().loadUnread().then((res) {
         if (mounted && res.data != null) {
@@ -96,15 +65,6 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
         }
       });
     }
-  }
-
-  void _enableCustomersTab() {
-    final old = _tabController;
-    final want = widget.initialIndex == CommunicationHubScreen.customersTabIndex ? 2 : old.index;
-    old.removeListener(_onTabChanged);
-    _tabController = TabController(length: 3, vsync: this, initialIndex: want.clamp(0, 2))..addListener(_onTabChanged);
-    setState(() => _showCustomers = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   @override
@@ -265,33 +225,6 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                     ],
                   )),
                 ),
-                if (_showCustomers)
-                  Tab(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          BrandSlotIcon.lucide(MobileIconSlots.chatCustomers, LucideIcons.headset, size: 16),
-                          const SizedBox(width: 6),
-                          const Text('Khách hàng', style: TextStyle(fontSize: 12.5)),
-                          ValueListenableBuilder<int>(
-                            valueListenable: ConnectInboxAccess.unread,
-                            builder: (_, n, _) => n <= 0
-                                ? const SizedBox.shrink()
-                                : Container(
-                                    key: const Key('customersTabBadge'),
-                                    margin: const EdgeInsets.only(left: 6),
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                    decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
-                                    child: Text(n > 99 ? '99+' : '$n', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, height: 1.1)),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -310,8 +243,6 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                   }
                 },
               ),
-          if (_showCustomers)
-            widget.debugCustomersView ?? ConnectInboxView(initialConversationId: widget.initialConnectConversationId, initialView: widget.initialConnectView),
         ],
       ),
     );

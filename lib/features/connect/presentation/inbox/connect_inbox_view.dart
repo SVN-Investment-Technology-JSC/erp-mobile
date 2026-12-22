@@ -40,7 +40,7 @@ enum ConnectStaffView { inbox, customers, invite, settings }
 /// Ba nhóm xem của danh sách khách (như thiết kế): Của tôi / Chờ nhận / Tất cả.
 enum ConnectInboxScope { mine, waiting, all }
 
-/// Tab "Khách hàng" của NHÂN VIÊN trong màn Tin nhắn: chip Của tôi / Chờ nhận (số) / Tất cả, tìm, danh sách kiểu Zalo, nút nổi
+/// Hộp thư khách của NHÂN VIÊN trong màn Khách hàng riêng ([ConnectStaffAreaScreen]): chip Của tôi / Chờ nhận (số) / Tất cả, tìm, danh sách kiểu Zalo, nút nổi
 /// "Mời khách". Mở chat qua cùng `ConnectChatThreadBackend`; đầu khung chat có dải trạng thái + nút Nhận / Xong và nút gọi thoại/video.
 class ConnectInboxView extends StatefulWidget {
   const ConnectInboxView({super.key, this.initialConversationId, this.initialView = ConnectStaffView.inbox, this.inbox, this.chat, this.pollInterval = const Duration(seconds: 45)});

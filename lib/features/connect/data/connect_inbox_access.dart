@@ -5,7 +5,7 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/connect_repositories.dart';
 import 'connect_services.dart';
 
-/// Quyết định nhân viên có thấy tab "Khách hàng" không: cần ĐỦ ba điều kiện
+/// Quyết định nhân viên có thấy màn Khách hàng riêng (hộp thư quản lý, mục Khách hàng ở màn hình chính) không: cần ĐỦ ba điều kiện
 /// 1) kênh khách bật ở bản build (`AppEnvironment.connectStaffEnabled`),
 /// 2) có quyền `connect.inbox.view` (cấu hình trên web, theo cách app kiểm quyền hiện có),
 /// 3) máy chủ đã bật tính năng cho doanh nghiệp (`ConnectInboxRepository.isFeatureEnabled`).

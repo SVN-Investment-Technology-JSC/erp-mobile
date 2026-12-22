@@ -6,17 +6,18 @@ import 'package:power_quality_analysis/features/connect/data/connect_inbox_acces
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_entry.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_staff_area_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_invite_sheet.dart';
 
 import 'connect_test_support.dart';
 
 Widget _hub(TestAuth auth) => wrapApp(
   auth: auth,
-  home: CommunicationHubScreen(
-    debugInternalView: const Center(child: Text('NOI-BO')),
-    debugWorkView: const Center(child: Text('CONG-VIEC')),
-    debugCustomersView: const Center(child: Text('KHACH-VIEW')),
+  home: const CommunicationHubScreen(
+    debugInternalView: Center(child: Text('NOI-BO')),
+    debugWorkView: Center(child: Text('CONG-VIEC')),
     debugSkipWorkUnread: true,
   ),
 );
@@ -30,39 +31,37 @@ void main() {
     ConnectInboxAccess.resetCache();
   });
 
-  testWidgets('(5) tab "Khách hàng" ẨN khi thiếu quyền connect.inbox.view (và không gọi máy chủ)', (tester) async {
+  for (final grants in [<String>{'connect.invite.manage'}, <String>{'connect.inbox.view', 'connect.inbox.manage'}]) {
+    testWidgets('(5) khung Tin nhắn chỉ còn Nội bộ / Công việc, không còn tab lớn "Khách hàng" (quyền: ${grants.join(', ')})', (tester) async {
+      await setScreen(tester, width: 320, height: 800);
+      await tester.pumpWidget(_hub(TestAuth(staff: true, grants: grants)));
+      await settle(tester);
+      expect(find.text('Nội bộ'), findsOneWidget);
+      expect(find.text('Công việc'), findsOneWidget);
+      expect(find.text('Khách hàng'), findsNothing, reason: 'chat với khách ở tab con trong Nội bộ; hộp thư quản lý là màn riêng');
+      expect(find.byType(ConnectInboxView), findsNothing);
+      expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty, reason: 'khung Tin nhắn không tự hỏi máy chủ về hộp thư khách');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('mục Khách hàng (màn hình chính / liên kết /customers) mở màn Khách hàng riêng có hộp thư quản lý', (tester) async {
     await setScreen(tester, width: 360, height: 800);
-    await tester.pumpWidget(_hub(TestAuth(staff: true, grants: {'connect.invite.manage'})));
-    await settle(tester);
-    expect(find.text('Khách hàng'), findsNothing);
-    expect(find.text('Nội bộ'), findsOneWidget);
-    expect(find.text('Công việc'), findsOneWidget);
-    expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty, reason: 'thiếu quyền thì không hỏi máy chủ');
-  });
-
-  testWidgets('tab "Khách hàng" hiện khi có quyền VÀ máy chủ đã bật; ẩn khi máy chủ chưa bật', (tester) async {
-    await setScreen(tester, width: 360, height: 800);
-    final auth = TestAuth(staff: true, grants: {'connect.inbox.view'});
-    await tester.pumpWidget(_hub(auth));
-    await settle(tester);
-    expect(find.text('Khách hàng'), findsOneWidget);
-    await tester.tap(find.text('Khách hàng'));
-    await settle(tester);
-    expect(find.text('KHACH-VIEW'), findsOneWidget);
-
-    ConnectInboxAccess.resetCache();
-    backend.featureEnabled = false;
-    await tester.pumpWidget(_hub(TestAuth(staff: true, grants: {'connect.inbox.view'})));
-    await settle(tester);
-    expect(find.text('Khách hàng'), findsNothing, reason: 'server chưa bật tính năng');
-  });
-
-  testWidgets('tab "Khách hàng" không lệch ở 320px với 3 tab', (tester) async {
-    await setScreen(tester, width: 320, height: 800);
-    await tester.pumpWidget(_hub(TestAuth(staff: true, grants: {'connect.inbox.view'})));
-    await settle(tester);
-    expect(find.text('Khách hàng'), findsOneWidget);
+    final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
+    await tester.pumpWidget(wrapApp(
+      auth: auth,
+      home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('go'), onPressed: () => openConnectStaffArea(ctx), child: const Text('go')))),
+    ));
+    await tester.tap(find.byKey(const Key('go')));
+    await settle(tester, frames: 12);
+    expect(find.byType(ConnectStaffAreaScreen), findsOneWidget);
+    expect(find.byType(ConnectInboxView), findsOneWidget);
+    expect(find.byKey(const Key('scopeWaiting')), findsOneWidget, reason: 'có nhóm Chờ nhận của hộp thư quản lý');
+    expect(find.widgetWithText(AppBar, 'Khách hàng'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)).first);
+    await settle(tester, frames: 15);
+    expect(find.byType(ConnectStaffAreaScreen), findsNothing);
   });
 
   test('ConnectInboxAccess: quyền + cờ máy chủ; lỗi mạng thì ẩn', () async {

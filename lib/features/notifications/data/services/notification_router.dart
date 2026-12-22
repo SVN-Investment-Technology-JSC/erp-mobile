@@ -195,7 +195,7 @@ class NotificationRouter {
         Provider.of<NotificationProvider>(context, listen: false).markAsRead(notificationId.toString());
       } catch (_) {}
     }
-    // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở tab "Khách hàng" đúng hội thoại.
+    // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở đúng hội thoại, danh sách chat sang tab con "Khách hàng".
     final inboxConversation = ConnectLink.staffInboxConversationId(data);
     if (inboxConversation != null) {
       openConnectInboxConversation(context, inboxConversation);
