@@ -11,6 +11,7 @@ import 'package:power_quality_analysis/features/chat/data/services/chat_group_se
 import 'package:power_quality_analysis/features/chat/domain/chat_group_logic.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_target.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_info_kit.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/sheets/group_info_sheet.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/sheets/group_manage_screen.dart';
 import 'package:provider/provider.dart';
@@ -323,6 +324,10 @@ void main() {
       await pumpInfo(tester, kind: 'group', myRole: 'owner');
       expect(find.text('Thông tin hội thoại'), findsOneWidget);
       expect(find.text('3 thành viên'), findsWidgets);
+      // Dựng bằng bộ khối dùng chung với màn thông tin chat khách (SVN Connect).
+      expect(find.byType(ChatInfoHero), findsOneWidget);
+      expect(find.byType(ChatInfoQuickAction), findsNWidgets(4));
+      expect(find.byType(ChatInfoCollapsible), findsWidgets);
       for (final key in ['quickMute', 'quickPin', 'quickAdd', 'quickManage']) {
         expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
