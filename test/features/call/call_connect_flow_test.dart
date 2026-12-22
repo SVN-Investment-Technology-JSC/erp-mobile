@@ -253,6 +253,18 @@ void main() {
       expect(f.marks, contains(startsWith('connect_retry signal_timeout attempt=1')));
     });
 
+    test('mạng chậm thật (bước tín hiệu lần nào cũng quá hạn lần đầu): lần sau kiên nhẫn gấp đôi nên vẫn vào được', () async {
+      Future<void> slowSignal(ScriptRoom room) async {
+        await wait(90);
+        room.signal = true;
+      }
+
+      final f = CallFlow(scripts: [slowSignal, slowSignal, slowSignal]);
+      await f.acceptRemote();
+      expect(f.controller.phase, CallPhase.inCall);
+      expect(f.rooms.length, 2, reason: 'lần 1 huỷ ở 60 ms, lần 2 chờ tới 120 ms → nối được ở 90 ms');
+    });
+
     test('đã qua tín hiệu, ICE chậm (TURN/TCP) nhưng trong hạn: KHÔNG huỷ ngang (huỷ là nối lại từ đầu, còn chậm hơn)', () async {
       final f = CallFlow(scripts: [connectSlowMedia(const Duration(milliseconds: 150)), connectOk]);
       await f.acceptRemote();

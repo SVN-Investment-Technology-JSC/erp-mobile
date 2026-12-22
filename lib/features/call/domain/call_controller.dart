@@ -209,6 +209,7 @@ class CallTimings {
 
   /// Một lần nối LiveKit mà quá chừng này vẫn chưa qua bước tín hiệu (websocket + máy chủ trả lời vào phòng — bình thường dưới
   /// 1–2 giây) thì huỷ và thử lại ngay: thường là kết nối TCP/TLS kẹt sau khi đổi mạng, không đáng chờ hết 10 giây của thư viện.
+  /// Từ lần thử thứ hai hạn này gấp đôi (mạng chậm thật thì không huỷ mãi).
   final Duration signalTimeout;
 
   /// Hạn cả một lần nối (tín hiệu + ICE). ICE qua TURN/TCP khi mạng chặn UDP có thể mất vài giây nên hạn này rộng hơn.
@@ -1001,7 +1002,7 @@ class CallController extends ChangeNotifier {
       _room = room;
       _mark(callId, CallTelemetryStage.roomConnecting, detail: 'attempt=$attempt${media.callKit ? ' callkit' : ''}${rejoin ? ' rejoin' : ''}');
       final started = Stopwatch()..start();
-      final outcome = await _connectOnce(room, slot, ticket!, media);
+      final outcome = await _connectOnce(room, slot, ticket!, media, attempt: attempt);
       if (stale() || !identical(_room, room)) {
         // Cuộc đã kết thúc / bị thay trong lúc nối: phòng này thôi (dọn lại cho chắc, gọi lặp không sao).
         if (identical(_room, room)) _room = null;
@@ -1068,7 +1069,13 @@ class CallController extends ChangeNotifier {
 
   /// Một lần nối [room], có hạn: qua bước tín hiệu trong [CallTimings.signalTimeout] và xong hẳn trong
   /// [CallTimings.attemptTimeout]. Lỗi của lần nối bị bỏ dở vẫn được bắt (không thành lỗi không ai xử lý).
-  Future<_ConnectOutcome> _connectOnce(CallRoom room, _RoomSlot slot, CallTokenResponse ticket, CallJoinMedia media) {
+  Future<_ConnectOutcome> _connectOnce(
+    CallRoom room,
+    _RoomSlot slot,
+    CallTokenResponse ticket,
+    CallJoinMedia media, {
+    int attempt = 1,
+  }) {
     final done = Completer<_ConnectOutcome>();
     var settled = false;
     var abandoned = false;
@@ -1109,7 +1116,10 @@ class CallController extends ChangeNotifier {
           _staleAttempts = max(0, _staleAttempts - 1);
           _staleSettledAt = _now();
         }));
-    final signalTimer = Timer(_timings.signalTimeout, () {
+    // Lần đầu huỷ sớm (thường là kết nối TCP/TLS kẹt sau khi đổi mạng); các lần sau kiên nhẫn hơn (gấp đôi) — mạng chậm thật mà
+    // bước tín hiệu lần nào cũng quá 5 giây thì không được huỷ mãi.
+    final signalWait = attempt <= 1 ? _timings.signalTimeout : _timings.signalTimeout * 2;
+    final signalTimer = Timer(signalWait, () {
       if (!room.signalConnected) finish(const _ConnectOutcome.failed('signal_timeout'));
     });
     final totalTimer = Timer(_timings.attemptTimeout, () => finish(const _ConnectOutcome.failed(CallRoomConnectException.timeout)));
