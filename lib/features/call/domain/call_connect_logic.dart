@@ -108,12 +108,25 @@ String? callBackTarget(CallState call, {required String me}) {
 
 /// Lý do kết thúc mà màn "đã kết thúc" nên có nút Gọi lại (lỗi kết nối, không phải ai đó chủ động cúp).
 bool callEndOffersCallBack(String? reason) =>
-    reason == kCallEndNoMedia || reason == kCallEndConnectFailed || reason == kCallEndLost;
+    reason == kCallEndNoMedia || reason == kCallEndConnectFailed || reason == kCallEndLost || reason == kCallEndJoinTimeout;
 
 /// Lý do kết thúc phía máy (ngoài các lý do của máy chủ): không có tiếng của bên kia, không nối được phòng, mất kết nối giữa cuộc.
 const String kCallEndNoMedia = 'no_media';
 const String kCallEndConnectFailed = 'connect_failed';
 const String kCallEndLost = 'lost';
+
+/// Cuộc gọi đang diễn ra / đã được nhận trên THIẾT BỊ KHÁC của chính mình: máy này rời êm (KHÔNG gửi `end`/`decline`), CallKit
+/// kết thúc với lý do "đã trả lời ở nơi khác".
+const String kCallEndAnsweredElsewhere = 'answered_elsewhere';
+
+/// Lý do kết thúc của máy chủ: đã bắt máy nhưng không vào được phòng trong thời hạn (~20 giây).
+const String kCallEndJoinTimeout = 'join_timeout';
+
+/// Câu báo khi máy chủ kết thúc cuộc vì bên nhận đã bắt máy mà không vào được phòng ([kCallEndJoinTimeout]).
+String callJoinTimeoutText({required bool outgoing, String? otherName}) => outgoing
+    ? 'Không kết nối được${otherName != null ? ' với $otherName' : ''}: bên kia đã nghe máy nhưng chưa vào được cuộc gọi. '
+        'Bạn có thể gọi lại.'
+    : 'Không kết nối được: máy bạn chưa vào được cuộc gọi kịp. Kiểm tra mạng rồi gọi lại.';
 
 /* ------------------------------------------------------------------ nối lại khi lần nối chậm/hỏng */
 

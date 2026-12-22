@@ -184,6 +184,8 @@ class CallTimings {
     this.mediaWait = const Duration(seconds: 20),
     this.noMicGrace = kCallNoMicGrace,
     this.retryDelay,
+    this.incomingPoll = const Duration(seconds: 3),
+    this.remoteGoneRecheck = const Duration(seconds: 3),
   });
 
   final Duration incomingGrace;
@@ -231,6 +233,14 @@ class CallTimings {
   /// Thử nghiệm: thay [callConnectRetryDelay].
   final Duration Function(int nextAttempt, Object? error)? retryDelay;
 
+  /// Đang đổ chuông (hộp Nhận/Từ chối): hỏi máy chủ trạng thái cuộc mỗi chừng này. Máy chủ hiện KHÔNG phát `call.state` khi người
+  /// gọi huỷ / thiết bị khác của mình nhận bằng REST → không hỏi thì máy này đổ chuông tới hết giờ. `Duration.zero` = tắt.
+  final Duration incomingPoll;
+
+  /// Cuộc gọi đôi: bên kia vừa rời phòng LiveKit → hỏi máy chủ ngay và hỏi lại sau chừng này (họ cúp bằng REST thì máy chủ hiện
+  /// không phát `call.state`; không hỏi thì ngồi trong phòng trống tới nhịp tim kế, ~20 giây).
+  final Duration remoteGoneRecheck;
+
   Duration get _tick => answerPoll < heartbeat ? answerPoll : heartbeat;
 }
 
@@ -239,6 +249,10 @@ class CallTimings {
 class _RoomSlot {
   CallRoom? room;
   bool ready = false;
+
+  /// LiveKit đẩy kết nối này ra vì cùng danh tính vừa vào phòng ở nơi khác (thiết bị khác của mình) trong lúc đang nối.
+  bool replaced = false;
+  void Function()? onReplaced;
 }
 
 /// Kết quả một lần nối phòng.
@@ -362,8 +376,23 @@ class CallController extends ChangeNotifier {
   /// Cuộc đến đã xử lý ở máy này (nhận / từ chối / tắt / kết thúc): danh sách `calls/ringing` đến muộn không được dựng lại hộp.
   final List<String> _resolvedIncoming = [];
 
+  /// Lúc mỗi cuộc đến được xử lý: gói `call.incoming` lặp / đến muộn của cuộc vừa xử lý không đổ chuông lại (máy chủ sắp phát thêm
+  /// sự kiện cho các thao tác REST — xử lý phải chịu được gói lặp).
+  final Map<String, DateTime> _resolvedAt = {};
+
+  Timer? _incomingPollTimer;
+  bool _incomingPollBusy = false;
+
+  /// Cuộc gọi đôi: lần đồng bộ phòng trước có người khác trong phòng không (để biết lúc bên kia vừa rời phòng).
+  bool _remoteWasPresent = false;
+  Timer? _remoteGoneTimer;
+
   /// Gọi khi một cuộc đến kết thúc mà mình không nhận (hết chuông / người gọi huỷ), để chống báo trùng với gói FCM `call.missed`.
   void Function(CallState call)? onMissedCall;
+
+  /// Trạng thái máy chủ lấy được bằng cách HỎI (không qua socket) cho cuộc đang đổ chuông: `CallService` dùng để tắt màn CallKit với
+  /// đúng lý do (nhỡ / đã nhận ở thiết bị khác) như khi nhận `call.state`.
+  void Function(CallState state)? onServerState;
 
   /// Mốc đo đạc ([CallTelemetryStage]) — `CallService` gửi lên máy chủ. Không bao giờ được làm chậm cuộc gọi.
   void Function(String callId, String stage, {String? detail, DateTime? at})? onTelemetry;
@@ -472,7 +501,10 @@ class CallController extends ChangeNotifier {
   }
 
   void _markResolved(String callId) {
-    if (callId.isEmpty || _resolvedIncoming.contains(callId)) return;
+    if (callId.isEmpty) return;
+    _resolvedAt[callId] = _now();
+    if (_resolvedAt.length > 30) _resolvedAt.remove(_resolvedAt.keys.first);
+    if (_resolvedIncoming.contains(callId)) return;
     _resolvedIncoming.add(callId);
     if (_resolvedIncoming.length > 30) _resolvedIncoming.removeAt(0);
   }
@@ -625,7 +657,8 @@ class CallController extends ChangeNotifier {
       if (!rest.unsupported) {
         if (!rest.ack.ok) {
           _remoteCallId = null;
-          _showRemoteEnded(callAcceptFailureText(rest.ack));
+          // Đã nhận ở thiết bị khác của mình (409): rời êm — KHÔNG gửi end/decline (sẽ giết cả cuộc đang nói ở thiết bị kia).
+          _showRemoteEnded(callAcceptFailureText(rest.ack), reason: _acceptEndReason(rest.ack));
           return;
         }
         final call = rest.ack.call!;
@@ -776,14 +809,18 @@ class CallController extends ChangeNotifier {
     return 'Cuộc gọi đã kết thúc: người gọi đã huỷ, hết giờ chuông hoặc đã được nhận ở nơi khác.';
   }
 
-  void _showRemoteEnded(String text) {
+  void _showRemoteEnded(String text, {String reason = 'hangup'}) {
     _phase = CallPhase.ended;
-    _ended = CallEndedView(text: text, reason: 'hangup');
+    _ended = CallEndedView(text: text, reason: reason);
     _call = null;
     _joiningCallId = null;
     _connection = CallConnection.disconnected;
     _emit();
   }
+
+  /// Lý do kết thúc khi nhận thất bại: đã nhận ở thiết bị khác của mình → [kCallEndAnsweredElsewhere] (CallKit kết thúc với lý do
+  /// "trả lời ở nơi khác"), còn lại như cũ.
+  String _acceptEndReason(CallAck ack) => ack.error == kCallAnsweredElsewhere ? kCallEndAnsweredElsewhere : 'hangup';
 
   /// Bỏ cuộc nhận từ thông báo khi còn đang kết nối: coi như từ chối.
   void _cancelRemoteAccept() {
@@ -881,9 +918,10 @@ class CallController extends ChangeNotifier {
         _emit();
         return;
       }
-      // Nhận mà cuộc gọi đã kết thúc: hiện màn "đã kết thúc" rõ ràng thay vì đóng lặng lẽ.
+      // Nhận mà cuộc gọi đã kết thúc / đã được nhận ở thiết bị khác của mình: hiện màn "đã kết thúc" rõ ràng thay vì đóng lặng lẽ
+      // (không gửi end/decline).
       if (intent.isAccept && callAcceptGone(ack)) {
-        _showRemoteEnded(callAcceptFailureText(ack));
+        _showRemoteEnded(callAcceptFailureText(ack), reason: _acceptEndReason(ack));
         return;
       }
       _phase = CallPhase.idle;
@@ -963,11 +1001,20 @@ class CallController extends ChangeNotifier {
       _room = room;
       _mark(callId, CallTelemetryStage.roomConnecting, detail: 'attempt=$attempt${media.callKit ? ' callkit' : ''}${rejoin ? ' rejoin' : ''}');
       final started = Stopwatch()..start();
-      final outcome = await _connectOnce(room, ticket!, media);
+      final outcome = await _connectOnce(room, slot, ticket!, media);
       if (stale() || !identical(_room, room)) {
         // Cuộc đã kết thúc / bị thay trong lúc nối: phòng này thôi (dọn lại cho chắc, gọi lặp không sao).
         if (identical(_room, room)) _room = null;
         unawaited(room.disconnect().catchError((Object _) {}));
+        return false;
+      }
+      if (slot.replaced && !_staleAttemptMayInterfere) {
+        // Thiết bị khác của chính mình vừa vào phòng (cùng danh tính) trong lúc máy này đang nối: rời êm, KHÔNG thử lại (đẩy qua đẩy
+        // lại) và KHÔNG gửi end (sẽ giết cả cuộc đang nói ở thiết bị kia).
+        _room = null;
+        unawaited(room.disconnect().catchError((Object _) {}));
+        _connectAttempt = 0;
+        _leaveQuietly(call);
         return false;
       }
       if (outcome.ok) {
@@ -1021,20 +1068,24 @@ class CallController extends ChangeNotifier {
 
   /// Một lần nối [room], có hạn: qua bước tín hiệu trong [CallTimings.signalTimeout] và xong hẳn trong
   /// [CallTimings.attemptTimeout]. Lỗi của lần nối bị bỏ dở vẫn được bắt (không thành lỗi không ai xử lý).
-  Future<_ConnectOutcome> _connectOnce(CallRoom room, CallTokenResponse ticket, CallJoinMedia media) {
+  Future<_ConnectOutcome> _connectOnce(CallRoom room, _RoomSlot slot, CallTokenResponse ticket, CallJoinMedia media) {
     final done = Completer<_ConnectOutcome>();
     var settled = false;
     var abandoned = false;
     void finish(_ConnectOutcome outcome) {
       if (done.isCompleted) return;
-      if (!settled) {
-        // Bỏ một lần nối còn đang chạy dở: websocket của nó có thể vẫn nối được MUỘN (không huỷ được kết nối đang mở dở) và vào
-        // phòng bằng cùng danh tính → máy chủ đẩy phiên đang tốt ra. Nhớ lại để coi lần "bị đẩy" đó là mất phòng (vào lại).
+      if (!settled && !room.signalConnected) {
+        // Bỏ một lần nối còn kẹt ở bước tín hiệu: websocket của nó có thể vẫn nối được MUỘN (không huỷ được kết nối đang mở dở) và
+        // vào phòng bằng cùng danh tính → máy chủ đẩy phiên đang tốt ra. Nhớ lại để coi lần "bị đẩy" đó là mất phòng (vào lại).
+        // Đã qua bước tín hiệu thì không có "vào muộn" (rời phòng là sạch).
         abandoned = true;
         _staleAttempts++;
       }
       done.complete(outcome);
     }
+
+    // Bị đẩy ra vì cùng danh tính vào phòng ở nơi khác trong lúc nối: dừng ngay, không chờ hết hạn.
+    slot.onReplaced = () => finish(const _ConnectOutcome.failed(CallRoomConnectException.failed));
 
     Future<void> connecting;
     try {
@@ -1085,6 +1136,13 @@ class CallController extends ChangeNotifier {
     }
   }
 
+  /// Cuộc đang diễn ra trên THIẾT BỊ KHÁC của chính mình (LiveKit đẩy máy này ra vì cùng danh tính): rời êm ở máy này — KHÔNG
+  /// gửi `end`/`decline` (gửi là kết thúc cả cuộc đang nói ở thiết bị kia).
+  void _leaveQuietly(CallState call) {
+    _mark(call.callId, CallTelemetryStage.endedLocal, detail: kCallEndAnsweredElsewhere);
+    _endLocal(const CallEndedView(text: 'Cuộc gọi đang diễn ra trên thiết bị khác của bạn.', reason: kCallEndAnsweredElsewhere), call);
+  }
+
   /// Không vào được phòng: rời cuộc ở máy chủ và hiện màn "đã kết thúc" có nút Gọi lại.
   Future<void> _abortJoin(CallState call, String message) async {
     unawaited(_api.end(call.callId));
@@ -1099,6 +1157,9 @@ class CallController extends ChangeNotifier {
     if (_phase != CallPhase.idle || _incoming != null) return;
     if (call.initiatorId.toLowerCase() == me.toLowerCase() || call.isEnded) return;
     if (call.statusOf(me) != null && call.statusOf(me) != 'invited') return;
+    // Gói `call.incoming` lặp / đến muộn của cuộc máy này vừa xử lý (nhận, từ chối, tắt, hết chuông): không đổ chuông lại.
+    final resolved = _resolvedAt[call.callId];
+    if (resolved != null && _now().difference(resolved) < kCallRingTimeout + _timings.incomingGrace) return;
     _incoming = CallIncomingView(call: call, ringTimeout: message.ringTimeout, receivedAt: _now(), ringOn: message.ringOn);
     _notice = null;
     _emit();
@@ -1110,11 +1171,42 @@ class CallController extends ChangeNotifier {
     // Lưới an toàn: máy chủ cũng gửi `call.state` kết thúc khi hết chuông.
     _incomingTimer = Timer(message.ringTimeout + _timings.incomingGrace, () {
       if (_incoming?.call.callId == call.callId) {
+        _clearIncomingTimer();
         _incoming = null;
         _markResolved(call.callId);
         _emit();
       }
     });
+    // Hỏi máy chủ trong lúc đổ chuông: người gọi huỷ / thiết bị khác của mình nhận hay từ chối bằng REST thì máy chủ hiện KHÔNG
+    // phát `call.state` — không hỏi thì máy này đổ chuông tới hết giờ.
+    if (_timings.incomingPoll > Duration.zero) {
+      _incomingPollTimer = Timer.periodic(_timings.incomingPoll, (_) => unawaited(_pollIncoming(call.callId)));
+    }
+  }
+
+  /// Một lần hỏi trạng thái cuộc đang đổ chuông (nhịp tim — đường đã dùng cho cuộc "được mời"). Chỉ áp câu trả lời chắc chắn:
+  /// cuộc đã kết thúc, hoặc mình đã nhận / từ chối ở thiết bị khác; lỗi mạng thì bỏ qua (chuông vẫn kêu).
+  Future<void> _pollIncoming(String callId) async {
+    if (_incomingPollBusy || _disposed || _incoming?.call.callId != callId) return;
+    _incomingPollBusy = true;
+    try {
+      final ack = await _api.heartbeat(callId);
+      if (_disposed || _incoming?.call.callId != callId) return;
+      final state = ack.ok ? ack.call : null;
+      if (state != null && state.callId == callId) {
+        try {
+          onServerState?.call(state);
+        } catch (_) {}
+        onState(state);
+      } else if (!ack.ok && (ack.error == 'not_found' || ack.error == 'ended')) {
+        _clearIncomingTimer();
+        _incoming = null;
+        _markResolved(callId);
+        _emit();
+      }
+    } finally {
+      _incomingPollBusy = false;
+    }
   }
 
   /// Nhặt cuộc gọi đang đổ chuông do máy chủ báo (`calls/ringing`) mà socket/push đã lỡ: dựng hộp Nhận/Từ chối như
@@ -1170,6 +1262,8 @@ class CallController extends ChangeNotifier {
     // Đã biết bên kia bắt máy (gói trước, hoặc thấy họ trong phòng LiveKit) mà gói này chưa có `answeredAt`: gói cũ đến muộn —
     // bỏ, không quay lại "Đang gọi...". Máy chủ không bao giờ xoá `answeredAt` của một cuộc chưa kết thúc.
     if (!call.isEnded && call.answeredAt == null && _call!.callId == call.callId && _call!.answeredAt != null) return;
+    // Gói cũ / lặp ghi mình còn "được mời" sau khi máy này đã nhận (REST trả về trước, socket đến sau): bỏ — không lùi trạng thái.
+    if (callStateRegressesMe(_call!, call, me: me)) return;
     _call = call;
     _isHost = call.hostId.toLowerCase() == me.toLowerCase();
     _emit();
@@ -1210,10 +1304,25 @@ class CallController extends ChangeNotifier {
         text = 'Người nhận đang bận.';
       case 'host_ended':
         text = 'Chủ phòng đã kết thúc cuộc gọi.';
+      case kCallEndJoinTimeout:
+        // Máy chủ: đã bắt máy mà không vào được phòng trong hạn (~20 giây).
+        final outgoing = call.initiatorId.toLowerCase() == me.toLowerCase();
+        text = callJoinTimeoutText(outgoing: outgoing, otherName: outgoing ? _otherName(call) : null);
       default:
         text = duration > Duration.zero ? 'Cuộc gọi đã kết thúc · ${formatCallDuration(duration)}' : 'Cuộc gọi đã kết thúc.';
     }
     _endLocal(CallEndedView(text: text, reason: call.endReason), call);
+  }
+
+  /// Tên người kia trong cuộc gọi đôi (bỏ qua tên chưa tra được).
+  String? _otherName(CallState call) {
+    String? other;
+    for (final p in call.participants) {
+      if (p.userId.toLowerCase() == me.toLowerCase()) continue;
+      final name = _nameOf(p.userId).trim();
+      if (name.isNotEmpty && name != p.userId && name != 'Người dùng') other = name;
+    }
+    return other;
   }
 
   void _endLocal(CallEndedView ended, CallState call) {
@@ -1647,7 +1756,15 @@ class CallController extends ChangeNotifier {
         if (current() && slot.ready) _onRoomConnection(state);
       },
       onDisconnected: (reason) {
-        if (!current() || !slot.ready) return;
+        if (!current()) return;
+        if (!slot.ready) {
+          // Đang nối mà bị đẩy ra vì cùng danh tính: báo vòng nối dừng ngay (thiết bị khác của mình đang ở trong cuộc).
+          if (reason == CallRoomExit.replaced) {
+            slot.replaced = true;
+            slot.onReplaced?.call();
+          }
+          return;
+        }
         // "Tài khoản vào ở nơi khác" ngay sau khi vừa bỏ một lần nối dở: chính lần nối cũ đó vừa nối muộn và đẩy phiên này ra —
         // vào lại (đẩy nó ra) thay vì kết thúc cuộc gọi.
         final staleKick = reason == CallRoomExit.replaced && _staleAttemptMayInterfere;
@@ -1725,6 +1842,11 @@ class CallController extends ChangeNotifier {
       );
       if (answered != null) _call = answered;
       _updateMediaLive();
+      // Cuộc gọi đôi: bên kia vừa rời phòng LiveKit → hỏi máy chủ ngay (họ cúp bằng REST thì máy chủ hiện không phát `call.state`;
+      // không hỏi thì ngồi trong phòng trống tới nhịp tim kế). Họ chỉ rớt mạng thì máy chủ vẫn báo cuộc còn → không làm gì.
+      final remoteNow = _participants.any((p) => !p.isLocal);
+      if (_remoteWasPresent && !remoteNow && !current.isMeeting && callIsPair(current)) _checkRemoteGone(current.callId);
+      _remoteWasPresent = remoteNow;
     }
     _activeSpeakers = room.activeSpeakers();
     _micOn = room.micEnabled;
@@ -1784,12 +1906,7 @@ class CallController extends ChangeNotifier {
       _mediaWaitTimer = Timer(_timings.mediaWait ~/ 2, _onMediaWaitExpired);
       return;
     }
-    String? other;
-    for (final p in call.participants) {
-      if (p.userId.toLowerCase() == me.toLowerCase()) continue;
-      final name = _nameOf(p.userId).trim();
-      if (name.isNotEmpty && name != p.userId && name != 'Người dùng') other = name;
-    }
+    final other = _otherName(call);
     _mark(call.callId, CallTelemetryStage.connectFailed, detail: 'no_media wait_ms=${_timings.mediaWait.inMilliseconds}');
     _mark(call.callId, CallTelemetryStage.endedLocal, detail: kCallEndNoMedia);
     unawaited(_api.end(call.callId));
@@ -1812,6 +1929,22 @@ class CallController extends ChangeNotifier {
     _noMicTimer?.cancel();
     _noMicTimer = null;
     _remoteConnectedSince.clear();
+    _remoteWasPresent = false;
+    _remoteGoneTimer?.cancel();
+    _remoteGoneTimer = null;
+  }
+
+  /// Bên kia vừa rời phòng: hỏi máy chủ ngay và hỏi lại một lần sau [CallTimings.remoteGoneRecheck] (máy chủ có thể chưa kịp ghi
+  /// việc họ cúp). Cuộc đã kết thúc thì nhịp tim tự dọn ([_beat] → [onState]).
+  void _checkRemoteGone(String callId) {
+    unawaited(_beat(callId));
+    _remoteGoneTimer?.cancel();
+    _remoteGoneTimer = Timer(_timings.remoteGoneRecheck, () {
+      _remoteGoneTimer = null;
+      if (_disposed || _call?.callId != callId || _phase != CallPhase.inCall) return;
+      if (_participants.any((p) => !p.isLocal)) return;
+      unawaited(_beat(callId));
+    });
   }
 
   /// Lựa chọn vào lại phòng giữa cuộc: theo lựa chọn HIỆN TẠI của người dùng (đã tắt micro thì vẫn tắt), giữ chế độ CallKit.
@@ -1822,16 +1955,15 @@ class CallController extends ChangeNotifier {
   Future<void> _onRoomDisconnected(CallRoomExit reason) async {
     final call = _call;
     if (call == null || _phase == CallPhase.ended || reason == CallRoomExit.closed) return;
-    if (reason == CallRoomExit.removed || reason == CallRoomExit.replaced) {
+    if (reason == CallRoomExit.replaced) {
+      // Thiết bị khác của chính mình vừa vào phòng: rời êm, KHÔNG gửi end (sẽ giết cả cuộc đang nói ở thiết bị kia).
+      if (_phase == CallPhase.inCall) _leaveQuietly(call);
+      return;
+    }
+    if (reason == CallRoomExit.removed) {
       if (_phase == CallPhase.inCall) {
         _mark(call.callId, CallTelemetryStage.endedLocal, detail: reason.name);
-        _endLocal(
-          CallEndedView(
-            text: reason == CallRoomExit.replaced ? 'Cuộc gọi đã chuyển sang thiết bị khác của bạn.' : 'Bạn đã rời cuộc gọi.',
-            reason: 'removed',
-          ),
-          call,
-        );
+        _endLocal(const CallEndedView(text: 'Bạn đã rời cuộc gọi.', reason: 'removed'), call);
       }
       return;
     }
@@ -1951,6 +2083,8 @@ class CallController extends ChangeNotifier {
   void _clearIncomingTimer() {
     _incomingTimer?.cancel();
     _incomingTimer = null;
+    _incomingPollTimer?.cancel();
+    _incomingPollTimer = null;
   }
 
   void _fail(String message) {

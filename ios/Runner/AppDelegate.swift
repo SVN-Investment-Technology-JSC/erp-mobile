@@ -791,6 +791,8 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
   /// nhận/từ chối ở máy khác, hoặc màn trong app đang đổ chuông) CHỈ để tắt chuông: cuộc máy này đã bấm Nghe thì GIỮ NGUYÊN —
   /// kết thúc nó là cắt tiếng giữa cuộc (iOS tắt phiên âm thanh rồi cho app ngủ, đứt cả socket lẫn phòng LiveKit: "bấm nghe
   /// xong bị out, mất kết nối").
+  /// `answered_elsewhere` (máy chủ báo cuộc đã được nhận / đang diễn ra trên THIẾT BỊ KHÁC của chính mình — máy này bấm Nghe sau
+  /// nên nhận 409, hoặc bị LiveKit đẩy ra vì cùng danh tính): tắt cả cuộc máy này đã bấm Nghe, lý do "trả lời ở nơi khác".
   private func endCall(callId: String, reason: String? = nil) {
     guard !callId.isEmpty else { return }
     if let uuid = uuidByCallId[callId], calls[uuid]?.answered == true, reason == "cancel" || reason == "elsewhere" {
@@ -802,7 +804,9 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     cancelTimeout(uuid)
     forget(uuid)
     let ended: CXCallEndedReason
-    if answered || reason == "ended" {
+    if reason == "answered_elsewhere" {
+      ended = .answeredElsewhere
+    } else if answered || reason == "ended" {
       ended = .remoteEnded
     } else if reason == "missed" {
       ended = .unanswered

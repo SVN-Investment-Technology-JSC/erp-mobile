@@ -235,6 +235,12 @@ class CallService with WidgetsBindingObserver {
       c.onTelemetry = (callId, stage, {detail, at}) => telemetry.record(callId, stage, detail: detail, at: at);
     }
     c.onIncomingShown = (call) => _warmUpForIncoming(c, call);
+    // Trạng thái hỏi được trong lúc đổ chuông (máy chủ hiện không phát `call.state` cho thao tác REST): tắt màn CallKit với đúng lý
+    // do (nhỡ / đã nhận ở thiết bị khác) như khi nhận qua socket.
+    c.onServerState = (state) {
+      _rememberConnectNames(state);
+      _endCallKitIfSettled(state);
+    };
     controller.value = c;
     _lastPhase = CallPhase.idle;
     unawaited(_loadPrefs(c));
@@ -502,6 +508,15 @@ class CallService with WidgetsBindingObserver {
   /// Android 14+: nhắc một lần bật "Thông báo toàn màn hình" (sau khi vào app vài giây, không chặn thao tác).
   Future<void> _promptFullScreenOnce() async {
     await Future<void>.delayed(const Duration(seconds: 6));
+    // Không bật hộp hướng dẫn đè lên cuộc gọi đang đổ chuông / đang nối / đang nói (app có thể vừa được mở BẰNG một cuộc gọi đến):
+    // chờ rảnh rồi mới nhắc (tối đa ~5 phút, quá thì để lần mở app sau).
+    for (var i = 0; i < 30; i++) {
+      final c = controller.value;
+      if (c == null) return;
+      if (!c.busy) break;
+      if (i == 29) return;
+      await Future<void>.delayed(const Duration(seconds: 10));
+    }
     final context = _navigatorKey?.currentState?.overlay?.context;
     if (context == null || !context.mounted || controller.value == null) return;
     await CallPushGuide.maybePromptFullScreen(context);
@@ -1203,7 +1218,10 @@ class CallService with WidgetsBindingObserver {
     final change = callKitActiveChange(previous: _callKitActiveId, now: nowActive, going: going);
     _callKitActiveId = change.keep;
     final end = change.end;
-    if (end != null) unawaited(CallVoipIos.endCall(end));
+    // Cuộc đã được nhận / đang diễn ra trên thiết bị khác của mình: CallKit kết thúc với lý do "trả lời ở nơi khác" (kể cả khi máy
+    // này đã bấm Nghe — nhận sau thì máy chủ trả 409), không phải "bên kia cúp".
+    final elsewhere = c.phase == CallPhase.ended && c.ended?.reason == kCallEndAnsweredElsewhere;
+    if (end != null) unawaited(CallVoipIos.endCall(end, reason: elsewhere ? kCallEndAnsweredElsewhere : null));
     // Báo native cuộc máy này đang ở trong: gói VoIP của cuộc KHÁC đến lúc đang gọi (app ở nền) không đổ chuông CallKit chồng lên.
     final busyWith = going ? (nowActive ?? _voipBusyWith) : null;
     if (busyWith != _voipBusyWith) {

@@ -91,5 +91,10 @@ String? callKitEndReasonFor(CallState state, {required String me, required bool 
   return null;
 }
 
+/// Gói trạng thái (chưa kết thúc) của cuộc máy này đang ở trong lại ghi MÌNH còn "được mời" trong khi bản đang giữ đã ghi mình
+/// "trong cuộc": gói cũ đến muộn / lặp (máy chủ không bao giờ đưa người đang trong cuộc về "được mời") → bỏ, không áp.
+bool callStateRegressesMe(CallState local, CallState server, {required String me}) =>
+    !server.isEnded && local.callId == server.callId && local.statusOf(me) == 'joined' && server.statusOf(me) == 'invited';
+
 /// Đang gọi đi mà chưa ai bắt máy (cần hỏi lại máy chủ dày hơn nhịp tim thường để không kẹt "Đang gọi...").
 bool callAwaitingAnswer(CallState? call) => call != null && !call.isEnded && !call.isMeeting && call.answeredAt == null;
