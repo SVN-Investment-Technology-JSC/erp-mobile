@@ -10,7 +10,7 @@ LetterStep _step(int seq, String name, String type, String status, {String? deci
       'name': name,
       'type': type,
       'status': status,
-      if (decision != null) 'decision': decision,
+      'decision': ?decision,
       'assignees': <Map<String, dynamic>>[],
     });
 
