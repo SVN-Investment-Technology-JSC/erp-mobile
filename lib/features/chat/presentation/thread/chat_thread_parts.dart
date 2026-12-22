@@ -12,6 +12,8 @@ import '../../../shared_docs/data/nas_link_service.dart';
 import '../../../shared_docs/domain/shared_nas_link.dart';
 import '../../../shared_docs/presentation/nas_link_card.dart';
 import '../../data/models/chat_models.dart';
+import '../../domain/chat_reply_logic.dart';
+import '../widgets/components/chat_attachment_widgets.dart' show ChatAttachmentUrlLoader, ChatReplyThumb;
 import 'chat_composer_menu_logic.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -255,6 +257,9 @@ class ChatSeenStatusLine extends StatelessWidget {
   }
 }
 
+/// Trích dẫn tin gốc trong bong bóng tin trả lời (như Zalo): ảnh thu nhỏ đúng ảnh được trả lời (tệp khác là biểu tượng) + tên người gửi +
+/// "Ảnh 3/6" / tên tệp / chữ của tin gốc. Luôn có nội dung (không còn ô trống khi tin gốc chỉ có ảnh). [reply] nên là bản đã bù ảnh từ
+/// tin gốc đang có trong máy (`chatReplyPreviewResolved`) khi máy chủ cũ chưa gửi `attachment`.
 class ChatQuotedReplyBox extends StatelessWidget {
   const ChatQuotedReplyBox({
     super.key,
@@ -262,6 +267,7 @@ class ChatQuotedReplyBox extends StatelessWidget {
     required this.isMe,
     required this.people,
     required this.onTap,
+    this.urlLoader,
   });
 
   final ChatReplyPreview reply;
@@ -269,10 +275,15 @@ class ChatQuotedReplyBox extends StatelessWidget {
   final List<ChatPerson> people;
   final VoidCallback? onTap;
 
+  /// Lấy URL ảnh đính kèm của khung chat (chat nội bộ / kênh khách / công việc); vắng là API tệp chat nội bộ.
+  final ChatAttachmentUrlLoader? urlLoader;
+
   @override
   Widget build(BuildContext context) {
     final sender = chatSenderName(reply.senderId, people);
+    final attachment = reply.isDeleted ? null : reply.attachment;
     return GestureDetector(
+      key: Key('replyQuote-${reply.id}'),
       onTap: reply.isDeleted ? null : onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 6),
@@ -282,26 +293,45 @@ class ChatQuotedReplyBox extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border(left: BorderSide(color: isMe ? ChatMine.sub(context) : WebPalette.info500, width: 3)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              sender,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: isMe ? ChatMine.fg(context) : WebPalette.info500,
+            if (attachment != null) ...[
+              ChatReplyThumb(
+                attachment: attachment,
+                urlLoader: urlLoader,
+                background: isMe ? Colors.white.withValues(alpha: 0.2) : WebPalette.neutral200,
+                foreground: isMe ? ChatMine.fg(context) : WebPalette.neutral500,
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              reply.isDeleted ? 'Tin nhắn đã được thu hồi' : reply.excerpt,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontStyle: reply.isDeleted ? FontStyle.italic : FontStyle.normal,
-                color: isMe ? ChatMine.fg(context).withValues(alpha: 0.85) : WebPalette.neutral600,
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    sender,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: isMe ? ChatMine.fg(context) : WebPalette.info500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    chatReplySnippet(reply),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontStyle: reply.isDeleted ? FontStyle.italic : FontStyle.normal,
+                      color: isMe ? ChatMine.fg(context).withValues(alpha: 0.85) : WebPalette.neutral600,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -593,6 +623,8 @@ void showChatMessageActionSheet(
   required VoidCallback onRecall,
   /// Tải các tệp của tin về máy; vắng thì không hiện mục "Tải xuống".
   void Function(List<ChatAttachment> attachments)? onDownload,
+  /// Ảnh/tệp đang được nhấn giữ trong tin (album): khung xem trước ghi rõ "Ảnh 2/5"; nơi gọi cho "Trả lời" trả lời đúng ảnh đó.
+  ChatAttachment? focusAttachment,
 }) {
   final downloadLabel = onDownload == null ? null : chatDownloadActionLabel(msg);
   String? myCurrentReaction;
@@ -702,7 +734,11 @@ void showChatMessageActionSheet(
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    chatStickerSafeText(msg.body, sticker: msg.sticker),
+                    // Tin có ảnh/tệp: luôn có chữ ("Ảnh 2/5", tên tệp...), không để trống khi tin chỉ có ảnh.
+                    msg.attachments.isEmpty
+                        ? chatStickerSafeText(msg.body, sticker: msg.sticker)
+                        : chatReplySnippet(chatReplyPreviewOfMessage(msg, attachmentId: focusAttachment?.id)),
+                    key: const Key('messageActionPreview'),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: WebPalette.neutral800),
@@ -960,6 +996,7 @@ class ChatComposerBanner extends StatelessWidget {
     required this.snippet,
     required this.snippetColor,
     required this.onClose,
+    this.leading,
   });
 
   final Color color;
@@ -969,6 +1006,9 @@ class ChatComposerBanner extends StatelessWidget {
   final String snippet;
   final Color snippetColor;
   final VoidCallback onClose;
+
+  /// Ảnh thu nhỏ / biểu tượng tệp của tin đang trả lời (vắng: như cũ).
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -983,6 +1023,7 @@ class ChatComposerBanner extends StatelessWidget {
             decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(2)),
           ),
           const SizedBox(width: 8),
+          if (leading != null) ...[leading!, const SizedBox(width: 8)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

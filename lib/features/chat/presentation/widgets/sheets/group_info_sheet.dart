@@ -21,6 +21,7 @@ import '../../thread/chat_names.dart';
 import '../../thread/chat_search_rank.dart';
 import '../components/chat_attachment_widgets.dart';
 import '../components/chat_conversation_actions.dart';
+import '../components/chat_info_kit.dart';
 import '../components/chat_search_clear_button.dart';
 import '../dialogs/create_group_dialog.dart';
 import 'chat_reminders_sheet.dart';
@@ -93,8 +94,6 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
   bool _isMutating = false;
   ChatConversation? _conv;
   ChatGroupInfo? _info;
-  bool _boardOpen = true;
-  bool _pinsOpen = true;
 
   bool get _isGroup => (_conv?.kind ?? 'group') == 'group';
   bool get _isCompany => _conv?.kind == 'company';
@@ -505,255 +504,196 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
         : (_isCompany ? 'Kênh toàn công ty' : (chatProvider.personById(_conv?.peerUserId)?.email ?? ''));
     final canRename = _canEditMeta || _isDirect;
 
-    return Scaffold(
-      backgroundColor: WebPalette.neutral100Xf4f6fa,
-      appBar: AppBar(
-        backgroundColor: WebPalette.neutral100Xf4f6fa,
-        foregroundColor: WebPalette.neutral900,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Thông tin hội thoại', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
-        leading: IconButton(icon: const Icon(LucideIcons.chevronLeft, size: 19), onPressed: () => Navigator.of(context).pop()),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-        child: Column(
+    return ChatInfoScaffold(
+      title: 'Thông tin hội thoại',
+      children: [
+        // Ảnh + tên (bấm ảnh để đổi ảnh nhóm khi có quyền)
+        ChatInfoHero(
+          avatar: _conv != null
+              ? ChatConversationAvatar(conversation: _conv!, displayName: _title, size: 84)
+              : Container(
+                  width: 84,
+                  height: 84,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(colors: [WebPalette.info400X6366f1, WebPalette.info500X4f46e5]),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(LucideIcons.users, color: Colors.white, size: 40),
+                ),
+          avatarEditable: _canEditMeta,
+          onAvatarTap: (_canEditMeta && !_isMutating) ? () => _pickAndChangeGroupAvatar(chatProvider) : null,
+          title: _title,
+          titleKey: const Key('groupInfoTitle'),
+          titleEditable: canRename,
+          onTitleTap: canRename && !_isMutating ? (_isDirect ? () => _setAlias(chatProvider) : _openRenameDialog) : null,
+          subtitle: subtitle,
+        ),
+        const SizedBox(height: 18),
+
+        // Hàng nút nhanh
+        ChatInfoQuickActions(
           children: [
-            // Ảnh + tên (bấm ảnh để đổi ảnh nhóm khi có quyền)
-            GestureDetector(
-              onTap: (_canEditMeta && !_isMutating) ? () => _pickAndChangeGroupAvatar(chatProvider) : null,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  if (_conv != null)
-                    ChatConversationAvatar(conversation: _conv!, displayName: _title, size: 84)
-                  else
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(colors: [WebPalette.info400X6366f1, WebPalette.info500X4f46e5]),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(LucideIcons.users, color: Colors.white, size: 40),
-                    ),
-                  if (_canEditMeta)
-                    Positioned(
-                      right: -2,
-                      bottom: -2,
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: WebPalette.neutral200),
-                        ),
-                        child: const Icon(LucideIcons.camera, size: 15, color: WebPalette.neutral900),
-                      ),
-                    ),
-                ],
-              ),
+            ChatInfoQuickAction(
+              key: const Key('quickMute'),
+              icon: _muted ? LucideIcons.bellOff : LucideIcons.bell,
+              label: _muted ? 'Bật thông báo' : 'Tắt thông báo',
+              isActive: _muted,
+              onTap: _isMutating ? null : () => _toggleMute(chatProvider),
             ),
-            const SizedBox(height: 12),
-            InkWell(
-              key: const Key('groupInfoTitle'),
-              onTap: canRename && !_isMutating ? (_isDirect ? () => _setAlias(chatProvider) : _openRenameDialog) : null,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        _title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
-                      ),
-                    ),
-                    if (canRename) ...[const SizedBox(width: 6), const Icon(LucideIcons.pencil, size: 17, color: WebPalette.neutral500)],
-                  ],
-                ),
+            if (!_isCompany)
+              ChatInfoQuickAction(
+                key: const Key('quickPin'),
+                icon: LucideIcons.pin,
+                label: _pinnedChat ? 'Bỏ ghim' : 'Ghim hội thoại',
+                isActive: _pinnedChat,
+                onTap: _isMutating ? null : () => _togglePinChat(chatProvider),
               ),
-            ),
-            if (subtitle.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(subtitle, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
-            ],
-            const SizedBox(height: 18),
-
-            // Hàng nút nhanh
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.start,
-              spacing: 14,
-              runSpacing: 14,
-              children: [
-                _quickActionCircle(
-                  key: 'quickMute',
-                  icon: _muted ? LucideIcons.bellOff : LucideIcons.bell,
-                  label: _muted ? 'Bật thông báo' : 'Tắt thông báo',
-                  isActive: _muted,
-                  onTap: _isMutating ? null : () => _toggleMute(chatProvider),
-                ),
-                if (!_isCompany) ...[
-                  _quickActionCircle(
-                    key: 'quickPin',
-                    icon: _pinnedChat ? LucideIcons.pin : LucideIcons.pin,
-                    label: _pinnedChat ? 'Bỏ ghim' : 'Ghim hội thoại',
-                    isActive: _pinnedChat,
-                    onTap: _isMutating ? null : () => _togglePinChat(chatProvider),
-                  ),
-                ],
-                if (_isGroup) ...[
-                  _quickActionCircle(
-                    key: 'quickAdd',
-                    icon: LucideIcons.userPlus,
-                    label: 'Thêm thành viên',
-                    onTap: _isMutating ? null : () => _openAddMembersDialog(chatProvider),
-                  ),
-                  if (_isAdmin) ...[
-                    _quickActionCircle(
-                      key: 'quickManage',
-                      icon: LucideIcons.settings,
-                      label: 'Quản lý nhóm',
-                      onTap: _isMutating ? null : _openManageScreen,
-                    ),
-                  ],
-                ],
-                if (_isDirect) ...[
-                  _quickActionCircle(
-                    key: 'quickCreateGroup',
-                    icon: LucideIcons.userPlus,
-                    label: 'Tạo nhóm trò chuyện',
-                    onTap: _isMutating ? null : () => _openCreateGroupFromDirect(chatProvider),
-                  ),
-                ],
-              ],
-            ),
-            if (_muted)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Đã tắt thông báo ${chatMuteNote(_conv?.mutedUntil)}',
-                  style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
-                ),
-              ),
-            const SizedBox(height: 22),
-
-            // Thành viên nhóm
             if (_isGroup) ...[
-              _groupedCard([
-                _menuTile(
-                  key: 'infoMembers',
-                  icon: LucideIcons.users,
-                  title: 'Thành viên nhóm',
-                  trailingText: '$memberCount',
-                  onTap: () => _openMembersScreen(chatProvider),
+              ChatInfoQuickAction(
+                key: const Key('quickAdd'),
+                icon: LucideIcons.userPlus,
+                label: 'Thêm thành viên',
+                onTap: _isMutating ? null : () => _openAddMembersDialog(chatProvider),
+              ),
+              if (_isAdmin)
+                ChatInfoQuickAction(
+                  key: const Key('quickManage'),
+                  icon: LucideIcons.settings,
+                  label: 'Quản lý nhóm',
+                  onTap: _isMutating ? null : _openManageScreen,
                 ),
-              ]),
-              const SizedBox(height: 14),
             ],
-
-            // Bảng tin nhóm: nhắc hẹn, ghi chú, bình chọn
-            _collapsible(
-              key: 'infoBoard',
-              title: _isGroup ? 'Bảng tin nhóm' : 'Nhắc hẹn',
-              open: _boardOpen,
-              onToggle: () => setState(() => _boardOpen = !_boardOpen),
-              children: [
-                _menuTile(
-                  key: 'infoReminders',
-                  icon: LucideIcons.alarmClock,
-                  title: 'Danh sách nhắc hẹn',
-                  onTap: () => showChatRemindersSheet(context, conversationId: widget.conversationId),
-                ),
-                if (_isGroup) ...[
-                  _menuTile(key: 'infoNotes', icon: LucideIcons.stickyNote, title: 'Ghi chú', onTap: _openNotes),
-                  _menuTile(key: 'infoPolls', icon: LucideIcons.chartColumn, title: 'Bình chọn', onTap: _openPolls),
-                ],
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Tin nhắn đã ghim
-            if (_pins.isNotEmpty) ...[
-              _collapsible(
-                key: 'infoPins',
-                title: 'Tin nhắn đã ghim (${_pins.length})',
-                open: _pinsOpen,
-                onToggle: () => setState(() => _pinsOpen = !_pinsOpen),
-                children: [for (final pin in _pins) _pinTile(pin, chatProvider)],
+            if (_isDirect)
+              ChatInfoQuickAction(
+                key: const Key('quickCreateGroup'),
+                icon: LucideIcons.userPlus,
+                label: 'Tạo nhóm trò chuyện',
+                onTap: _isMutating ? null : () => _openCreateGroupFromDirect(chatProvider),
               ),
-              const SizedBox(height: 14),
-            ],
-
-            // Ảnh/Video, File, Link
-            _groupedCard([
-              _menuTile(
-                key: 'infoMedia',
-                icon: LucideIcons.images,
-                title: 'Ảnh/Video',
-                onTap: () => _openSharedMediaScreen(chatProvider, 0),
-              ),
-              _menuTile(
-                key: 'infoFiles',
-                icon: LucideIcons.file,
-                title: 'File',
-                onTap: () => _openSharedMediaScreen(chatProvider, 1),
-              ),
-              _menuTile(key: 'infoLinks', icon: LucideIcons.link2, title: 'Link', onTap: () => _openSharedMediaScreen(chatProvider, 2)),
-            ]),
-            const SizedBox(height: 18),
-
-            // Thiết lập bảo mật
-            _sectionLabel('Thiết lập bảo mật'),
-            _groupedCard([
-              _menuTile(
-                key: 'infoHide',
-                icon: LucideIcons.eyeOff,
-                title: 'Ẩn trò chuyện',
-                onTap: _isMutating ? null : () => _hideChat(chatProvider),
-              ),
-              if (_isGroup && _info?.inviteToken != null) _linkTile(),
-              if (_canEditMeta && _conv?.avatarVersion != null)
-                _menuTile(
-                  icon: LucideIcons.imageOff,
-                  title: _isGroup ? 'Gỡ ảnh đại diện nhóm' : 'Gỡ ảnh đại diện kênh',
-                  onTap: _isMutating ? null : () => _handleRemoveGroupAvatar(chatProvider),
-                ),
-              _menuTile(
-                key: 'infoClear',
-                icon: LucideIcons.trash2,
-                title: 'Xóa lịch sử trò chuyện',
-                isDanger: true,
-                showChevron: false,
-                onTap: _isMutating ? null : () => _handleClearHistory(chatProvider),
-              ),
-              if (_isGroup)
-                _menuTile(
-                  key: 'infoLeave',
-                  icon: LucideIcons.logOut,
-                  title: 'Rời nhóm',
-                  isDanger: true,
-                  showChevron: false,
-                  onTap: _isMutating ? null : _leaveGroup,
-                ),
-              if (_isOwner)
-                _menuTile(
-                  key: 'infoDissolve',
-                  icon: LucideIcons.userX,
-                  title: 'Giải tán nhóm',
-                  isDanger: true,
-                  showChevron: false,
-                  onTap: _isMutating ? null : _dissolveGroup,
-                ),
-            ]),
           ],
         ),
-      ),
+        if (_muted)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Đã tắt thông báo ${chatMuteNote(_conv?.mutedUntil)}',
+              style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
+            ),
+          ),
+        const SizedBox(height: 22),
+
+        // Thành viên nhóm
+        if (_isGroup) ...[
+          ChatInfoCard(
+            children: [
+              ChatInfoTile(
+                key: const Key('infoMembers'),
+                icon: LucideIcons.users,
+                title: 'Thành viên nhóm',
+                trailingText: '$memberCount',
+                onTap: () => _openMembersScreen(chatProvider),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        // Bảng tin nhóm: nhắc hẹn, ghi chú, bình chọn
+        ChatInfoCollapsible(
+          toggleKey: const Key('infoBoard-toggle'),
+          title: _isGroup ? 'Bảng tin nhóm' : 'Nhắc hẹn',
+          children: [
+            ChatInfoTile(
+              key: const Key('infoReminders'),
+              icon: LucideIcons.alarmClock,
+              title: 'Danh sách nhắc hẹn',
+              onTap: () => showChatRemindersSheet(context, conversationId: widget.conversationId),
+            ),
+            if (_isGroup) ...[
+              ChatInfoTile(key: const Key('infoNotes'), icon: LucideIcons.stickyNote, title: 'Ghi chú', onTap: _openNotes),
+              ChatInfoTile(key: const Key('infoPolls'), icon: LucideIcons.chartColumn, title: 'Bình chọn', onTap: _openPolls),
+            ],
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // Tin nhắn đã ghim
+        if (_pins.isNotEmpty) ...[
+          ChatInfoCollapsible(
+            toggleKey: const Key('infoPins-toggle'),
+            title: 'Tin nhắn đã ghim (${_pins.length})',
+            children: [for (final pin in _pins) _pinTile(pin, chatProvider)],
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        // Ảnh/Video, File, Link
+        ChatInfoCard(
+          children: [
+            ChatInfoTile(
+              key: const Key('infoMedia'),
+              icon: LucideIcons.images,
+              title: 'Ảnh/Video',
+              onTap: () => _openSharedMediaScreen(chatProvider, 0),
+            ),
+            ChatInfoTile(
+              key: const Key('infoFiles'),
+              icon: LucideIcons.file,
+              title: 'File',
+              onTap: () => _openSharedMediaScreen(chatProvider, 1),
+            ),
+            ChatInfoTile(key: const Key('infoLinks'), icon: LucideIcons.link2, title: 'Link', onTap: () => _openSharedMediaScreen(chatProvider, 2)),
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        // Thiết lập bảo mật
+        const ChatInfoSectionLabel('Thiết lập bảo mật'),
+        ChatInfoCard(
+          children: [
+            ChatInfoTile(
+              key: const Key('infoHide'),
+              icon: LucideIcons.eyeOff,
+              title: 'Ẩn trò chuyện',
+              onTap: _isMutating ? null : () => _hideChat(chatProvider),
+            ),
+            if (_isGroup && _info?.inviteToken != null) _linkTile(),
+            if (_canEditMeta && _conv?.avatarVersion != null)
+              ChatInfoTile(
+                icon: LucideIcons.imageOff,
+                title: _isGroup ? 'Gỡ ảnh đại diện nhóm' : 'Gỡ ảnh đại diện kênh',
+                onTap: _isMutating ? null : () => _handleRemoveGroupAvatar(chatProvider),
+              ),
+            ChatInfoTile(
+              key: const Key('infoClear'),
+              icon: LucideIcons.trash2,
+              title: 'Xóa lịch sử trò chuyện',
+              isDanger: true,
+              showChevron: false,
+              onTap: _isMutating ? null : () => _handleClearHistory(chatProvider),
+            ),
+            if (_isGroup)
+              ChatInfoTile(
+                key: const Key('infoLeave'),
+                icon: LucideIcons.logOut,
+                title: 'Rời nhóm',
+                isDanger: true,
+                showChevron: false,
+                onTap: _isMutating ? null : _leaveGroup,
+              ),
+            if (_isOwner)
+              ChatInfoTile(
+                key: const Key('infoDissolve'),
+                icon: LucideIcons.userX,
+                title: 'Giải tán nhóm',
+                isDanger: true,
+                showChevron: false,
+                onTap: _isMutating ? null : _dissolveGroup,
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -844,154 +784,6 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
             },
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _quickActionCircle({
-    required String key,
-    required IconData icon,
-    required String label,
-    bool isActive = false,
-    VoidCallback? onTap,
-  }) {
-    return GestureDetector(
-      key: Key(key),
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: scaledExtent(context, 72),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isActive ? WebPalette.info100Xdbeafe : Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
-              ),
-              child: Icon(icon, size: 21, color: isActive ? WebPalette.info500 : WebPalette.neutral900),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: WebPalette.neutral600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          text,
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
-        ),
-      ),
-    );
-  }
-
-  Widget _collapsible({
-    required String key,
-    required String title,
-    required bool open,
-    required VoidCallback onToggle,
-    required List<Widget> children,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: Column(
-        children: [
-          InkWell(
-            key: Key('$key-toggle'),
-            onTap: onToggle,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
-                    ),
-                  ),
-                  Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 22, color: WebPalette.neutral400),
-                ],
-              ),
-            ),
-          ),
-          if (open)
-            for (final child in children) ...[const Divider(height: 1, indent: 14, color: WebPalette.neutral100), child],
-        ],
-      ),
-    );
-  }
-
-  Widget _groupedCard(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: Column(
-        children: [
-          for (int i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 50, color: WebPalette.neutral100),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _menuTile({
-    String? key,
-    required IconData icon,
-    required String title,
-    String? trailingText,
-    bool isDanger = false,
-    bool showChevron = true,
-    VoidCallback? onTap,
-  }) {
-    final color = isDanger ? Colors.redAccent : WebPalette.neutral900;
-    return InkWell(
-      key: key == null ? null : Key(key),
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: isDanger ? Colors.redAccent : WebPalette.neutral700),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: color),
-              ),
-            ),
-            if (trailingText != null) ...[
-              Text(trailingText, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral500)),
-              const SizedBox(width: 4),
-            ],
-            if (showChevron) const Icon(LucideIcons.chevronRight, size: 20, color: WebPalette.neutral400),
-          ],
-        ),
       ),
     );
   }

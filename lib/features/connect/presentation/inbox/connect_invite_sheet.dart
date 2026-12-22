@@ -234,6 +234,7 @@ class ConnectInviteQrScreen extends StatefulWidget {
     this.zalo = ConnectZaloSend.off,
     this.phone,
     this.onOpenChat,
+    this.onSendZalo,
   });
 
   final String link;
@@ -258,20 +259,45 @@ class ConnectInviteQrScreen extends StatefulWidget {
   /// "Mở trò chuyện" với khách vừa mời (vắng = ẩn nút).
   final VoidCallback? onOpenChat;
 
+  /// "Gửi bằng Zalo OA tới số của khách" (Cấp lại link vào; OA đã cấu hình và biết số): máy chủ cấp link MỚI rồi gửi, màn đổi sang link đó.
+  final Future<({String link, ConnectZaloSend zalo})> Function()? onSendZalo;
+
   @override
   State<ConnectInviteQrScreen> createState() => _ConnectInviteQrScreenState();
 }
 
 class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
   bool _copied = false;
+  late String _link = widget.link;
+  late ConnectZaloSend _zalo = widget.zalo;
+  bool _sending = false;
 
   /// Câu mời soạn sẵn: doanh nghiệp + link + cài app.
   String get shareText => 'connect.invite.sheet.share_text'.tr(args: {
     'tenant': widget.tenantName.isEmpty ? 'connect.invite.sheet.us'.tr() : widget.tenantName,
-    'link': widget.link,
+    'link': _link,
     'ios': AppEnvironment.appStoreUrl,
     'android': AppEnvironment.playStoreUrl,
   });
+
+  Future<void> _sendZalo() async {
+    final send = widget.onSendZalo;
+    if (send == null || _sending) return;
+    setState(() => _sending = true);
+    try {
+      final r = await send();
+      if (!mounted) return;
+      setState(() {
+        if (r.link.isNotEmpty) _link = r.link;
+        _zalo = r.zalo == ConnectZaloSend.sent ? ConnectZaloSend.sent : ConnectZaloSend.failed;
+        _copied = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _zalo = ConnectZaloSend.failed);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   int get _hours {
     final e = widget.expiresAt;
@@ -281,7 +307,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.link));
+    await Clipboard.setData(ClipboardData(text: _link));
     if (mounted) setState(() => _copied = true);
   }
 
@@ -300,7 +326,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
         : hours > 48
         ? 'connect.invite.qr.once_days'.tr(args: {'d': (hours / 24).round()})
         : 'connect.invite.qr.once'.tr(args: {'h': hours});
-    final zaloText = switch (widget.zalo) {
+    final zaloText = switch (_zalo) {
       ConnectZaloSend.sent => 'connect.invite.qr.zalo_sent'.tr(args: {'phone': connectPhoneLabel(widget.phone ?? '')}),
       ConnectZaloSend.failed => 'connect.invite.qr.zalo_failed'.tr(),
       ConnectZaloSend.off => null,
@@ -338,7 +364,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                         zaloText,
                         key: const Key('inviteZaloStatus'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: widget.zalo == ConnectZaloSend.sent ? p.ok : p.danger),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _zalo == ConnectZaloSend.sent ? p.ok : p.danger),
                       ),
                     ],
                     const SizedBox(height: 20),
@@ -346,7 +372,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: p.line)),
-                        child: QrImageView(key: const Key('inviteQr'), data: widget.link, size: qr, backgroundColor: Colors.white),
+                        child: QrImageView(key: const Key('inviteQr'), data: _link, size: qr, backgroundColor: Colors.white),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -368,7 +394,17 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                       onPressed: _copy,
                     ),
                     const SizedBox(height: 10),
-                    SelectableText(widget.link, key: const Key('inviteLink'), textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 12.5, color: p.muted)),
+                    SelectableText(_link, key: const Key('inviteLink'), textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 12.5, color: p.muted)),
+                    if (widget.onSendZalo != null) ...[
+                      const SizedBox(height: 6),
+                      TextButton.icon(
+                        key: const Key('inviteSendZaloOa'),
+                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
+                        icon: _sending ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : const Icon(LucideIcons.send),
+                        label: Text('connect.actions.send_zalo_oa'.tr(), textAlign: TextAlign.center),
+                        onPressed: _sending ? null : _sendZalo,
+                      ),
+                    ],
                     if (widget.onOpenChat != null) ...[
                       const SizedBox(height: 6),
                       TextButton.icon(

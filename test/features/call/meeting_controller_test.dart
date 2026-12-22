@@ -93,7 +93,9 @@ class _Room implements CallRoom {
   }
 
   @override
-  void disconnect() => disconnected = true;
+  Future<void> disconnect() async => disconnected = true;
+  @override
+  bool get signalConnected => joined != null;
   @override
   Future<void> setMic(bool on) async => mic = on;
   @override

@@ -26,8 +26,8 @@ void main() {
     await settle(tester);
 
     expect(find.byKey(const Key('inviteTenantName')), findsOneWidget);
-    expect(find.text('Trò chuyện với Công ty Demo'), findsOneWidget);
-    expect(find.text('Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget, reason: 'tên nhân viên mời');
+    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
+    expect(find.text('Công ty Demo · Phòng Kinh doanh'), findsOneWidget, reason: 'tên công ty + chức danh nhân viên mời ở dòng dưới');
     expect(tester.widget<TextField>(find.byKey(const Key('inviteNameField'))).controller!.text, 'Anh Khách');
 
     await tester.tap(find.byKey(const Key('inviteStart')));
@@ -100,7 +100,7 @@ void main() {
     fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');
     await settle(tester);
     expect(find.byType(InviteStartScreen), findsOneWidget);
-    expect(find.text('Trò chuyện với ABC Logistics'), findsOneWidget);
+    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
     expect(connectLinkFromScan('abc ABC-1')?.inviteCode, 'ABC-1', reason: 'cũng nhận "mã-dn mã-mời" gõ tay');
 
     backend.verificationAvailable = true;

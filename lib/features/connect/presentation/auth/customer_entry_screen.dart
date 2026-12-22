@@ -232,6 +232,16 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                       onPressed: hasText && !_navigating ? _continue : null,
                       child: Text('connect.common.continue'.tr()),
                     ),
+                    if (!widget.returnLink && _phoneLogin) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const Key('entryPhone'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand, side: BorderSide(color: p.line)),
+                        onPressed: () => _push(const CustomerLoginScreen()),
+                        icon: const Icon(LucideIcons.phone, size: 18),
+                        label: Text('connect.entry.phone'.tr()),
+                      ),
+                    ],
                     if (!widget.returnLink) ...[
                       const SizedBox(height: 18),
                       Text('connect.entry.reopen'.tr(), key: const Key('entryReopen'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: p.muted)),
@@ -245,13 +255,6 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                             onPressed: () => _push(const DeviceLoginScreen()),
                             child: Text('connect.entry.device'.tr()),
                           ),
-                          if (_phoneLogin)
-                            TextButton(
-                              key: const Key('entryPhone'),
-                              style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: p.brand),
-                              onPressed: () => _push(const CustomerLoginScreen()),
-                              child: Text('connect.entry.phone'.tr()),
-                            ),
                         ],
                       ),
                     ],

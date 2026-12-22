@@ -221,6 +221,8 @@ class NotificationTargetResolver {
       (RegExp(r'^/maintenance/occurrences/([^/]+)$'), (id) => '/modules/maintenance#history/$id'),
       (RegExp(r'^/inventory/materials/([^/]+)$'), (id) => '/modules/inventory#stock/$id'),
       (RegExp(r'^/chat/([^/]+)$'), (id) => '/dashboard#chat/$id'),
+      // Kênh khách (SVN Connect): chuông "được phân công / được giao trao đổi / khách mới vào" lưu `/connect/<hội thoại>`.
+      (RegExp(r'^/connect/([^/]+)$'), (id) => '/customers?conversation=$id'),
     ];
     for (final (pattern, route) in routes) {
       final match = pattern.firstMatch(path);
@@ -348,6 +350,15 @@ class NotificationTargetResolver {
       return const NotificationTarget(NotificationTargetKind.workChatHub);
     }
 
+    // Khách hàng (SVN Connect): `/customers?conversation=` (thông báo chuông, `/connect/<id>` đã đổi ở trên) hoặc `?view=` (điểm vào tìm nhanh).
+    // Xét TRƯỚC chat nội bộ: chuông kênh khách mang `module=chat` và `targetId` = mã hội thoại khách, xét sau thì mở nhầm chat nội bộ.
+    for (final candidate in [webLink, rawDeepLink]) {
+      if (RegExp(r'^/customers/?(?:[?#]|$)').hasMatch(candidate)) {
+        final q = _query(candidate);
+        return NotificationTarget(NotificationTargetKind.connectCustomers, id: _nonEmpty(q['conversation']), view: _nonEmpty(q['view']));
+      }
+    }
+
     // 1. Chat nội bộ.
     final isChat = type == 'chat.message' ||
         module == 'chat' ||
@@ -376,14 +387,6 @@ class NotificationTargetResolver {
     if (webLink.contains('/modules/shared') || module == 'shared' || rawDeepLink.contains('/modules/shared')) {
       final link = webLink.contains('/modules/shared') ? webLink : rawDeepLink;
       return NotificationTarget(NotificationTargetKind.sharedLibrary, link: link);
-    }
-
-    // Khách hàng (SVN Connect): `/customers?conversation=` (thông báo chuông) hoặc `?view=` (điểm vào tìm nhanh).
-    for (final candidate in [webLink, rawDeepLink]) {
-      if (RegExp(r'^/customers/?(?:[?#]|$)').hasMatch(candidate)) {
-        final q = _query(candidate);
-        return NotificationTarget(NotificationTargetKind.connectCustomers, id: _nonEmpty(q['conversation']), view: _nonEmpty(q['view']));
-      }
     }
 
     // Mail (core): thư mới trong hộp thư của người dùng.

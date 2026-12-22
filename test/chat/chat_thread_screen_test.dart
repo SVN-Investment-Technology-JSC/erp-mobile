@@ -8,6 +8,7 @@ import 'package:power_quality_analysis/features/chat/data/models/chat_models.dar
 import 'package:power_quality_analysis/features/chat/data/services/chat_sticker_store.dart';
 import 'package:power_quality_analysis/features/chat/domain/chat_emoji_logic.dart';
 import 'package:power_quality_analysis/features/chat/domain/chat_sticker_logic.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_attachment_widgets.dart' show ChatAttachmentFlash;
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_sticker_widgets.dart';
 import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
@@ -33,16 +34,30 @@ class _FakeChat extends ChatProvider {
   Future<void> loadConversations({bool silent = false}) async {}
 }
 
-ChatMessage _m(String id, String sender, String body, String at, {List<ChatReactionSummary> reactions = const [], String? sticker}) => ChatMessage(
+ChatMessage _m(
+  String id,
+  String sender,
+  String body,
+  String at, {
+  List<ChatReactionSummary> reactions = const [],
+  String? sticker,
+  List<ChatAttachment> attachments = const [],
+  ChatReplyPreview? replyTo,
+}) => ChatMessage(
       id: id,
       conversationId: 'conv',
       senderId: sender,
       body: body,
       sticker: sticker,
       reactions: reactions,
+      attachments: attachments,
+      replyTo: replyTo,
       createdAt: at,
       updatedAt: at,
     );
+
+/// Lời gọi gửi ghi kèm ảnh được trả lời (nếu có): `...|reply=m1|att=a2`.
+String _att(String? id) => id == null ? '' : '|att=$id';
 
 /// Nguồn dữ liệu giả ghi lại mọi lời gọi để kiểm tra khung chat dùng chung hoạt động đúng với cả hai loại backend.
 class _FakeBackend extends ChatThreadBackend {
@@ -81,8 +96,14 @@ class _FakeBackend extends ChatThreadBackend {
   bool get supportsStickers => !work;
 
   @override
-  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) async {
-    calls.add('sticker:$sticker|reply=$replyToId');
+  bool get supportsReplyToAttachment => !work;
+
+  /// Ảnh đã xin URL (ảnh trong tin, ảnh thu nhỏ của trích dẫn / khung trả lời).
+  final urlRequests = <String>[];
+
+  @override
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, String? replyToAttachmentId, required String clientId}) async {
+    calls.add('sticker:$sticker|reply=$replyToId${_att(replyToAttachmentId)}');
     final sent = _m('stk${_messages.length}', 'me', '[Nhãn dán]', '2026-12-02T10:00:00Z', sticker: sticker);
     _messages = [..._messages, sent];
     return ChatSendResult(message: sent);
@@ -100,10 +121,11 @@ class _FakeBackend extends ChatThreadBackend {
     required String body,
     required List<String> mentions,
     String? replyToId,
+    String? replyToAttachmentId,
     required List<String> attachmentIds,
     required String clientId,
   }) async {
-    calls.add('send:$body|${mentions.join(",")}|reply=$replyToId');
+    calls.add('send:$body|${mentions.join(",")}|reply=$replyToId${_att(replyToAttachmentId)}');
     final sent = _m('new${_messages.length}', 'me', body, '2026-12-02T10:00:00Z');
     _messages = [..._messages, sent];
     return ChatSendResult(message: sent);
@@ -178,7 +200,10 @@ class _FakeBackend extends ChatThreadBackend {
   Future<void> openReminders(BuildContext context, {ChatMessage? message}) async => calls.add('reminders:${message?.id}');
 
   @override
-  Future<String?> attachmentUrl(ChatAttachment attachment) async => null;
+  Future<String?> attachmentUrl(ChatAttachment attachment) async {
+    urlRequests.add(attachment.id);
+    return null;
+  }
 }
 
 Future<void> _pump(WidgetTester tester, _FakeBackend backend) async {
@@ -567,6 +592,166 @@ void main() {
       expect(store.get(chatDraftScope('chat', 'conv'))?.text, 'nháp thường');
       expect(store.get(chatDraftScope('chat', 'conv', edit: true))?.text, 'Báo giá sửa dở');
       expect(store.get(chatDraftScope('chat', 'conv', edit: true))?.editMessageId, 'm2');
+    });
+  });
+
+  group('trả lời một ảnh trong album (như Zalo)', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      ChatStickerStore.instance = ChatStickerStore(fetcher: (_) async => throw StateError('offline'), cacheDir: () async => null);
+    });
+
+    ChatAttachment img(String id) => ChatAttachment(id: id, fileName: '$id.jpg', contentType: 'image/jpeg', sizeBytes: 10, isImage: true);
+
+    /// Album [count] ảnh của u2 (không chữ, như ảnh user gửi), kèm (tuỳ chọn) một tin của mình trả lời nó.
+    List<ChatMessage> album({int count = 3, ChatReplyPreview? reply}) {
+      final now = DateTime.now().toUtc();
+      return [
+        _m('m1', 'u2', '', now.subtract(const Duration(hours: 1)).toIso8601String(), attachments: [for (var i = 1; i <= count; i++) img('a$i')]),
+        if (reply != null) _m('m2', 'me', 'cái này', now.subtract(const Duration(minutes: 1)).toIso8601String(), replyTo: reply),
+      ];
+    }
+
+    Finder inside(Finder parent, Finder child) => find.descendant(of: parent, matching: child);
+
+    testWidgets('nhấn giữ đúng ảnh thứ 2 → menu ghi "Ảnh 2/3" → Trả lời: khung trả lời hiện đúng ảnh đó, gửi kèm replyToAttachmentId', (tester) async {
+      final backend = _FakeBackend(messages: album());
+      await _pump(tester, backend);
+      await tester.longPress(find.byKey(const Key('msgImage-a2')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(find.byKey(const Key('messageActionPreview'))).data, 'Ảnh 2/3');
+      await tester.tap(find.text('Trả lời'));
+      await tester.pumpAndSettle();
+      final bar = find.byKey(const Key('composerReplyThumb'));
+      expect(bar, findsOneWidget);
+      expect(inside(bar, find.byKey(const Key('replyThumb-a2'))), findsOneWidget);
+      expect(find.text('Ảnh 2/3'), findsOneWidget);
+      expect(backend.urlRequests, contains('a2'));
+
+      await tester.enterText(find.byType(TextField), 'cái này');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+      expect(backend.calls, contains('send:cái này||reply=m1|att=a2'));
+      expect(find.byKey(const Key('composerReplyThumb')), findsNothing);
+    });
+
+    testWidgets('"Trả lời" cả tin (nút ⋯) với album: mặc định ảnh đầu "Ảnh 1/3", không gửi kèm ảnh', (tester) async {
+      final backend = _FakeBackend(messages: album());
+      await _pump(tester, backend);
+      await tester.tap(find.byKey(const Key('msgMore-m1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trả lời'));
+      await tester.pumpAndSettle();
+      expect(inside(find.byKey(const Key('composerReplyThumb')), find.byKey(const Key('replyThumb-a1'))), findsOneWidget);
+      expect(find.text('Ảnh 1/3'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'ok');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+      expect(backend.calls, contains('send:ok||reply=m1'));
+    });
+
+    testWidgets('nhãn dán gửi khi đang trả lời một ảnh cũng kèm ảnh đó', (tester) async {
+      final backend = _FakeBackend(messages: album());
+      await _pump(tester, backend);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+      await tester.longPress(find.byKey(const Key('msgImage-a3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trả lời'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '\u{1F602}');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('suggest-noto-1f602')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(backend.calls, contains('sticker:noto-1f602|reply=m1|att=a3'));
+    });
+
+    testWidgets('trích dẫn trong bong bóng: ảnh thu nhỏ đúng ảnh + "Ảnh 3/6" (không lộ "[Ảnh 3/6]"); bấm thì làm nổi đúng ảnh đó', (tester) async {
+      final reply = ChatReplyPreview(
+        id: 'm1',
+        senderId: 'u2',
+        excerpt: '[Ảnh 3/6]',
+        hasAttachments: true,
+        text: '',
+        attachment: const ChatReplyAttachment(id: 'a3', isImage: true, fileName: 'a3.jpg', contentType: 'image/jpeg'),
+        attachmentIndex: 2,
+        attachmentCount: 6,
+      );
+      final backend = _FakeBackend(messages: album(count: 6, reply: reply));
+      await _pump(tester, backend);
+      final quote = find.byKey(const Key('replyQuote-m1'));
+      expect(inside(quote, find.byKey(const Key('replyThumb-a3'))), findsOneWidget);
+      expect(inside(quote, find.text('Ảnh 3/6')), findsOneWidget);
+      expect(find.text('[Ảnh 3/6]'), findsNothing);
+
+      bool flashing(String id) => tester.widget<ChatAttachmentFlash>(find.byKey(Key('attFlash-$id'))).highlighted;
+      expect(flashing('a3'), isFalse);
+      await tester.tap(quote);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(flashing('a3'), isTrue);
+      expect(flashing('a2'), isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(flashing('a3'), isFalse);
+    });
+
+    testWidgets('máy chủ cũ (excerpt rỗng, không có ảnh trích): không còn ô trống — lấy ảnh đầu từ tin gốc; không thấy tin gốc thì "Tệp đính kèm"', (tester) async {
+      final now = DateTime.now().toUtc();
+      final backend = _FakeBackend(messages: [
+        ...album(count: 6),
+        _m('m2', 'me', 'cái này', now.subtract(const Duration(minutes: 2)).toIso8601String(),
+            replyTo: ChatReplyPreview(id: 'm1', senderId: 'u2', excerpt: '', hasAttachments: true)),
+        _m('m3', 'me', 'còn cái kia', now.subtract(const Duration(minutes: 1)).toIso8601String(),
+            replyTo: ChatReplyPreview(id: 'gone', senderId: 'u2', excerpt: '', hasAttachments: true)),
+      ]);
+      await _pump(tester, backend);
+      final first = find.byKey(const Key('replyQuote-m1'));
+      expect(inside(first, find.byKey(const Key('replyThumb-a1'))), findsOneWidget);
+      expect(inside(first, find.text('Ảnh 1/6')), findsOneWidget);
+      expect(inside(find.byKey(const Key('replyQuote-gone')), find.text('Tệp đính kèm')), findsOneWidget);
+    });
+
+    testWidgets('tin gốc đã thu hồi: trích dẫn ghi đã thu hồi, không có ảnh', (tester) async {
+      final backend = _FakeBackend(
+        messages: album(reply: ChatReplyPreview(id: 'm1', senderId: 'u2', excerpt: '', isDeleted: true, text: '')),
+      );
+      await _pump(tester, backend);
+      final quote = find.byKey(const Key('replyQuote-m1'));
+      expect(inside(quote, find.text('Tin nhắn đã được thu hồi')), findsOneWidget);
+      expect(inside(quote, find.byType(ChatAttachmentFlash)), findsNothing);
+      expect(find.byKey(const Key('replyThumb-a1')), findsNothing);
+    });
+
+    testWidgets('chat công việc (máy chủ chưa nhận ảnh được trả lời): nhấn giữ ảnh vẫn trả lời được, gửi như trả lời cả tin', (tester) async {
+      final backend = _FakeBackend(work: true, messages: album());
+      await _pump(tester, backend);
+      await tester.longPress(find.byKey(const Key('msgImage-a2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trả lời'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ảnh 1/3'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'ok');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+      expect(backend.calls, contains('send:ok||reply=m1'));
+    });
+
+    testWidgets('nháp giữ cả ảnh đang trả lời: mở lại vẫn là ảnh đó', (tester) async {
+      await _pump(tester, _FakeBackend(messages: album()));
+      await tester.longPress(find.byKey(const Key('msgImage-a2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trả lời'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'dạ');
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pump(const Duration(milliseconds: 50));
+      final draft = ChatDraftStore.instance.get(chatDraftScope('chat', 'conv'));
+      expect((draft?.replyToId, draft?.replyAttachmentId), ('m1', 'a2'));
+
+      await _pump(tester, _FakeBackend(messages: album()));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(inside(find.byKey(const Key('composerReplyThumb')), find.byKey(const Key('replyThumb-a2'))), findsOneWidget);
+      expect(find.text('Ảnh 2/3'), findsOneWidget);
     });
   });
 

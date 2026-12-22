@@ -50,6 +50,11 @@ ConnectMessage parseMessage(Object? raw) {
             excerpt: str(reply['excerpt']) ?? '',
             isDeleted: reply['isDeleted'] == true,
             hasAttachments: reply['hasAttachments'] == true,
+            // Trả lời đúng một ảnh (máy chủ mới); vắng ở máy chủ cũ.
+            text: reply['text'] is String ? reply['text'] as String : null,
+            attachment: reply['attachment'] is Map && str(asMap(reply['attachment'])['id']) != null ? parseAttachment(reply['attachment']) : null,
+            attachmentIndex: reply['attachmentIndex'] is num ? (reply['attachmentIndex'] as num).toInt() : null,
+            attachmentCount: reply['attachmentCount'] is num ? (reply['attachmentCount'] as num).toInt() : null,
           ),
     mentions: [for (final m in asList(j['mentions'])) m.toString()],
     reactions: reactions,
@@ -173,6 +178,37 @@ ConnectCustomerInfo parseCustomerInfo(Object? raw) {
     shareLevel: shareLevelOf(j['shareLevel']),
     ownerName: str(j['ownerName']),
     canShare: j['canShare'] == true,
+    blocked: j['status'] == 'blocked',
+  );
+}
+
+/// Trang mục chia sẻ (cùng dạng `ChatSharedPage` của chat nội bộ).
+ConnectSharedPage parseSharedPage(Object? raw) {
+  final j = asMap(raw);
+  return ConnectSharedPage(
+    items: [
+      for (final it in asList(j['items']))
+        () {
+          final m = asMap(it);
+          return ConnectSharedItem(
+            kind: switch (str(m['kind'])) {
+              'media' => ConnectSharedKind.media,
+              'link' => ConnectSharedKind.link,
+              _ => ConnectSharedKind.file,
+            },
+            key: str(m['key']) ?? '',
+            messageId: str(m['messageId']) ?? '',
+            senderId: str(m['senderId']) ?? '',
+            createdAt: date(m['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+            attachment: m['attachment'] is Map ? parseAttachment(m['attachment']) : null,
+            url: str(m['url']),
+            isVideo: m['isVideo'] == true,
+          );
+        }(),
+    ],
+    hasMore: j['hasMore'] == true,
+    nextBefore: str(j['nextBefore']),
+    nextAfter: str(j['nextAfter']),
   );
 }
 
@@ -193,6 +229,38 @@ ConnectDirectoryCustomer parseDirectoryCustomer(Object? raw) {
     conversationId: str(j['conversationId']),
   );
 }
+
+/// `GET customers/:id/access`: phụ trách, đồng nghiệp cùng xem (`colleagues`), lượt giao trao đổi (`shares`).
+ConnectCustomerAccess parseCustomerAccess(Object? raw) {
+  final j = asMap(raw);
+  return ConnectCustomerAccess(
+    shareLevel: shareLevelOf(j['shareLevel']),
+    ownerUserId: str(j['ownerUserId']),
+    ownerName: str(j['ownerName']),
+    canShare: j['canShare'] == true,
+    colleagues: [
+      for (final c in asList(j['colleagues']))
+        if (str(asMap(c)['userId']) != null) ConnectColleague(userId: str(asMap(c)['userId'])!, name: str(asMap(c)['name']) ?? ''),
+    ],
+    shares: [
+      for (final s in asList(j['shares']))
+        if (str(asMap(s)['id']) != null)
+          ConnectCustomerShare(
+            id: str(asMap(s)['id'])!,
+            granteeName: str(asMap(s)['granteeName']) ?? '',
+            unit: asMap(s)['granteeType'] == 'unit',
+            note: str(asMap(s)['note']),
+            expiresAt: date(asMap(s)['expiresAt']),
+          ),
+    ],
+  );
+}
+
+ConnectZaloSend zaloSendOf(Object? v) => switch (str(v)) {
+  'sent' => ConnectZaloSend.sent,
+  'failed' => ConnectZaloSend.failed,
+  _ => ConnectZaloSend.off,
+};
 
 ConnectInboxStatus statusOf(Object? v) => switch (v?.toString()) {
   'pending' => ConnectInboxStatus.pending,
@@ -229,11 +297,7 @@ ConnectQuickInvite parseQuickInvite(Object? raw, {required String selfId, requir
     title: item?.conversation.title ?? '',
     item: item,
     link: path == null || path.isEmpty ? null : linkOf(path),
-    zalo: switch (str(j['zalo'])) {
-      'sent' => ConnectZaloSend.sent,
-      'failed' => ConnectZaloSend.failed,
-      _ => ConnectZaloSend.off,
-    },
+    zalo: zaloSendOf(j['zalo']),
     phone: item?.customer?.phone,
   );
 }

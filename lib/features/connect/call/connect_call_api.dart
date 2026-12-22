@@ -5,6 +5,7 @@ import '../../call/domain/call_accept_logic.dart';
 import '../../call/domain/call_api.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/domain/call_ringing_logic.dart';
+import '../../call/domain/call_telemetry.dart';
 import '../data/api/connect_api_client.dart';
 import '../data/api/connect_http.dart';
 
@@ -14,7 +15,7 @@ typedef ConnectCallSend = Future<dynamic> Function(String tenant, String method,
 /// [CallApi] của KHÁCH (hợp đồng `connect-goi-hop-dong.md` mục 3): `/api/connect/v1/calls`, Bearer thẻ doanh nghiệp, lỗi nghiệp vụ trả
 /// HTTP 200 `{ok:false, error, message}`. Khách có nhiều doanh nghiệp: thao tác theo `callId` thử doanh nghiệp đang gắn trước, gặp
 /// `not_found` thì thử các doanh nghiệp còn lại (bấm Nghe trên CallKit không mang mã doanh nghiệp) và nhớ cuộc gọi thuộc đâu.
-class ConnectCustomerCallApi extends CallApi {
+class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   ConnectCustomerCallApi({required this.tenantCode, required this.send, required this.tenants});
 
   final String tenantCode;
@@ -149,6 +150,20 @@ class ConnectCustomerCallApi extends CallApi {
 
   @override
   Future<List<CallIncoming>> ringing() => ringingOf(tenantCode);
+
+  /// Mốc đo đạc `POST /api/connect/v1/calls/:id/events` bằng thẻ doanh nghiệp của cuộc (cùng hợp đồng với nhân viên). Trả mã
+  /// HTTP (thành công → 204), `null` = không tới được máy chủ. Không ném.
+  @override
+  Future<int?> post(String callId, Map<String, dynamic> body) async {
+    try {
+      await send(callTenants[callId] ?? tenantCode, 'POST', '$_root/${Uri.encodeComponent(callId)}/events', data: body);
+      return 204;
+    } on ConnectApiException catch (e) {
+      return e.network ? null : e.status;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Cuộc đang đổ chuông cho khách ở doanh nghiệp [tenant] (tối đa 1).
   Future<List<CallIncoming>> ringingOf(String tenant) async {

@@ -15,7 +15,9 @@ import '../connect_style.dart';
 import 'connect_case_banner.dart';
 import 'connect_customers_screen.dart';
 import 'connect_invite_sheet.dart';
+import 'connect_inbox_detail_sheet.dart';
 import 'connect_settings_screen.dart';
+import 'connect_staff_actions.dart';
 import 'connect_staff_thread.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -38,7 +40,7 @@ enum ConnectStaffView { inbox, customers, invite, settings }
 /// Ba nhóm xem của danh sách khách (như thiết kế): Của tôi / Chờ nhận / Tất cả.
 enum ConnectInboxScope { mine, waiting, all }
 
-/// Tab "Khách hàng" của NHÂN VIÊN trong màn Tin nhắn: chip Của tôi / Chờ nhận (số) / Tất cả, tìm, danh sách kiểu Zalo, nút nổi
+/// Hộp thư khách của NHÂN VIÊN trong màn Khách hàng riêng ([ConnectStaffAreaScreen]): chip Của tôi / Chờ nhận (số) / Tất cả, tìm, danh sách kiểu Zalo, nút nổi
 /// "Mời khách". Mở chat qua cùng `ConnectChatThreadBackend`; đầu khung chat có dải trạng thái + nút Nhận / Xong và nút gọi thoại/video.
 class ConnectInboxView extends StatefulWidget {
   const ConnectInboxView({super.key, this.initialConversationId, this.initialView = ConnectStaffView.inbox, this.inbox, this.chat, this.pollInterval = const Duration(seconds: 45)});
@@ -80,10 +82,9 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
     final services = ConnectServices.instance..ensureReady();
     _inbox = widget.inbox ?? services.inbox;
     _chat = widget.chat ?? services.staffChat;
-    _sub = _chat.events().listen((_) {
-      _debounce?.cancel();
-      _debounce = Timer(const Duration(milliseconds: 250), () => _load(silent: true));
-    });
+    _sub = _chat.events().listen((_) => _scheduleLoad());
+    // Có thông báo đẩy tin khách / vừa đọc một hội thoại khách ở chỗ khác: số chưa đọc trên từng dòng cập nhật ngay.
+    ConnectInboxAccess.refreshPulse.addListener(_scheduleLoad);
     _poll = PollingController(name: 'connect_inbox', interval: widget.pollInterval, onTick: () => _load(silent: true))..start();
     unawaited(_load());
     _loadConfigure();
@@ -122,9 +123,16 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
     await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ConnectSettingsScreen(inbox: _inbox)));
   }
 
+  void _scheduleLoad() {
+    if (!mounted) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () => _load(silent: true));
+  }
+
   @override
   void dispose() {
     _sub?.cancel();
+    ConnectInboxAccess.refreshPulse.removeListener(_scheduleLoad);
     _poll?.dispose();
     _debounce?.cancel();
     _searchCtl.dispose();
@@ -190,6 +198,31 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
 
   Future<void> _open(ConnectInboxItem item) =>
       openConnectStaffThread(context, item, inbox: _inbox, chat: _chat, onChanged: () => unawaited(_load(silent: true)), onOpenConversation: _openById);
+
+  /// Nhấn giữ một hội thoại: menu thao tác nhân viên (phụ trách, giao trao đổi, mời đồng nghiệp, tạo nhóm, cấp lại link vào, thông tin).
+  Future<void> _actions(ConnectInboxItem item) {
+    final auth = context.read<AuthProvider>();
+    final canManage = ConnectInboxAccess.canManage(auth);
+    return showConnectStaffActionsSheet(
+      context,
+      item: item,
+      canManage: canManage,
+      inbox: _inbox,
+      onOpenConversation: _openById,
+      onInfo: () => showConnectInboxDetailSheet(
+        context,
+        item: item,
+        inbox: _inbox,
+        canManage: canManage,
+        onChanged: () => unawaited(_load(silent: true)),
+        directory: ConnectServices.instance.directory,
+        onOpenConversation: _openById,
+        chat: _chat,
+        selfId: auth.userId,
+      ),
+      onChanged: () => unawaited(_load(silent: true)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -391,6 +424,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
             // "Đang xử lý" là bình thường: chỉ đánh dấu Chờ nhận / Đã xong (ít chữ).
             trailing: state == ConnectCaseState.handling ? null : ConnectCasePill(state),
             onTap: () => _open(item),
+            onLongPress: () => _actions(item),
           );
         },
       ),

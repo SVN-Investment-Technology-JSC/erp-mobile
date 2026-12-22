@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../../data/models/procedure_models.dart';
+import '../../../utils/procedure_search_fields.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -240,6 +241,7 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
             items: options,
             hintText: 'Chọn dự án',
             itemLabel: (project) => project.displayName,
+            searchFields: procedureProjectSearchFields,
             onChanged: (project) {
               row.project = project;
               _changed();

@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/config/app_environment.dart';
+import '../../../../core/realtime/realtime_service.dart';
 import '../../../call/presentation/call_voip_ios.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
@@ -54,11 +55,12 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
 
   @override
   Future<ConnectLoginOptions> loginOptions({String? tenantCode}) async {
-    if (tenantCode == null || tenantCode.isEmpty) return const ConnectLoginOptions();
     try {
-      final j = asMap(await client.publicCall('GET', '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}'));
-      // Máy chủ bật Turnstile (có khoá site) thì app không xin được mã OTP (cần token trình duyệt): ẩn xác minh số.
-      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true && str(j['captchaSiteKey']) == null);
+      // Chưa biết doanh nghiệp (màn "Kết nối doanh nghiệp" trước khi quét link): hỏi tuỳ chọn CHUNG; có mã doanh nghiệp thì hỏi của doanh nghiệp đó.
+      final path = tenantCode == null || tenantCode.isEmpty ? '/api/connect/v1/auth/options' : '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}';
+      final j = asMap(await client.publicCall('GET', path));
+      // Máy chủ bật captcha (khoá site) vẫn cho app xin mã: app không giải được captcha nên máy chủ áp hạn mức chặt hơn cho yêu cầu của app.
+      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true);
     } on ConnectApiException {
       return const ConnectLoginOptions();
     }
@@ -340,10 +342,15 @@ class CustomerChatTransport implements ConnectChatTransport {
 }
 
 class StaffChatTransport implements ConnectChatTransport {
-  StaffChatTransport(this.api, {required this.selfIdProvider, this.uploader});
+  StaffChatTransport(this.api, {required this.selfIdProvider, this.uploader, ConnectStaffSignalSource? signals}) : signals = signals ?? _erpSignals;
   final StaffConnectApi api;
   final String Function() selfIdProvider;
   final Future<void> Function(String url, List<int> bytes, Map<String, String> headers)? uploader;
+
+  /// Tín hiệu realtime `connect.staff.changed` (mặc định socket ERP chung, cùng socket với chat nội bộ).
+  final ConnectStaffSignalSource signals;
+
+  static VoidCallback _erpSignals(void Function(Map<String, dynamic> data) onData) => RealtimeService.instance.listen(connectStaffSignalEvent, onData);
 
   @override
   Future<dynamic> call(String method, String path, {Object? data, Map<String, dynamic>? query}) => api.call(method, path, data: data, query: query);
@@ -363,8 +370,9 @@ class StaffChatTransport implements ConnectChatTransport {
   @override
   bool get staffSide => true;
 
+  /// Máy chủ báo nhân viên "có thay đổi" (không kèm mã hội thoại): danh sách và khung chat đang mở tải lại qua API đã áp phạm vi.
   @override
-  Stream<ConnectEvent> events() => const Stream.empty();
+  Stream<ConnectEvent> events() => connectStaffEvents(signals);
 }
 
 class _NoSession implements ConnectSessionAccess {
@@ -436,6 +444,7 @@ class ApiConnectChatRepository implements ConnectChatRepository {
     List<String> attachmentIds = const [],
     required String clientId,
     String? replyToId,
+    String? replyToAttachmentId,
     List<String> mentions = const [],
     String? sticker,
     ConnectLocation? location,
@@ -445,6 +454,7 @@ class ApiConnectChatRepository implements ConnectChatRepository {
       if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
       'clientId': connectWireClientId(clientId),
       if (replyToId != null) 'replyToId': replyToId,
+      if (replyToId != null && replyToAttachmentId != null) 'replyToAttachmentId': replyToAttachmentId,
       if (mentions.isNotEmpty) 'mentions': mentions,
       if (sticker != null) 'sticker': sticker,
       if (location != null) 'location': {'lat': location.lat, 'lng': location.lng, if (location.label != null) 'label': location.label},
@@ -494,6 +504,15 @@ class ApiConnectChatRepository implements ConnectChatRepository {
     final j = asMap(await t.call('GET', 'chat/attachments/${Uri.encodeComponent(attachmentId)}/url', query: {if (download) 'download': 'true'}));
     return str(j['url']);
   }
+
+  @override
+  Future<ConnectSharedPage> listShared(String conversationId, ConnectSharedKind kind, {String? before, String? after, int limit = 30}) async =>
+      parseSharedPage(await t.call('GET', '${_conv(conversationId)}/shared', query: {
+        'kind': kind.name,
+        'limit': '$limit',
+        if ((before ?? '').isNotEmpty) 'before': before!,
+        if ((after ?? '').isNotEmpty) 'after': after!,
+      }));
 
   @override
   Future<void> markRead(String conversationId, String lastMessageId) => t.call('POST', '${_conv(conversationId)}/read');
@@ -910,6 +929,25 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
   @override
   Future<void> setShareLevel(String customerId, ConnectShareLevel level) =>
       api.call('PUT', 'customers/${_id(customerId)}/share-level', data: {'level': level.name});
+
+  @override
+  Future<void> setCustomerBlocked(String customerId, bool blocked) =>
+      api.call('PUT', 'customers/${_id(customerId)}/status', data: {'status': blocked ? 'blocked' : 'active'});
+
+  @override
+  Future<ConnectCustomerAccess> access(String customerId) async => parseCustomerAccess(await api.call('GET', 'customers/${_id(customerId)}/access'));
+
+  @override
+  Future<void> removeColleague(String conversationId, String userId) => api.call('DELETE', 'conversations/${_id(conversationId)}/colleagues/${_id(userId)}');
+
+  @override
+  Future<void> unshare(String customerId, String shareId) => api.call('DELETE', 'customers/${_id(customerId)}/shares/${_id(shareId)}');
+
+  @override
+  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false}) async {
+    final j = asMap(await api.call('POST', 'customers/${_id(customerId)}/reentry-link', data: {'sendZalo': sendZalo}));
+    return ConnectReentryLink(link: ApiConnectInviteRepository.linkOf(str(j['path']) ?? ''), expiresAt: date(j['expiresAt']), zalo: zaloSendOf(j['zalo']));
+  }
 }
 
 class ApiConnectPushRepository implements ConnectPushRepository {

@@ -83,12 +83,14 @@ abstract class ConnectChatRepository {
   // ---- tin nhắn
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId});
 
+  /// [replyToAttachmentId]: trả lời đúng một ảnh/tệp của tin [replyToId] (một ảnh trong album).
   Future<ConnectMessage> sendMessage({
     required String conversationId,
     required String body,
     List<String> attachmentIds = const [],
     required String clientId,
     String? replyToId,
+    String? replyToAttachmentId,
     List<String> mentions = const [],
     String? sticker,
     ConnectLocation? location,
@@ -119,6 +121,10 @@ abstract class ConnectChatRepository {
 
   /// URL xem / tải (ký, có hạn) của tệp đính kèm.
   Future<String?> attachmentUrl(String attachmentId, {bool download = false});
+
+  /// Ảnh/Video (`media`), Tệp (`file`), Liên kết (`link`) đã gửi trong hội thoại, mới trước (`GET chat/conversations/:id/shared`),
+  /// cùng dạng mục "Ảnh/Video, File, Link" của chat nội bộ. `before`/`after` là mốc phân trang máy chủ trả.
+  Future<ConnectSharedPage> listShared(String conversationId, ConnectSharedKind kind, {String? before, String? after, int limit = 30});
 
   // ---- đã đọc, đang gõ, sự kiện
   Future<void> markRead(String conversationId, String lastMessageId);
@@ -286,6 +292,21 @@ abstract class ConnectCustomerDirectoryRepository {
 
   Future<void> setShareLevel(String customerId, ConnectShareLevel level);
 
+  /// Chặn / bỏ chặn khách (`PUT customers/:id/status`): khách bị chặn không nhắn được cho doanh nghiệp.
+  Future<void> setCustomerBlocked(String customerId, bool blocked);
+
   /// "Nhắn riêng" từ nhóm khi cùng nhóm với khách (cần `connect.customer.message` hoặc trong phạm vi).
   Future<String> messagePrivately(String customerId);
+
+  /// Phạm vi xem khách (`GET customers/:id/access`): phụ trách, đồng nghiệp cùng xem, các lượt giao trao đổi, có được đổi không.
+  Future<ConnectCustomerAccess> access(String customerId);
+
+  /// Bớt một đồng nghiệp khỏi hội thoại với khách (`DELETE conversations/:id/colleagues/:userId`).
+  Future<void> removeColleague(String conversationId, String userId);
+
+  /// Thu hồi một lượt giao trao đổi (`DELETE customers/:id/shares/:shareId`).
+  Future<void> unshare(String customerId, String shareId);
+
+  /// "Cấp lại link vào" (`POST customers/:id/reentry-link`): khách đã vào mất phiên/đổi máy; [sendZalo] gửi luôn qua Zalo OA tới số của khách.
+  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false});
 }

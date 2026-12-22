@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
-import 'package:power_quality_analysis/features/chat/presentation/thread/chat_list_entries.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_phone.dart';
+import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_chat_list.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_entry.dart';
 
 import 'connect_test_support.dart';
 
-/// Tab chat "Nội bộ": khách CỦA MÌNH (SVN Connect) xen theo thời gian, nhãn "Khách", nút "Mời khách" trên thanh tìm; người chỉ có quyền mời khách
-/// (không có tab Khách hàng) vẫn chat được với khách mình mời. Đồng bộ web (danh sách Tin nhắn của khung chat).
+/// Danh sách chat nội bộ có thanh tab con "Nội bộ | Khách hàng" (người được chat với khách: quyền `connect.inbox.view` hoặc
+/// `connect.invite.manage` và công ty bật tính năng). Một ô tìm chung, chỉ tìm trong tab đang chọn; nhớ tab; thông báo tin khách
+/// chuyển sang tab Khách hàng. Đồng bộ web (khung chat có tab Nội bộ / Khách hàng).
 void main() {
   connectTestSetUpAll();
   late MockConnectBackend backend;
@@ -20,26 +23,48 @@ void main() {
   setUp(() async {
     backend = await setUpConnectEnv();
     ConnectInboxAccess.resetCache();
+    ChatListTabMemory.resetForTest();
   });
 
-  ConnectInboxItem customer(String id, {DateTime? at, bool pending = false}) => ConnectInboxItem(
-    conversation: ConnectConversation(id: id, kind: ConnectConversationKind.direct, title: 'Khách $id', participants: const [], lastMessageAt: at),
+  ConnectInboxItem customer(String id, {DateTime? at, bool pending = false, String? phone, String? name}) => ConnectInboxItem(
+    conversation: ConnectConversation(id: id, kind: ConnectConversationKind.direct, title: name ?? 'Khách $id', participants: const [], lastMessageAt: at),
     status: ConnectInboxStatus.open,
-    customer: ConnectCustomerInfo(id: 'c-$id', displayName: 'Khách $id', pending: pending, joinedAt: DateTime.utc(2026, 12, 1)),
+    customer: ConnectCustomerInfo(id: 'c-$id', displayName: name ?? 'Khách $id', phone: phone, pending: pending, joinedAt: DateTime.utc(2026, 12, 1)),
   );
-  ChatConversation internal(String id, String at, {String? pinnedAt}) => ChatConversation(id: id, kind: 'direct', title: id, createdAt: '2026-11-01T00:00:00Z', lastMessageAt: at, pinnedAt: pinnedAt);
 
-  test('xếp chung: cuộc nội bộ đã ghim đứng đầu, còn lại theo tin mới nhất; đang tìm thì khách nối sau', () {
-    final rows = mergeChatListEntries(
-      [internal('ghim', '2026-11-02T00:00:00Z', pinnedAt: '2026-12-01T00:00:00Z'), internal('moi', '2026-12-10T00:00:00Z'), internal('cu', '2026-12-02T00:00:00Z')],
-      [customer('k1', at: DateTime.utc(2026, 12, 5)), customer('k2')],
-    );
-    String key(ChatListEntry e) => switch (e) {
-      InternalChatEntry(:final conversation) => conversation.id,
-      CustomerChatEntry(:final item) => 'k:${item.conversation.id}',
-    };
-    expect(rows.map(key).toList(), ['ghim', 'moi', 'k:k1', 'cu', 'k:k2']);
-    expect(mergeChatListEntries([internal('a', '2026-12-01T00:00:00Z')], [customer('k1', at: DateTime.utc(2026, 12, 9))], byTime: false).map(key).toList(), ['a', 'k:k1']);
+  final internalChats = [
+    ChatConversation(id: 'g-kt', kind: 'group', title: 'Nhóm Kỹ thuật', createdAt: '2026-11-01T00:00:00Z', lastMessageAt: '2026-12-20T08:00:00Z', unreadCount: 2),
+    ChatConversation(id: 'd-lan', kind: 'direct', title: 'Trần Thị Lan', createdAt: '2026-11-01T00:00:00Z', lastMessageAt: '2026-12-19T08:00:00Z'),
+  ];
+  SeededChatProvider chat({int unread = 2}) => SeededChatProvider(seededConversations: internalChats, seededUnread: unread);
+
+  Future<void> pumpList(WidgetTester tester, Set<String> grants, {SeededChatProvider? provider}) async {
+    final auth = TestAuth(staff: true, grants: grants);
+    await tester.pumpWidget(wrapApp(auth: auth, chat: provider ?? chat(), home: const Scaffold(body: ChatInternalView())));
+    await settle(tester, frames: 10);
+  }
+
+  Future<void> tapTab(WidgetTester tester, ChatListTab tab) async {
+    await tester.tap(find.byKey(Key('chatListTab_${tab.name}')));
+    await settle(tester);
+  }
+
+  Finder searchField() => find.descendant(of: find.byKey(const Key('chatInternalSearchBar')), matching: find.byType(TextField));
+  String hintOfSearch(WidgetTester tester) => tester.widget<TextField>(searchField()).decoration!.hintText!;
+
+  test('khách xếp theo hoạt động mới nhất (chưa có tin thì theo lúc mời); tìm theo tên bỏ dấu, nhóm, số điện thoại', () {
+    final rows = sortConnectChatItemsByLatest([customer('cu', at: DateTime.utc(2026, 12, 2)), customer('moi_moi'), customer('moi', at: DateTime.utc(2026, 12, 10))]);
+    expect(rows.map((i) => i.conversation.id).toList(), ['moi', 'cu', 'moi_moi']);
+
+    final k = customer('k1', name: 'Công ty Đông Á', phone: '+84912345678');
+    expect(connectChatListMatches(k, ''), isTrue);
+    expect(connectChatListMatches(k, 'dong a'), isTrue);
+    expect(connectChatListMatches(k, 'Đông'), isTrue);
+    expect(connectChatListMatches(k, '0912 345'), isTrue);
+    expect(connectChatListMatches(k, '912345'), isTrue);
+    expect(connectChatListMatches(k, '84912'), isTrue);
+    expect(connectChatListMatches(k, '12'), isFalse, reason: 'ít hơn 3 chữ số không dò số điện thoại');
+    expect(connectChatListMatches(k, 'Lan'), isFalse);
   });
 
   test('SĐT cùng luật với máy chủ: nhận 0/+84/84, chặn số sai; hiện kiểu 0912 345 678', () {
@@ -51,29 +76,116 @@ void main() {
     expect(connectPhoneLabel('+84912345678'), '0912 345 678');
   });
 
-  testWidgets('chỉ có quyền mời khách: khách của mình hiện trong tab Nội bộ (nhãn Khách), có nút Mời khách; bấm dòng mở khung chat với khách', (tester) async {
+  testWidgets('có thanh tab Nội bộ | Khách hàng: Nội bộ chỉ hội thoại nội bộ, Khách hàng chỉ khách; mỗi tab một huy hiệu chưa đọc', (tester) async {
     await setScreen(tester, width: 390, height: 900);
-    final auth = TestAuth(staff: true, grants: {'connect.invite.manage'});
-    await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
-    await settle(tester, frames: 10);
+    await pumpList(tester, {'connect.invite.manage'});
     expect(backend.calls, containsAll(['inbox.chatEnabled', 'inbox.chatList']));
-    expect(find.byKey(const Key('chatInviteCustomerButton')), findsOneWidget);
+    expect(find.byKey(const Key('chatListTabs')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('chatListTabBadge_internal')), matching: find.text('2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('chatListTabBadge_customers')), matching: find.text('1')), findsOneWidget);
+
+    // Mặc định tab Nội bộ: hội thoại nội bộ, kênh công ty, không có dòng khách; nút Tạo nhóm, không có Mời khách.
+    expect(find.text('Nhóm Kỹ thuật'), findsOneWidget);
+    expect(find.text('Tất cả nội bộ'), findsOneWidget);
+    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsNothing);
+    expect(find.byKey(const Key('chatInviteCustomerButton')), findsNothing);
+    expect(find.byTooltip('Tạo nhóm'), findsOneWidget);
+
+    await tapTab(tester, ChatListTab.customers);
     final row = find.byKey(const Key('connectChatRow_conv-direct'));
     expect(row, findsOneWidget);
-    expect(find.descendant(of: row, matching: find.text('Khách')), findsOneWidget);
+    expect(find.text('Nhóm Kỹ thuật'), findsNothing);
+    expect(find.text('Tất cả nội bộ'), findsNothing);
+    expect(find.descendant(of: row, matching: find.text('Khách')), findsNothing, reason: 'đã ở tab riêng, bỏ nhãn "Khách"');
     expect(find.descendant(of: row, matching: find.text('Bạn: Chào chị, anh gửi báo giá trong chiều nay nhé.')), findsOneWidget);
-    expect(find.byKey(const Key('connectChatRow_conv-group')), findsNothing, reason: 'nhóm khách vẫn ở màn Khách hàng');
+    expect(find.byKey(const Key('connectChatRow_conv-group')), findsNothing, reason: 'nhóm khách vẫn ở màn Khách hàng của hub');
+    expect(find.byKey(const Key('chatInviteCustomerButton')), findsOneWidget);
+    expect(find.byTooltip('Tạo nhóm'), findsNothing);
+
+    // Bấm dòng: mở khung chat với khách như trước.
     await tester.tap(row);
     await settle(tester, frames: 10);
     expect(find.byType(ChatThreadScreen), findsOneWidget);
   });
 
-  testWidgets('Mời khách từ tab Nội bộ: nhập SĐT -> QR; khách mới hiện ngay trong danh sách (chưa mở link)', (tester) async {
+  testWidgets('ô tìm chung: chỉ tìm trong tab đang chọn, placeholder đổi theo tab, đổi tab giữ chữ đang gõ', (tester) async {
+    await setScreen(tester, width: 390, height: 900);
+    final t = backend.tenant('demo');
+    t.inbox['k-lan'] = customer('k-lan', name: 'Lan Phương (khách)', at: DateTime.utc(2026, 12, 1)).copyWith(assigneeId: MockConnectBackend.staffId);
+    await pumpList(tester, {'connect.inbox.view'});
+    expect(hintOfSearch(tester), 'Tìm người hoặc nhóm...');
+
+    await tester.enterText(searchField(), 'lan');
+    await settle(tester);
+    // Tab Nội bộ: chỉ hội thoại nội bộ khớp, không có khách tên Lan.
+    expect(find.text('Trần Thị Lan'), findsOneWidget);
+    expect(find.byKey(const Key('connectChatRow_k-lan')), findsNothing);
+
+    await tapTab(tester, ChatListTab.customers);
+    expect(find.text('lan'), findsOneWidget, reason: 'giữ chữ đang gõ');
+    expect(hintOfSearch(tester), 'Tìm khách theo tên, SĐT...');
+    expect(find.byKey(const Key('connectChatRow_k-lan')), findsOneWidget);
+    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsNothing);
+    expect(find.text('Trần Thị Lan'), findsNothing);
+
+    // Tìm theo số điện thoại của khách.
+    await tester.enterText(searchField(), '0901 234');
+    await settle(tester);
+    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsOneWidget);
+    expect(find.byKey(const Key('connectChatRow_k-lan')), findsNothing);
+
+    await tester.enterText(searchField(), 'không ai khớp');
+    await settle(tester);
+    expect(find.text('Không tìm thấy khách phù hợp'), findsOneWidget);
+
+    await tapTab(tester, ChatListTab.internal);
+    expect(find.text('không ai khớp'), findsOneWidget);
+    expect(hintOfSearch(tester), 'Tìm người hoặc nhóm...');
+  });
+
+  testWidgets('nhớ tab đang chọn cho lần mở sau (kể cả khởi động lại app)', (tester) async {
+    await setScreen(tester, width: 390, height: 900);
+    await pumpList(tester, {'connect.invite.manage'});
+    await tapTab(tester, ChatListTab.customers);
+    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsOneWidget);
+
+    ChatListTabMemory.resetForTest(); // như app khởi động lại: chỉ còn bộ nhớ máy
+    await pumpList(tester, {'connect.invite.manage'});
+    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsOneWidget);
+    expect(find.text('Nhóm Kỹ thuật'), findsNothing);
+  });
+
+  testWidgets('bấm thông báo tin khách: danh sách sang tab Khách hàng và mở đúng hội thoại', (tester) async {
+    await setScreen(tester, width: 390, height: 900);
+    await pumpList(tester, {'connect.invite.manage'});
+    expect(find.text('Nhóm Kỹ thuật'), findsOneWidget);
+
+    openConnectInboxConversation(tester.element(find.byType(ChatInternalView)), 'conv-direct');
+    await settle(tester, frames: 10);
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
+    expect(ChatListTabMemory.selected.value, ChatListTab.customers);
+
+    Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
+    await settle(tester, frames: 10);
+    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsOneWidget);
+    expect(find.text('Nhóm Kỹ thuật'), findsNothing);
+  });
+
+  testWidgets('tab Khách hàng chưa có khách: hướng dẫn Mời khách', (tester) async {
+    await setScreen(tester, width: 390, height: 900);
+    backend.tenant('demo').inbox.clear();
+    await pumpList(tester, {'connect.invite.manage'});
+    await tapTab(tester, ChatListTab.customers);
+    expect(find.byKey(const Key('chatCustomersEmpty')), findsOneWidget);
+    expect(find.textContaining('Mời khách'), findsWidgets);
+    expect(find.byKey(const Key('chatListTabBadge_customers')), findsNothing);
+  });
+
+  testWidgets('Mời khách từ tab Khách hàng: nhập SĐT -> QR; khách mới hiện ngay trong danh sách (chưa mở link)', (tester) async {
     await setScreen(tester, width: 390, height: 900);
     backend.zaloAutoAvailable = false;
-    final auth = TestAuth(staff: true, grants: {'connect.invite.manage'});
-    await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
-    await settle(tester, frames: 10);
+    await pumpList(tester, {'connect.invite.manage'});
+    await tapTab(tester, ChatListTab.customers);
     await tester.tap(find.byKey(const Key('chatInviteCustomerButton')));
     await settle(tester);
     await tester.enterText(find.byKey(const Key('invitePhone')), '0933 222 111');
@@ -89,37 +201,41 @@ void main() {
     expect(find.descendant(of: row, matching: find.text('Chưa mở link mời')), findsOneWidget);
   });
 
-  for (final width in [320.0, 600.0]) {
-    testWidgets('không tràn ở ${width.toInt()}px (thanh tìm có thêm nút Mời khách, dòng khách tên dài)', (tester) async {
-      await setScreen(tester, width: width, height: 800);
+  for (final width in [320.0, 360.0, 390.0, 412.0, 600.0]) {
+    testWidgets('không tràn ở ${width.toInt()}px, cả khi bàn phím mở (thanh tab có huy hiệu, dòng khách tên dài)', (tester) async {
+      await setScreen(tester, width: width, height: 800, keyboard: 320);
       final t = backend.tenant('demo');
       final item = t.inbox['conv-direct']!;
-      t.inbox['conv-direct'] = item.copyWith(conversation: item.conversation.copyWith(title: 'Công ty TNHH Thương mại Dịch vụ Kỹ thuật Năng lượng Rất Dài'));
-      final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.invite.manage'});
-      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
-      await settle(tester, frames: 10);
+      t.inbox['conv-direct'] = item.copyWith(conversation: item.conversation.copyWith(title: 'Công ty TNHH Thương mại Dịch vụ Kỹ thuật Năng lượng Rất Dài', unreadCount: 128));
+      await pumpList(tester, {'connect.inbox.view', 'connect.invite.manage'}, provider: chat(unread: 345));
+      expect(find.byKey(const Key('chatListTabs')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tapTab(tester, ChatListTab.customers);
+      await tester.showKeyboard(searchField());
+      await tester.enterText(searchField(), 'công ty');
+      await settle(tester);
       expect(find.byKey(const Key('chatInviteCustomerButton')), findsOneWidget);
       expect(find.byKey(const Key('connectChatRow_conv-direct')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('không có quyền Connect: không gọi máy chủ, không có dòng khách hay nút mời', (tester) async {
+  testWidgets('không có quyền Connect: không gọi máy chủ, không có thanh tab, dòng khách hay nút mời', (tester) async {
     await setScreen(tester, width: 390, height: 900);
-    final auth = TestAuth(staff: true, grants: const {});
-    await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
-    await settle(tester, frames: 10);
+    ChatListTabMemory.selected.value = ChatListTab.customers; // máy từng chọn Khách hàng (vd. tài khoản khác)
+    await pumpList(tester, const {});
     expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty);
+    expect(find.byKey(const Key('chatListTabs')), findsNothing);
     expect(find.byKey(const Key('chatInviteCustomerButton')), findsNothing);
     expect(find.byKey(const Key('connectChatRow_conv-direct')), findsNothing);
+    expect(find.text('Nhóm Kỹ thuật'), findsOneWidget, reason: 'luôn là danh sách nội bộ như cũ');
   });
 
   testWidgets('công ty chưa bật tính năng: ẩn hết dù có quyền', (tester) async {
     await setScreen(tester, width: 390, height: 900);
     backend.featureEnabled = false;
-    final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.invite.manage'});
-    await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
-    await settle(tester, frames: 10);
+    await pumpList(tester, {'connect.inbox.view', 'connect.invite.manage'});
+    expect(find.byKey(const Key('chatListTabs')), findsNothing);
     expect(find.byKey(const Key('chatInviteCustomerButton')), findsNothing);
     expect(find.byKey(const Key('connectChatRow_conv-direct')), findsNothing);
     expect(backend.calls, isNot(contains('inbox.chatList')));

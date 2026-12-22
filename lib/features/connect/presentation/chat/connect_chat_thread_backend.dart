@@ -50,6 +50,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     ConnectFilePicker? picker,
     this.isGroup = false,
     this.onLeftGroup,
+    this.onRead,
   }) : _picker = picker ?? _defaultPicker,
        _participants = List.of(participants),
        conversation = ChatConversation(
@@ -69,6 +70,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
 
   /// Gọi khi người dùng rời nhóm từ màn thông tin nhóm (để đóng màn chat).
   final VoidCallback? onLeftGroup;
+
+  /// Gọi sau khi máy chủ đã ghi "đã đọc" (nhân viên: làm mới ngay số chưa đọc ở huy hiệu chat, tab, mục Khách hàng).
+  final VoidCallback? onRead;
   final ConnectFilePicker _picker;
   List<ConnectParticipant> _participants;
   ChatMessagePageData? _cache;
@@ -148,10 +152,14 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   }
 
   @override
+  bool get supportsReplyToAttachment => true;
+
+  @override
   Future<ChatSendResult> send({
     required String body,
     required List<String> mentions,
     String? replyToId,
+    String? replyToAttachmentId,
     required List<String> attachmentIds,
     required String clientId,
   }) => _send(
@@ -161,13 +169,22 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
       attachmentIds: attachmentIds,
       clientId: clientId,
       replyToId: replyToId,
+      replyToAttachmentId: replyToAttachmentId,
       mentions: mentions,
     ),
   );
 
   @override
-  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) =>
-      _send(() => repository.sendMessage(conversationId: conversationId, body: '', clientId: clientId, replyToId: replyToId, sticker: sticker));
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, String? replyToAttachmentId, required String clientId}) => _send(
+    () => repository.sendMessage(
+      conversationId: conversationId,
+      body: '',
+      clientId: clientId,
+      replyToId: replyToId,
+      replyToAttachmentId: replyToAttachmentId,
+      sticker: sticker,
+    ),
+  );
 
   /// Vị trí tĩnh. Chia sẻ trực tiếp (có hạn) cần API realtime riêng nên chưa có: gửi như vị trí tĩnh.
   @override
@@ -276,7 +293,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
 
   @override
   void markRead(String lastMessageId) {
-    unawaited(repository.markRead(conversationId, lastMessageId).catchError((_) {}));
+    unawaited(repository.markRead(conversationId, lastMessageId).then((_) => onRead?.call()).catchError((_) {}));
   }
 
   Timer? _viewingTimer;
@@ -294,7 +311,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     _disposedViewing = false;
     _viewingTimer?.cancel();
     _beat();
-    final sub = repository.events().where((e) => e.conversationId == conversationId).listen((e) {
+    Timer? broadReload;
+    final sub = repository.events().where((e) => e.conversationId == conversationId || e.conversationId.isEmpty).listen((e) {
+      // Tín hiệu chung tới nhân viên (không kèm mã hội thoại): tin/hội thoại đổi thì tải lại khung đang mở (gom nhịp), "đã đọc" chung bỏ qua.
+      if (e.conversationId.isEmpty) {
+        if (e.kind == ConnectEventKind.message || e.kind == ConnectEventKind.conversation) {
+          broadReload?.cancel();
+          broadReload = Timer(const Duration(milliseconds: 350), () => listener.onChanged(const ChatThreadSignal(ChatThreadChange.reload)));
+        }
+        return;
+      }
       switch (e.kind) {
         case ConnectEventKind.message:
         case ConnectEventKind.conversation:
@@ -309,6 +335,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     return () {
       _disposedViewing = true;
       _viewingTimer?.cancel();
+      broadReload?.cancel();
       unawaited(sub.cancel());
     };
   }

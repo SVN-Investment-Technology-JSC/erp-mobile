@@ -4,6 +4,7 @@ import 'package:power_quality_analysis/features/connect/data/api/connect_api_cli
 import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_realtime.dart';
 import 'package:power_quality_analysis/features/connect/data/api/staff_connect_api.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_chat_mapper.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 
 import 'connect_test_support.dart';
@@ -85,7 +86,12 @@ void main() {
       server.reply('GET /api/connect/v1/portal/abc', {'tenantCode': 'ABC', 'tenantName': 'Công ty ABC', 'channels': {'zalo': false}, 'invitation': null});
       await expectLater(repo.resolveInvite('abc', inviteCode: 'het-han'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'error', ConnectAuthError.invalidRequest)));
       expect((await repo.loginOptions(tenantCode: 'abc')).phoneVerificationAvailable, isFalse, reason: 'OA chưa cấu hình thì ẩn xác minh số');
+      // Chưa có mã doanh nghiệp (màn "Kết nối doanh nghiệp"): hỏi tuỳ chọn chung.
+      server.reply('GET /api/connect/v1/auth/options', {'channels': {'zalo': false}, 'captchaSiteKey': null});
       expect((await repo.loginOptions()).phoneVerificationAvailable, isFalse);
+      expect(server.requests.last.uri.path, '/api/connect/v1/auth/options');
+      server.reply('GET /api/connect/v1/auth/options', {'channels': {'zalo': true}, 'captchaSiteKey': null});
+      expect((await repo.loginOptions()).phoneVerificationAvailable, isTrue);
     });
 
     test('Bearer thẻ doanh nghiệp + 401 -> làm mới MỘT lần rồi gọi lại với thẻ mới', () async {
@@ -227,6 +233,21 @@ void main() {
       expect(list[1].myRole, ConnectRole.deputy);
     });
 
+    test('trả lời một ảnh trong album: gửi replyToAttachmentId (chỉ khi có replyToId); đọc ảnh được trả lời', () async {
+      final repo = repoOf();
+      final reply = {
+        'id': 'm1', 'senderId': 's1', 'excerpt': '[Ảnh 2/3]', 'isDeleted': false, 'hasAttachments': true, 'text': '',
+        'attachment': {'id': 'a2', 'isImage': true, 'fileName': 'a2.jpg', 'contentType': 'image/jpeg'}, 'attachmentIndex': 1, 'attachmentCount': 3,
+      };
+      server.reply('POST /api/connect/v1/chat/conversations/c1/messages', {'message': _msg('m9', 'acc-1', 'cái này', reply: reply), 'droppedMentions': []});
+      final m = await repo.sendMessage(conversationId: 'c1', body: 'cái này', clientId: 'cid-2', replyToId: 'm1', replyToAttachmentId: 'a2');
+      final sent = Map<String, dynamic>.from(server.requests.last.body as Map)..remove('clientId');
+      expect(sent, {'body': 'cái này', 'replyToId': 'm1', 'replyToAttachmentId': 'a2'});
+      expect((m.replyTo!.attachment!.id, m.replyTo!.attachmentIndex, m.replyTo!.attachmentCount, m.replyTo!.text), ('a2', 1, 3, ''));
+      await repo.sendMessage(conversationId: 'c1', body: 'x', clientId: 'cid-3', replyToAttachmentId: 'a2');
+      expect((server.requests.last.body as Map).containsKey('replyToAttachmentId'), isFalse);
+    });
+
     test('trang tin: trả lời, cảm xúc, ghim, mốc đã đọc, người; tải thêm gửi before + limit', () async {
       server.reply('GET /api/connect/v1/chat/conversations/c1/messages', {
         'conversation': {'id': 'c1', 'kind': 'direct', 'people': []}, 'hasMore': true,
@@ -288,6 +309,28 @@ void main() {
       await repo.hideConversation('c1');
       expect(server.requests.last.body, {'hidden': true});
       expect(server.requests.where((r) => r.uri.host == 'connect.test').every((r) => r.header('authorization') == 'Bearer cx1.old'), isTrue);
+    });
+
+    test('Ảnh/Video, Tệp, Liên kết: GET conversations/:id/shared?kind=&before= (cùng dạng chat nội bộ), đổi sang trang chat nội bộ', () async {
+      server.reply('GET /api/connect/v1/chat/conversations/c1/shared', {
+        'items': [
+          {'kind': 'media', 'key': 'm2:0', 'messageId': 'm2', 'senderId': 's1', 'createdAt': '2026-12-16T09:00:00Z', 'attachment': {'id': 'a2', 'fileName': 'anh.jpg', 'contentType': 'image/jpeg', 'sizeBytes': 9, 'isImage': true}, 'url': null, 'isVideo': false},
+          {'kind': 'media', 'key': 'm1:0', 'messageId': 'm1', 'senderId': 'acc-1', 'createdAt': '2026-12-16T08:00:00Z', 'attachment': {'id': 'a1', 'fileName': 'clip.mp4', 'contentType': 'video/mp4', 'sizeBytes': 99, 'isImage': false}, 'isVideo': true},
+        ],
+        'hasMore': true,
+        'nextBefore': 'm1:0',
+      });
+      final page = await repoOf().listShared('c1', ConnectSharedKind.media, before: 'm3:-1', limit: 20);
+      final q = server.requests.last.uri.queryParameters;
+      expect((q['kind'], q['before'], q['limit']), ('media', 'm3:-1', '20'));
+      expect((page.items.length, page.hasMore, page.nextBefore), (2, true, 'm1:0'));
+      expect((page.items.first.attachment!.isImage, page.items.last.isVideo, page.items.first.createdAt), (true, true, DateTime.utc(2026, 12, 16, 9)));
+      final chat = connectSharedPageToChat(page);
+      expect((chat.items.first.kind, chat.items.first.key, chat.items.first.attachment!.id, chat.nextBefore), ('media', 'm2:0', 'a2', 'm1:0'));
+
+      server.reply('GET /api/connect/v1/chat/conversations/c1/shared', {'items': [{'kind': 'link', 'key': 'm5:0', 'messageId': 'm5', 'senderId': 's1', 'createdAt': '2026-12-16T09:00:00Z', 'url': 'https://svndts.com'}]});
+      final links = await repoOf().listShared('c1', ConnectSharedKind.link);
+      expect((links.items.single.url, links.hasMore, server.requests.last.uri.queryParameters.containsKey('before')), ('https://svndts.com', false, false));
     });
 
     test('tệp: xin URL ký -> PUT lên kho KHÔNG kèm thẻ khách -> complete -> lấy URL tải', () async {
@@ -467,6 +510,14 @@ void main() {
       expect(await dir.messagePrivately('cu9'), 'c9');
       erp.reply('POST /api/platform/v1/connect/customers/cu9/link', {'code': 'NEW', 'path': '/abc/moi/NEW'});
       expect(await dir.resendLink('cu9'), 'https://connect.svndts.com/abc/moi/NEW');
+
+      // Chặn / bỏ chặn khách: PUT customers/:id/status.
+      erp.reply('PUT /api/platform/v1/connect/customers/cu9/status', null, status: 204);
+      await dir.setCustomerBlocked('cu9', true);
+      expect(erp.requests.last.method, 'PUT');
+      expect(erp.requests.last.body, {'status': 'blocked'});
+      await dir.setCustomerBlocked('cu9', false);
+      expect(erp.requests.last.body, {'status': 'active'});
     });
 
     test('Zalo mời tự động: bật theo canSendZalo; POST customers/:id/zalo-invite trả sent', () async {
@@ -503,6 +554,56 @@ void main() {
       erp.reply('POST /api/platform/v1/connect/customers/cu2/shares', {'statusCode': 403, 'message': 'Không đủ quyền'}, status: 403);
       await expectLater(dir.share('cu2', userIds: ['u2']), throwsA(isA<ConnectApiException>().having((e) => e.status, 'status', 403)));
       expect(erp.requests.every((r) => r.uri.host == 'erp.test'), isTrue);
+    });
+
+    test('cùng xem, bớt người, thu hồi giao, cấp lại link vào: đúng route web', () async {
+      final dir = ApiConnectDirectoryRepository(api);
+      erp.reply('GET /api/platform/v1/connect/customers/cu1/access', {
+        'shareLevel': 'unit', 'ownerUserId': 'u1', 'ownerName': 'An', 'canShare': true,
+        'colleagues': [{'userId': 'u1', 'name': 'An'}, {'userId': 'u2', 'name': 'Bích'}],
+        'shares': [{'id': 's1', 'granteeType': 'unit', 'granteeId': 'd1', 'granteeName': 'Kinh doanh', 'note': null, 'expiresAt': null, 'createdBy': null, 'createdByName': null, 'createdAt': 'x'}],
+        'activity': [],
+      });
+      final a = await dir.access('cu1');
+      expect((a.shareLevel, a.ownerUserId, a.canShare), (ConnectShareLevel.unit, 'u1', true));
+      expect(a.colleagues.map((c) => c.name), ['An', 'Bích']);
+      expect((a.shares.single.id, a.shares.single.unit, a.shares.single.granteeName), ('s1', true, 'Kinh doanh'));
+
+      erp.reply('DELETE /api/platform/v1/connect/conversations/c1/colleagues/u2', null, status: 204);
+      await dir.removeColleague('c1', 'u2');
+      expect(erp.requests.last.method, 'DELETE');
+      erp.reply('DELETE /api/platform/v1/connect/customers/cu1/shares/s1', null, status: 204);
+      await dir.unshare('cu1', 's1');
+      expect(erp.requests.last.toString(), 'DELETE /api/platform/v1/connect/customers/cu1/shares/s1');
+
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/reentry-link', {'code': 'R1', 'path': '/abc/moi/R1', 'expiresAt': '2026-12-29T00:00:00.000Z', 'zalo': 'off'});
+      final r = await dir.reentryLink('cu1');
+      expect(erp.requests.last.body, {'sendZalo': false});
+      expect((r.link, r.zalo, r.expiresAt?.toUtc().day), ('https://connect.svndts.com/abc/moi/R1', ConnectZaloSend.off, 29));
+      erp.reply('POST /api/platform/v1/connect/customers/cu1/reentry-link', {'code': 'R2', 'path': '/abc/moi/R2', 'expiresAt': '', 'zalo': 'sent'});
+      final sent = await dir.reentryLink('cu1', sendZalo: true);
+      expect(erp.requests.last.body, {'sendZalo': true});
+      expect(sent.zalo, ConnectZaloSend.sent);
+    });
+
+    test('realtime nhân viên: connect.staff.changed (không mã hội thoại) thành sự kiện "tải lại"; nối lười, huỷ khi hết người nghe', () async {
+      void Function(Map<String, dynamic>)? handler;
+      var offs = 0;
+      final chat = ApiConnectChatRepository(StaffChatTransport(api, selfIdProvider: () => 'u1', signals: (onData) {
+        handler = onData;
+        return () => offs++;
+      }));
+      final stream = chat.events();
+      expect(handler, isNull, reason: 'chưa ai nghe thì chưa đăng ký');
+      final got = <ConnectEvent>[];
+      final sub = stream.listen(got.add);
+      handler!({'conversationId': '', 'messageId': null, 'change': 'message', 'actorType': 'customer', 'actorId': null});
+      handler!({'conversationId': '', 'change': 'read', 'actorType': 'staff'});
+      handler!({'conversationId': '', 'change': 'assignment', 'actorType': 'staff'});
+      await Future<void>.delayed(Duration.zero);
+      expect(got.map((e) => (e.kind, e.conversationId)), [(ConnectEventKind.message, ''), (ConnectEventKind.read, ''), (ConnectEventKind.conversation, '')]);
+      await sub.cancel();
+      expect(offs, 1);
     });
 
     test('tạo nhóm từ danh bạ: POST groups với khách + nhân viên; thêm vào nhóm bằng PATCH groups', () async {
@@ -565,11 +666,13 @@ void syncTests() {
     await expectLater(repo.startWithInvite(tenantCode: 'abc', inviteCode: 'KH1', displayName: 'A'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'e', ConnectAuthError.rateLimited)));
   });
 
-  test('Turnstile bật: app báo captchaRequired (mở trình duyệt) và ẩn xác minh số', () async {
+  test('Turnstile bật: "Bắt đầu" bằng link báo captchaRequired (mở trình duyệt), nhưng xác minh số vẫn hiện (máy chủ cho app xin mã với hạn mức chặt hơn)', () async {
     final repo = ApiConnectAuthRepository(client);
     server.reply('GET /api/connect/v1/portal/abc', {'tenantCode': 'ABC', 'tenantName': 'ABC', 'channels': {'zalo': true}, 'captchaSiteKey': '0x4AAA', 'invitation': {'kind': 'tenant', 'label': 'x'}});
     expect((await repo.resolveInvite('abc', inviteCode: 'KH1')).captchaRequired, isTrue);
-    expect((await repo.loginOptions(tenantCode: 'abc')).phoneVerificationAvailable, isFalse);
+    expect((await repo.loginOptions(tenantCode: 'abc')).phoneVerificationAvailable, isTrue);
+    server.reply('GET /api/connect/v1/auth/options', {'channels': {'zalo': true}, 'captchaSiteKey': '0x4AAA'});
+    expect((await repo.loginOptions()).phoneVerificationAvailable, isTrue);
   });
 
   test('ghép QR: xem trước có tên máy + địa chỉ đã che', () async {

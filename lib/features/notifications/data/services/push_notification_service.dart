@@ -14,6 +14,7 @@ import '../../../../core/network/api_client_helper.dart';
 import '../../../../core/app_update/app_update_logic.dart';
 import '../../../../core/app_update/app_update_service.dart';
 import '../../../call/data/call_push_background.dart';
+import '../../../connect/data/connect_inbox_access.dart';
 import '../../../connect/data/connect_push_registrar.dart';
 import '../../../call/domain/call_launch_inbox.dart';
 import '../../../call/domain/call_push_logic.dart';
@@ -435,7 +436,10 @@ class PushNotificationService {
   /// cục bộ trong [_setupMessageListeners].
   Future<void> _onActiveChatChanged(String? conversationId) async {
     if (conversationId != null) {
-      await cancelByTag(chatConversationTag(conversationId));
+      // Cùng màn chat cho chat nội bộ và chat với khách: gỡ cả thẻ tin khách (`ep-chat-x:connect:<id>`), không thì thông báo tin khách còn treo.
+      for (final tag in chatActiveConversationTags(conversationId)) {
+        await cancelByTag(tag);
+      }
     }
     if (kIsWeb || !Platform.isIOS) return;
     try {
@@ -493,6 +497,8 @@ class PushNotificationService {
         onNotificationListInvalidated?.call();
         return;
       }
+      // Tin khách / chuông kênh khách: làm mới ngay số chưa đọc của khách (huy hiệu chat, tab, mục Khách hàng) khi app đang mở.
+      if (isConnectStaffPush(Map<String, dynamic>.from(message.data))) ConnectInboxAccess.requestRefresh();
       // Đang MỞ đúng cuộc chat này: tin hiện ngay trước mắt, không báo (cuộc khác vẫn báo).
       if (shouldSuppressChatNotice(Map<String, dynamic>.from(message.data), ChatActiveConversation.current)) {
         onNotificationListInvalidated?.call();

@@ -77,6 +77,10 @@ abstract class ChatThreadBackend {
   /// Phản ứng cảm xúc, ghim, chuyển tiếp, trả lời, sửa/xoá tin, tìm tin, nhắc hẹn trên thanh tiêu đề.
   bool get supportsReactions => true;
   bool get supportsReply => true;
+
+  /// Trả lời đúng MỘT ảnh/tệp của tin (máy chủ nhận `replyToAttachmentId`): chat nội bộ và kênh khách. Chat công việc chưa có: trả
+  /// lời cả tin (trích dẫn lấy ảnh đầu).
+  bool get supportsReplyToAttachment => false;
   bool get supportsPins => true;
   bool get supportsForward => true;
   bool get supportsEditAndRemove => true;
@@ -99,8 +103,9 @@ abstract class ChatThreadBackend {
   /// Có nhãn dán (chat nội bộ).
   bool get supportsStickers => false;
 
-  /// Gửi nhãn dán [sticker] (`noto-1f600`). Chỉ gọi khi [supportsStickers].
-  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) async =>
+  /// Gửi nhãn dán [sticker] (`noto-1f600`). Chỉ gọi khi [supportsStickers]. [replyToAttachmentId]: ảnh/tệp được trả lời trong tin
+  /// [replyToId] (chỉ khi [supportsReplyToAttachment]).
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, String? replyToAttachmentId, required String clientId}) async =>
       const ChatSendResult(errorMessage: 'Kênh này chưa hỗ trợ nhãn dán.');
 
   /// Người để gợi ý `@`; null là dùng danh bạ toàn công ty của [ChatProvider].
@@ -118,10 +123,12 @@ abstract class ChatThreadBackend {
   /// Luồng "từ tin [messageId] tới mới nhất" để nhảy tới tin chưa tải; null là không hỗ trợ/không có.
   Future<ChatMessagePageData?> loadAround(String messageId) async => null;
 
+  /// Gửi tin. [replyToAttachmentId]: ảnh/tệp được trả lời trong tin [replyToId] (chỉ khi [supportsReplyToAttachment]).
   Future<ChatSendResult> send({
     required String body,
     required List<String> mentions,
     String? replyToId,
+    String? replyToAttachmentId,
     required List<String> attachmentIds,
     required String clientId,
   });

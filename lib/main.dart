@@ -88,13 +88,19 @@ Future<void> main() async {
   // Báo / bắt buộc cập nhật: kiểm ngay khi mở app và mỗi lần quay lại từ nền, cả khi chưa đăng nhập.
   AppUpdateService.instance.start();
 
+  // Phiên đăng nhập và chat dựng NGAY (không chờ cây widget): cuộc gọi phải gắn được với phiên kể cả khi app được iOS đánh thức
+  // ở nền bằng push VoIP lúc máy khoá (không có màn hình → Flutter không vẽ khung hình, mọi việc chờ widget đều đứng yên).
+  final auth = AuthProvider();
+  final chat = ChatProvider();
+  bindCallsToAuth(auth, chat);
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider(create: (_) => AnalysisProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
-        ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider<ChatProvider>.value(value: chat),
         ChangeNotifierProvider<AppI18n>.value(value: AppI18n.instance),
         ChangeNotifierProvider<PersonalizationController>.value(value: PersonalizationController.instance),
         ChangeNotifierProvider<WebThemeController>.value(value: WebThemeController.instance),
@@ -103,6 +109,31 @@ Future<void> main() async {
       child: const MyApp(),
     ),
   );
+}
+
+/// Gắn [CallService] với phiên đăng nhập mỗi khi [auth] đổi, KHÔNG qua widget/khung hình (xem [CallService.bindAuth]).
+/// Cùng phiên thì [CallService] không làm gì, nên chạy song song với [CallOverlayHost] vẫn an toàn.
+void bindCallsToAuth(AuthProvider auth, ChatProvider chat) {
+  String? lastKey;
+  void bind() {
+    final customer = auth.isCustomerSession ? auth.customerSession : null;
+    final key = customer != null
+        ? 'customer|${customer.tenantCode}|${customer.accountId}|${auth.customerWallet.length}'
+        : '${auth.isLoggedIn}|${auth.userId}';
+    if (key == lastKey) return;
+    lastKey = key;
+    CallService.instance.bindAuth(
+      loggedIn: auth.isLoggedIn,
+      userId: auth.userId,
+      tenant: auth.tenantId ?? auth.tenantSlug,
+      customer: customer != null,
+      chat: chat,
+      navigatorKey: appNavigatorKey,
+    );
+  }
+
+  // Vi tác vụ: không gắn giữa lúc notifyListeners đang chạy (bộ nghe khác có thể đang dựng lại), nhưng cũng không chờ khung hình.
+  auth.addListener(() => scheduleMicrotask(bind));
 }
 
 class MyApp extends StatefulWidget {

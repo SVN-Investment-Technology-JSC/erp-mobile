@@ -5,6 +5,7 @@ import '../../../data/models/procedure_models.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../services/procedure_runtime_api.dart';
 import '../../services/procedure_workspace_api.dart';
+import '../../../utils/procedure_search_fields.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -243,6 +244,7 @@ class _ProcedureRelinkDialogState extends State<_ProcedureRelinkDialog> {
                 value: _selectedProject,
                 items: _projects,
                 itemLabel: (p) => '${p.code} · ${p.name}',
+                searchFields: procedureProjectSearchFields,
                 hintText: 'procedure.create.project_placeholder'.tr(),
                 onChanged: (p) {
                   setState(() {

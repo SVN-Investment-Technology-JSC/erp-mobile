@@ -9,7 +9,9 @@ import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_b
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_customers_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_entry.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_staff_area_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_settings_screen.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_target.dart';
 
@@ -189,20 +191,18 @@ void main() {
     });
   });
 
-  testWidgets('tab Khách hàng có chấm số chưa đọc theo máy chủ', (tester) async {
+  testWidgets('liên kết /customers?view=customers mở màn Khách hàng riêng ở danh bạ khách (không vào khung Tin nhắn)', (tester) async {
+    ConnectServices.instance.directory = _ConfigDirectory(backend, false);
     await setScreen(tester, width: 360, height: 800);
     await tester.pumpWidget(wrapApp(
       auth: TestAuth(staff: true, grants: {'connect.inbox.view'}),
-      home: CommunicationHubScreen(
-        debugInternalView: const SizedBox(),
-        debugWorkView: const SizedBox(),
-        debugCustomersView: const SizedBox(),
-        debugSkipWorkUnread: true,
-      ),
+      home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('go'), onPressed: () => openConnectStaffArea(ctx, view: ConnectStaffView.customers), child: const Text('go')))),
     ));
+    await tester.tap(find.byKey(const Key('go')));
     await settle(tester, frames: 12);
-    expect(find.byKey(const Key('customersTabBadge')), findsOneWidget);
-    expect(find.text('${ConnectInboxAccess.unread.value}'), findsOneWidget);
+    expect(find.byType(ConnectCustomersScreen), findsOneWidget, reason: 'danh bạ mở đè lên hộp thư');
+    expect(find.byType(ConnectStaffAreaScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(CommunicationHubScreen, skipOffstage: false), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

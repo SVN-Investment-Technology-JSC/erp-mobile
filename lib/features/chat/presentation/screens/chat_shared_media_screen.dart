@@ -10,6 +10,9 @@ import '../widgets/components/chat_image_gallery_source.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// Nạp một trang mục chia sẻ theo loại (`media`, `file`, `link`); `null` là lỗi. Bỏ trống thì dùng API chat nội bộ.
+typedef ChatSharedPageLoader = Future<ChatSharedPage?> Function(String kind, {String? before, String? after, required int limit});
+
 /// Màn hình Kho lưu trữ chung phong cách Messenger:
 /// - Thanh tab đáy 3 mục: File phương tiện | File | Liên kết
 /// - Lưới 4 cột tràn viền cho ảnh/video + xem toàn màn hình + đặt ảnh nhóm
@@ -21,7 +24,23 @@ class ChatSharedMediaScreen extends StatefulWidget {
   /// Thẻ mở đầu: 0 Ảnh/Video, 1 File, 2 Link.
   final int initialTab;
 
-  const ChatSharedMediaScreen({super.key, required this.conversationId, this.isGroup = false, this.onSetGroupAvatar, this.initialTab = 0});
+  /// Nguồn khác chat nội bộ (chat khách SVN Connect): nạp trang, xin URL xem/tải tệp và tên người gửi qua API của nguồn đó.
+  final ChatSharedPageLoader? pageLoader;
+  final ChatAttachmentUrlLoader? urlLoader;
+  final ChatAttachmentUrlLoader? downloadUrlLoader;
+  final String Function(String userId)? nameOf;
+
+  const ChatSharedMediaScreen({
+    super.key,
+    required this.conversationId,
+    this.isGroup = false,
+    this.onSetGroupAvatar,
+    this.initialTab = 0,
+    this.pageLoader,
+    this.urlLoader,
+    this.downloadUrlLoader,
+    this.nameOf,
+  });
 
   @override
   State<ChatSharedMediaScreen> createState() => _ChatSharedMediaScreenState();
@@ -70,17 +89,22 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
     if (_loadingKinds.contains(kind)) return;
     if (!loadMore && _itemsByKind.containsKey(kind)) return;
     setState(() => _loadingKinds.add(kind));
-    final page = await _chatService.getShared(
-      widget.conversationId,
-      kind,
-      before: loadMore ? _nextBeforeByKind[kind] : null,
-      limit: 32,
-    );
+    final before = loadMore ? _nextBeforeByKind[kind] : null;
+    final loader = widget.pageLoader;
+    ChatSharedPage? page;
+    try {
+      page = loader != null
+          ? await loader(kind, before: before, limit: 32)
+          : await _chatService.getShared(widget.conversationId, kind, before: before, limit: 32);
+    } catch (_) {
+      page = null;
+    }
+    page ??= ChatSharedPage(items: const [], hasMore: false);
     if (!mounted) return;
     setState(() {
       _loadingKinds.remove(kind);
       final list = loadMore ? List<ChatSharedItem>.from(_itemsByKind[kind] ?? const []) : <ChatSharedItem>[];
-      list.addAll(page.items);
+      list.addAll(page!.items);
       _itemsByKind[kind] = list;
       _nextBeforeByKind[kind] = page.nextBefore;
       _hasMoreByKind[kind] = page.hasMore;
@@ -205,23 +229,28 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
               return _SharedMediaGridTile(
                 attachment: it.attachment!,
                 isVideo: it.isVideo,
+                urlLoader: widget.urlLoader,
                 onTap: () {
                   if (it.isVideo) {
                     // Phát ngay trong app (trước đây đá ra trình duyệt ngoài).
-                    previewChatAttachment(context, it.attachment!);
+                    previewChatAttachment(context, it.attachment!, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader);
                   } else {
-                    // Ảnh trước/sau của cả cuộc trò chuyện: xuất phát từ ảnh vừa bấm, nạp thêm hai phía khi tới biên.
-                    final people = context.read<ChatProvider>().people;
+                    // Ảnh trước/sau của cả cuộc trò chuyện: xuất phát từ ảnh vừa bấm, nạp thêm hai phía khi tới biên. Nguồn khác chat
+                    // nội bộ nạp ảnh bằng chính trang mục chia sẻ của nguồn đó.
+                    final loader = widget.pageLoader;
                     showChatImageGallery(
                       context,
                       source: ChatConversationGallery(
                         conversationId: widget.conversationId,
                         seed: chatGalleryImagesOf([it]),
-                        nameOf: (id) => chatSenderName(id, people),
+                        loader: loader == null ? null : ({String? before, String? after, required int limit}) => loader('media', before: before, after: after, limit: limit),
+                        nameOf: widget.nameOf ?? _providerNameOf(context),
                       ),
                       initialId: it.attachment!.id,
                       isGroup: widget.isGroup,
                       onSetGroupAvatar: widget.onSetGroupAvatar,
+                      urlLoader: widget.urlLoader,
+                      downloadUrlLoader: widget.downloadUrlLoader,
                     );
                   }
                 },
@@ -238,6 +267,14 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           ),
       ],
     );
+  }
+
+  /// Tên người gửi theo danh bạ chat nội bộ (không có `ChatProvider`, vd. app khách, thì chỉ hiện giờ gửi).
+  static String Function(String userId)? _providerNameOf(BuildContext context) {
+    final provider = Provider.of<ChatProvider?>(context, listen: false);
+    if (provider == null) return null;
+    final people = provider.people;
+    return (id) => chatSenderName(id, people);
   }
 
   Widget _buildFileList(List<ChatSharedItem> items, bool isLoadingMore) {
@@ -275,9 +312,9 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           trailing: IconButton(
             icon: const Icon(LucideIcons.download, size: 20, color: WebPalette.neutral500),
             tooltip: 'Tải về',
-            onPressed: () => downloadAndShareChatAttachment(context, att),
+            onPressed: () => downloadAndShareChatAttachment(context, att, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader),
           ),
-          onTap: () => previewChatAttachment(context, att),
+          onTap: () => previewChatAttachment(context, att, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader),
         );
       },
     );
@@ -323,8 +360,9 @@ class _SharedMediaGridTile extends StatefulWidget {
   final ChatAttachment attachment;
   final bool isVideo;
   final VoidCallback onTap;
+  final ChatAttachmentUrlLoader? urlLoader;
 
-  const _SharedMediaGridTile({required this.attachment, required this.isVideo, required this.onTap});
+  const _SharedMediaGridTile({required this.attachment, required this.isVideo, required this.onTap, this.urlLoader});
 
   @override
   State<_SharedMediaGridTile> createState() => _SharedMediaGridTileState();
@@ -340,7 +378,12 @@ class _SharedMediaGridTileState extends State<_SharedMediaGridTile> {
   }
 
   Future<void> _load() async {
-    final url = await ChatService().getAttachmentUrl(widget.attachment.id);
+    String? url;
+    try {
+      url = widget.urlLoader != null ? await widget.urlLoader!(widget.attachment) : await ChatService().getAttachmentUrl(widget.attachment.id);
+    } catch (_) {
+      url = null;
+    }
     if (mounted) setState(() => _url = url);
   }
 

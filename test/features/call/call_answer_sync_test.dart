@@ -17,7 +17,16 @@ class LobbyRoom extends FakeRoom {
   @override
   List<CallParticipantView> participants() => [
         CallParticipantView(identity: me, name: 'Tôi', isLocal: true, micOn: mic),
-        if (bobHere) const CallParticipantView(identity: bob, name: 'Bob', isLocal: false, micOn: true),
+        if (bobHere)
+          const CallParticipantView(
+            identity: bob,
+            name: 'Bob',
+            isLocal: false,
+            micOn: true,
+            micPublished: true,
+            audioReceiving: true,
+            mediaConnected: true,
+          ),
       ];
 }
 

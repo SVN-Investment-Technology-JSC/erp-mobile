@@ -16,6 +16,9 @@ class ChatDraft {
   /// Id tin đang trả lời (nếu có).
   final String? replyToId;
 
+  /// Id ảnh/tệp đang trả lời trong tin [replyToId] (trả lời một ảnh trong album); null là cả tin.
+  final String? replyAttachmentId;
+
   /// Id người được nhắc tên (nếu ô soạn đang lưu cấu trúc nhắc).
   final List<String> mentionIds;
 
@@ -28,6 +31,7 @@ class ChatDraft {
   const ChatDraft({
     required this.text,
     this.replyToId,
+    this.replyAttachmentId,
     this.mentionIds = const [],
     this.editMessageId,
     required this.updatedAt,
@@ -38,6 +42,7 @@ class ChatDraft {
   Map<String, dynamic> toJson() => {
     't': text,
     if (replyToId != null) 'r': replyToId,
+    if (replyToId != null && replyAttachmentId != null) 'ra': replyAttachmentId,
     if (mentionIds.isNotEmpty) 'm': mentionIds,
     if (editMessageId != null) 'e': editMessageId,
     'at': updatedAt,
@@ -52,6 +57,7 @@ class ChatDraft {
     return ChatDraft(
       text: t,
       replyToId: raw['r'] is String ? raw['r'] as String : null,
+      replyAttachmentId: raw['r'] is String && raw['ra'] is String ? raw['ra'] as String : null,
       mentionIds: m is List ? m.whereType<String>().toList() : const [],
       editMessageId: raw['e'] is String ? raw['e'] as String : null,
       updatedAt: at.toInt(),

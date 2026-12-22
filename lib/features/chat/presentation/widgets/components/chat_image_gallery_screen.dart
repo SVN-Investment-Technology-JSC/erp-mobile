@@ -28,6 +28,7 @@ Future<void> showChatImageGallery(
   ChatAttachmentUrlLoader? urlLoader,
   ChatAttachmentUrlLoader? downloadUrlLoader,
   VoidCallback? onReply,
+  ValueChanged<ChatAttachment>? onReplyImage,
   VoidCallback? onForward,
 }) {
   final fixed = source == null;
@@ -53,6 +54,7 @@ Future<void> showChatImageGallery(
             urlLoader: urlLoader,
             downloadUrlLoader: downloadUrlLoader,
             onReply: onReply,
+            onReplyImage: onReplyImage,
             onForward: onForward,
           ),
         ),
@@ -72,6 +74,9 @@ class ChatImageGalleryScreen extends StatefulWidget {
   final ChatAttachmentUrlLoader? urlLoader;
   final ChatAttachmentUrlLoader? downloadUrlLoader;
   final VoidCallback? onReply;
+
+  /// Trả lời ĐÚNG ảnh đang xem (như Zalo); có thì nút "Trả lời" dùng nó thay cho [onReply] (trả lời cả tin).
+  final ValueChanged<ChatAttachment>? onReplyImage;
   final VoidCallback? onForward;
 
   const ChatImageGalleryScreen({
@@ -85,6 +90,7 @@ class ChatImageGalleryScreen extends StatefulWidget {
     this.urlLoader,
     this.downloadUrlLoader,
     this.onReply,
+    this.onReplyImage,
     this.onForward,
   });
 
@@ -334,14 +340,19 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  if (widget.onReply != null && ownsMessage)
+                  if ((widget.onReplyImage != null || widget.onReply != null) && ownsMessage)
                     GalleryAction(
                       key: const Key('galleryReply'),
                       icon: LucideIcons.reply,
                       label: 'Trả lời',
                       onTap: () {
                         Navigator.of(context).pop();
-                        widget.onReply!();
+                        final replyImage = widget.onReplyImage;
+                        if (replyImage != null) {
+                          replyImage(currentAtt);
+                        } else {
+                          widget.onReply!();
+                        }
                       },
                     ),
                   if (widget.onForward != null && ownsMessage)

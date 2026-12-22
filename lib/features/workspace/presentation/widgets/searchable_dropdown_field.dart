@@ -16,6 +16,10 @@ class SearchableDropdownField<T> extends StatefulWidget {
   final bool showClear;
   final double maxHeight;
 
+  /// Ô chọn Dự án / Công việc: trường tìm theo luật chung (`compileSearch`/`searchScore`: khớp đầu từ, gõ có dấu thì so dấu, mã khớp
+  /// mọi đoạn), kết quả liên quan nhất lên đầu. Không truyền thì tìm dạng %text% trên nhãn + dòng phụ như cũ.
+  final Iterable<SearchField> Function(T item)? searchFields;
+
   const SearchableDropdownField({
     super.key,
     required this.value,
@@ -28,6 +32,7 @@ class SearchableDropdownField<T> extends StatefulWidget {
     this.onClear,
     this.showClear = true,
     this.maxHeight = 220,
+    this.searchFields,
   });
 
   @override
@@ -70,10 +75,14 @@ class _SearchableDropdownFieldState<T> extends State<SearchableDropdownField<T>>
   Widget build(BuildContext context) {
     final selectedText = widget.value != null ? widget.itemLabel(widget.value as T) : '';
     // Ô tìm dạng %text%: chứa chữ ở bất kỳ vị trí nào của tên/mã, không phân biệt hoa thường và dấu; nhiều từ thì đủ mọi từ.
+    // Ô chọn Dự án / Công việc ([searchFields]) dùng luật chung khớp đầu từ và xếp kết quả liên quan lên đầu.
     // Chưa gõ gì thì hiện TOÀN BỘ danh sách được chọn (ListView.builder chỉ dựng các dòng đang nhìn thấy, lướt xuống là hiện tiếp).
-    final filteredItems = widget.items
-        .where((item) => matchesSearch(_searchQuery, [widget.itemLabel(item), widget.itemSubtitle?.call(item)]))
-        .toList();
+    final fieldsOf = widget.searchFields;
+    final filteredItems = fieldsOf != null
+        ? rankBySearch(widget.items, compileSearch(_searchQuery), fieldsOf)
+        : widget.items
+            .where((item) => matchesSearch(_searchQuery, [widget.itemLabel(item), widget.itemSubtitle?.call(item)]))
+            .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

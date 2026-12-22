@@ -316,7 +316,7 @@ void main() {
       expect(find.byKey(const Key('fakeCamera')), findsOneWidget);
       fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');
       await settle(tester, frames: 10);
-      expect(find.text('Trò chuyện với ABC Logistics'), findsOneWidget);
+      expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
       await tester.tap(find.byKey(const Key('inviteStart')));
       await settle(tester, frames: 14);
       expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
@@ -344,7 +344,7 @@ void main() {
     await tester.tap(find.byKey(const Key('entryClipboard')));
     await settle(tester, frames: 10);
     expect(reads, 1);
-    expect(find.text('Trò chuyện với ABC Logistics'), findsOneWidget);
+    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
   });
 
   test('giờ trong danh sách và xem trước tin', () {
@@ -372,7 +372,7 @@ void main() {
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
-      await tester.tap(find.text('Công ty Demo'));
+      await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsOneWidget);
       expect(find.byKey(const Key('connectCallVideo')), findsOneWidget);
@@ -392,7 +392,7 @@ void main() {
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
-      await tester.tap(find.text('Công ty Demo'));
+      await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsNothing);
       Navigator.of(tester.element(find.byKey(const Key('chatToolsMenu')))).pop();

@@ -95,6 +95,13 @@ class MockConnectBackend {
   bool captchaRequired = false;
   final List<(String, String)> shares = [];
 
+  /// Đồng nghiệp cùng xem theo hội thoại (mời đồng nghiệp) và lượt giao trao đổi theo khách (mục "Cùng xem").
+  final Map<String, Map<String, String>> colleagues = {};
+  final Map<String, List<ConnectCustomerShare>> customerShares = {};
+
+  /// Lời nhắn của lần "Giao trao đổi" (mời đồng nghiệp) gần nhất.
+  String? lastColleagueNote;
+
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
   final List<String> calls = [];
 
@@ -579,6 +586,7 @@ class MockConnectChatRepository implements ConnectChatRepository {
     List<String> attachmentIds = const [],
     required String clientId,
     String? replyToId,
+    String? replyToAttachmentId,
     List<String> mentions = const [],
     String? sticker,
     ConnectLocation? location,
@@ -589,7 +597,7 @@ class MockConnectChatRepository implements ConnectChatRepository {
     ConnectReplyRef? reply;
     if (replyToId != null) {
       final r = _findMessage(replyToId);
-      if (r != null) reply = ConnectReplyRef(id: r.id, senderId: r.senderId, excerpt: r.body, isDeleted: r.isDeleted, hasAttachments: r.attachments.isNotEmpty);
+      if (r != null) reply = mockConnectReplyRef(r, replyToAttachmentId);
     }
     return backend.append(_code, conversationId, _me, body.trim(), files: files, clientId: clientId, replyTo: reply, mentions: mentions, sticker: sticker, location: location);
   });
@@ -667,12 +675,44 @@ class MockConnectChatRepository implements ConnectChatRepository {
   @override
   Future<String?> attachmentUrl(String attachmentId, {bool download = false}) async => null;
 
+  static final RegExp _link = RegExp(r'https?://[^\s]+');
+
+  /// Mục chia sẻ suy từ tin đã có (mới trước); mốc `before` là khoá của mục cuối trang trước.
+  @override
+  Future<ConnectSharedPage> listShared(String conversationId, ConnectSharedKind kind, {String? before, String? after, int limit = 30}) => backend.run(_n('shared'), () {
+    _conv(conversationId);
+    final all = <ConnectSharedItem>[];
+    for (final m in (_t.messages[conversationId] ?? const <ConnectMessage>[]).reversed) {
+      if (m.isDeleted) continue;
+      if (kind == ConnectSharedKind.link) {
+        var i = 0;
+        for (final match in _link.allMatches(m.body)) {
+          all.add(ConnectSharedItem(kind: kind, key: '${m.id}:${i++}', messageId: m.id, senderId: m.senderId, createdAt: m.createdAt, url: match.group(0)));
+        }
+        continue;
+      }
+      for (var i = 0; i < m.attachments.length; i++) {
+        final a = m.attachments[i];
+        final video = a.contentType.startsWith('video/');
+        if ((kind == ConnectSharedKind.media) != (a.isImage || video)) continue;
+        all.add(ConnectSharedItem(kind: kind, key: '${m.id}:$i', messageId: m.id, senderId: m.senderId, createdAt: m.createdAt, attachment: a, isVideo: video));
+      }
+    }
+    final start = before == null ? 0 : all.indexWhere((x) => x.key == before) + 1;
+    final page = all.skip(start).take(limit).toList();
+    final more = start + page.length < all.length;
+    return ConnectSharedPage(items: page, hasMore: more, nextBefore: more && page.isNotEmpty ? page.last.key : null);
+  });
+
   @override
   Future<void> markRead(String conversationId, String lastMessageId) => backend.run(_n('read'), () {
     final c = _t.conversations[conversationId];
     if (c == null) return;
     (_t.reads[conversationId] ??= {})[_me] = DateTime.now();
     if (side == MockConnectSide.customer) _t.conversations[conversationId] = c.copyWith(unreadCount: 0, markedUnread: false);
+    // Nhân viên đọc: hết chưa đọc ở hộp thư (`GET unread`, `chat-list`).
+    final i = _t.inbox[conversationId];
+    if (side == MockConnectSide.staff && i != null) _t.inbox[conversationId] = i.copyWith(conversation: i.conversation.copyWith(unreadCount: 0, markedUnread: false));
     backend.events.add(ConnectEvent(ConnectEventKind.read, conversationId: conversationId, participantId: _me, tenantCode: _code));
   });
 
@@ -1168,13 +1208,65 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
     return id;
   });
 
-  @override
-  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) =>
-      backend.run('dir.share', () => backend.shares.add((customerId, userIds.join(','))));
+  static String _staffName(String id) => id == MockConnectBackend.staffId ? 'Nguyễn Văn An' : id == 'staff-2' ? 'Trần Thị Bích' : id;
 
   @override
-  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) =>
-      backend.run('dir.inviteColleagues', () => backend.shares.add((conversationId, 'invite:${userIds.join(',')}')));
+  Future<void> share(String customerId, {required List<String> userIds, String? note, int? expiresInHours}) => backend.run('dir.share', () {
+    backend.shares.add((customerId, userIds.join(',')));
+    final list = backend.customerShares.putIfAbsent(customerId, () => []);
+    for (final u in userIds) {
+      list.add(ConnectCustomerShare(id: backend.nextId('share'), granteeName: _staffName(u), note: note));
+    }
+  });
+
+  @override
+  Future<void> inviteColleagues(String conversationId, {required List<String> userIds, String? note}) => backend.run('dir.inviteColleagues', () {
+    backend.shares.add((conversationId, 'invite:${userIds.join(',')}'));
+    backend.lastColleagueNote = note;
+    final map = backend.colleagues.putIfAbsent(conversationId, () => {});
+    for (final u in userIds) {
+      map[u] = _staffName(u);
+    }
+  });
+
+  @override
+  Future<ConnectCustomerAccess> access(String customerId) => backend.run('dir.access', () {
+    final item = _t.inbox.values.where((i) => i.customer?.id == customerId && !i.conversation.isGroup).firstOrNull;
+    final conv = item?.conversation.id;
+    return ConnectCustomerAccess(
+      shareLevel: item?.customer?.shareLevel ?? ConnectShareLevel.private,
+      ownerUserId: item?.assigneeId,
+      ownerName: item?.assigneeName,
+      canShare: item?.customer?.canShare ?? true,
+      colleagues: [
+        if (item?.assigneeId != null) ConnectColleague(userId: item!.assigneeId!, name: item.assigneeName ?? ''),
+        for (final e in (backend.colleagues[conv] ?? const <String, String>{}).entries) ConnectColleague(userId: e.key, name: e.value),
+      ],
+      shares: List.of(backend.customerShares[customerId] ?? const []),
+    );
+  });
+
+  @override
+  Future<void> removeColleague(String conversationId, String userId) => backend.run('dir.removeColleague', () {
+    backend.colleagues[conversationId]?.remove(userId);
+  });
+
+  @override
+  Future<void> unshare(String customerId, String shareId) => backend.run('dir.unshare', () {
+    backend.customerShares[customerId]?.removeWhere((s) => s.id == shareId);
+  });
+
+  @override
+  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false}) => backend.run('dir.reentry', () {
+    final code = backend.nextId('VL');
+    backend.inviteTenant[code] = MockConnectBackend.staffTenant;
+    if (sendZalo && backend.zaloAutoAvailable) backend.zaloSent.add(customerId);
+    return ConnectReentryLink(
+      link: '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code',
+      expiresAt: DateTime.now().add(const Duration(days: 7)),
+      zalo: !sendZalo ? ConnectZaloSend.off : (backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.failed),
+    );
+  });
 
   @override
   Future<void> transferOwner(String customerId, String userId) => backend.run('dir.transfer', () {
@@ -1189,5 +1281,34 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
   Future<void> setShareLevel(String customerId, ConnectShareLevel level) => backend.run('dir.shareLevel', () => backend.shares.add((customerId, 'level:${level.name}')));
 
   @override
+  Future<void> setCustomerBlocked(String customerId, bool blocked) => backend.run('dir.block', () => backend.shares.add((customerId, blocked ? 'status:blocked' : 'status:active')));
+
+  @override
   Future<String> messagePrivately(String customerId) => messageCustomer(customerId);
+}
+
+/// Trích dẫn tin gốc như máy chủ Connect thật: ảnh đã chọn (không chọn thì ảnh đầu, không có ảnh thì tệp đầu), vị trí trong các tệp
+/// cùng loại, chữ thật + chữ thay thế "[Ảnh 2/3]" cho app cũ khi tin gốc không có chữ.
+ConnectReplyRef mockConnectReplyRef(ConnectMessage r, String? attachmentId) {
+  if (r.isDeleted) return ConnectReplyRef(id: r.id, senderId: r.senderId, excerpt: '', isDeleted: true, text: '');
+  final files = r.attachments;
+  final picked = attachmentId != null
+      ? files.where((f) => f.id == attachmentId).firstOrNull
+      : (files.where((f) => f.isImage).firstOrNull ?? files.firstOrNull);
+  if (picked == null) {
+    return ConnectReplyRef(id: r.id, senderId: r.senderId, excerpt: r.body.isNotEmpty || files.isEmpty ? r.body : '[Tệp đính kèm]', hasAttachments: files.isNotEmpty, text: r.body);
+  }
+  final same = files.where((f) => f.isImage == picked.isImage).toList();
+  final index = same.indexOf(picked);
+  final fallback = picked.isImage ? (same.length > 1 ? '[Ảnh ${index + 1}/${same.length}]' : '[Ảnh]') : '[Tệp] ${picked.fileName}';
+  return ConnectReplyRef(
+    id: r.id,
+    senderId: r.senderId,
+    excerpt: r.body.isNotEmpty ? r.body : fallback,
+    hasAttachments: true,
+    text: r.body,
+    attachment: picked,
+    attachmentIndex: index,
+    attachmentCount: same.length,
+  );
 }

@@ -33,17 +33,33 @@ class CallAcceptResult {
 /// Mã HTTP nghĩa là "máy chủ chưa có route này".
 bool callRestRouteMissing(int? status) => status == 404 || status == 405 || status == 501;
 
+/// Mã lỗi: cuộc gọi đã được nhận trên THIẾT BỊ KHÁC của chính mình (máy chủ: chỉ thiết bị nhận đầu tiên thắng, thiết bị sau nhận
+/// HTTP 409 không kèm thẻ). Máy này phải rời êm: tắt chuông / CallKit, KHÔNG gửi `end` / `decline` (gửi là giết cả cuộc đang nói
+/// ở thiết bị kia).
+const String kCallAnsweredElsewhere = 'answered_elsewhere';
+
 /// Đọc phản hồi `POST /calls/:id/accept`. [status] `null` = không có phản hồi (mất mạng, hết giờ).
 CallAcceptResult parseCallAcceptResponse({required int? status, Object? body}) {
   if (callRestRouteMissing(status)) return const CallAcceptResult.unsupported();
   if (status == 401 || status == 403) {
     return const CallAcceptResult(ack: CallAck.fail('unauthorized', 'Phiên đăng nhập đã hết hạn. Mở app và đăng nhập lại để nghe cuộc gọi.'));
   }
+  // 409: đã được nhận ở thiết bị khác của mình (thân lạ / thiếu mã vẫn coi là vậy — không được thử nhận lại).
+  if (status == 409) {
+    final map = body is Map ? body : const {};
+    final code = (map['error'] ?? map['code'])?.toString().trim();
+    final message = map['message']?.toString().trim() ?? '';
+    final known = code != null && code.isNotEmpty && code != 'invalid';
+    return CallAcceptResult(ack: CallAck.fail(known ? code : kCallAnsweredElsewhere, message));
+  }
   if (status == null || status >= 500 || body is! Map) return CallAcceptResult.offline;
   if (status < 200 || status >= 300) {
     final message = body['message']?.toString().trim() ?? '';
     return CallAcceptResult(
-      ack: CallAck.fail(body['error']?.toString() ?? 'invalid', message.isNotEmpty ? message : 'Chưa nhận được cuộc gọi, vui lòng thử lại.'),
+      ack: CallAck.fail(
+        (body['error'] ?? body['code'])?.toString() ?? 'invalid',
+        message.isNotEmpty ? message : 'Chưa nhận được cuộc gọi, vui lòng thử lại.',
+      ),
     );
   }
   if (body['ok'] != true) return CallAcceptResult(ack: CallAck.parse(body));
@@ -93,6 +109,8 @@ bool callAckDone(CallAck ack) => !ack.ok && ack.error == 'done';
 /// Câu báo khi nhận cuộc gọi thất bại, theo mã lỗi máy chủ.
 String callAcceptFailureText(CallAck ack) {
   switch (ack.error) {
+    case kCallAnsweredElsewhere:
+      return 'Cuộc gọi đã được nhận trên thiết bị khác của bạn.';
     case 'ended':
     case 'not_found':
       return 'Cuộc gọi đã kết thúc: người gọi đã huỷ, hết giờ chuông hoặc đã được nhận ở nơi khác.';
@@ -106,8 +124,9 @@ String callAcceptFailureText(CallAck ack) {
   return ack.message.isNotEmpty ? ack.message : 'Chưa nhận được cuộc gọi, vui lòng thử lại.';
 }
 
-/// Lỗi nhận cuộc gọi có nghĩa là cuộc gọi không còn để nhận (hiện màn "đã kết thúc", không phải hộp lỗi).
-bool callAcceptGone(CallAck ack) => !ack.ok && (ack.error == 'ended' || ack.error == 'not_found');
+/// Lỗi nhận cuộc gọi có nghĩa là cuộc gọi không còn để nhận ở máy này (hiện màn "đã kết thúc", không phải hộp lỗi).
+bool callAcceptGone(CallAck ack) =>
+    !ack.ok && (ack.error == 'ended' || ack.error == 'not_found' || ack.error == kCallAnsweredElsewhere);
 
 /* ------------------------------------------------------------------ chất lượng mạng */
 
