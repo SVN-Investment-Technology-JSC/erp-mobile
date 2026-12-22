@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
@@ -35,6 +37,7 @@ class ChatListTabsBar extends StatelessWidget {
               tab: ChatListTab.internal,
               label: 'connect.chat.tab_internal'.tr(),
               icon: LucideIcons.messageCircle,
+              slot: MobileIconSlots.chatInternal,
               unread: internalUnread,
               selected: selected == ChatListTab.internal,
               onTap: () => onSelect(ChatListTab.internal),
@@ -45,6 +48,8 @@ class ChatListTabsBar extends StatelessWidget {
               tab: ChatListTab.customers,
               label: 'connect.chat.tab_customers'.tr(),
               icon: LucideIcons.headset,
+              // Vị trí icon "Khách hàng" của chat (web cấu hình được) — trước đây vẽ ở tab lớn Khách hàng, nay ở tab con.
+              slot: MobileIconSlots.chatCustomers,
               unread: customersUnread,
               selected: selected == ChatListTab.customers,
               onTap: () => onSelect(ChatListTab.customers),
@@ -57,11 +62,13 @@ class ChatListTabsBar extends StatelessWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab({required this.tab, required this.label, required this.icon, required this.unread, required this.selected, required this.onTap});
+  const _Tab({required this.tab, required this.label, required this.icon, this.slot, required this.unread, required this.selected, required this.onTap});
 
   final ChatListTab tab;
   final String label;
   final IconData icon;
+  /// Vị trí icon web gán được (`MobileIconSlots`); chưa gán thì vẽ [icon].
+  final String? slot;
   final int unread;
   final bool selected;
   final VoidCallback onTap;
@@ -88,7 +95,7 @@ class _Tab extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(icon, size: 15, color: color),
+                        BrandSlotIcon.lucide(slot, icon, size: 15, color: color),
                         const SizedBox(width: 6),
                         Text(
                           label,
