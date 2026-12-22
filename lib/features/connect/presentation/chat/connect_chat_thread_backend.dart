@@ -148,10 +148,14 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   }
 
   @override
+  bool get supportsReplyToAttachment => true;
+
+  @override
   Future<ChatSendResult> send({
     required String body,
     required List<String> mentions,
     String? replyToId,
+    String? replyToAttachmentId,
     required List<String> attachmentIds,
     required String clientId,
   }) => _send(
@@ -161,13 +165,22 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
       attachmentIds: attachmentIds,
       clientId: clientId,
       replyToId: replyToId,
+      replyToAttachmentId: replyToAttachmentId,
       mentions: mentions,
     ),
   );
 
   @override
-  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) =>
-      _send(() => repository.sendMessage(conversationId: conversationId, body: '', clientId: clientId, replyToId: replyToId, sticker: sticker));
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, String? replyToAttachmentId, required String clientId}) => _send(
+    () => repository.sendMessage(
+      conversationId: conversationId,
+      body: '',
+      clientId: clientId,
+      replyToId: replyToId,
+      replyToAttachmentId: replyToAttachmentId,
+      sticker: sticker,
+    ),
+  );
 
   /// Vị trí tĩnh. Chia sẻ trực tiếp (có hạn) cần API realtime riêng nên chưa có: gửi như vị trí tĩnh.
   @override

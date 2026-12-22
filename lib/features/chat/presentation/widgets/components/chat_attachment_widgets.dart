@@ -261,6 +261,90 @@ IconData chatAttachmentIcon(ChatAttachment attachment) {
   }
 }
 
+/// Ảnh thu nhỏ (vuông, bo góc) của ảnh được trả lời trong trích dẫn và trong khung "Đang trả lời"; tệp không phải ảnh là biểu tượng
+/// theo loại tệp. URL ảnh lấy bằng đúng đường xem ảnh đính kèm của khung chat ([urlLoader]; vắng là API tệp chat nội bộ), nên kiểm
+/// quyền như xem ảnh trong hội thoại. Chưa tải được / lỗi thì là ô xám có biểu tượng ảnh, không để trống.
+class ChatReplyThumb extends StatefulWidget {
+  const ChatReplyThumb({super.key, required this.attachment, this.urlLoader, this.size = 40, this.background, this.foreground});
+
+  final ChatReplyAttachment attachment;
+  final ChatAttachmentUrlLoader? urlLoader;
+  final double size;
+  final Color? background;
+  final Color? foreground;
+
+  @override
+  State<ChatReplyThumb> createState() => _ChatReplyThumbState();
+}
+
+class _ChatReplyThumbState extends State<ChatReplyThumb> {
+  String? _url;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loading = widget.attachment.isImage;
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatReplyThumb oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.attachment.id != widget.attachment.id) {
+      _url = null;
+      _loading = widget.attachment.isImage;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    if (!widget.attachment.isImage) return;
+    final id = widget.attachment.id;
+    String? url;
+    try {
+      url = await (widget.urlLoader ?? _defaultAttachmentUrl)(widget.attachment.toAttachment());
+    } catch (_) {
+      url = null;
+    }
+    if (!mounted || widget.attachment.id != id) return;
+    setState(() {
+      _url = url;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    final fg = widget.foreground ?? WebPalette.neutral500;
+    Widget icon(IconData data) => Center(child: Icon(data, size: size * 0.5, color: fg));
+    final url = _url;
+    final Widget child;
+    if (!widget.attachment.isImage) {
+      child = icon(chatAttachmentIcon(widget.attachment.toAttachment()));
+    } else if (url != null && url.isNotEmpty) {
+      child = Image(
+        image: ResizeImage.resizeIfNeeded(160, null, NetworkImage(url)),
+        fit: BoxFit.cover,
+        width: size,
+        height: size,
+        errorBuilder: (_, _, _) => icon(LucideIcons.imageOff),
+      );
+    } else {
+      child = icon(_loading ? LucideIcons.image : LucideIcons.imageOff);
+    }
+    return Semantics(
+      label: widget.attachment.isImage ? 'Ảnh được trả lời' : 'Tệp được trả lời: ${widget.attachment.fileName}',
+      child: ClipRRect(
+        key: Key('replyThumb-${widget.attachment.id}'),
+        borderRadius: BorderRadius.circular(6),
+        child: Container(width: size, height: size, color: widget.background ?? WebPalette.neutral200, child: child),
+      ),
+    );
+  }
+}
+
 /// Format kích thước tệp dễ đọc (B, KB, MB).
 String formatChatFileSize(int bytes) {
   if (bytes <= 0) return '';
@@ -434,6 +518,16 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   final VoidCallback? onReply;
   final VoidCallback? onForward;
 
+  /// Trả lời ĐÚNG một ảnh/tệp của tin (nút "Trả lời" ở màn xem ảnh trả lời ảnh đang xem; ở màn xem tệp trả lời tệp đó). Vắng: [onReply].
+  final ValueChanged<ChatAttachment>? onReplyAttachment;
+
+  /// Nhấn giữ đúng một ảnh/tệp trong tin: mở menu của tin với ảnh/tệp đó (để "Trả lời" trả lời đúng ảnh trong album). Vắng: nhấn giữ
+  /// rơi về bong bóng như cũ.
+  final ValueChanged<ChatAttachment>? onLongPressAttachment;
+
+  /// Ảnh/tệp đang được làm nổi (viền nháy) sau khi bấm trích dẫn của một tin trả lời nó.
+  final String? highlightAttachmentId;
+
   /// Tạo nguồn ảnh cho màn xem ảnh khi bấm một ảnh: cả cuộc trò chuyện (ảnh trước/sau theo thời gian). Nhận ảnh của tin này (đã gắn mã
   /// tin) làm điểm xuất phát. Bỏ trống thì chỉ lướt các ảnh của chính tin.
   final ChatImageGallerySource Function(List<ChatGalleryImage> seed)? gallerySource;
@@ -454,11 +548,20 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     this.pdfLoader,
     this.onReply,
     this.onForward,
+    this.onReplyAttachment,
+    this.onLongPressAttachment,
+    this.highlightAttachmentId,
     this.gallerySource,
     this.messageId,
     this.senderId,
     this.createdAt,
   });
+
+  VoidCallback? _replyTo(ChatAttachment attachment) =>
+      onReplyAttachment != null ? () => onReplyAttachment!(attachment) : onReply;
+
+  VoidCallback? _longPress(ChatAttachment attachment) =>
+      onLongPressAttachment != null ? () => onLongPressAttachment!(attachment) : null;
 
   /// Ảnh của tin này, gắn mã tin/người gửi/giờ gửi để màn xem ảnh xếp đúng chỗ trong cả cuộc.
   List<ChatGalleryImage> _seed() => [
@@ -484,10 +587,13 @@ class ChatAttachmentBubbleList extends StatelessWidget {
             children: [
               for (int i = 0; i < images.length; i++)
                 _ChatImageThumbnail(
+                  key: Key('msgImage-${images[i].id}'),
                   attachment: images[i],
                   size: images.length == 1 ? 200 : 108,
                   single: images.length == 1,
                   urlLoader: urlLoader,
+                  highlighted: images[i].id == highlightAttachmentId,
+                  onLongPress: _longPress(images[i]),
                   onTap: () => showChatImageGallery(
                     context,
                     attachments: images,
@@ -500,6 +606,7 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                     urlLoader: urlLoader,
                     downloadUrlLoader: downloadUrlLoader,
                     onReply: onReply,
+                    onReplyImage: onReplyAttachment,
                     onForward: onForward,
                   ),
                 ),
@@ -508,24 +615,36 @@ class ChatAttachmentBubbleList extends StatelessWidget {
         for (final video in videos)
           Padding(
             padding: EdgeInsets.only(top: images.isNotEmpty || video != videos.first ? 6 : 0),
-            child: ChatVideoTile(
-              attachment: video,
-              urlLoader: urlLoader,
-              downloadUrlLoader: downloadUrlLoader,
-              onReply: onReply,
-              onForward: onForward,
+            child: _ChatAttachmentFlash(
+              highlighted: video.id == highlightAttachmentId,
+              attachmentId: video.id,
+              radius: 12,
+              child: ChatVideoTile(
+                attachment: video,
+                urlLoader: urlLoader,
+                downloadUrlLoader: downloadUrlLoader,
+                onReply: _replyTo(video),
+                onForward: onForward,
+                onLongPress: _longPress(video),
+              ),
             ),
           ),
         if ((images.isNotEmpty || videos.isNotEmpty) && files.isNotEmpty) const SizedBox(height: 6),
         ...files.map(
-          (att) => _ChatFileCard(
-            attachment: att,
-            isMe: isMe,
-            urlLoader: urlLoader,
-            downloadUrlLoader: downloadUrlLoader,
-            pdfLoader: pdfLoader,
-            onReply: onReply,
-            onForward: onForward,
+          (att) => _ChatAttachmentFlash(
+            highlighted: att.id == highlightAttachmentId,
+            attachmentId: att.id,
+            radius: 10,
+            child: _ChatFileCard(
+              attachment: att,
+              isMe: isMe,
+              urlLoader: urlLoader,
+              downloadUrlLoader: downloadUrlLoader,
+              pdfLoader: pdfLoader,
+              onReply: _replyTo(att),
+              onForward: onForward,
+              onLongPress: _longPress(att),
+            ),
           ),
         ),
       ],
@@ -547,6 +666,41 @@ Size chatSingleImageBox(double? ratio, {double maxWidth = kChatSingleImageMaxWid
   return Size(width, width / r);
 }
 
+/// Viền nháy quanh một ảnh/tệp trong tin khi bấm trích dẫn của tin trả lời nó: làm nổi ĐÚNG ảnh trong album. Khoá `attFlash-<mã tệp>`
+/// cố định (không đổi theo trạng thái nháy, để ảnh/tệp bên trong không bị dựng lại).
+class ChatAttachmentFlash extends StatelessWidget {
+  const ChatAttachmentFlash({super.key, required this.highlighted, required this.radius, required this.child});
+
+  final bool highlighted;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: highlighted ? WebPalette.warning500 : Colors.transparent, width: 3),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _ChatAttachmentFlash extends StatelessWidget {
+  const _ChatAttachmentFlash({required this.highlighted, required this.attachmentId, required this.radius, required this.child});
+
+  final bool highlighted;
+  final String attachmentId;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ChatAttachmentFlash(key: Key('attFlash-$attachmentId'), highlighted: highlighted, radius: radius, child: child);
+}
+
 class _ChatImageThumbnail extends StatefulWidget {
   final ChatAttachment attachment;
   final double size;
@@ -554,7 +708,22 @@ class _ChatImageThumbnail extends StatefulWidget {
   final VoidCallback? onTap;
   final ChatAttachmentUrlLoader? urlLoader;
 
-  const _ChatImageThumbnail({required this.attachment, required this.size, this.single = false, this.onTap, this.urlLoader});
+  /// Nhấn giữ đúng ảnh này (menu của tin với ảnh này); vắng thì nhấn giữ rơi về bong bóng.
+  final VoidCallback? onLongPress;
+
+  /// Đang làm nổi (viền nháy) sau khi bấm trích dẫn.
+  final bool highlighted;
+
+  const _ChatImageThumbnail({
+    super.key,
+    required this.attachment,
+    required this.size,
+    this.single = false,
+    this.onTap,
+    this.urlLoader,
+    this.onLongPress,
+    this.highlighted = false,
+  });
 
   @override
   State<_ChatImageThumbnail> createState() => _ChatImageThumbnailState();
@@ -622,26 +791,32 @@ class _ChatImageThumbnailState extends State<_ChatImageThumbnail> {
     final box = widget.single ? chatSingleImageBox(_ratio) : Size(widget.size, widget.size * 0.85);
     return GestureDetector(
       onTap: widget.onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: box.width),
-          child: AspectRatio(
-            aspectRatio: box.width / box.height,
-            child: Container(
-              key: widget.single ? const Key('chatSingleImage') : null,
-              width: box.width,
-              color: WebPalette.neutral200,
-              child: _loading
-                  ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
-                  : provider != null
-                  ? Image(
-                      image: provider,
-                      fit: widget.single ? BoxFit.contain : BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
-                    )
-                  : const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
+      onLongPress: widget.onLongPress,
+      child: _ChatAttachmentFlash(
+        highlighted: widget.highlighted,
+        attachmentId: widget.attachment.id,
+        radius: 10,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.width),
+            child: AspectRatio(
+              aspectRatio: box.width / box.height,
+              child: Container(
+                key: widget.single ? const Key('chatSingleImage') : null,
+                width: box.width,
+                color: WebPalette.neutral200,
+                child: _loading
+                    ? const Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+                    : provider != null
+                    ? Image(
+                        image: provider,
+                        fit: widget.single ? BoxFit.contain : BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
+                      )
+                    : const Center(child: Icon(LucideIcons.imageOff, color: WebPalette.neutral400)),
+              ),
             ),
           ),
         ),
@@ -659,7 +834,10 @@ class ChatVideoTile extends StatefulWidget {
   final VoidCallback? onReply;
   final VoidCallback? onForward;
 
-  const ChatVideoTile({super.key, required this.attachment, this.urlLoader, this.downloadUrlLoader, this.onReply, this.onForward});
+  /// Nhấn giữ đúng video này (menu của tin với video này); vắng thì nhấn giữ rơi về bong bóng.
+  final VoidCallback? onLongPress;
+
+  const ChatVideoTile({super.key, required this.attachment, this.urlLoader, this.downloadUrlLoader, this.onReply, this.onForward, this.onLongPress});
 
   @override
   State<ChatVideoTile> createState() => _ChatVideoTileState();
@@ -689,6 +867,7 @@ class _ChatVideoTileState extends State<ChatVideoTile> {
       label: 'Phát video ${widget.attachment.fileName}',
       child: GestureDetector(
         onTap: _open,
+        onLongPress: widget.onLongPress,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Container(
@@ -741,6 +920,7 @@ class _ChatFileCard extends StatefulWidget {
   final ChatAttachmentPdfLoader? pdfLoader;
   final VoidCallback? onReply;
   final VoidCallback? onForward;
+  final VoidCallback? onLongPress;
 
   const _ChatFileCard({
     required this.attachment,
@@ -750,6 +930,7 @@ class _ChatFileCard extends StatefulWidget {
     this.pdfLoader,
     this.onReply,
     this.onForward,
+    this.onLongPress,
   });
 
   @override
@@ -794,6 +975,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
     final actionBg = widget.isMe ? Colors.white.withValues(alpha: 0.16) : Colors.white;
     return InkWell(
       onTap: _openFile,
+      onLongPress: widget.onLongPress,
       borderRadius: BorderRadius.circular(10),
       child: Container(
         margin: const EdgeInsets.only(top: 4),

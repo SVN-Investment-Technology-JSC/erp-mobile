@@ -146,11 +146,13 @@ class ChatService {
   }
 
   /// Gửi tin nhắn mới (trả kèm trạng thái 429 & thông báo lỗi để UI không mất tin và retry cùng `clientId`).
+  /// [replyToAttachmentId]: trả lời đúng một ảnh/tệp của tin [replyToId] (một ảnh trong album); chỉ gửi kèm khi có [replyToId].
   Future<ChatSendResult> sendMessageWithStatus(
     String conversationId,
     String body, {
     List<String> mentions = const [],
     String? replyToId,
+    String? replyToAttachmentId,
     List<String> attachmentIds = const [],
     String? clientId,
   }) async {
@@ -161,6 +163,7 @@ class ChatService {
           'body': body.trim(),
           if (mentions.isNotEmpty) 'mentions': mentions,
           'replyToId': ?replyToId,
+          if (replyToId != null && replyToAttachmentId != null) 'replyToAttachmentId': replyToAttachmentId,
           if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
           if (clientId != null && clientId.isNotEmpty) 'clientId': clientId,
         },
@@ -281,6 +284,7 @@ class ChatService {
     String conversationId,
     String sticker, {
     String? replyToId,
+    String? replyToAttachmentId,
     String? clientId,
   }) async {
     try {
@@ -290,6 +294,7 @@ class ChatService {
           'body': '[Nhãn dán]',
           'sticker': sticker,
           'replyToId': ?replyToId,
+          if (replyToId != null && replyToAttachmentId != null) 'replyToAttachmentId': replyToAttachmentId,
           if (clientId != null && clientId.isNotEmpty) 'clientId': clientId,
         },
       );

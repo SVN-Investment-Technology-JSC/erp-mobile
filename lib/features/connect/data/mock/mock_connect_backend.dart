@@ -579,6 +579,7 @@ class MockConnectChatRepository implements ConnectChatRepository {
     List<String> attachmentIds = const [],
     required String clientId,
     String? replyToId,
+    String? replyToAttachmentId,
     List<String> mentions = const [],
     String? sticker,
     ConnectLocation? location,
@@ -589,7 +590,7 @@ class MockConnectChatRepository implements ConnectChatRepository {
     ConnectReplyRef? reply;
     if (replyToId != null) {
       final r = _findMessage(replyToId);
-      if (r != null) reply = ConnectReplyRef(id: r.id, senderId: r.senderId, excerpt: r.body, isDeleted: r.isDeleted, hasAttachments: r.attachments.isNotEmpty);
+      if (r != null) reply = mockConnectReplyRef(r, replyToAttachmentId);
     }
     return backend.append(_code, conversationId, _me, body.trim(), files: files, clientId: clientId, replyTo: reply, mentions: mentions, sticker: sticker, location: location);
   });
@@ -1190,4 +1191,30 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
 
   @override
   Future<String> messagePrivately(String customerId) => messageCustomer(customerId);
+}
+
+/// Trích dẫn tin gốc như máy chủ Connect thật: ảnh đã chọn (không chọn thì ảnh đầu, không có ảnh thì tệp đầu), vị trí trong các tệp
+/// cùng loại, chữ thật + chữ thay thế "[Ảnh 2/3]" cho app cũ khi tin gốc không có chữ.
+ConnectReplyRef mockConnectReplyRef(ConnectMessage r, String? attachmentId) {
+  if (r.isDeleted) return ConnectReplyRef(id: r.id, senderId: r.senderId, excerpt: '', isDeleted: true, text: '');
+  final files = r.attachments;
+  final picked = attachmentId != null
+      ? files.where((f) => f.id == attachmentId).firstOrNull
+      : (files.where((f) => f.isImage).firstOrNull ?? files.firstOrNull);
+  if (picked == null) {
+    return ConnectReplyRef(id: r.id, senderId: r.senderId, excerpt: r.body.isNotEmpty || files.isEmpty ? r.body : '[Tệp đính kèm]', hasAttachments: files.isNotEmpty, text: r.body);
+  }
+  final same = files.where((f) => f.isImage == picked.isImage).toList();
+  final index = same.indexOf(picked);
+  final fallback = picked.isImage ? (same.length > 1 ? '[Ảnh ${index + 1}/${same.length}]' : '[Ảnh]') : '[Tệp] ${picked.fileName}';
+  return ConnectReplyRef(
+    id: r.id,
+    senderId: r.senderId,
+    excerpt: r.body.isNotEmpty ? r.body : fallback,
+    hasAttachments: true,
+    text: r.body,
+    attachment: picked,
+    attachmentIndex: index,
+    attachmentCount: same.length,
+  );
 }

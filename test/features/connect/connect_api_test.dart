@@ -227,6 +227,21 @@ void main() {
       expect(list[1].myRole, ConnectRole.deputy);
     });
 
+    test('trả lời một ảnh trong album: gửi replyToAttachmentId (chỉ khi có replyToId); đọc ảnh được trả lời', () async {
+      final repo = repoOf();
+      final reply = {
+        'id': 'm1', 'senderId': 's1', 'excerpt': '[Ảnh 2/3]', 'isDeleted': false, 'hasAttachments': true, 'text': '',
+        'attachment': {'id': 'a2', 'isImage': true, 'fileName': 'a2.jpg', 'contentType': 'image/jpeg'}, 'attachmentIndex': 1, 'attachmentCount': 3,
+      };
+      server.reply('POST /api/connect/v1/chat/conversations/c1/messages', {'message': _msg('m9', 'acc-1', 'cái này', reply: reply), 'droppedMentions': []});
+      final m = await repo.sendMessage(conversationId: 'c1', body: 'cái này', clientId: 'cid-2', replyToId: 'm1', replyToAttachmentId: 'a2');
+      final sent = Map<String, dynamic>.from(server.requests.last.body as Map)..remove('clientId');
+      expect(sent, {'body': 'cái này', 'replyToId': 'm1', 'replyToAttachmentId': 'a2'});
+      expect((m.replyTo!.attachment!.id, m.replyTo!.attachmentIndex, m.replyTo!.attachmentCount, m.replyTo!.text), ('a2', 1, 3, ''));
+      await repo.sendMessage(conversationId: 'c1', body: 'x', clientId: 'cid-3', replyToAttachmentId: 'a2');
+      expect((server.requests.last.body as Map).containsKey('replyToAttachmentId'), isFalse);
+    });
+
     test('trang tin: trả lời, cảm xúc, ghim, mốc đã đọc, người; tải thêm gửi before + limit', () async {
       server.reply('GET /api/connect/v1/chat/conversations/c1/messages', {
         'conversation': {'id': 'c1', 'kind': 'direct', 'people': []}, 'hasMore': true,

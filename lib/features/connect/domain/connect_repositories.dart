@@ -83,12 +83,14 @@ abstract class ConnectChatRepository {
   // ---- tin nhắn
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId});
 
+  /// [replyToAttachmentId]: trả lời đúng một ảnh/tệp của tin [replyToId] (một ảnh trong album).
   Future<ConnectMessage> sendMessage({
     required String conversationId,
     required String body,
     List<String> attachmentIds = const [],
     required String clientId,
     String? replyToId,
+    String? replyToAttachmentId,
     List<String> mentions = const [],
     String? sticker,
     ConnectLocation? location,

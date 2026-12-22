@@ -372,12 +372,56 @@ class ChatReactionSummary {
   }
 }
 
+/// Ảnh/tệp của tin gốc được trích trong tin trả lời (`replyTo.attachment`, máy chủ mới): đủ để vẽ ảnh thu nhỏ bằng đường lấy URL tệp
+/// sẵn có của khung chat, hoặc biểu tượng + tên tệp.
+class ChatReplyAttachment {
+  final String id;
+  final bool isImage;
+  final String fileName;
+  final String contentType;
+
+  const ChatReplyAttachment({required this.id, this.isImage = false, this.fileName = '', this.contentType = ''});
+
+  /// Đọc `replyTo.attachment`; thiếu `id` (hoặc không phải object) là không có.
+  static ChatReplyAttachment? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id']?.toString() ?? '';
+    if (id.isEmpty) return null;
+    return ChatReplyAttachment(
+      id: id,
+      isImage: raw['isImage'] == true,
+      fileName: raw['fileName']?.toString() ?? '',
+      contentType: raw['contentType']?.toString() ?? '',
+    );
+  }
+
+  factory ChatReplyAttachment.of(ChatAttachment a) =>
+      ChatReplyAttachment(id: a.id, isImage: a.isImage, fileName: a.fileName, contentType: a.contentType);
+
+  /// Dạng tệp đính kèm của khung chat (để xin URL ảnh, chọn biểu tượng theo loại tệp).
+  ChatAttachment toAttachment() => ChatAttachment(id: id, fileName: fileName, contentType: contentType, isImage: isImage);
+}
+
 class ChatReplyPreview {
   final String id;
   final String senderId;
+
+  /// Chữ trích của tin gốc. Máy chủ mới điền "[Ảnh]", "[Ảnh 3/6]", "[Tệp] tên" khi tin gốc không có chữ (cho app bản cũ); app này vẽ
+  /// theo [text] + [attachment] khi có (xem `chatReplySnippet`).
   final String excerpt;
   final bool isDeleted;
   final bool hasAttachments;
+
+  /// Chữ THẬT của tin gốc (rỗng khi tin gốc chỉ có tệp). Null ở máy chủ cũ: dùng [excerpt].
+  final String? text;
+
+  /// Ảnh/tệp được trả lời (ảnh đã chọn trong album; không chọn thì ảnh đầu, không có ảnh thì tệp đầu). Null ở máy chủ cũ, khi tin gốc
+  /// đã thu hồi hoặc ảnh đã chọn không còn.
+  final ChatReplyAttachment? attachment;
+
+  /// Vị trí (từ 0) của [attachment] giữa các tệp CÙNG LOẠI (ảnh/không phải ảnh) của tin gốc, và số tệp cùng loại: "Ảnh 3/6".
+  final int? attachmentIndex;
+  final int? attachmentCount;
 
   ChatReplyPreview({
     required this.id,
@@ -385,15 +429,25 @@ class ChatReplyPreview {
     required this.excerpt,
     this.isDeleted = false,
     this.hasAttachments = false,
+    this.text,
+    this.attachment,
+    this.attachmentIndex,
+    this.attachmentCount,
   });
 
   factory ChatReplyPreview.fromJson(Map<String, dynamic> json) {
+    final sticker = _stickerOf(json['sticker']);
+    final rawText = json['text'];
     return ChatReplyPreview(
       id: json['id']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
-      excerpt: chatStickerSafeText(json['excerpt']?.toString() ?? '', sticker: _stickerOf(json['sticker'])),
+      excerpt: chatStickerSafeText(json['excerpt']?.toString() ?? '', sticker: sticker),
       isDeleted: json['isDeleted'] == true,
       hasAttachments: json['hasAttachments'] == true,
+      text: rawText is String ? chatStickerSafeText(rawText, sticker: sticker) : null,
+      attachment: ChatReplyAttachment.tryParse(json['attachment']),
+      attachmentIndex: json['attachmentIndex'] is num ? (json['attachmentIndex'] as num).toInt() : null,
+      attachmentCount: json['attachmentCount'] is num ? (json['attachmentCount'] as num).toInt() : null,
     );
   }
 }

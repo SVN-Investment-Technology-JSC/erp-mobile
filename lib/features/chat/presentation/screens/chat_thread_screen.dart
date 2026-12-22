@@ -22,6 +22,7 @@ import '../widgets/components/chat_image_gallery_source.dart';
 import '../widgets/components/chat_location_widgets.dart';
 import '../../data/services/live_location_service.dart';
 import '../../domain/chat_location_logic.dart' show typedTextOfLocationMessage;
+import '../../domain/chat_reply_logic.dart';
 import '../widgets/components/chat_composer_extras.dart';
 import '../widgets/components/chat_contact_card_widgets.dart';
 import '../widgets/components/mention_text_controller.dart';
@@ -101,7 +102,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   final FocusNode _focusNode = FocusNode();
   ChatMessage? _replyTo;
+
+  /// Ảnh/tệp đang trả lời trong [_replyTo] (nhấn giữ một ảnh trong album, hoặc "Trả lời" ở màn xem ảnh); null là trả lời cả tin.
+  String? _replyAttachmentId;
   ChatMessage? _editingMessage;
+
+  /// Ảnh/tệp đang được làm nổi (viền nháy) sau khi bấm trích dẫn của tin trả lời nó.
+  String? _flashMessageId;
+  String? _flashAttachmentId;
+  Timer? _flashTimer;
   late ChatConversation _conv = widget.conversation;
   late String _groupTitle = widget.title;
 
@@ -130,6 +139,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   final ChatDraftStore _drafts = ChatDraftStore.instance;
   Timer? _draftTimer;
   String? _pendingReplyId;
+  String? _pendingReplyAttachmentId;
   bool _draftsReady = false;
   String get _draftScope => chatDraftScope('chat', widget.conversation.id);
   String get _editDraftScope => chatDraftScope('chat', widget.conversation.id, edit: true);
@@ -281,6 +291,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       ..clear()
       ..addAll(d.mentionIds);
     _pendingReplyId = d.replyToId;
+    _pendingReplyAttachmentId = d.replyAttachmentId;
   }
 
   /// Tin đang trả lời có thể chưa nằm trong trang đã tải: chờ tới khi thấy.
@@ -289,8 +300,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (id == null || !mounted || _editingMessage != null) return;
     final msg = _messages.where((m) => m.id == id).firstOrNull;
     if (msg != null) {
-      setState(() => _replyTo = msg);
+      final attachmentId = _pendingReplyAttachmentId;
+      setState(() {
+        _replyTo = msg;
+        // Ảnh đã chọn trong nháp mà tin không còn ảnh đó (đã thu hồi...): trả lời cả tin.
+        _replyAttachmentId = attachmentId != null && msg.attachments.any((a) => a.id == attachmentId) ? attachmentId : null;
+      });
       _pendingReplyId = null;
+      _pendingReplyAttachmentId = null;
     }
   }
 
@@ -305,6 +322,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     setState(() {
       _editingMessage = msg;
       _replyTo = null;
+      _replyAttachmentId = null;
       _setComposerText(edit.text);
     });
   }
@@ -323,7 +341,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       unawaited(_drafts.save(_editDraftScope, text, editMessageId: _editingMessage!.id));
     } else {
       unawaited(
-        _drafts.save(_draftScope, text, replyToId: _replyTo?.id ?? _pendingReplyId, mentionIds: _selectedMentionIds.toList()),
+        _drafts.save(
+          _draftScope,
+          text,
+          replyToId: _replyTo?.id ?? _pendingReplyId,
+          replyAttachmentId: _replyTo != null ? _replyAttachmentId : _pendingReplyAttachmentId,
+          mentionIds: _selectedMentionIds.toList(),
+        ),
       );
     }
     _drafts.stashAttachments(_draftScope, List<Object>.from(_pendingAttachments));
@@ -398,9 +422,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   Future<void> _sendSticker(String id, {bool fromSuggestion = false}) async {
     if (_isSendingMessage || !_backend.supportsStickers || !isChatStickerId(id)) return;
     final replyId = _replyTo?.id;
+    final replyAttachmentId = replyId == null ? null : _replyAttachmentId;
     final clientId = 'mob-stk-${DateTime.now().microsecondsSinceEpoch}-${widget.conversation.id.hashCode.abs()}';
     setState(() => _isSendingMessage = true);
-    final result = await _backend.sendSticker(sticker: id, replyToId: replyId, clientId: clientId);
+    final result = await _backend.sendSticker(sticker: id, replyToId: replyId, replyToAttachmentId: replyAttachmentId, clientId: clientId);
     if (!mounted) return;
     setState(() => _isSendingMessage = false);
     final sent = result.message;
@@ -412,7 +437,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     setState(() {
       if (replyId != null) {
         _replyTo = null;
+        _replyAttachmentId = null;
         _pendingReplyId = null;
+        _pendingReplyAttachmentId = null;
       }
       _suggestions = const [];
       if (!_messages.any((m) => m.id == sent.id)) _messages.add(sent);
@@ -599,6 +626,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       body: card.toMessageBody(),
       mentions: const [],
       replyToId: _replyTo?.id,
+      replyToAttachmentId: _replyTo == null ? null : _replyAttachmentId,
       attachmentIds: const [],
       clientId: clientId,
     );
@@ -607,6 +635,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (result.ok) {
       setState(() {
         _replyTo = null;
+        _replyAttachmentId = null;
         if (!_messages.any((m) => m.id == result.message!.id)) _messages.add(result.message!);
       });
       _scrollToBottom();
@@ -884,6 +913,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
     // Mode: Send new message (with stable clientId for idempotent retry & 429 protection)
     final replyId = _replyTo?.id;
+    final replyAttachmentId = replyId == null ? null : _replyAttachmentId;
     final attachmentIds = _pendingAttachments.map((a) => a.id).toList();
     final clientId = _pendingClientId ??=
         'mob-${DateTime.now().microsecondsSinceEpoch}-${widget.conversation.id.hashCode.abs()}';
@@ -893,6 +923,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       body: text,
       mentions: mentions,
       replyToId: replyId,
+      replyToAttachmentId: replyAttachmentId,
       attachmentIds: attachmentIds,
       clientId: clientId,
     );
@@ -911,11 +942,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       _pendingClientId = null;
       _draftTimer?.cancel();
       _pendingReplyId = null;
+      _pendingReplyAttachmentId = null;
       _textController.clear();
       unawaited(_drafts.remove(_draftScope));
       _drafts.stashAttachments(_draftScope, const []);
       setState(() {
         _replyTo = null;
+        _replyAttachmentId = null;
         _mentionQuery = null;
         _pendingAttachments.clear();
         _selectedMentionIds.clear();
@@ -955,14 +988,53 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
   }
 
-  void _startReply(ChatMessage msg) {
+  /// Trả lời [msg]; [attachment] là ảnh/tệp cụ thể trong tin (nhấn giữ một ảnh trong album, "Trả lời" ở màn xem ảnh). Nguồn chưa nhận
+  /// ảnh được trả lời (chat công việc) thì trả lời cả tin.
+  void _startReply(ChatMessage msg, {ChatAttachment? attachment}) {
     if (_editingMessage != null) _leaveEditMode();
     setState(() {
       _replyTo = msg;
+      _replyAttachmentId = _backend.supportsReplyToAttachment && attachment != null && msg.attachments.any((a) => a.id == attachment.id)
+          ? attachment.id
+          : null;
       _pendingReplyId = null;
+      _pendingReplyAttachmentId = null;
     });
     _scheduleDraftSave();
     _focusNode.requestFocus();
+  }
+
+  /// Làm nổi (viền nháy ~1,6 giây) đúng ảnh/tệp [attachmentId] trong tin [messageId] sau khi cuộn tới.
+  void _flashAttachment(String messageId, String attachmentId) {
+    _flashTimer?.cancel();
+    setState(() {
+      _flashMessageId = messageId;
+      _flashAttachmentId = attachmentId;
+    });
+    _flashTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      setState(() {
+        _flashMessageId = null;
+        _flashAttachmentId = null;
+      });
+    });
+  }
+
+  /// Trích dẫn để vẽ: máy chủ cũ chưa gửi ảnh được trả lời thì lấy ảnh đầu từ tin gốc nếu tin gốc đang có trong danh sách.
+  ChatReplyPreview _quoteOf(ChatReplyPreview reply) {
+    if (reply.isDeleted || reply.attachment != null || reply.text != null || !reply.hasAttachments) return reply;
+    return chatReplyPreviewResolved(reply, _messages.where((m) => m.id == reply.id).firstOrNull);
+  }
+
+  Widget _quoteBox(ChatReplyPreview reply, {required bool isMe, required List<ChatPerson> people}) {
+    final quote = _quoteOf(reply);
+    return ChatQuotedReplyBox(
+      reply: quote,
+      isMe: isMe,
+      people: people,
+      urlLoader: _backend.attachmentUrl,
+      onTap: () => _scrollToMessageById(quote.id, highlightAttachmentId: quote.attachment?.id),
+    );
   }
 
   void _startEdit(ChatMessage msg) {
@@ -970,6 +1042,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     setState(() {
       _editingMessage = msg;
       _replyTo = null;
+      _replyAttachmentId = null;
       _textController.text = msg.body;
       _textController.selection = TextSelection.fromPosition(TextPosition(offset: _textController.text.length));
     });
@@ -1107,7 +1180,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
   }
 
-  Future<void> _scrollToMessageById(String messageId) async {
+  /// Cuộn tới tin [messageId]; [highlightAttachmentId] (bấm trích dẫn của tin trả lời một ảnh) thì làm nổi đúng ảnh đó trong album.
+  Future<void> _scrollToMessageById(String messageId, {String? highlightAttachmentId}) async {
     // Tin chưa tải (tìm thấy ở trang cũ): xin luồng "từ tin đó tới mới nhất" rồi gộp vào, như web.
     if (!_messages.any((m) => m.id == messageId)) {
       final page = await _backend.loadAround(messageId);
@@ -1133,6 +1207,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     unawaited(
       _scrollController.animateTo(target, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic),
     );
+    if (highlightAttachmentId != null && _messages[idx].attachments.any((a) => a.id == highlightAttachmentId)) {
+      _flashAttachment(messageId, highlightAttachmentId);
+    }
   }
 
   Future<void> _handleRecall(ChatMessage msg) async {
@@ -1171,7 +1248,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     setState(() {
       _messages = _messages.where((m) => m.id != msg.id).toList();
       _pins = _pins.where((p) => p.message.id != msg.id).toList();
-      if (_replyTo?.id == msg.id) _replyTo = null;
+      if (_replyTo?.id == msg.id) {
+        _replyTo = null;
+        _replyAttachmentId = null;
+      }
     });
     if (_editingMessage?.id == msg.id) _leaveEditMode();
   }
@@ -1186,6 +1266,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _poll?.dispose();
     _reloadTimer?.cancel();
     _stopTypingTimer?.cancel();
+    _flashTimer?.cancel();
     for (final t in _typingTimers.values) {
       t.cancel();
     }
@@ -1747,9 +1828,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       );
     }
 
-    void openActions() => showChatMessageActionSheet(
+    // [focus]: ảnh/tệp đang được nhấn giữ trong tin (album): "Trả lời" trả lời đúng ảnh đó.
+    void openActions([ChatAttachment? focus]) => showChatMessageActionSheet(
         context,
         msg: msg,
+        focusAttachment: focus,
         isMe: isMe,
         myUserId: myUserId,
         people: people,
@@ -1763,7 +1846,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         showRemove: _backend.supportsEditAndRemove,
         tombstoneOnRecall: _backend.tombstoneOnRecall,
         onReact: (r) => _toggleReaction(msg, r, myUserId),
-        onReply: () => _startReply(msg),
+        onReply: () => _startReply(msg, attachment: focus),
         onCopy: () => _copyMessage(msg.body),
         onTogglePin: () => _togglePinMessage(msg),
         onForward: () => _backend.forward(context, msg),
@@ -1860,14 +1943,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     child: Column(
                       crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                       children: [
-                        // Quoted reply if any
-                        if (msg.replyTo != null)
-                          ChatQuotedReplyBox(
-                            reply: msg.replyTo!,
-                            isMe: isMe,
-                            people: people,
-                            onTap: () => _scrollToMessageById(msg.replyTo!.id),
-                          ),
+                        // Trích dẫn tin gốc (ảnh thu nhỏ đúng ảnh được trả lời + "Ảnh 3/6"); bấm cuộn tới và làm nổi ảnh đó.
+                        if (msg.replyTo != null) _quoteBox(msg.replyTo!, isMe: isMe, people: people),
 
                         if (msg.attachments.isNotEmpty) ...[
                           ChatAttachmentBubbleList(
@@ -1879,6 +1956,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             downloadUrlLoader: _backend.attachmentDownloadUrl,
                             pdfLoader: _backend.attachmentPdfPreview,
                             onReply: () => _startReply(msg),
+                            onReplyAttachment: _backend.supportsReply ? (a) => _startReply(msg, attachment: a) : null,
+                            onLongPressAttachment: (a) => openActions(a),
+                            highlightAttachmentId: _flashMessageId == msg.id ? _flashAttachmentId : null,
                             onForward: () => _backend.forward(context, msg),
                             messageId: msg.id,
                             senderId: msg.senderId,
@@ -1960,8 +2040,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
-          if (msg.replyTo != null)
-            ChatQuotedReplyBox(reply: msg.replyTo!, isMe: false, people: people, onTap: () => _scrollToMessageById(msg.replyTo!.id)),
+          if (msg.replyTo != null) _quoteBox(msg.replyTo!, isMe: false, people: people),
           ChatStickerMessage(id: msg.sticker!),
           Padding(
             padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
@@ -2017,6 +2096,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final hasEdit = _editingMessage != null;
     final staffPeople = context.watch<ChatProvider>().people;
     final people = _backend.participantDirectory ?? staffPeople;
+    // Khung "Đang trả lời": ảnh thu nhỏ đúng ảnh đã chọn (tệp: biểu tượng) + "Ảnh 2/5" / tên tệp / chữ kèm; không bao giờ trống.
+    final replyPreview = hasReply ? chatReplyPreviewOfMessage(_replyTo!, attachmentId: _replyAttachmentId) : null;
+    final replyAttachment = replyPreview?.attachment;
 
     // Khung soạn tin tính là "trong ô nhập": bấm Gửi/đính kèm không làm ẩn bàn phím (bố cục chat).
     return TextFieldTapRegion(child: Container(
@@ -2033,12 +2115,17 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               accent: WebPalette.info500,
               icon: LucideIcons.reply,
               title: 'Trả lời ${chatSenderName(_replyTo!.senderId, people)}',
-              snippet: chatStickerSafeText(_replyTo!.body, sticker: _replyTo!.sticker),
+              snippet: chatReplySnippet(replyPreview!),
               snippetColor: WebPalette.neutral500,
+              leading: replyAttachment == null
+                  ? null
+                  : ChatReplyThumb(key: const Key('composerReplyThumb'), attachment: replyAttachment, urlLoader: _backend.attachmentUrl, size: 36),
               onClose: () {
                 setState(() {
                   _replyTo = null;
+                  _replyAttachmentId = null;
                   _pendingReplyId = null;
+                  _pendingReplyAttachmentId = null;
                 });
                 _scheduleDraftSave();
               },

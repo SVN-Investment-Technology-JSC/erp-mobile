@@ -77,6 +77,7 @@ class ChatDraftStore extends ChangeNotifier {
     String scope,
     String text, {
     String? replyToId,
+    String? replyAttachmentId,
     List<String> mentionIds = const [],
     String? editMessageId,
   }) async {
@@ -89,6 +90,7 @@ class ChatDraftStore extends ChangeNotifier {
     if (prev != null &&
         prev.text == text &&
         prev.replyToId == replyToId &&
+        prev.replyAttachmentId == replyAttachmentId &&
         prev.editMessageId == editMessageId &&
         listEquals(prev.mentionIds, mentionIds)) {
       return;
@@ -96,6 +98,7 @@ class ChatDraftStore extends ChangeNotifier {
     _drafts[scope] = ChatDraft(
       text: text,
       replyToId: replyToId,
+      replyAttachmentId: replyToId == null ? null : replyAttachmentId,
       mentionIds: mentionIds,
       editMessageId: editMessageId,
       updatedAt: clock(),

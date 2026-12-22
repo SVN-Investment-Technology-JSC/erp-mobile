@@ -50,10 +50,14 @@ class CoreChatThreadBackend extends ChatThreadBackend {
       _service.getMessagesPage(conversation.id, before: beforeId);
 
   @override
+  bool get supportsReplyToAttachment => true;
+
+  @override
   Future<ChatSendResult> send({
     required String body,
     required List<String> mentions,
     String? replyToId,
+    String? replyToAttachmentId,
     required List<String> attachmentIds,
     required String clientId,
   }) => _service.sendMessageWithStatus(
@@ -61,6 +65,7 @@ class CoreChatThreadBackend extends ChatThreadBackend {
     body,
     mentions: mentions,
     replyToId: replyToId,
+    replyToAttachmentId: replyToAttachmentId,
     attachmentIds: attachmentIds,
     clientId: clientId,
   );
@@ -82,8 +87,8 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   bool get supportsStickers => true;
 
   @override
-  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, required String clientId}) =>
-      _service.sendSticker(conversation.id, sticker, replyToId: replyToId, clientId: clientId);
+  Future<ChatSendResult> sendSticker({required String sticker, String? replyToId, String? replyToAttachmentId, required String clientId}) =>
+      _service.sendSticker(conversation.id, sticker, replyToId: replyToId, replyToAttachmentId: replyToAttachmentId, clientId: clientId);
 
   @override
   Future<ChatEditResult> edit(String messageId, String body, List<String> mentions) async {

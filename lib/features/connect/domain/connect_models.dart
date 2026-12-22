@@ -326,12 +326,32 @@ class ConnectAttachment {
 }
 
 class ConnectReplyRef {
-  const ConnectReplyRef({required this.id, required this.senderId, required this.excerpt, this.isDeleted = false, this.hasAttachments = false});
+  const ConnectReplyRef({
+    required this.id,
+    required this.senderId,
+    required this.excerpt,
+    this.isDeleted = false,
+    this.hasAttachments = false,
+    this.text,
+    this.attachment,
+    this.attachmentIndex,
+    this.attachmentCount,
+  });
   final String id;
   final String senderId;
   final String excerpt;
   final bool isDeleted;
   final bool hasAttachments;
+
+  /// Chữ thật của tin gốc (rỗng khi chỉ có tệp); null ở máy chủ cũ.
+  final String? text;
+
+  /// Ảnh/tệp được trả lời (ảnh đã chọn trong album, không chọn thì ảnh đầu); null ở máy chủ cũ / tin gốc đã thu hồi.
+  final ConnectAttachment? attachment;
+
+  /// Vị trí (từ 0) và số tệp cùng loại trong tin gốc: "Ảnh 3/6".
+  final int? attachmentIndex;
+  final int? attachmentCount;
 }
 
 class ConnectLocation {

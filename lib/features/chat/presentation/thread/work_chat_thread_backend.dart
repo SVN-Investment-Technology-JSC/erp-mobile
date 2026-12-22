@@ -214,11 +214,13 @@ class WorkChatThreadBackend extends ChatThreadBackend {
   @override
   Future<ChatMessagePageData?> loadAround(String messageId) => _load(until: messageId);
 
+  /// Máy chủ trao đổi công việc chưa nhận ảnh được trả lời: [replyToAttachmentId] bị bỏ qua (trả lời cả tin).
   @override
   Future<ChatSendResult> send({
     required String body,
     required List<String> mentions,
     String? replyToId,
+    String? replyToAttachmentId,
     required List<String> attachmentIds,
     required String clientId,
   }) async {
