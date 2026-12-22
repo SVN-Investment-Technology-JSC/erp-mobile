@@ -146,7 +146,10 @@ class FakeRoom implements CallRoom {
   }
 
   @override
-  void disconnect() => disconnected = true;
+  Future<void> disconnect() async => disconnected = true;
+
+  @override
+  bool get signalConnected => connected;
 
   @override
   Future<void> setMic(bool on) async => mic = on;
@@ -188,7 +191,15 @@ class FakeRoom implements CallRoom {
   @override
   List<CallParticipantView> participants() => [
         CallParticipantView(identity: me, name: 'Tôi', isLocal: true, micOn: mic, cameraOn: camera),
-        const CallParticipantView(identity: bob, name: 'Bob', isLocal: false, micOn: true),
+        const CallParticipantView(
+          identity: bob,
+          name: 'Bob',
+          isLocal: false,
+          micOn: true,
+          micPublished: true,
+          audioReceiving: true,
+          mediaConnected: true,
+        ),
       ];
 
   @override

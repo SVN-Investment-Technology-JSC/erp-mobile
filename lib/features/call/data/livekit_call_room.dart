@@ -1,7 +1,8 @@
 // API phiên âm thanh cho CallKit của livekit_client (externalCallSystem, setEngineAvailability) còn gắn nhãn thử nghiệm;
 // phiên bản được ghim cứng 2.13.2 trong pubspec nên không đổi ngầm.
 // ignore_for_file: experimental_member_use
-import 'dart:async';
+import 'dart:async' hide TimeoutException;
+import 'dart:async' as dart_async show TimeoutException;
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:typed_data';
@@ -14,6 +15,7 @@ import '../domain/call_files.dart';
 import '../domain/call_audio_logic.dart';
 import '../domain/call_models.dart';
 import '../domain/call_room.dart';
+import 'call_warmup.dart';
 
 /// Cài đặt thật của [CallRoom] bằng `livekit_client` — bản Dart của `call-room-livekit.ts` (web). Cùng giao thức với web:
 /// tin chữ qua `publishData` topic `ep.call.chat` (JSON `CallChatMessage`), tệp qua byte stream topic `ep.call.file` có thuộc
@@ -55,6 +57,8 @@ class LiveKitCallRoom implements CallRoom {
     _listener
       ..on<ParticipantConnectedEvent>(change)
       ..on<ParticipantDisconnectedEvent>(change)
+      // Người kia nối xong phương tiện (ICE): để bộ điều khiển biết họ đã "thông" dù chưa phát micro.
+      ..on<ParticipantStateUpdatedEvent>(change)
       ..on<TrackMutedEvent>(change)
       ..on<TrackUnmutedEvent>(change)
       ..on<TrackPublishedEvent>(change)
@@ -83,17 +87,18 @@ class LiveKitCallRoom implements CallRoom {
           // Tin lạ trên kênh dữ liệu: bỏ qua.
         }
       })
+      // Nối lại kiểu "resume" (đổi mạng: ICE restart) chỉ phát RoomResumingEvent, không phát RoomReconnectingEvent: cũng phải hiện
+      // "Đang kết nối lại…" (trước đây giao diện vẫn chạy giờ bình thường trong lúc mất tiếng).
       ..on<RoomReconnectingEvent>((_) => _handlers.onConnection(CallConnection.reconnecting))
+      ..on<RoomResumingEvent>((_) => _handlers.onConnection(CallConnection.reconnecting))
+      ..on<RoomAttemptReconnectEvent>((_) => _handlers.onConnection(CallConnection.reconnecting))
       ..on<RoomReconnectedEvent>((_) {
         _handlers.onConnection(CallConnection.connected);
         _handlers.onChange();
       })
       ..on<RoomDisconnectedEvent>((event) {
         if (_closing) return;
-        final reason = event.reason;
-        final removed = reason == DisconnectReason.participantRemoved || reason == DisconnectReason.roomDeleted;
-        final closed = reason == DisconnectReason.clientInitiated;
-        _handlers.onDisconnected(removed ? CallRoomExit.removed : closed ? CallRoomExit.closed : CallRoomExit.lost);
+        _handlers.onDisconnected(callRoomExitOf(event.reason));
       });
     _room.registerByteStreamHandler(kCallFileTopic, (reader, identity) => unawaited(_receiveFile(reader, identity)));
   }
@@ -103,12 +108,20 @@ class LiveKitCallRoom implements CallRoom {
   late final EventsListener<RoomEvent> _listener;
   List<String> _speakers = const [];
   bool _closing = false;
+  Future<void>? _teardown;
   bool _outputMuted = false;
   bool _callKit = false;
+
+  /// Lựa chọn loa gần nhất (để áp lại sau khi phiên âm thanh bị phòng cũ tắt nhầm).
+  bool? _lastSpeaker;
+  CallAudioRoute? _lastPick;
 
   /// Lần thiết lập phiên âm thanh gần nhất (phòng mới khi vào lại): phòng cũ dọn muộn không được trả phiên đè lên phòng mới.
   static int _audioEpoch = 0;
   int _epoch = 0;
+
+  /// Phòng mới nhất đã bắt đầu nối (để phòng cũ dọn muộn biết phải bật lại phiên âm thanh cho nó, xem [disconnect]).
+  static LiveKitCallRoom? _newest;
 
   static bool get _ios => !kIsWeb && Platform.isIOS;
 
@@ -143,13 +156,34 @@ class LiveKitCallRoom implements CallRoom {
   LocalParticipant? get _local => _room.localParticipant;
 
   @override
+  bool get signalConnected => _room.localParticipant != null;
+
+  @override
   Future<void> connect(String url, String token, CallJoinMedia media) async {
     _callKit = media.callKit;
     _epoch = ++_audioEpoch;
+    _newest = this;
+    // Nhớ địa chỉ máy chủ cuộc gọi: lần sau, lúc đang đổ chuông, hâm nóng trước DNS/TLS tới đây (xem CallWarmup).
+    CallWarmup.rememberLiveKitUrl(url);
     await _prepareAudioSession(callKit: media.callKit);
     // Loa đặt TRƯỚC khi nối: gọi thoại không bị "phụt" ra loa ngoài một nhịp rồi mới về loa trong.
     await setSpeaker(media.speakerOn).catchError((Object _) {});
-    await _room.connect(url, token, connectOptions: const ConnectOptions(autoSubscribe: true));
+    if (_closing) throw const CallRoomConnectException(CallRoomConnectException.failed);
+    try {
+      await _room.connect(url, token, connectOptions: const ConnectOptions(autoSubscribe: true));
+    } catch (error) {
+      // Không đưa lỗi gốc lên trên: thông điệp của thư viện có thể chứa địa chỉ kèm thẻ vào phòng.
+      final kind = callConnectErrorKind(error);
+      debugPrint('[Call] LiveKit connect failed: $kind (${error.runtimeType})');
+      if (_closing) unawaited(_settleAbandoned(connected: false));
+      throw CallRoomConnectException(kind);
+    }
+    // Lần nối này đã bị bỏ (chậm quá, bộ điều khiển đã thử lại bằng phòng khác) mà nay mới nối xong: rời ngay, không mở
+    // micro/camera trên phòng đang dọn.
+    if (_closing) {
+      unawaited(_settleAbandoned(connected: true));
+      return;
+    }
     final pick = media.audioPick;
     if (pick != null) await routeAudio(pick).catchError((Object _) {});
     if (media.outputMuted) await setOutputMuted(true).catchError((Object _) {});
@@ -166,20 +200,73 @@ class LiveKitCallRoom implements CallRoom {
     _handlers.onChange();
   }
 
+  /// Rời và dọn phòng (gọi nhiều lần trả cùng một lần dọn). Xong khi đã dọn xong.
+  ///
+  /// Android: LiveKit KHÔNG đếm tham chiếu phiên âm thanh — dọn một phòng là tắt chế độ cuộc gọi (MODE_IN_COMMUNICATION, tiêu
+  /// điểm âm thanh, đường loa) của cả app. Phòng cũ dọn muộn trong lúc phòng mới (vào lại / thử lại) đang chạy thì bật lại
+  /// phiên cho phòng mới, nếu không phòng mới mất khử vọng phần cứng và sai loa.
   @override
-  void disconnect() {
+  Future<void> disconnect() => _teardown ??= _close();
+
+  Future<void> _close() async {
     _closing = true;
-    unawaited(() async {
-      try {
-        _room.unregisterByteStreamHandler(kCallFileTopic);
-        await _room.disconnect();
-      } catch (e) {
-        debugPrint('[Call] disconnect: $e');
-      }
+    try {
+      _room.unregisterByteStreamHandler(kCallFileTopic);
+    } catch (_) {}
+    try {
+      await _room.disconnect();
+    } catch (e) {
+      debugPrint('[Call] disconnect: ${e.runtimeType}');
+    }
+    try {
       await _listener.dispose();
       await _room.dispose();
-      if (_callKit && _epoch == _audioEpoch) await _releaseCallKitAudio();
-    }());
+    } catch (e) {
+      debugPrint('[Call] dispose: ${e.runtimeType}');
+    }
+    if (_callKit && _epoch == _audioEpoch) await _releaseCallKitAudio();
+    final newest = _newest;
+    if (identical(newest, this)) {
+      _newest = null;
+    } else if (newest != null && !newest._closing && !kIsWeb && Platform.isAndroid) {
+      await newest._reassertAndroidAudio();
+    }
+  }
+
+  /// Lần nối đã bị bỏ (bộ điều khiển đã thử lại bằng phòng khác) nay mới ngã ngũ:
+  /// - nối được muộn → rời ngay (gửi rời phòng, đóng websocket) để không còn "bóng" cùng tài khoản trong phòng;
+  /// - nối hỏng → thư viện vừa tắt phiên âm thanh Android trong `finally` của nó.
+  /// Cả hai trường hợp đều có thể đã tắt phiên âm thanh của phòng mới nhất → bật lại cho nó.
+  Future<void> _settleAbandoned({required bool connected}) async {
+    if (connected) {
+      try {
+        await _room.disconnect();
+      } catch (e) {
+        debugPrint('[Call] leave abandoned room: ${e.runtimeType}');
+      }
+    }
+    final newest = _newest;
+    if (newest != null && !identical(newest, this) && !newest._closing && !kIsWeb && Platform.isAndroid) {
+      await newest._reassertAndroidAudio();
+    }
+  }
+
+  /// Bật lại phiên âm thanh Android cho phòng này (sau khi phòng cũ dọn muộn đã tắt nó) rồi áp lại đường loa đã chọn.
+  Future<void> _reassertAndroidAudio() async {
+    try {
+      // Đổi qua lại chế độ quản lý để LiveKit áp lại cấu hình phiên (cấu hình + bật lại AudioSwitch) — API công khai duy nhất làm
+      // được việc này; Android không có phiên kiểu iOS nên không ảnh hưởng gì khác.
+      await AudioManager.instance.setAudioSessionManagementMode(AudioSessionManagementMode.manual);
+      await AudioManager.instance.setAudioSessionManagementMode(AudioSessionManagementMode.automatic);
+      final speaker = _lastSpeaker;
+      if (speaker != null) await setSpeaker(speaker);
+      final pick = _lastPick;
+      if (pick != null) await routeAudio(pick);
+      if (_outputMuted) await setOutputMuted(true);
+      debugPrint('[Call] Android audio session re-applied after an old room teardown');
+    } catch (e) {
+      debugPrint('[Call] re-apply Android audio failed: ${e.runtimeType}');
+    }
   }
 
   @override
@@ -212,10 +299,14 @@ class LiveKitCallRoom implements CallRoom {
   }
 
   @override
-  Future<void> setSpeaker(bool on) => AudioManager.instance.setSpeakerOutputPreferred(on);
+  Future<void> setSpeaker(bool on) {
+    _lastSpeaker = on;
+    return AudioManager.instance.setSpeakerOutputPreferred(on);
+  }
 
   @override
   Future<void> routeAudio(CallAudioRoute route) async {
+    _lastPick = route == CallAudioRoute.off ? _lastPick : route;
     final id = switch (route) {
       CallAudioRoute.speaker => 'speaker',
       CallAudioRoute.earpiece => 'earpiece',
@@ -382,12 +473,18 @@ class LiveKitCallRoom implements CallRoom {
     final screen = participant.getTrackPublicationBySource(TrackSource.screenShareVideo);
     final cameraTrack = camera != null && !camera.muted ? camera.track : null;
     final screenTrack = screen != null && !screen.muted ? screen.track : null;
+    final isLocal = participant is LocalParticipant;
+    final audio = participant.audioTrackPublications;
     return CallParticipantView(
       identity: participant.identity,
       name: participant.name.isNotEmpty ? participant.name : participant.identity,
-      isLocal: participant is LocalParticipant,
+      isLocal: isLocal,
       speaking: speaking.contains(participant.identity) || participant.isSpeaking,
       micOn: participant.isMicrophoneEnabled(),
+      // Người khác: đã nhận track tiếng của họ (đăng ký xong) — tiếng thật đã về tới máy này.
+      audioReceiving: !isLocal && audio.any((publication) => publication.track != null),
+      micPublished: audio.isNotEmpty,
+      mediaConnected: isLocal ? _room.connectionState == ConnectionState.connected : participant.state == ParticipantState.active,
       cameraOn: cameraTrack is VideoTrack,
       screenOn: screenTrack is VideoTrack,
       cameraTrack: cameraTrack is VideoTrack ? cameraTrack : null,
@@ -410,4 +507,36 @@ class LiveKitCallRoom implements CallRoom {
 
   @override
   bool get cameraEnabled => _local?.isCameraEnabled() ?? false;
+}
+
+/// Lý do rời phòng của LiveKit → của bộ điều khiển. Tài khoản vừa vào phòng ở thiết bị khác (`duplicateIdentity`) KHÔNG được coi là
+/// mất mạng: vào lại sẽ đẩy thiết bị kia ra, rồi nó lại đẩy máy này ra (đẩy qua đẩy lại).
+CallRoomExit callRoomExitOf(DisconnectReason? reason) {
+  switch (reason) {
+    case DisconnectReason.participantRemoved:
+    case DisconnectReason.roomDeleted:
+      return CallRoomExit.removed;
+    case DisconnectReason.duplicateIdentity:
+      return CallRoomExit.replaced;
+    case DisconnectReason.clientInitiated:
+      return CallRoomExit.closed;
+    default:
+      return CallRoomExit.lost;
+  }
+}
+
+/// Phân loại lỗi nối phòng của LiveKit (xem [CallRoomConnectException]).
+String callConnectErrorKind(Object error) {
+  if (error is ConnectException) {
+    if (error.statusCode == 401 || error.statusCode == 403 || error.reason == ConnectionErrorReason.NotAllowed) {
+      return CallRoomConnectException.unauthorized;
+    }
+    if (error.message.toLowerCase().contains('no internet')) return CallRoomConnectException.offline;
+    if (error.reason == ConnectionErrorReason.Timeout) return CallRoomConnectException.timeout;
+    return CallRoomConnectException.failed;
+  }
+  if (error is MediaConnectException || error is dart_async.TimeoutException || error is TimeoutException) {
+    return CallRoomConnectException.timeout;
+  }
+  return CallRoomConnectException.failed;
 }
