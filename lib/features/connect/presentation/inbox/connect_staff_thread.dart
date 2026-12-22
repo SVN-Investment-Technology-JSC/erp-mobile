@@ -61,7 +61,7 @@ Future<void> openConnectStaffThread(
               tooltip: 'connect.inbox.detail'.tr(),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
-              onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: repo, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => onChanged?.call(), directory: services.directory, onOpenConversation: open),
+              onPressed: () => showConnectInboxDetailSheet(ctx, item: item, inbox: repo, canManage: ConnectInboxAccess.canManage(auth), onChanged: () => onChanged?.call(), directory: services.directory, onOpenConversation: open, chat: chatRepo, selfId: selfId),
             ),
           ),
         ),

@@ -170,7 +170,9 @@ void main() {
 
     testWidgets('1-1: Phụ trách + biểu tượng + khả năng liên lạc; Giao / Mời / Chuyển phụ trách chạy', (tester) async {
       await openDetail(tester, 'conv-direct');
-      expect(find.text('Phụ trách: Nguyễn Văn An'), findsOneWidget);
+      expect(find.byKey(const Key('assigneeDropdown')), findsOneWidget, reason: 'dòng Người phụ trách');
+      expect(find.byKey(const Key('shareIcon_private')), findsWidgets, reason: 'mức chia sẻ Riêng tư');
+      expect(find.text('Ứng dụng'), findsOneWidget, reason: 'khả năng liên lạc');
       expect(find.byKey(const Key('actShare')), findsOneWidget);
       await tester.tap(find.byKey(const Key('actShare')));
       await settle(tester);

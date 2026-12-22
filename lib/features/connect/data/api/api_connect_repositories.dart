@@ -496,6 +496,15 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   }
 
   @override
+  Future<ConnectSharedPage> listShared(String conversationId, ConnectSharedKind kind, {String? before, String? after, int limit = 30}) async =>
+      parseSharedPage(await t.call('GET', '${_conv(conversationId)}/shared', query: {
+        'kind': kind.name,
+        'limit': '$limit',
+        if ((before ?? '').isNotEmpty) 'before': before!,
+        if ((after ?? '').isNotEmpty) 'after': after!,
+      }));
+
+  @override
   Future<void> markRead(String conversationId, String lastMessageId) => t.call('POST', '${_conv(conversationId)}/read');
 
   /// "Đang nhập" của khách đi qua socket (chưa có API ghi); no-op.
@@ -910,6 +919,10 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
   @override
   Future<void> setShareLevel(String customerId, ConnectShareLevel level) =>
       api.call('PUT', 'customers/${_id(customerId)}/share-level', data: {'level': level.name});
+
+  @override
+  Future<void> setCustomerBlocked(String customerId, bool blocked) =>
+      api.call('PUT', 'customers/${_id(customerId)}/status', data: {'status': blocked ? 'blocked' : 'active'});
 }
 
 class ApiConnectPushRepository implements ConnectPushRepository {

@@ -510,6 +510,32 @@ class ConnectConversation {
   );
 }
 
+/// Loại mục chia sẻ trong hội thoại (như chat nội bộ).
+enum ConnectSharedKind { media, file, link }
+
+/// Một mục đã chia sẻ: tệp (ảnh/video/tệp khác) hoặc liên kết trong nội dung tin.
+class ConnectSharedItem {
+  const ConnectSharedItem({required this.kind, required this.key, required this.messageId, required this.senderId, required this.createdAt, this.attachment, this.url, this.isVideo = false});
+  final ConnectSharedKind kind;
+
+  /// Duy nhất trong hội thoại: `<mã tin>:<chỉ số>`.
+  final String key;
+  final String messageId;
+  final String senderId;
+  final DateTime createdAt;
+  final ConnectAttachment? attachment;
+  final String? url;
+  final bool isVideo;
+}
+
+class ConnectSharedPage {
+  const ConnectSharedPage({this.items = const [], this.hasMore = false, this.nextBefore, this.nextAfter});
+  final List<ConnectSharedItem> items;
+  final bool hasMore;
+  final String? nextBefore;
+  final String? nextAfter;
+}
+
 /// Thông tin nhóm cho màn quản lý nhóm.
 class ConnectGroupInfo {
   const ConnectGroupInfo({required this.id, required this.title, required this.members, required this.myRole, this.inviteLink});
@@ -580,11 +606,15 @@ class ConnectCustomerInfo {
     this.shareLevel = ConnectShareLevel.private,
     this.ownerName,
     this.canShare = false,
+    this.blocked = false,
   });
 
   final String id;
   final String displayName;
   final String? phone;
+
+  /// Khách đang bị chặn (`status: blocked`).
+  final bool blocked;
   final DateTime? joinedAt;
   final List<String> groupTitles;
   final bool verified;

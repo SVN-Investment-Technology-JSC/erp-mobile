@@ -28,6 +28,26 @@ ChatAttachment connectAttachmentToChat(ConnectAttachment a) => ChatAttachment(
   isImage: a.isImage,
 );
 
+/// Trang mục chia sẻ của kênh khách sang dạng của màn "Ảnh/Video, File, Link" chat nội bộ.
+ChatSharedPage connectSharedPageToChat(ConnectSharedPage p) => ChatSharedPage(
+  items: [
+    for (final it in p.items)
+      ChatSharedItem(
+        kind: it.kind.name,
+        key: it.key,
+        messageId: it.messageId,
+        senderId: it.senderId,
+        createdAt: _iso(it.createdAt),
+        attachment: it.attachment == null ? null : connectAttachmentToChat(it.attachment!),
+        url: it.url,
+        isVideo: it.isVideo,
+      ),
+  ],
+  hasMore: p.hasMore,
+  nextBefore: p.nextBefore,
+  nextAfter: p.nextAfter,
+);
+
 ChatMessage connectMessageToChat(ConnectMessage m) => ChatMessage(
   id: m.id,
   conversationId: m.conversationId,

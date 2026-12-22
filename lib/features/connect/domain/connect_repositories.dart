@@ -120,6 +120,10 @@ abstract class ConnectChatRepository {
   /// URL xem / tải (ký, có hạn) của tệp đính kèm.
   Future<String?> attachmentUrl(String attachmentId, {bool download = false});
 
+  /// Ảnh/Video (`media`), Tệp (`file`), Liên kết (`link`) đã gửi trong hội thoại, mới trước (`GET chat/conversations/:id/shared`),
+  /// cùng dạng mục "Ảnh/Video, File, Link" của chat nội bộ. `before`/`after` là mốc phân trang máy chủ trả.
+  Future<ConnectSharedPage> listShared(String conversationId, ConnectSharedKind kind, {String? before, String? after, int limit = 30});
+
   // ---- đã đọc, đang gõ, sự kiện
   Future<void> markRead(String conversationId, String lastMessageId);
   Future<void> sendTyping(String conversationId, bool typing);
@@ -285,6 +289,9 @@ abstract class ConnectCustomerDirectoryRepository {
   Future<void> transferOwner(String customerId, String userId);
 
   Future<void> setShareLevel(String customerId, ConnectShareLevel level);
+
+  /// Chặn / bỏ chặn khách (`PUT customers/:id/status`): khách bị chặn không nhắn được cho doanh nghiệp.
+  Future<void> setCustomerBlocked(String customerId, bool blocked);
 
   /// "Nhắn riêng" từ nhóm khi cùng nhóm với khách (cần `connect.customer.message` hoặc trong phạm vi).
   Future<String> messagePrivately(String customerId);

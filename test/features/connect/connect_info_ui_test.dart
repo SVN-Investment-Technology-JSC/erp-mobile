@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/chat/presentation/screens/chat_shared_media_screen.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_image_gallery_screen.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_info_kit.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
+import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_info_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_detail_sheet.dart';
+
+import 'connect_test_support.dart';
+
+/// Màn thông tin của chat khách (phía nhân viên) dựng bằng đúng khối giao diện "Thông tin hội thoại" của chat nội bộ (`chat_info_kit`):
+/// phần đầu + nút nhanh, mục thu gọn, Ảnh/Video - Tệp - Liên kết (mở màn chung của chat nội bộ, ảnh mở bằng màn xem ảnh chat nội bộ),
+/// chặn khách ở vùng cuối.
+void main() {
+  connectTestSetUpAll();
+  late MockConnectBackend backend;
+  final copied = <String>[];
+
+  setUp(() async {
+    backend = await setUpConnectEnv();
+    copied.clear();
+  });
+
+  void mockClipboard(WidgetTester tester) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  }
+
+  Future<void> openDetail(WidgetTester tester, String conv, {bool withChat = true, bool canManage = true}) async {
+    await setScreen(tester, width: 400, height: 1000);
+    mockClipboard(tester);
+    final s = ConnectServices.instance;
+    final item = (await s.inbox.listConversations()).firstWhere((i) => i.conversation.id == conv);
+    await tester.pumpWidget(wrapApp(
+      auth: TestAuth(staff: true, grants: {'connect.inbox.view', if (canManage) 'connect.inbox.manage'}),
+      home: ConnectInboxDetail(
+        item: item,
+        inbox: s.inbox,
+        canManage: canManage,
+        directory: s.directory,
+        chat: withChat ? s.staffChat : null,
+        selfId: MockConnectBackend.staffId,
+        onOpenConversation: (_) async {},
+      ),
+    ));
+    await settle(tester);
+  }
+
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.pump();
+    await tester.tap(find.byKey(Key(key)));
+    await settle(tester);
+  }
+
+  testWidgets('1-1: bố cục như "Thông tin hội thoại" chat nội bộ: phần đầu + dòng kênh, nút nhanh, mục thu gọn, thẻ chia sẻ, chặn ở cuối', (tester) async {
+    await openDetail(tester, 'conv-direct');
+    expect(find.byType(ChatInfoScaffold), findsOneWidget);
+    expect(find.byType(ChatInfoHero), findsOneWidget);
+    expect(find.text('Khách hàng · Chưa bật thông báo'), findsOneWidget, reason: 'khách mẫu chưa có kênh nào');
+    expect(find.byType(ChatInfoQuickAction), findsWidgets);
+    expect(find.byKey(const Key('resendLink')), findsOneWidget, reason: 'khách có thể không thấy tin: Gửi lại link thành nút nhanh');
+    // Mục thu gọn: Thông tin khách, Ghi chú nội bộ.
+    expect(find.byKey(const Key('infoCustomer-toggle')), findsOneWidget);
+    expect(find.byKey(const Key('infoNotes-toggle')), findsOneWidget);
+    for (final k in ['infoMedia', 'infoFiles', 'infoLinks', 'blockCustomer']) {
+      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+    }
+    // Thứ tự: thông tin khách trên ghi chú, chia sẻ trên nút chặn (vùng nguy hiểm ở cuối).
+    final y = {for (final k in ['infoCustomer-toggle', 'infoNotes-toggle', 'infoMedia', 'blockCustomer']) k: tester.getTopLeft(find.byKey(Key(k))).dy};
+    expect(y['infoCustomer-toggle']! < y['infoNotes-toggle']! && y['infoNotes-toggle']! < y['infoMedia']! && y['infoMedia']! < y['blockCustomer']!, isTrue, reason: '$y');
+    expect(tester.widget<ChatInfoTile>(find.byKey(const Key('blockCustomer'))).isDanger, isTrue);
+
+    // Thu gọn mục "Thông tin khách" thì ẩn các dòng bên trong.
+    await tapKey(tester, 'infoCustomer-toggle');
+    expect(find.byKey(const Key('assigneeDropdown')), findsNothing);
+    await tapKey(tester, 'infoCustomer-toggle');
+    expect(find.byKey(const Key('assigneeDropdown')), findsOneWidget);
+  });
+
+  testWidgets('điện thoại che sẵn, Hiện số rồi Sao chép; Gửi lại link sao chép link mới', (tester) async {
+    await openDetail(tester, 'conv-direct');
+    expect(find.text('0901 ••• 567'), findsOneWidget);
+    expect(find.text('0901234567'), findsNothing);
+    await tapKey(tester, 'phoneReveal');
+    expect(find.text('0901234567'), findsOneWidget);
+    await tapKey(tester, 'phoneCopy');
+    expect(copied.last, '0901234567');
+
+    await tapKey(tester, 'resendLink');
+    expect(copied.last, contains('/moi/'));
+    expect(find.text('Đã tạo link mới và sao chép'), findsOneWidget);
+  });
+
+  testWidgets('Chặn khách: hỏi lại rồi PUT trạng thái; dòng phụ thành "Đã chặn", nút thành Bỏ chặn', (tester) async {
+    await openDetail(tester, 'conv-direct');
+    await tapKey(tester, 'blockCustomer');
+    expect(find.text('Chặn khách này?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirmBlock')));
+    await settle(tester);
+    expect(backend.shares.last, ('cust-1', 'status:blocked'));
+    expect(find.text('Khách hàng · Đã chặn'), findsOneWidget);
+    expect(find.text('Bỏ chặn khách'), findsOneWidget);
+    await tapKey(tester, 'blockCustomer');
+    expect(backend.shares.last, ('cust-1', 'status:active'), reason: 'bỏ chặn không cần hỏi lại');
+  });
+
+  testWidgets('không có quyền quản lý: không có nút chặn, không đổi được trạng thái', (tester) async {
+    await openDetail(tester, 'conv-direct', canManage: false);
+    expect(find.byKey(const Key('blockCustomer')), findsNothing);
+    expect(find.byKey(const Key('noteField')), findsNothing);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('status_pending'))).onSelected, isNull);
+  });
+
+  testWidgets('Ảnh/Video, Tệp, Liên kết mở màn chung của chat nội bộ qua API Connect; ảnh mở bằng màn xem ảnh chat nội bộ', (tester) async {
+    final chat = ConnectServices.instance.staffChat;
+    final img = await chat.uploadAttachment(conversationId: 'conv-direct', bytes: const [1, 2, 3], fileName: 'bao-gia.png', contentType: 'image/png');
+    final pdf = await chat.uploadAttachment(conversationId: 'conv-direct', bytes: const [1, 2, 3], fileName: 'hop-dong.pdf', contentType: 'application/pdf');
+    await chat.sendMessage(conversationId: 'conv-direct', body: '', attachmentIds: [img.id, pdf.id], clientId: 'c1');
+    await chat.sendMessage(conversationId: 'conv-direct', body: 'Xem tại https://svndts.com/bao-gia nhé', clientId: 'c2');
+    await openDetail(tester, 'conv-direct');
+
+    await tapKey(tester, 'infoFiles');
+    expect(find.byType(ChatSharedMediaScreen), findsOneWidget);
+    expect(find.text('hop-dong.pdf'), findsOneWidget);
+    expect(find.text('bao-gia.png'), findsNothing, reason: 'ảnh nằm ở Ảnh/Video');
+    expect(backend.calls, contains('chat.staff.shared'));
+    await tester.tap(find.text('Liên kết').last);
+    await settle(tester);
+    expect(find.text('https://svndts.com/bao-gia'), findsOneWidget);
+
+    await tester.tap(find.text('File phương tiện').last);
+    await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(SliverGrid), matching: find.byType(GestureDetector)).first);
+    await settle(tester);
+    expect(find.byType(ChatImageGalleryScreen), findsOneWidget, reason: 'ảnh mở bằng màn xem ảnh của chat nội bộ');
+  });
+
+  testWidgets('không truyền kênh chat: ẩn thẻ chia sẻ (giữ như trước)', (tester) async {
+    await openDetail(tester, 'conv-direct', withChat: false);
+    expect(find.byKey(const Key('infoMedia')), findsNothing);
+  });
+
+  testWidgets('nhóm: dòng phụ "Nhóm khách · n thành viên", Thành viên nhóm mở màn thông tin nhóm, Khách trong nhóm nhắn riêng', (tester) async {
+    await openDetail(tester, 'conv-group');
+    expect(find.textContaining('Nhóm khách ·'), findsOneWidget);
+    expect(find.byKey(const Key('blockCustomer')), findsNothing, reason: 'chặn chỉ ở chat 1-1');
+    expect(find.byKey(const Key('dm_cust-2')), findsOneWidget);
+    await tapKey(tester, 'infoGroupMembers');
+    expect(find.byType(ConnectGroupInfoScreen), findsOneWidget);
+  });
+
+  testWidgets('thông tin nhóm khách: cùng khối với chat nội bộ, có Ảnh/Video - Tệp - Liên kết, Rời nhóm là dòng đỏ ở cuối', (tester) async {
+    await setScreen(tester, width: 400, height: 1000);
+    final staff = ConnectServices.instance.staffChat;
+    await tester.pumpWidget(wrapApp(auth: TestAuth(staff: true), home: ConnectGroupInfoScreen(repository: staff, conversationId: 'conv-group', selfId: MockConnectBackend.staffId)));
+    await settle(tester);
+    expect(find.byType(ChatInfoScaffold), findsOneWidget);
+    expect(find.byType(ChatInfoHero), findsOneWidget);
+    expect(find.byKey(const Key('groupTitle')), findsOneWidget);
+    expect(find.byKey(const Key('groupMembers-toggle')), findsOneWidget);
+    expect(find.byKey(const Key('infoMedia')), findsOneWidget);
+    final leave = tester.widget<ChatInfoTile>(find.byKey(const Key('leaveGroupButton')));
+    expect(leave.isDanger, isTrue);
+    expect(tester.getTopLeft(find.byKey(const Key('leaveGroupButton'))).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('infoMedia'))).dy));
+    await tapKey(tester, 'leaveGroupButton');
+    expect(find.byKey(const Key('confirmLeave')), findsOneWidget);
+  });
+
+  test('mock: mục chia sẻ suy từ tin, mới trước, phân trang theo khoá', () async {
+    backend = await setUpConnectEnv();
+    final chat = ConnectServices.instance.staffChat;
+    for (var i = 0; i < 3; i++) {
+      final a = await chat.uploadAttachment(conversationId: 'conv-direct', bytes: const [1], fileName: 'a$i.jpg', contentType: 'image/jpeg');
+      await chat.sendMessage(conversationId: 'conv-direct', body: '', attachmentIds: [a.id], clientId: 'x$i');
+    }
+    final first = await chat.listShared('conv-direct', ConnectSharedKind.media, limit: 2);
+    expect(first.items.map((i) => i.attachment!.fileName), ['a2.jpg', 'a1.jpg']);
+    expect(first.hasMore, isTrue);
+    final rest = await chat.listShared('conv-direct', ConnectSharedKind.media, before: first.nextBefore, limit: 2);
+    expect(rest.items.map((i) => i.attachment!.fileName), ['a0.jpg']);
+    expect(rest.hasMore, isFalse);
+    expect((await chat.listShared('conv-direct', ConnectSharedKind.file)).items, isEmpty);
+  });
+}

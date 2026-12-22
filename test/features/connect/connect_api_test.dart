@@ -4,6 +4,7 @@ import 'package:power_quality_analysis/features/connect/data/api/connect_api_cli
 import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_realtime.dart';
 import 'package:power_quality_analysis/features/connect/data/api/staff_connect_api.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_chat_mapper.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 
 import 'connect_test_support.dart';
@@ -290,6 +291,28 @@ void main() {
       expect(server.requests.where((r) => r.uri.host == 'connect.test').every((r) => r.header('authorization') == 'Bearer cx1.old'), isTrue);
     });
 
+    test('Ảnh/Video, Tệp, Liên kết: GET conversations/:id/shared?kind=&before= (cùng dạng chat nội bộ), đổi sang trang chat nội bộ', () async {
+      server.reply('GET /api/connect/v1/chat/conversations/c1/shared', {
+        'items': [
+          {'kind': 'media', 'key': 'm2:0', 'messageId': 'm2', 'senderId': 's1', 'createdAt': '2026-12-16T09:00:00Z', 'attachment': {'id': 'a2', 'fileName': 'anh.jpg', 'contentType': 'image/jpeg', 'sizeBytes': 9, 'isImage': true}, 'url': null, 'isVideo': false},
+          {'kind': 'media', 'key': 'm1:0', 'messageId': 'm1', 'senderId': 'acc-1', 'createdAt': '2026-12-16T08:00:00Z', 'attachment': {'id': 'a1', 'fileName': 'clip.mp4', 'contentType': 'video/mp4', 'sizeBytes': 99, 'isImage': false}, 'isVideo': true},
+        ],
+        'hasMore': true,
+        'nextBefore': 'm1:0',
+      });
+      final page = await repoOf().listShared('c1', ConnectSharedKind.media, before: 'm3:-1', limit: 20);
+      final q = server.requests.last.uri.queryParameters;
+      expect((q['kind'], q['before'], q['limit']), ('media', 'm3:-1', '20'));
+      expect((page.items.length, page.hasMore, page.nextBefore), (2, true, 'm1:0'));
+      expect((page.items.first.attachment!.isImage, page.items.last.isVideo, page.items.first.createdAt), (true, true, DateTime.utc(2026, 12, 16, 9)));
+      final chat = connectSharedPageToChat(page);
+      expect((chat.items.first.kind, chat.items.first.key, chat.items.first.attachment!.id, chat.nextBefore), ('media', 'm2:0', 'a2', 'm1:0'));
+
+      server.reply('GET /api/connect/v1/chat/conversations/c1/shared', {'items': [{'kind': 'link', 'key': 'm5:0', 'messageId': 'm5', 'senderId': 's1', 'createdAt': '2026-12-16T09:00:00Z', 'url': 'https://svndts.com'}]});
+      final links = await repoOf().listShared('c1', ConnectSharedKind.link);
+      expect((links.items.single.url, links.hasMore, server.requests.last.uri.queryParameters.containsKey('before')), ('https://svndts.com', false, false));
+    });
+
     test('tệp: xin URL ký -> PUT lên kho KHÔNG kèm thẻ khách -> complete -> lấy URL tải', () async {
       server.reply('POST /api/connect/v1/chat/attachments/uploads', {'attachment': {'id': 'a1', 'fileName': 'anh.png', 'contentType': 'image/png', 'sizeBytes': 3, 'isImage': true}, 'uploadUrl': 'https://files.test/bucket/key?sig=1', 'uploadHeaders': {'x-amz-meta': 'v'}});
       server.reply('PUT /bucket/key', null, status: 200);
@@ -467,6 +490,14 @@ void main() {
       expect(await dir.messagePrivately('cu9'), 'c9');
       erp.reply('POST /api/platform/v1/connect/customers/cu9/link', {'code': 'NEW', 'path': '/abc/moi/NEW'});
       expect(await dir.resendLink('cu9'), 'https://connect.svndts.com/abc/moi/NEW');
+
+      // Chặn / bỏ chặn khách: PUT customers/:id/status.
+      erp.reply('PUT /api/platform/v1/connect/customers/cu9/status', null, status: 204);
+      await dir.setCustomerBlocked('cu9', true);
+      expect(erp.requests.last.method, 'PUT');
+      expect(erp.requests.last.body, {'status': 'blocked'});
+      await dir.setCustomerBlocked('cu9', false);
+      expect(erp.requests.last.body, {'status': 'active'});
     });
 
     test('Zalo mời tự động: bật theo canSendZalo; POST customers/:id/zalo-invite trả sent', () async {

@@ -667,6 +667,35 @@ class MockConnectChatRepository implements ConnectChatRepository {
   @override
   Future<String?> attachmentUrl(String attachmentId, {bool download = false}) async => null;
 
+  static final RegExp _link = RegExp(r'https?://[^\s]+');
+
+  /// Mục chia sẻ suy từ tin đã có (mới trước); mốc `before` là khoá của mục cuối trang trước.
+  @override
+  Future<ConnectSharedPage> listShared(String conversationId, ConnectSharedKind kind, {String? before, String? after, int limit = 30}) => backend.run(_n('shared'), () {
+    _conv(conversationId);
+    final all = <ConnectSharedItem>[];
+    for (final m in (_t.messages[conversationId] ?? const <ConnectMessage>[]).reversed) {
+      if (m.isDeleted) continue;
+      if (kind == ConnectSharedKind.link) {
+        var i = 0;
+        for (final match in _link.allMatches(m.body)) {
+          all.add(ConnectSharedItem(kind: kind, key: '${m.id}:${i++}', messageId: m.id, senderId: m.senderId, createdAt: m.createdAt, url: match.group(0)));
+        }
+        continue;
+      }
+      for (var i = 0; i < m.attachments.length; i++) {
+        final a = m.attachments[i];
+        final video = a.contentType.startsWith('video/');
+        if ((kind == ConnectSharedKind.media) != (a.isImage || video)) continue;
+        all.add(ConnectSharedItem(kind: kind, key: '${m.id}:$i', messageId: m.id, senderId: m.senderId, createdAt: m.createdAt, attachment: a, isVideo: video));
+      }
+    }
+    final start = before == null ? 0 : all.indexWhere((x) => x.key == before) + 1;
+    final page = all.skip(start).take(limit).toList();
+    final more = start + page.length < all.length;
+    return ConnectSharedPage(items: page, hasMore: more, nextBefore: more && page.isNotEmpty ? page.last.key : null);
+  });
+
   @override
   Future<void> markRead(String conversationId, String lastMessageId) => backend.run(_n('read'), () {
     final c = _t.conversations[conversationId];
@@ -1187,6 +1216,9 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
 
   @override
   Future<void> setShareLevel(String customerId, ConnectShareLevel level) => backend.run('dir.shareLevel', () => backend.shares.add((customerId, 'level:${level.name}')));
+
+  @override
+  Future<void> setCustomerBlocked(String customerId, bool blocked) => backend.run('dir.block', () => backend.shares.add((customerId, blocked ? 'status:blocked' : 'status:active')));
 
   @override
   Future<String> messagePrivately(String customerId) => messageCustomer(customerId);

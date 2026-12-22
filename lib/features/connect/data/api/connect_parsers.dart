@@ -173,6 +173,37 @@ ConnectCustomerInfo parseCustomerInfo(Object? raw) {
     shareLevel: shareLevelOf(j['shareLevel']),
     ownerName: str(j['ownerName']),
     canShare: j['canShare'] == true,
+    blocked: j['status'] == 'blocked',
+  );
+}
+
+/// Trang mục chia sẻ (cùng dạng `ChatSharedPage` của chat nội bộ).
+ConnectSharedPage parseSharedPage(Object? raw) {
+  final j = asMap(raw);
+  return ConnectSharedPage(
+    items: [
+      for (final it in asList(j['items']))
+        () {
+          final m = asMap(it);
+          return ConnectSharedItem(
+            kind: switch (str(m['kind'])) {
+              'media' => ConnectSharedKind.media,
+              'link' => ConnectSharedKind.link,
+              _ => ConnectSharedKind.file,
+            },
+            key: str(m['key']) ?? '',
+            messageId: str(m['messageId']) ?? '',
+            senderId: str(m['senderId']) ?? '',
+            createdAt: date(m['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+            attachment: m['attachment'] is Map ? parseAttachment(m['attachment']) : null,
+            url: str(m['url']),
+            isVideo: m['isVideo'] == true,
+          );
+        }(),
+    ],
+    hasMore: j['hasMore'] == true,
+    nextBefore: str(j['nextBefore']),
+    nextAfter: str(j['nextAfter']),
   );
 }
 
