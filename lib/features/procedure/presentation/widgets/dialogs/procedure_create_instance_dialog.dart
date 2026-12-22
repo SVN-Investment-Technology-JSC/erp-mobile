@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../../core/services/module_business_service.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
 import '../../services/procedure_workspace_api.dart';
+import '../../../utils/procedure_search_fields.dart';
 import '../components/procedure_project_allocation_editor.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -593,6 +595,7 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                             items: _relatedProjects,
                             hintText: 'procedure.create.project_placeholder'.tr(),
                             itemLabel: (p) => p.statusLabel == null ? p.displayName : '${p.displayName} (${p.statusLabel})',
+                            searchFields: (p) => [...procedureProjectSearchFields(p), SearchField(p.statusLabel)],
                             onChanged: _onProjectChanged,
                           ),
                     const SizedBox(height: 14),
@@ -615,6 +618,9 @@ class _ProcedureCreateInstanceSheetState extends State<ProcedureCreateInstanceSh
                           items: [null, ..._projectWorkItems],
                           hintText: 'procedure.create.parent_root'.tr(),
                           itemLabel: (item) => item == null ? 'procedure.create.parent_root'.tr() : item.indentedTitle,
+                          searchFields: (item) => item == null
+                              ? [SearchField('procedure.create.parent_root'.tr(), primary: true)]
+                              : procedureWorkItemSearchFields(item),
                           onChanged: (item) => setState(() => _selectedParentWorkItem = item),
                         ),
                         const SizedBox(height: 14),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/models/workspace_report_models.dart';
+import '../../../domain/workspace_search.dart';
 import '../searchable_dropdown_field.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -87,6 +89,7 @@ class WorkspaceReportFilterDropdowns extends StatelessWidget {
                   icon: LucideIcons.briefcase,
                   itemLabel: (p) => '${p.code} · ${p.name}',
                   itemSubtitle: (p) => (p.customerName != null && p.customerName!.isNotEmpty) ? p.customerName : null,
+                  searchFields: (p) => [...projectSearchFields(p), SearchField(p.customerName)],
                   onChanged: (p) => onProjectChanged(p.id),
                   onClear: () => onProjectChanged(null),
                   showClear: selectedProjectId != null,

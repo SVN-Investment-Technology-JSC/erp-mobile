@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
+import '../../../domain/workspace_search.dart';
 import '../searchable_dropdown_field.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'workspace_create_project_group_dialog.dart';
@@ -714,6 +715,7 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
           value: widget.projects.contains(_selectedProject) ? _selectedProject : null,
           items: widget.projects,
           itemLabel: (p) => '${p.code} ${p.name}',
+          searchFields: projectSearchFields,
           hintText: 'Chọn dự án (gõ mã hoặc tên để lọc)...',
           onChanged: (p) => setState(() => _selectedProject = p),
           onClear: () => setState(() => _selectedProject = null),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import '../../../data/models/workspace_models.dart';
+import '../../../domain/workspace_search.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../controllers/workspace_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -39,13 +41,14 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
   Widget build(BuildContext context) {
     final tasks = controller.tasks;
 
-    // Filter tasks
+    // Lọc việc. Ô tìm theo luật chung (khớp đầu từ, gõ có dấu thì so dấu, mã khớp mọi đoạn); điểm liên quan để xếp kết quả.
+    final search = compileSearch(controller.taskSearch);
+    final searchRank = Map<StandaloneTaskItem, int>.identity();
     final filtered = tasks.where((t) {
-      if (controller.taskSearch.isNotEmpty) {
-        final q = controller.taskSearch.toLowerCase();
-        if (!t.title.toLowerCase().contains(q) && !t.code.toLowerCase().contains(q)) {
-          return false;
-        }
+      if (search != null) {
+        final score = searchScore(search, taskSearchFields(t));
+        if (score == 0) return false;
+        searchRank[t] = score;
       }
       if (controller.taskStatusFilter == 'open') {
         if (t.status == 'done' || t.status == 'cancelled') return false;
@@ -55,8 +58,12 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
       return true;
     }).toList();
 
-    // Sort tasks
+    // Sắp việc: đang tìm thì việc liên quan nhất lên đầu, cùng điểm thì theo cách sắp đang chọn như cũ.
     filtered.sort((a, b) {
+      if (search != null) {
+        final byRank = (searchRank[b] ?? 0) - (searchRank[a] ?? 0);
+        if (byRank != 0) return byRank;
+      }
       if (controller.taskSort == 'dueDate') {
         if (a.dueDate == null && b.dueDate == null) return 0;
         if (a.dueDate == null) return 1;

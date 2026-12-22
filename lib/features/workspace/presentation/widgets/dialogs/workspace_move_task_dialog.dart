@@ -1,9 +1,11 @@
+import 'package:power_quality_analysis/shared/utils/search_match.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../utils/project_access_extension.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../data/services/workspace_service.dart';
+import '../../../domain/workspace_search.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -219,10 +221,12 @@ class _MoveTaskDialogContentState extends State<_MoveTaskDialogContent> {
 
     String labelOf(_MoveTarget t) =>
         '${t.item.code} · ${t.item.title} (${_itemTypeLabel(t.item.meta.itemType)})';
-    final filtered = _candidates.where((t) {
-      if (_query.isEmpty) return true;
-      return labelOf(t).toLowerCase().contains(_query.toLowerCase());
-    }).toList();
+    // Ô tìm theo luật chung (khớp đầu từ, gõ có dấu thì so dấu, mã khớp mọi đoạn); việc liên quan nhất lên đầu.
+    final filtered = rankBySearch(
+      _candidates,
+      compileSearch(_query),
+      (t) => [...taskSearchFields(t.item), SearchField(_itemTypeLabel(t.item.meta.itemType))],
+    );
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,

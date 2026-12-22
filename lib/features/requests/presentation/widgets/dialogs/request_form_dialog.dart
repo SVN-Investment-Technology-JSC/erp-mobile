@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import '../../../../attendance/data/models/hrm_attendance_models.dart';
 import '../../../../workspace/data/models/workspace_models.dart';
+import '../../../../workspace/domain/workspace_search.dart';
 import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../attendance/data/services/linkable_projects.dart';
 import '../../../../../core/i18n/app_i18n.dart';
