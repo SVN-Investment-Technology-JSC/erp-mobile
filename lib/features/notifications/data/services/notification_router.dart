@@ -17,6 +17,7 @@ import '../../../hrm/data/models/hrm_models.dart';
 import '../models/notification_models.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../presentation/providers/notification_provider.dart';
+import '../../../chat/data/services/chat_list_tab_memory.dart';
 import '../../../chat/data/services/chat_service.dart';
 import 'notification_target.dart';
 import '../../../call/domain/call_launch_inbox.dart';
@@ -395,6 +396,8 @@ class NotificationRouter {
     String conversationId,
     Map<String, dynamic> data,
   ) async {
+    // Tin nội bộ: danh sách chat về tab con "Nội bộ" (đối xứng với tin khách sang tab "Khách hàng").
+    unawaited(ChatListTabMemory.select(ChatListTab.internal));
     final nav = Navigator.of(context);
     ChatConversation? targetConv;
 

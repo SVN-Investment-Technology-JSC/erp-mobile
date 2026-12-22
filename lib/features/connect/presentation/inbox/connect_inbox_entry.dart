@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../chat/data/services/chat_list_tab_memory.dart';
 import '../../../chat/presentation/screens/communication_hub_screen.dart';
 import '../../data/connect_inbox_access.dart';
 import 'connect_inbox_view.dart';
@@ -16,7 +19,9 @@ void openConnectInboxConversation(BuildContext context, String conversationId) {
   } catch (_) {
     auth = null;
   }
-  // Mở thẳng cuộc trò chuyện như bấm từ danh sách chat (khách hiện trong tab Nội bộ), không vòng qua tab Khách hàng.
+  // Danh sách chat chuyển sang tab con "Khách hàng" (đang mở thì đổi ngay, chưa mở thì lần mở tới vào đúng tab đó).
+  if (auth == null || ConnectInboxAccess.canChat(auth)) unawaited(ChatListTabMemory.select(ChatListTab.customers));
+  // Mở thẳng cuộc trò chuyện như bấm từ tab con Khách hàng của danh sách chat, không vòng qua tab Khách hàng của hub.
   if (auth != null && ConnectInboxAccess.canChat(auth)) {
     openConnectStaffThreadById(context, conversationId);
     return;

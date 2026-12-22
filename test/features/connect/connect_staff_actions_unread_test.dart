@@ -206,11 +206,13 @@ void main() {
       expect(backend.tenant('demo').inbox['conv-direct']!.assigneeId, 'staff-2');
     });
 
-    testWidgets('nhấn giữ dòng khách trong tab Nội bộ: menu thao tác như chat nội bộ; Tạo nhóm mở nhóm mới', (tester) async {
+    testWidgets('nhấn giữ dòng khách trong tab con Khách hàng của danh sách chat: menu thao tác như chat nội bộ; Tạo nhóm mở nhóm mới', (tester) async {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
       await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
       await settle(tester, frames: 10);
+      await tester.tap(find.byKey(const Key('chatListTab_customers')));
+      await settle(tester);
       await tester.longPress(find.byKey(const Key('connectChatRow_conv-direct')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('staffActionsSheet')), findsOneWidget);

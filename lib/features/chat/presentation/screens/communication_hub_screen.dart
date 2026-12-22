@@ -199,7 +199,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
               padding: const EdgeInsets.all(3),
               tabs: [
                 Tab(
-                  // Chưa đọc của tab Nội bộ gồm cả khách của mình hiện trong danh sách (nhãn "Khách").
+                  // Chưa đọc của tab Nội bộ = tab con Nội bộ + tab con Khách hàng (khách của mình) bên trong.
                   child: ValueListenableBuilder<int>(
                     valueListenable: ConnectChatListController.unread,
                     builder: (_, customers, _) {

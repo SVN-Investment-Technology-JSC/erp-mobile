@@ -6,6 +6,8 @@ import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/storage/secure_key_value_store.dart';
 import 'package:power_quality_analysis/core/storage/session_vault.dart';
 import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
@@ -62,6 +64,24 @@ class FakeChatProvider extends ChatProvider {
 
   @override
   Future<void> loadConversations({bool silent = false}) async {}
+}
+
+/// ChatProvider giả có sẵn hội thoại nội bộ / nhân sự / số chưa đọc (danh sách chat nội bộ, ảnh chụp).
+class SeededChatProvider extends FakeChatProvider {
+  SeededChatProvider({this.seededConversations = const [], this.seededPeople = const [], this.seededUnread = 0});
+
+  final List<ChatConversation> seededConversations;
+  final List<ChatPerson> seededPeople;
+  final int seededUnread;
+
+  @override
+  List<ChatConversation> get conversations => seededConversations;
+
+  @override
+  List<ChatPerson> get people => seededPeople;
+
+  @override
+  int get unreadTotal => seededUnread;
 }
 
 /// Ghi lại MỌI lần mở kết nối HTTP của app (thay `HttpOverrides.global`), để chứng minh "không gọi API ERP".
@@ -129,6 +149,7 @@ Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}
   };
   ConnectCaseBanner.actionsUnsupported = false;
   ConnectCallLog.instance.resetForTest();
+  ChatListTabMemory.resetForTest();
   return backend;
 }
 
