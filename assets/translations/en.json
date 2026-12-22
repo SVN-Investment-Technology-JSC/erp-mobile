@@ -733,6 +733,8 @@
   "correspondence.detail_view.step_approvers": "Approvers: {names}",
   "correspondence.detail_view.step_decision_returned": "Returned",
   "correspondence.detail_view.step_status_active": "Awaiting approval",
+  "correspondence.detail_view.step_status_processing": "Processing",
+  "correspondence.detail_view.step_status_checking": "Checking",
   "correspondence.detail_view.step_status_failed": "Not passed",
   "correspondence.detail_view.step_status_passed": "Passed",
   "correspondence.detail_view.step_status_pending": "Not reached",
