@@ -8,6 +8,7 @@ import 'package:power_quality_analysis/features/call/domain/call_controller.dart
 import 'package:power_quality_analysis/features/call/domain/call_files.dart';
 import 'package:power_quality_analysis/features/call/domain/call_models.dart';
 import 'package:power_quality_analysis/features/call/domain/call_room.dart';
+import 'package:power_quality_analysis/features/call/domain/call_session_key.dart';
 import 'package:power_quality_analysis/features/call/presentation/call_notifications.dart';
 import 'package:power_quality_analysis/features/call/presentation/call_ringer.dart';
 
@@ -145,7 +146,10 @@ class FakeRoom implements CallRoom {
   }
 
   @override
-  void disconnect() => disconnected = true;
+  Future<void> disconnect() async => disconnected = true;
+
+  @override
+  bool get signalConnected => connected;
 
   @override
   Future<void> setMic(bool on) async => mic = on;
@@ -187,7 +191,15 @@ class FakeRoom implements CallRoom {
   @override
   List<CallParticipantView> participants() => [
         CallParticipantView(identity: me, name: 'Tôi', isLocal: true, micOn: mic, cameraOn: camera),
-        const CallParticipantView(identity: bob, name: 'Bob', isLocal: false, micOn: true),
+        const CallParticipantView(
+          identity: bob,
+          name: 'Bob',
+          isLocal: false,
+          micOn: true,
+          micPublished: true,
+          audioReceiving: true,
+          mediaConnected: true,
+        ),
       ];
 
   @override
@@ -832,6 +844,50 @@ void ringbackWavTests() {
       }
       expect(loud, greaterThan(20));
       expect(quiet, 0);
+    });
+  });
+
+  group('bấm Nghe trên CallKit (iOS) không bị coi là bỏ cuộc gọi', () {
+    test('từ lúc bấm Nghe tới khi vào phòng, activeCallId luôn là cuộc đang nhận (kể cả khi máy chủ chưa xác nhận)', () async {
+      final h = Harness();
+      h.controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: kCallRingTimeout));
+      expect(h.controller.activeCallId, isNull, reason: 'đang đổ chuông, chưa ở trong cuộc');
+      final seen = <String>[];
+      var oldFormulaLost = false;
+      void listener() {
+        final c = h.controller;
+        if (c.phase != CallPhase.joining && c.phase != CallPhase.inCall) return;
+        seen.add(c.activeCallId ?? 'null');
+        // Công thức cũ của _syncCallKit (call ?? remoteCallId) trả null ngay khi bấm Nghe → tắt nhầm màn CallKit vừa nhận.
+        if (c.incoming == null && (c.call?.callId ?? c.remoteCallId) == null) oldFormulaLost = true;
+      }
+
+      h.controller.addListener(listener);
+      await h.controller.beginAccept(viaCallKit: true);
+      h.controller.removeListener(listener);
+      expect(oldFormulaLost, isTrue, reason: 'tái hiện đúng khoảnh khắc gây lỗi');
+      expect(seen, isNotEmpty);
+      expect(seen.toSet(), {'c1'}, reason: 'không có lúc nào activeCallId rỗng giữa chừng');
+      expect(h.controller.phase, CallPhase.inCall);
+      expect(h.controller.activeCallId, 'c1');
+    });
+
+    test('hết cuộc gọi thì activeCallId rỗng; gọi đi không mang id cuộc nhận cũ', () async {
+      final h = Harness();
+      await h.acceptIncoming();
+      h.controller.onState(state(status: 'ended', endReason: 'hangup'));
+      expect(h.controller.activeCallId, isNull);
+    });
+  });
+
+  group('khoá phiên cuộc gọi của nhân viên', () {
+    test('chỉ theo người dùng: đổi slug -> id công ty không gắn lại (không cúp cuộc đang gọi)', () {
+      expect(staffCallSessionKey(loggedIn: true, userId: 'ABC-1'), staffCallSessionKey(loggedIn: true, userId: 'abc-1'));
+      expect(staffCallSessionKey(loggedIn: true, userId: 'u1'), 'staff|u1');
+      expect(staffCallSessionKey(loggedIn: true, userId: 'u2'), isNot(staffCallSessionKey(loggedIn: true, userId: 'u1')));
+      expect(staffCallSessionKey(loggedIn: false, userId: 'u1'), isNull);
+      expect(staffCallSessionKey(loggedIn: true, userId: '  '), isNull);
+      expect(staffCallSessionKey(loggedIn: true, userId: null), isNull);
     });
   });
 }

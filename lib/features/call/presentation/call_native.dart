@@ -77,4 +77,15 @@ class CallNative {
 
   /// Hết cuộc gọi: bỏ cờ "hiện trên màn hình khoá / bật màn hình" của Activity.
   static Future<void> releaseLockScreen() => _invoke<void>('releaseLockScreen');
+
+  /// Đang trong / đang vào cuộc gọi (Android): Activity GIỮ cờ hiện trên màn hình khoá cả khi màn hình tắt giữa cuộc (áp tai,
+  /// bấm nút nguồn) — bật lại thì thấy ngay màn cuộc gọi như Zalo, không bị màn hình khoá che và bắt mở khoá.
+  static Future<void> setCallActive(bool on) async {
+    if (!_android) return;
+    try {
+      await _channel.invokeMethod<void>('setCallActive', {'on': on});
+    } catch (e) {
+      debugPrint('[CallNative] setCallActive failed: $e');
+    }
+  }
 }

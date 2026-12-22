@@ -1,7 +1,6 @@
 package com.savina.powerquality.power_quality_analysis
 
 import android.Manifest
-import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -19,8 +18,10 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Cuộc gọi đến khi app tắt/ở nền: thông báo toàn màn hình của `flutter_local_notifications` mở Activity này. Chỉ khi Activity
  * được mở từ một thông báo cuộc gọi ĐANG ĐỔ CHUÔNG (payload JSON có `"type":"ep.call"` và `"kind":"incoming"`) mới cho hiện
- * trên màn hình khoá và bật màn hình; mở app bình thường thì không đụng tới. Cờ được tháo khi Activity dừng (tắt màn hình) hoặc
- * khi phía Dart báo hết cuộc gọi (`releaseLockScreen`), để màn hình ERP không nằm lại trên màn hình khoá.
+ * trên màn hình khoá và bật màn hình; mở app bình thường thì không đụng tới. Bấm "Nghe" trên màn hình khoá thì vào cuộc gọi
+ * NGAY, KHÔNG đòi mở khoá (như Zalo / ứng dụng Điện thoại); màn hình khoá chỉ hiện màn cuộc gọi, còn lại của app vẫn khoá.
+ * Cờ được giữ suốt cuộc gọi (Dart báo `setCallActive`), kể cả khi màn hình tắt giữa cuộc (áp tai, bấm nút nguồn); tháo khi
+ * Activity dừng mà không còn cuộc gọi, hoặc khi Dart báo hết cuộc gọi (`releaseLockScreen`).
  * Kênh `ep_call/native`: quyền thông báo toàn màn hình (Android 14+) và tối ưu pin, để hướng dẫn người dùng bật.
  */
 class MainActivity : FlutterActivity() {
@@ -30,9 +31,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private var lockScreenOpened = false
+    /** Đang trong / đang vào cuộc gọi (Dart báo qua `setCallActive`): không tháo cờ màn hình khoá khi Activity dừng. */
+    private var callActive = false
     /** Tắt màn hình khi áp tai trong cuộc gọi thoại (cảm biến tiệm cận), xem `setProximity`. */
     private var proximityLock: PowerManager.WakeLock? = null
-    private var dismissKeyguardPending = false
     /** Ghi âm cuộc gọi (kênh `ep_call/recording`, xem `CallRecording.kt`). */
     private var callRecording: CallRecording? = null
     /**
@@ -55,19 +57,6 @@ class MainActivity : FlutterActivity() {
         applyCallLockScreen(intent)
         super.onNewIntent(intent)
         incomingShareBridge?.onNewIntent(intent)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (dismissKeyguardPending) {
-            dismissKeyguardPending = false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                try {
-                    (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.requestDismissKeyguard(this, null)
-                } catch (_: Exception) {
-                }
-            }
-        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -108,7 +97,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onStop() {
-        releaseLockScreen()
+        // Màn hình tắt giữa cuộc gọi (áp tai / nút nguồn) cũng làm Activity dừng: GIỮ cờ để bật lại là thấy màn cuộc gọi ngay.
+        if (!callActive) releaseLockScreen()
         super.onStop()
     }
 
@@ -129,11 +119,10 @@ class MainActivity : FlutterActivity() {
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
             )
         }
-        // Bấm "Nhận": đòi mở khoá (vân tay/mã) để vào cuộc gọi; không mở khoá được thì màn hình khoá vẫn giữ. Tắt chuông ngay
-        // (không chờ Flutter khởi động). Thân thông báo / màn toàn màn hình (`ep_call_show`) thì để chuông kêu tiếp tới khi
-        // màn cuộc gọi đến trong app hiện ra.
+        // Bấm "Nghe": vào cuộc gọi ngay trên màn hình khoá, KHÔNG đòi mở khoá (trước đây gọi `requestDismissKeyguard` nên phải
+        // nhập vân tay/mã mới thấy cuộc gọi). Tắt chuông ngay (không chờ Flutter khởi động). Thân thông báo / màn toàn màn hình
+        // (`ep_call_show`) thì để chuông kêu tiếp tới khi màn cuộc gọi đến trong app hiện ra.
         if (intent?.getStringExtra("actionId") == "ep_call_accept") {
-            dismissKeyguardPending = true
             try {
                 (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(INCOMING_CALL_NOTIFICATION_ID)
             } catch (_: Exception) {
@@ -142,6 +131,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun releaseLockScreen() {
+        callActive = false
         if (!lockScreenOpened) return
         lockScreenOpened = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -272,7 +262,12 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "releaseLockScreen" -> {
-                    releaseLockScreen()
+                    runOnUiThread { releaseLockScreen() }
+                    result.success(null)
+                }
+                "setCallActive" -> {
+                    val on = call.argument<Boolean>("on") ?: false
+                    runOnUiThread { callActive = on }
                     result.success(null)
                 }
                 else -> result.notImplemented()

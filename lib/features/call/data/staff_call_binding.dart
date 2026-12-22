@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/realtime/realtime_service.dart';
 import '../domain/call_api.dart';
 import '../domain/call_binding.dart';
+import '../domain/call_telemetry.dart';
 import 'call_api_client.dart';
 
 /// Phiên NHÂN VIÊN: socket realtime dùng chung + REST `/api/realtime/v1/calls` bằng cookie ERP (đúng như trước khi tách binding).
@@ -18,8 +19,14 @@ class StaffCallBinding extends CallBinding {
   @override
   bool get isCustomer => false;
 
+  late final CallApiClient _client = CallApiClient();
+
   @override
-  late final CallApi api = CallApiClient();
+  CallApi get api => _client;
+
+  /// Mốc đo đạc: `POST /api/realtime/v1/calls/:id/events` bằng cookie ERP như mọi lời gọi cuộc gọi khác.
+  @override
+  CallTelemetrySink get telemetry => _client;
 
   @override
   VoidCallback listen(String event, void Function(Map<String, dynamic> data) onData, {VoidCallback? onReconnected}) =>

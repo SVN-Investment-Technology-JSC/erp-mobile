@@ -12,10 +12,12 @@ import '../domain/call_accept_logic.dart';
 import '../domain/call_api.dart';
 import '../domain/call_ringing_logic.dart';
 import '../domain/call_models.dart';
+import '../domain/call_telemetry.dart';
 
 /// Cài đặt thật của [CallApi] (giống `call-api.ts` của web): tín hiệu đi qua socket realtime dùng chung (emit có ack),
 /// cấu hình và thẻ vào phòng qua HTTP `/api/realtime/v1/calls/...` bằng cookie phiên như mọi API khác của app.
-class CallApiClient implements CallApi {
+/// Cũng là nơi gửi mốc đo đạc ([CallTelemetrySink]).
+class CallApiClient implements CallApi, CallTelemetrySink {
   CallApiClient({RealtimeService? realtime, Dio? dio})
       : _realtime = realtime ?? RealtimeService.instance,
         _dio = dio ?? _createDio();
@@ -273,6 +275,27 @@ class CallApiClient implements CallApi {
       debugPrint('[Call] ringing failed: $e');
     }
     return const [];
+  }
+
+  /// Mốc đo đạc `POST /calls/:id/events` (bắn rồi quên, hết giờ ngắn). Trả mã HTTP; `null` = không tới được máy chủ. Không ném.
+  @override
+  Future<int?> post(String callId, Map<String, dynamic> body) async {
+    try {
+      final res = await _dio.post(
+        '$root/${Uri.encodeComponent(callId)}/events',
+        data: body,
+        options: Options(
+          sendTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+          validateStatus: (_) => true,
+        ),
+      );
+      return res.statusCode;
+    } on DioException catch (e) {
+      return e.response?.statusCode;
+    } catch (_) {
+      return null;
+    }
   }
 }
 

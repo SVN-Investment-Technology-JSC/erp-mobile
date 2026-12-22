@@ -9,8 +9,8 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
-import '../../domain/call_room.dart';
 import '../call_service.dart';
+import '../call_status_text.dart';
 import 'call_record_button.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -323,14 +323,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final answered = c.call?.answeredAt != null ? DateTime.tryParse(c.call!.answeredAt!) : null;
-    final status = c.phase == CallPhase.joining
-        ? 'Đang kết nối...'
-        : c.connection == CallConnection.reconnecting
-            ? 'Đang nối lại...'
-            : answered != null
-                ? formatCallDuration(DateTime.now().difference(answered))
-                : 'Đang gọi...';
+    final status = callStatusText(c);
     final media = MediaQuery.of(context);
     return Positioned(
       left: 12,

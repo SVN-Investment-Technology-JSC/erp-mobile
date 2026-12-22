@@ -8,6 +8,7 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../../call/domain/call_api.dart';
 import '../../call/domain/call_binding.dart';
 import '../../call/domain/call_models.dart';
+import '../../call/domain/call_telemetry.dart';
 import '../data/connect_services.dart';
 import '../domain/connect_models.dart';
 import 'connect_call_api.dart';
@@ -112,6 +113,10 @@ class ConnectCallBinding extends CallBinding {
 
   @override
   CallApi get api => connectApi;
+
+  /// Mốc đo đạc: `/api/connect/v1/calls/:id/events` bằng thẻ doanh nghiệp.
+  @override
+  CallTelemetrySink get telemetry => connectApi;
 
   @override
   ValueListenable<bool> get connection => _connected;

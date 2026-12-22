@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'call_api.dart';
+import 'call_telemetry.dart';
 
 /// Phiên mà `CallService` gắn vào: NHÂN VIÊN (socket + REST ERP, như trước) hoặc KHÁCH (SVN Connect: thẻ doanh nghiệp,
 /// `/api/connect/v1/calls`, socket kênh khách). Phần chuông, CallKit, thông báo toàn màn hình, màn cuộc gọi, LiveKit dùng chung.
@@ -14,6 +15,9 @@ abstract class CallBinding {
   bool get isCustomer;
 
   CallApi get api;
+
+  /// Nơi gửi mốc đo đạc cuộc gọi lên máy chủ (`null` = không đo).
+  CallTelemetrySink? get telemetry => null;
 
   /// Nghe một sự kiện realtime (dữ liệu đã bóc bao thư). Trả hàm huỷ.
   VoidCallback listen(String event, void Function(Map<String, dynamic> data) onData, {VoidCallback? onReconnected});
