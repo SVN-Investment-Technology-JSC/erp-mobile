@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../app_root.dart';
 import '../../../../core/app_update/app_update_service.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../connect/domain/connect_password.dart';
+import '../../../connect/presentation/auth/connect_pending_link.dart';
 import '../../../connect/presentation/auth/customer_entry_screen.dart';
+import '../../../connect/presentation/auth/customer_password_login.dart';
+import '../../../connect/presentation/shell/customer_shell.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../data/login_theme.dart';
 import '../../data/services/login_theme_service.dart';
@@ -14,18 +19,22 @@ import '../providers/auth_provider.dart';
 import '../widgets/login_theme_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Màn đăng nhập nhân viên, giao diện giống trang `/login` của web và theo cùng cấu hình giao diện đăng nhập của nền tảng
-/// (Super admin chỉnh ở `/platform/login-theme`).
+/// Màn đăng nhập DUY NHẤT của app, giao diện giống trang `/login` của web và theo cùng cấu hình giao diện đăng nhập của nền tảng
+/// (Super admin chỉnh ở `/platform/login-theme`). Một ô "Email hoặc số điện thoại": email -> nhân viên như cũ; số điện thoại -> khách
+/// (SVN Connect) đăng nhập bằng số + mật khẩu rồi vào vỏ khách. Khách lần đầu (chưa có mật khẩu) vào bằng QR / link mời.
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility
 
   const LoginScreen({super.key, this.initialPortal = 'tenant'});
 
+  /// Kênh khách bật (mặc định bật ở mọi bản; chỉ tắt bằng cờ build `CONNECT_ENABLED=false`).
+  static bool get customerLoginEnabled => AppEnvironment.connectEnabled || AppEnvironment.connectStaffEnabled;
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final FocusNode _passwordFocus = FocusNode();
@@ -33,14 +42,31 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = true;
   bool _showForgot = false;
+  // Lối khách (số điện thoại): trạng thái riêng, hiện ở cùng ô lỗi với đăng nhập nhân viên.
+  bool _customerBusy = false;
+  String? _customerError;
+  bool _customerForgot = false;
 
   LoginThemeService get _themeService => LoginThemeService.instance;
+
+  bool get _customerChannel => LoginScreen.customerLoginEnabled;
+
+  @override
+  bool get opensConnectLinks => _customerChannel;
+
+  bool get _identifierIsPhone => _customerChannel && looksLikeCustomerPhone(_emailController.text);
 
   @override
   void initState() {
     super.initState();
     _themeService.load();
     _loadSavedCredentials();
+    // Ghi chú "Quên mật khẩu?" khác nhau cho nhân viên / khách: đổi theo ô tên đăng nhập khi ghi chú đang mở.
+    _emailController.addListener(_onIdentifier);
+  }
+
+  void _onIdentifier() {
+    if (_showForgot && mounted) setState(() {});
   }
 
   Future<void> _loadSavedCredentials() async {
@@ -67,27 +93,38 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _emailController.removeListener(_onIdentifier);
     _emailController.dispose();
     _passwordController.dispose();
     _passwordFocus.dispose();
     super.dispose();
   }
 
+  Future<void> _rememberIdentifier(String identifier) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('saved_remember_me', _rememberMe);
+      if (_rememberMe) {
+        await prefs.setString('saved_login_email', identifier);
+      } else {
+        await prefs.remove('saved_login_email');
+      }
+    } catch (_) {}
+  }
+
   Future<void> _handleLogin() async {
     final authProvider = context.read<AuthProvider>();
-    if (authProvider.isLoading) return;
+    if (authProvider.isLoading || _customerBusy) return;
     if (_formKey.currentState!.validate()) {
-      final success = await authProvider.login(email: _emailController.text.trim(), password: _passwordController.text);
+      final identifier = _emailController.text.trim();
+      if (_customerChannel && looksLikeCustomerPhone(identifier)) {
+        await _handleCustomerLogin(identifier);
+        return;
+      }
+      if (_customerError != null || _customerForgot) setState(() { _customerError = null; _customerForgot = false; });
+      final success = await authProvider.login(email: identifier, password: _passwordController.text);
       if (success) {
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setBool('saved_remember_me', _rememberMe);
-          if (_rememberMe) {
-            await prefs.setString('saved_login_email', _emailController.text.trim());
-          } else {
-            await prefs.remove('saved_login_email');
-          }
-        } catch (_) {}
+        await _rememberIdentifier(identifier);
 
         if (mounted) {
           try {
@@ -100,6 +137,51 @@ class _LoginScreenState extends State<LoginScreen> {
           Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const HomeScreen()), (route) => false);
         }
       }
+    }
+  }
+
+  /// Khách: số + mật khẩu -> thẻ doanh nghiệp vào ví (như vào bằng link mời) -> vỏ khách. Nhiều doanh nghiệp thì hỏi chọn.
+  Future<void> _handleCustomerLogin(String phone) async {
+    final auth = context.read<AuthProvider>();
+    final navigator = Navigator.of(context);
+    if (auth.errorMessage != null) auth.clearError();
+    setState(() {
+      _customerBusy = true;
+      _customerError = null;
+      _customerForgot = false;
+    });
+    try {
+      final flow = CustomerPasswordLoginFlow(
+        auth: auth,
+        chooseTenant: (tenants) async => mounted ? showConnectTenantChooser(context, tenants, hint: 'connect.login.choose_tenant_hint'.tr()) : null,
+      );
+      final session = await flow.run(phone: phone, password: _passwordController.text);
+      if (session == null) {
+        if (mounted) setState(() => _customerBusy = false);
+        return;
+      }
+      await _rememberIdentifier(phone);
+      // Màn này là gốc của app thì gốc tự chuyển sang vỏ khách ở khung hình kế tiếp; không thì đưa về đúng gốc.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      if (CustomerShell.mounted > 0) {
+        navigator.popUntil((r) => r.isFirst);
+      } else {
+        navigator.pushAndRemoveUntil(appRootRoute(), (r) => false);
+      }
+    } on ConnectPasswordException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _customerBusy = false;
+        _customerError = connectPasswordErrorKey(e.error).tr();
+        _customerForgot = e.error == ConnectPasswordError.invalidCredentials;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _customerBusy = false;
+        _customerError = 'connect.login.error.unavailable'.tr();
+      });
     }
   }
 
@@ -157,22 +239,25 @@ class _LoginScreenState extends State<LoginScreen> {
               key: const Key('login.email'),
               theme: t,
               controller: _emailController,
-              label: 'login.form.email'.tr(),
-              hint: 'login.form.email_hint'.tr(),
+              label: (_customerChannel ? 'login.form.identifier' : 'login.form.email').tr(),
+              hint: (_customerChannel ? 'login.form.identifier_hint' : 'login.form.email_hint').tr(),
               icon: LucideIcons.user,
+              // Bàn phím email gõ được cả chữ số (số điện thoại của khách).
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.username, AutofillHints.email],
               autocorrect: false,
               onSubmitted: (_) => _passwordFocus.requestFocus(),
               validator: (val) {
-                if (val.trim().isEmpty) {
-                  return 'login.error.email_required'.tr();
+                final v = val.trim();
+                if (v.isEmpty) {
+                  return (_customerChannel ? 'login.error.identifier_required' : 'login.error.email_required').tr();
                 }
-                if (!val.contains('@')) {
-                  return 'login.error.email_invalid'.tr();
+                if (v.contains('@')) return null;
+                if (_customerChannel) {
+                  return looksLikeCustomerPhone(v) ? null : 'login.error.identifier_invalid'.tr();
                 }
-                return null;
+                return 'login.error.email_invalid'.tr();
               },
             ),
             const SizedBox(height: 16),
@@ -196,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 return null;
               },
               onSubmitted: (_) {
-                if (!authProvider.isLoading) _handleLogin();
+                if (!authProvider.isLoading && !_customerBusy) _handleLogin();
               },
               trailing: IconButton(
                 key: const Key('login.toggle_password'),
@@ -226,11 +311,19 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             if (_showForgot) ...[
               const SizedBox(height: 4),
-              LoginNote(key: const Key('login.forgot_note'), theme: t, text: 'login.form.forgot_note'.tr()),
+              LoginNote(
+                key: const Key('login.forgot_note'),
+                theme: t,
+                text: (_identifierIsPhone ? 'connect.login.forgot_password' : 'login.form.forgot_note').tr(),
+              ),
             ],
-            if (authProvider.errorMessage != null) ...[
+            if ((_customerError ?? authProvider.errorMessage) != null) ...[
               const SizedBox(height: 16),
-              LoginErrorBox(theme: t, message: authProvider.errorMessage!),
+              LoginErrorBox(theme: t, message: (_customerError ?? authProvider.errorMessage)!),
+            ],
+            if (_customerForgot) ...[
+              const SizedBox(height: 8),
+              LoginNote(key: const Key('login.customer_forgot'), theme: t, text: 'connect.login.forgot_password'.tr()),
             ],
             const SizedBox(height: 16),
             LoginSubmitButton(
@@ -238,13 +331,13 @@ class _LoginScreenState extends State<LoginScreen> {
               theme: t,
               label: 'login.form.submit'.tr(),
               busyLabel: 'login.form.verifying'.tr(),
-              busy: authProvider.isLoading,
+              busy: authProvider.isLoading || _customerBusy,
               onPressed: _handleLogin,
             ),
             LoginCardFooter(theme: t, text: loginThemeText(t.texts.footer, d.footer, 'login.theme.footer')),
-            // Lối Khách hàng (SVN Connect): khách không có link/QR vẫn vào được (quét QR, dán link, QR từ máy khác, số điện thoại).
-            // Luồng nhân viên ở trên không đổi; chỉ là một dòng chữ nhỏ dưới thẻ.
-            if (AppEnvironment.connectStaffEnabled) ...[
+            // Khách LẦN ĐẦU (chưa có mật khẩu): nhận lời mời bằng QR / link (hoặc QR từ máy khác). Không phải ô đăng nhập thứ hai:
+            // khách đã đặt mật khẩu đăng nhập ngay ở ô trên bằng số điện thoại.
+            if (_customerChannel) ...[
               const SizedBox(height: 8),
               Center(
                 child: TextButton(
@@ -253,7 +346,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () =>
                       Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CustomerEntryScreen())),
                   child: Text(
-                    'connect.entry.i_am_customer'.tr(),
+                    'connect.entry.first_time'.tr(),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),

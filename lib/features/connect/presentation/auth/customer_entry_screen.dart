@@ -22,6 +22,10 @@ class CustomerEntryScreen extends StatefulWidget {
 
   final bool returnLink;
 
+  /// Nút "Đăng nhập bằng số điện thoại" (OTP Zalo). Tắt từ 23/12: khách đã có mật khẩu đăng nhập ở màn đăng nhập chung, màn này chỉ
+  /// còn là lối nhận lời mời. Giữ mã (OTP dùng lại khi mua gói Zalo OA); bật lại bằng cờ này.
+  static bool phoneOtpEntry = false;
+
   @override
   State<CustomerEntryScreen> createState() => _CustomerEntryScreenState();
 }
@@ -37,7 +41,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
   @override
   void initState() {
     super.initState();
-    if (!widget.returnLink) _loadOptions();
+    if (!widget.returnLink && CustomerEntryScreen.phoneOtpEntry) _loadOptions();
     _checkClipboard();
   }
 
@@ -232,7 +236,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                       onPressed: hasText && !_navigating ? _continue : null,
                       child: Text('connect.common.continue'.tr()),
                     ),
-                    if (!widget.returnLink && _phoneLogin) ...[
+                    if (!widget.returnLink && CustomerEntryScreen.phoneOtpEntry && _phoneLogin) ...[
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
                         key: const Key('entryPhone'),

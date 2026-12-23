@@ -6,6 +6,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_models.dart';
+import '../auth/customer_password_screen.dart';
 import '../auth/otp_input_field.dart';
 import '../connect_style.dart';
 import 'connect_device_approval.dart';
@@ -181,6 +182,36 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
           ),
         ]),
         ?widget.businesses,
+        // Mật khẩu đăng nhập (số điện thoại + mật khẩu ở màn đăng nhập chung), theo từng doanh nghiệp.
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(color: pal.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: pal.line)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('customerPasswordItem'),
+            onTap: () => openCustomerPasswordSettings(context, context.read<AuthProvider>()),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 60),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                children: [
+                  Container(width: 40, height: 40, decoration: BoxDecoration(color: pal.brandSoft, borderRadius: BorderRadius.circular(12)), child: Icon(LucideIcons.keyRound, color: pal.brand)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('connect.account.password.title'.tr(), style: _label),
+                        Text('connect.account.password.subtitle'.tr(), style: TextStyle(fontSize: 13, color: pal.muted)),
+                      ],
+                    ),
+                  ),
+                  Icon(LucideIcons.chevronRight, color: pal.muted),
+                ],
+              ),
+            ),
+          ),
+        ),
         if (_verificationAvailable && profile != null)
           _card([
             Row(children: [Expanded(child: Text('connect.account.phone'.tr(), style: _label)), const ConnectHelpButton('connect.account.phone_hint')]),

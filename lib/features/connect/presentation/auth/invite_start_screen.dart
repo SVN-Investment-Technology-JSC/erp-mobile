@@ -10,6 +10,7 @@ import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
+import 'customer_password_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở link / quét QR mời: "Trò chuyện với (Doanh nghiệp)", logo, tên nhân viên mời, tên khách điền sẵn, MỘT nút "Bắt đầu" -> vào chat
@@ -79,6 +80,9 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     setState(() { _busy = true; _failed = false; });
     try {
       final session = await ConnectWorkspaceActions(auth).startWithInvite(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode, displayName: name);
+      if (!mounted) return;
+      // Chưa có mật khẩu: mời đặt (một lần) để lần sau đăng nhập bằng số điện thoại ở màn đăng nhập chung.
+      await ConnectPasswordPrompt.maybeShow(context, [session]);
       if (!mounted) return;
       // Vào thẳng cuộc trò chuyện vừa tạo: vỏ khách nhận link hội thoại khi dựng xong. Đã có vỏ khách bên dưới (thêm doanh nghiệp
       // khi đang là khách) thì quay về đó, không dựng vỏ mới.

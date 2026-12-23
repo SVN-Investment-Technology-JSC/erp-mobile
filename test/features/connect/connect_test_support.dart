@@ -17,7 +17,9 @@ import 'package:power_quality_analysis/features/call/domain/call_models.dart';
 import 'package:power_quality_analysis/features/call/presentation/call_service.dart';
 import 'package:power_quality_analysis/features/connect/call/connect_call_log.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_password_api.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/connect_qr_scanner.dart';
+import 'package:power_quality_analysis/features/connect/presentation/auth/customer_password_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_case_banner.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -148,6 +150,9 @@ Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}
     return const ColoredBox(key: Key('fakeCamera'), color: Colors.black);
   };
   ConnectCaseBanner.actionsUnsupported = false;
+  // Gợi ý "Đặt mật khẩu" sau khi vào bằng link/QR có test riêng; các luồng khác vào thẳng như cũ.
+  ConnectPasswordPrompt.enabled = false;
+  ConnectPasswordApis.debugOverride = null;
   ConnectCallLog.instance.resetForTest();
   ChatListTabMemory.resetForTest();
   return backend;
