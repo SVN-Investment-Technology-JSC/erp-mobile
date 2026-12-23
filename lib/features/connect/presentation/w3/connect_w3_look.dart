@@ -1,0 +1,484 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+
+import '../../data/api/connect_w3_api.dart';
+import '../../domain/connect_w3_models.dart';
+
+/// Màu và khối giao diện phần W3 (mẫu màn 5, 6, 20–24). Phía KHÁCH: đúng bảng màu xanh của mẫu (`CONNECT_CUSTOMER_THEME` của web);
+/// phía NHÂN VIÊN: giữ màu ERP (màu chủ đạo theo theme của app). Màn tối: nền/chữ theo theme, giữ màu nhấn.
+class W3Look {
+  const W3Look._({
+    required this.side,
+    required this.primary,
+    required this.onPrimary,
+    required this.topBg,
+    required this.topFg,
+    required this.bg,
+    required this.surface,
+    required this.text,
+    required this.muted,
+    required this.border,
+    required this.inputBorder,
+    required this.inputBg,
+    required this.cardBg,
+    required this.cardBorder,
+    required this.danger,
+    required this.success,
+    required this.warningBg,
+    required this.warningText,
+  });
+
+  final ConnectW3Side side;
+  final Color primary;
+  final Color onPrimary;
+  final Color topBg;
+  final Color topFg;
+  final Color bg;
+  final Color surface;
+  final Color text;
+  final Color muted;
+  final Color border;
+  final Color inputBorder;
+  final Color inputBg;
+  final Color cardBg;
+  final Color cardBorder;
+  final Color danger;
+  final Color success;
+  final Color warningBg;
+  final Color warningText;
+
+  bool get customer => side == ConnectW3Side.customer;
+
+  // Bảng màu mẫu (CONNECT_CUSTOMER_THEME).
+  static const Color blue = Color(0xFF0B5ED7);
+  static const Color tagGreenBg = Color(0xFFDCFCE7);
+  static const Color tagGreenText = Color(0xFF166534);
+  static const Color tagBlueBg = Color(0xFFDBEAFE);
+  static const Color tagBlueText = Color(0xFF1E40AF);
+  static const Color pinkBg = Color(0xFFFDF2F8);
+  static const Color pinkBorder = Color(0xFFF9A8D4);
+  static const List<(Color, Color)> avatarTones = [
+    (Color(0xFF93C5FD), Color(0xFF1E3A8A)),
+    (Color(0xFFBBF7D0), Color(0xFF14532D)),
+    (Color(0xFFFED7AA), Color(0xFF7C2D12)),
+  ];
+
+  static W3Look of(BuildContext context, ConnectW3Side side) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    if (side == ConnectW3Side.customer) {
+      return W3Look._(
+        side: side,
+        primary: blue,
+        onPrimary: Colors.white,
+        topBg: blue,
+        topFg: Colors.white,
+        bg: dark ? const Color(0xFF0B1220) : Colors.white,
+        surface: dark ? const Color(0xFF111A2B) : Colors.white,
+        text: dark ? const Color(0xFFE5E7EB) : const Color(0xFF1F2937),
+        muted: dark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280),
+        border: dark ? const Color(0xFF1F2937) : const Color(0xFFEEEEEE),
+        inputBorder: dark ? const Color(0xFF374151) : const Color(0xFFD1D5DB),
+        inputBg: dark ? const Color(0xFF1F2937) : const Color(0xFFF1F5F9),
+        cardBg: dark ? const Color(0xFF1E2A4A) : const Color(0xFFEEF2FF),
+        cardBorder: dark ? const Color(0xFF3730A3) : const Color(0xFFC7D2FE),
+        danger: const Color(0xFFDC2626),
+        success: const Color(0xFF22C55E),
+        warningBg: dark ? const Color(0xFF3B2F0B) : const Color(0xFFFEF3C7),
+        warningText: dark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+      );
+    }
+    final cs = theme.colorScheme;
+    return W3Look._(
+      side: side,
+      primary: cs.primary,
+      onPrimary: cs.onPrimary,
+      topBg: dark ? cs.surface : Colors.white,
+      topFg: dark ? cs.onSurface : WebPalette.neutral900,
+      bg: dark ? cs.surface : WebPalette.neutral50,
+      surface: dark ? cs.surfaceContainer : Colors.white,
+      text: dark ? cs.onSurface : WebPalette.neutral900,
+      muted: dark ? cs.onSurfaceVariant : WebPalette.neutral500,
+      border: dark ? cs.outlineVariant : WebPalette.neutral200,
+      inputBorder: dark ? cs.outline : WebPalette.neutral300,
+      inputBg: dark ? cs.surfaceContainerHighest : WebPalette.neutral100,
+      cardBg: dark ? cs.surfaceContainerHigh : WebPalette.neutral50,
+      cardBorder: dark ? cs.outlineVariant : WebPalette.neutral200,
+      danger: WebPalette.danger500,
+      success: WebPalette.success500,
+      warningBg: dark ? const Color(0xFF3B2F0B) : const Color(0xFFFEF3C7),
+      warningText: dark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+    );
+  }
+
+  TextStyle get mutedStyle => TextStyle(color: muted, fontSize: 12.5, height: 1.35);
+  TextStyle get bodyStyle => TextStyle(color: text, fontSize: 14, height: 1.35);
+  TextStyle get sectionStyle => TextStyle(color: text, fontSize: 14, fontWeight: FontWeight.w700);
+
+  InputDecoration input(String hint, {String? label}) => InputDecoration(
+    hintText: hint,
+    labelText: label,
+    isDense: true,
+    filled: true,
+    fillColor: surface,
+    hintStyle: TextStyle(color: muted, fontSize: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: inputBorder)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: inputBorder)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: primary, width: 1.5)),
+  );
+}
+
+/// Màn dạng điện thoại của mẫu: thanh trên "‹ Tiêu đề" + nút bên phải ("Tạo", "Đăng"), nội dung cuộn.
+/// Khách: thanh xanh chữ trắng như mẫu; nhân viên: thanh trắng của ERP.
+class W3Scaffold extends StatelessWidget {
+  const W3Scaffold({super.key, required this.side, required this.title, required this.children, this.action, this.actionKey, this.onAction, this.center = false, this.padding});
+
+  final ConnectW3Side side;
+  final String title;
+  final List<Widget> children;
+
+  /// Chữ nút bên phải thanh trên (null = không có nút).
+  final String? action;
+  final Key? actionKey;
+  final VoidCallback? onAction;
+  final bool center;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    return Scaffold(
+      backgroundColor: l.bg,
+      appBar: AppBar(
+        backgroundColor: l.topBg,
+        foregroundColor: l.topFg,
+        elevation: l.customer ? 0 : 0.5,
+        scrolledUnderElevation: 0,
+        titleSpacing: 0,
+        leading: IconButton(
+          key: const Key('w3Back'),
+          tooltip: 'Quay lại',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: const Icon(LucideIcons.chevronLeft, size: 22),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: l.topFg, fontSize: 16, fontWeight: FontWeight.w600)),
+        actions: [
+          if (action != null)
+            TextButton(
+              key: actionKey,
+              style: TextButton.styleFrom(foregroundColor: l.topFg, disabledForegroundColor: l.topFg.withValues(alpha: 0.5), minimumSize: const Size(56, 48)),
+              onPressed: onAction,
+              child: Text(action!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: padding ?? const EdgeInsets.fromLTRB(14, 12, 14, 28),
+          children: center ? [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)] : children,
+        ),
+      ),
+    );
+  }
+}
+
+/// Mở một màn W3 toàn màn hình.
+Future<T?> pushW3Screen<T>(BuildContext context, Widget screen) => Navigator.of(context).push<T>(MaterialPageRoute<T>(builder: (_) => screen));
+
+/// Nút như mẫu: `.btn` (nền xanh) và `.btn.o` (viền xanh, nền trắng).
+class W3Button extends StatelessWidget {
+  const W3Button({super.key, required this.side, required this.label, this.onPressed, this.outline = false, this.danger = false, this.small = false, this.busy = false});
+
+  final ConnectW3Side side;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool outline;
+  final bool danger;
+  final bool small;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    final color = danger ? l.danger : l.primary;
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+    final size = small ? const Size(48, 40) : const Size.fromHeight(46);
+    final text = Text(busy ? 'Đang xử lý…' : label, textAlign: TextAlign.center, style: TextStyle(fontSize: small ? 13 : 14, fontWeight: FontWeight.w600));
+    final onTap = busy ? null : onPressed;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: small ? 2 : 4),
+      child: outline
+          ? OutlinedButton(
+              style: OutlinedButton.styleFrom(foregroundColor: color, backgroundColor: l.surface, side: BorderSide(color: color), minimumSize: size, shape: shape),
+              onPressed: onTap,
+              child: text,
+            )
+          : FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: l.onPrimary, minimumSize: size, shape: shape),
+              onPressed: onTap,
+              child: text,
+            ),
+    );
+  }
+}
+
+/// Nút chữ kiểu mẫu "[Duyệt] [Từ chối]" (chữ xanh đậm), vùng chạm ≥ 44.
+class W3TextButton extends StatelessWidget {
+  const W3TextButton({super.key, required this.side, required this.label, this.onPressed, this.danger = false, this.selected = false});
+
+  final ConnectW3Side side;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool danger;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    final color = danger ? l.danger : l.primary;
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        backgroundColor: selected ? color.withValues(alpha: 0.12) : null,
+        minimumSize: const Size(44, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      onPressed: onPressed,
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+    );
+  }
+}
+
+/// Ảnh chữ viết tắt như mẫu (.av xanh / .av.g xanh lá / .av.o cam), màu cố định theo người.
+class W3Avatar extends StatelessWidget {
+  const W3Avatar({super.key, required this.seed, required this.name, this.size = 36, this.text});
+
+  final String seed;
+  final String name;
+  final double size;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    var hash = 0;
+    for (final c in seed.codeUnits) {
+      hash = (hash * 31 + c) & 0x7fffffff;
+    }
+    final tone = W3Look.avatarTones[hash % 3];
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: tone.$1, shape: BoxShape.circle),
+      child: Text(text ?? connectInitials(name), style: TextStyle(color: tone.$2, fontWeight: FontWeight.w700, fontSize: size * 0.36)),
+    );
+  }
+}
+
+/// Ô đánh dấu kiểu mẫu (vuông viền xanh, tô xanh khi chọn) + nhãn; bấm cả dòng.
+class W3Check extends StatelessWidget {
+  const W3Check({super.key, required this.side, required this.checked, this.onChanged, this.child, this.label});
+
+  final ConnectW3Side side;
+  final bool checked;
+  final ValueChanged<bool>? onChanged;
+  final Widget? child;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    final enabled = onChanged != null;
+    final box = AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        color: checked ? l.primary.withValues(alpha: enabled ? 1 : 0.55) : Colors.transparent,
+        border: Border.all(color: l.primary.withValues(alpha: enabled ? 1 : 0.55), width: 2),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: checked ? Icon(LucideIcons.check, size: 12, color: l.onPrimary) : null,
+    );
+    final content = child ?? (label == null ? null : Text(label!, style: l.bodyStyle.copyWith(color: enabled ? l.text : l.muted)));
+    return Semantics(
+      checked: checked,
+      enabled: enabled,
+      label: label,
+      child: InkWell(
+        onTap: enabled ? () => onChanged!(!checked) : null,
+        borderRadius: BorderRadius.circular(6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
+          child: Row(
+            mainAxisSize: content == null ? MainAxisSize.min : MainAxisSize.max,
+            children: [
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: box),
+              if (content != null) ...[const SizedBox(width: 6), Expanded(child: content)],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Thẻ `.card` của mẫu (nền tím nhạt viền tím); [pink] = thẻ sinh nhật hồng.
+class W3Card extends StatelessWidget {
+  const W3Card({super.key, required this.side, required this.child, this.pink = false});
+
+  final ConnectW3Side side;
+  final Widget child;
+  final bool pink;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: pink ? (dark ? const Color(0xFF3B1730) : W3Look.pinkBg) : l.cardBg,
+        border: Border.all(color: pink ? W3Look.pinkBorder : l.cardBorder),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: DefaultTextStyle.merge(style: l.bodyStyle.copyWith(fontSize: 13.5), child: child),
+    );
+  }
+}
+
+/// Nhãn nhỏ `.tag` (xanh lá) / `.tag.e` (xanh dương).
+class W3Tag extends StatelessWidget {
+  const W3Tag(this.text, {super.key, this.blue = false});
+  final String text;
+  final bool blue;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(left: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(color: blue ? W3Look.tagBlueBg : W3Look.tagGreenBg, borderRadius: BorderRadius.circular(4)),
+    child: Text(text, style: TextStyle(fontSize: 10.5, color: blue ? W3Look.tagBlueText : W3Look.tagGreenText, fontWeight: FontWeight.w600)),
+  );
+}
+
+/// Dòng `.row` của mẫu: ảnh, nội dung, phần đuôi; [pending] = nền vàng "Chờ duyệt".
+class W3Row extends StatelessWidget {
+  const W3Row({super.key, required this.side, this.leading, required this.child, this.trailing, this.pending = false, this.onTap});
+
+  final ConnectW3Side side;
+  final Widget? leading;
+  final Widget child;
+  final Widget? trailing;
+  final bool pending;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    return Material(
+      color: pending ? l.warningBg : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: l.border))),
+          child: Row(
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 10)],
+              Expanded(child: DefaultTextStyle.merge(style: l.bodyStyle, child: child)),
+              ?trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Câu báo thành công / lỗi dưới màn.
+class W3Message extends StatelessWidget {
+  const W3Message({super.key, required this.side, required this.text, this.error = false});
+  final ConnectW3Side side;
+  final String text;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Text(text, key: Key(error ? 'w3Error' : 'w3Ok'), style: TextStyle(color: error ? l.danger : l.success, fontSize: 13.5, fontWeight: FontWeight.w500)),
+    );
+  }
+}
+
+/// Khung thông báo vàng (`.notice`).
+class W3Notice extends StatelessWidget {
+  const W3Notice({super.key, required this.side, required this.child});
+  final ConnectW3Side side;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(color: l.warningBg, border: Border.all(color: const Color(0xFFF59E0B)), borderRadius: BorderRadius.circular(8)),
+      child: DefaultTextStyle.merge(style: TextStyle(color: l.warningText, fontSize: 13.5, height: 1.35), child: child),
+    );
+  }
+}
+
+/// Ô chọn kiểu mẫu "24 giờ ▾" (chữ đậm + mũi tên); bấm mở danh sách.
+class W3Select<T> extends StatelessWidget {
+  const W3Select({super.key, required this.side, required this.value, required this.options, required this.labelOf, this.onChanged, this.tooltip});
+
+  final ConnectW3Side side;
+  final T value;
+  final List<T> options;
+  final String Function(T) labelOf;
+  final ValueChanged<T>? onChanged;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    final text = Text('${labelOf(value)} ▾', style: TextStyle(color: l.text, fontWeight: FontWeight.w700, fontSize: 13.5));
+    if (onChanged == null) return text;
+    return PopupMenuButton<T>(
+      tooltip: tooltip ?? '',
+      initialValue: value,
+      onSelected: onChanged,
+      itemBuilder: (_) => [for (final o in options) PopupMenuItem<T>(value: o, child: Text(labelOf(o)))],
+      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 40), child: Align(widthFactor: 1, child: text)),
+    );
+  }
+}
+
+/// Khung QR (trắng, viền đen như mẫu) hoặc ô trống khi chưa có mã.
+class W3QrFrame extends StatelessWidget {
+  const W3QrFrame({super.key, required this.child});
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Colors.black, width: 2)),
+      child: SizedBox(width: 166, height: 166, child: child ?? const Center(child: CircularProgressIndicator(strokeWidth: 2))),
+    ),
+  );
+}
