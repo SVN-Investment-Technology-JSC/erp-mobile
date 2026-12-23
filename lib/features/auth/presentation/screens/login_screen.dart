@@ -7,10 +7,12 @@ import '../../../../core/app_update/app_update_service.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
-import '../../../connect/domain/connect_password.dart';
+import '../../../connect/data/connect_account_service.dart';
+import '../../../connect/domain/connect_account.dart';
+import '../../../connect/presentation/auth/connect_biometric_offer.dart';
 import '../../../connect/presentation/auth/connect_pending_link.dart';
 import '../../../connect/presentation/auth/customer_entry_screen.dart';
-import '../../../connect/presentation/auth/customer_password_login.dart';
+import '../../../connect/presentation/connect_customer_theme.dart';
 import '../../../connect/presentation/shell/customer_shell.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../data/login_theme.dart';
@@ -21,7 +23,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn đăng nhập DUY NHẤT của app, giao diện giống trang `/login` của web và theo cùng cấu hình giao diện đăng nhập của nền tảng
 /// (Super admin chỉnh ở `/platform/login-theme`). Một ô "Email hoặc số điện thoại": email -> nhân viên như cũ; số điện thoại -> khách
-/// (SVN Connect) đăng nhập bằng số + mật khẩu rồi vào vỏ khách. Khách lần đầu (chưa có mật khẩu) vào bằng QR / link mời.
+/// (SVN Connect) đăng nhập TÀI KHOẢN khách dùng chung (`account/login`, một tài khoản cho mọi doanh nghiệp) rồi vào vỏ khách. Khách lần đầu
+/// (chưa có tài khoản) vào bằng QR / link / mã mời.
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility
 
@@ -140,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
     }
   }
 
-  /// Khách: số + mật khẩu -> thẻ doanh nghiệp vào ví (như vào bằng link mời) -> vỏ khách. Nhiều doanh nghiệp thì hỏi chọn.
+  /// Khách: số + mật khẩu -> phiên tài khoản + thẻ mọi doanh nghiệp của tài khoản vào ví -> vỏ khách (gợi ý bật Face ID / vân tay ở vỏ khách).
   Future<void> _handleCustomerLogin(String phone) async {
     final auth = context.read<AuthProvider>();
     final navigator = Navigator.of(context);
@@ -151,15 +154,9 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
       _customerForgot = false;
     });
     try {
-      final flow = CustomerPasswordLoginFlow(
-        auth: auth,
-        chooseTenant: (tenants) async => mounted ? showConnectTenantChooser(context, tenants, hint: 'connect.login.choose_tenant_hint'.tr()) : null,
-      );
-      final session = await flow.run(phone: phone, password: _passwordController.text);
-      if (session == null) {
-        if (mounted) setState(() => _customerBusy = false);
-        return;
-      }
+      // Vỏ khách dựng ngay khi phiên tài khoản vào ví (màn này là gốc): hẹn gợi ý sinh trắc học cho lần dựng đó.
+      ConnectBiometricOffer.offerOnNextShell();
+      await ConnectAccountService(auth: auth).login(phone: phone, password: _passwordController.text);
       await _rememberIdentifier(phone);
       // Màn này là gốc của app thì gốc tự chuyển sang vỏ khách ở khung hình kế tiếp; không thì đưa về đúng gốc.
       await WidgetsBinding.instance.endOfFrame;
@@ -169,14 +166,16 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
       } else {
         navigator.pushAndRemoveUntil(appRootRoute(), (r) => false);
       }
-    } on ConnectPasswordException catch (e) {
+    } on ConnectAccountException catch (e) {
+      ConnectBiometricOffer.cancelPending();
       if (!mounted) return;
       setState(() {
         _customerBusy = false;
-        _customerError = connectPasswordErrorKey(e.error).tr();
-        _customerForgot = e.error == ConnectPasswordError.invalidCredentials;
+        _customerError = connectAccountErrorText(e);
+        _customerForgot = e.error == ConnectAccountError.invalidCredentials;
       });
     } catch (_) {
+      ConnectBiometricOffer.cancelPending();
       if (!mounted) return;
       setState(() {
         _customerBusy = false;

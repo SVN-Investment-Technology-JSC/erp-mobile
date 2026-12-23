@@ -10,6 +10,7 @@ import '../connect_style.dart';
 import 'connect_qr_scanner.dart';
 import 'customer_login_screen.dart';
 import 'device_login_screen.dart';
+import 'invite_code_sheet.dart';
 import 'invite_start_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -116,6 +117,14 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
     });
     await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode)));
     if (mounted) setState(() { _navigating = false; _cameraActive = true; });
+  }
+
+  Future<void> _enterCode() async {
+    setState(() => _cameraActive = false);
+    final link = await showInviteCodeSheet(context);
+    if (!mounted) return;
+    setState(() => _cameraActive = true);
+    if (link != null) await _open(link);
   }
 
   Future<void> _push(Widget screen) async {
@@ -235,6 +244,15 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                       style: p.primary(),
                       onPressed: hasText && !_navigating ? _continue : null,
                       child: Text('connect.common.continue'.tr()),
+                    ),
+                    const SizedBox(height: 10),
+                    // Mã mời gõ tay (mẫu màn 1 "Nhập mã mời: ABC-7K2Q").
+                    OutlinedButton.icon(
+                      key: const Key('entryInviteCode'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand, side: BorderSide(color: p.brand)),
+                      onPressed: _navigating ? null : _enterCode,
+                      icon: const Icon(LucideIcons.ticket, size: 18),
+                      label: Text('connect.entry.code'.tr()),
                     ),
                     if (!widget.returnLink && CustomerEntryScreen.phoneOtpEntry && _phoneLogin) ...[
                       const SizedBox(height: 10),

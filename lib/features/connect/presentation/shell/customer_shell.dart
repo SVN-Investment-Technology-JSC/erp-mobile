@@ -8,12 +8,15 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../call/connect_call_buttons.dart';
+import '../../data/connect_account_service.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../data/connect_push_registrar.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
+import '../auth/connect_biometric_offer.dart';
+import '../auth/connect_claim.dart';
 import '../auth/customer_entry_screen.dart';
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
@@ -77,6 +80,9 @@ class _CustomerShellState extends State<CustomerShell> {
       _ensureActive();
       unawaited(_registerPush());
       _onLink();
+      // Tài khoản khách: khớp ví với các doanh nghiệp của tài khoản (doanh nghiệp mới nối ở máy khác, đã rời, thẻ chưa đổi).
+      if (_auth.customerAccount != null) unawaited(ConnectAccountService(auth: _auth).syncCompanies());
+      unawaited(ConnectBiometricOffer.showIfPending(context));
     });
   }
 
@@ -440,6 +446,7 @@ class _MessagesTabState extends State<_MessagesTab> {
                 ),
               ),
             const ConnectNotifyBanner(),
+            const ConnectClaimBanner(),
             Expanded(child: content),
           ],
         ),
