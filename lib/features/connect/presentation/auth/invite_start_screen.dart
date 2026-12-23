@@ -16,6 +16,7 @@ import '../connect_customer_theme.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
 import 'connect_biometric_offer.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum _Step { invite, verify, login, guest }
 
@@ -504,7 +505,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           OutlinedButton.icon(
             key: const Key('inviteOpenBrowser'),
             style: ConnectCustomerTheme.outlineButton(),
-            icon: const Icon(Icons.open_in_new, size: 18),
+            icon: const Icon(LucideIcons.externalLink, size: 18),
             label: Text('connect.invite.open_browser'.tr()),
             onPressed: () => launchUrl(Uri.parse(ConnectLink(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode).toWebLink()), mode: LaunchMode.externalApplication),
           )

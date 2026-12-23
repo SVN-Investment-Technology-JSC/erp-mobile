@@ -3,32 +3,33 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_i18n.dart';
 import '../domain/connect_account.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bảng màu XANH của phía khách theo mẫu (`CONNECT_CUSTOMER_THEME` ở `connect-portal.ts`, một bảng màu cho web và app). Các màn tài khoản
 /// (mời, đăng ký, đăng nhập để liên kết, nhận tài khoản, mở khoá) dùng đúng các màu này, sáng/tối như nhau như bản web.
 class ConnectCustomerTheme {
   ConnectCustomerTheme._();
 
-  static const Color primary = Color(0xFF0B5ED7);
+  static const Color primary = WebPalette.info600X0b5ed7;
   static const Color primaryText = Color(0xFFFFFFFF);
-  static const Color navy = Color(0xFF0F2A5C);
+  static const Color navy = WebPalette.info900X0f2a5c;
   static const Color pageBg = Color(0xFFE9EDF3);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color text = Color(0xFF1F2937);
-  static const Color muted = Color(0xFF6B7280);
+  static const Color text = WebPalette.neutral800X1f2937;
+  static const Color muted = WebPalette.neutral500X6b7280;
   static const Color border = Color(0xFFEEEEEE);
-  static const Color inputBorder = Color(0xFFD1D5DB);
-  static const Color inputBg = Color(0xFFF1F5F9);
-  static const Color cardBg = Color(0xFFEEF2FF);
-  static const Color cardBorder = Color(0xFFC7D2FE);
-  static const Color badge = Color(0xFFEF4444);
-  static const Color success = Color(0xFF22C55E);
-  static const Color danger = Color(0xFFDC2626);
-  static const Color warningBg = Color(0xFFFEF3C7);
-  static const Color warningBorder = Color(0xFFF59E0B);
-  static const Color warningText = Color(0xFF92400E);
-  static const Color avatarBg = Color(0xFF93C5FD);
-  static const Color avatarText = Color(0xFF1E3A8A);
+  static const Color inputBorder = WebPalette.neutral300Xd1d5db;
+  static const Color inputBg = WebPalette.neutral100;
+  static const Color cardBg = WebPalette.neutral100Xeef2ff;
+  static const Color cardBorder = WebPalette.info200Xc7d2fe;
+  static const Color badge = WebPalette.danger400Xef4444;
+  static const Color success = WebPalette.success400X22c55e;
+  static const Color danger = WebPalette.danger500;
+  static const Color warningBg = WebPalette.primary100Xfef3c7;
+  static const Color warningBorder = WebPalette.warning500;
+  static const Color warningText = WebPalette.warning800X92400e;
+  static const Color avatarBg = WebPalette.info300X93c5fd;
+  static const Color avatarText = WebPalette.info800X1e3a8a;
 
   static const double radius = 8;
 
