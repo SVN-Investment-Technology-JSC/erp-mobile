@@ -1,6 +1,7 @@
 import '../widgets/chat_bubble_logic.dart';
 import '../../../notifications/domain/chat_push_logic.dart';
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/realtime/realtime_service.dart';
@@ -46,6 +47,8 @@ import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../thread/chat_mine_colors.dart';
 import '../thread/chat_thread_look.dart';
+import '../../domain/voice_recorder_logic.dart';
+import '../../data/voice_recorder_device.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
@@ -136,6 +139,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   Timer? _stopTypingTimer;
   bool _showEmoji = false;
 
+  // Tin nhắn thoại (nhấn giữ 🎤): máy trạng thái ghi âm, cờ "vuốt để huỷ" và đồng hồ đếm giây.
+  VoiceRecorderController? _voice;
+  bool _voiceWillCancel = false;
+  Timer? _voiceTick;
+
   // Nhãn dán: gợi ý khi gõ đúng một emoji / từ khoá ngắn, gõ tắt (`:)`) đổi thành emoji.
   ChatStickerCatalog? _stickerCatalog;
   List<ChatSticker> _suggestions = const [];
@@ -177,6 +185,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
     _scrollController.addListener(_onScroll);
     _textController.addListener(_onComposerTextChanged);
+    if (_backend.supportsVoiceMessages) {
+      _voice = VoiceRecorderController(
+        device: RecordVoiceRecorderDevice(),
+        onPermissionDenied: () {
+          if (mounted) _snack('Cần cấp quyền micro để ghi âm tin nhắn thoại.', error: true);
+        },
+      )..addListener(_onVoicePhaseChanged);
+    }
     if (_backend.supportsStickers) {
       ChatStickerCatalog.load().then((c) {
         if (mounted) setState(() => _stickerCatalog = c);
@@ -714,6 +730,89 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       setState(() => _isUploadingAttachments = false);
       _snack('chat.composer.camera_error'.tr(args: {'error': '$e'}), error: true);
     }
+  }
+
+  // ---- Tin nhắn thoại (nhấn giữ 🎤; thả để gửi, vuốt lên để huỷ) ----
+
+  void _onVoicePhaseChanged() {
+    if (!mounted) return;
+    final v = _voice;
+    if (v != null && v.isRecording) {
+      _voiceTick ??= Timer.periodic(const Duration(milliseconds: 200), (_) {
+        final c = _voice;
+        if (!mounted || c == null || !c.isRecording) return;
+        if (c.reachedLimit) {
+          unawaited(_endVoice(forceSend: true));
+          return;
+        }
+        setState(() {});
+      });
+    } else {
+      _voiceTick?.cancel();
+      _voiceTick = null;
+    }
+    setState(() {});
+  }
+
+  Future<void> _startVoice() async {
+    final v = _voice;
+    if (v == null || v.isActive || _isSendingMessage || _isUploadingAttachments || _editingMessage != null) return;
+    _voiceWillCancel = false;
+    await v.start();
+  }
+
+  void _updateVoiceDrag(double dy) {
+    final v = _voice;
+    if (v == null || !v.isRecording) return;
+    final willCancel = dy < -60; // vuốt lên quá ngưỡng = huỷ
+    if (willCancel != _voiceWillCancel) setState(() => _voiceWillCancel = willCancel);
+  }
+
+  Future<void> _endVoice({bool forceSend = false}) async {
+    final v = _voice;
+    if (v == null) return;
+    if (_voiceWillCancel && !forceSend) {
+      await v.cancelRecording();
+      if (mounted) setState(() => _voiceWillCancel = false);
+      return;
+    }
+    final rec = await v.stop();
+    if (mounted) setState(() => _voiceWillCancel = false);
+    if (rec != null) await _onVoiceRecorded(rec);
+  }
+
+  Future<void> _cancelVoice() async {
+    await _voice?.cancelRecording();
+    if (mounted) setState(() => _voiceWillCancel = false);
+  }
+
+  Future<void> _onVoiceRecorded(VoiceRecording rec) async {
+    if (_isUploadingAttachments) return;
+    setState(() => _isUploadingAttachments = true);
+    List<int> bytes;
+    try {
+      bytes = await File(rec.path).readAsBytes();
+    } catch (_) {
+      bytes = const [];
+    }
+    unawaited(File(rec.path).delete().then((_) {}, onError: (_) {}));
+    if (bytes.isEmpty) {
+      if (mounted) setState(() => _isUploadingAttachments = false);
+      _snack('Không đọc được đoạn ghi âm.', error: true);
+      return;
+    }
+    final res = await _backend.uploadVoice(bytes: bytes, fileName: voiceFileName(), contentType: kVoiceContentType);
+    if (!mounted) return;
+    final a = res.attachment;
+    setState(() {
+      _isUploadingAttachments = false;
+      if (a != null && !_pendingAttachments.any((x) => x.id == a.id)) _pendingAttachments.add(a);
+    });
+    if (a == null) {
+      _snack(res.error ?? 'Không gửi được tin nhắn thoại.', error: true);
+      return;
+    }
+    await _sendMessage();
   }
 
   /// Chọn người trong danh bạ rồi gửi ngay thành danh thiếp (như Zalo).
@@ -1539,6 +1638,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _reloadTimer?.cancel();
     _stopTypingTimer?.cancel();
     _flashTimer?.cancel();
+    _voiceTick?.cancel();
+    _voice?.removeListener(_onVoicePhaseChanged);
+    _voice?.dispose();
     for (final t in _typingTimers.values) {
       t.cancel();
     }
@@ -2409,6 +2511,75 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   /// Nhóm đã tắt quyền gửi tin của thành viên: thành viên thường không soạn được tin (trưởng/phó nhóm vẫn gửi).
   bool get _postLocked => _conv.kind == 'group' && !chatMayPost(_conv.myRole, _conv.groupSettings);
 
+  /// Nút 🎤 nhấn giữ để ghi âm (giữ nguyên element qua Key để cử chỉ nhấn-giữ không đứt khi ô soạn đổi thành dải ghi âm).
+  Widget _voiceMicButton(VoiceRecorderController v) {
+    final recording = v.isRecording;
+    final cancel = _voiceWillCancel;
+    final bg = recording ? (cancel ? WebPalette.danger400Xef4444 : ChatMine.bg(context)) : Colors.transparent;
+    return GestureDetector(
+      key: const Key('chatVoiceMic'),
+      behavior: HitTestBehavior.opaque,
+      onLongPressStart: (_) => unawaited(_startVoice()),
+      onLongPressMoveUpdate: (d) => _updateVoiceDrag(d.localOffsetFromOrigin.dy),
+      onLongPressEnd: (_) => unawaited(_endVoice()),
+      onLongPressCancel: () => unawaited(_cancelVoice()),
+      child: Semantics(
+        button: true,
+        label: 'Nhấn giữ để ghi âm',
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
+          child: Icon(
+            cancel ? LucideIcons.trash2 : LucideIcons.mic,
+            size: 22,
+            color: recording ? Colors.white : WebPalette.neutral600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Dải hiện lúc đang ghi âm (chấm đỏ nhấp nháy · mm:ss · gợi ý thả/huỷ · nút bỏ).
+  Widget _voiceRecordingBar(VoiceRecorderController v) {
+    final cancel = _voiceWillCancel;
+    final secs = v.elapsed.inSeconds;
+    final time = '${(secs ~/ 60).toString().padLeft(2, '0')}:${(secs % 60).toString().padLeft(2, '0')}';
+    return Container(
+      key: const Key('chatVoiceRecordingBar'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: cancel ? WebPalette.danger50Xfef2f2 : WebPalette.neutral100,
+        borderRadius: BorderRadius.circular(24),
+        border: cancel ? Border.all(color: WebPalette.danger400Xef4444) : null,
+      ),
+      child: Row(
+        children: [
+          Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: WebPalette.danger400Xef4444)),
+          const SizedBox(width: 10),
+          Text(time, key: const Key('chatVoiceTimer'), style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.neutral900, fontSize: 14)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              cancel ? 'Thả để huỷ' : 'Thả để gửi · vuốt lên để huỷ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: cancel ? WebPalette.danger600Xb91c1c : WebPalette.neutral500),
+            ),
+          ),
+          InkWell(
+            key: const Key('chatVoiceCancel'),
+            onTap: () => unawaited(_cancelVoice()),
+            borderRadius: BorderRadius.circular(16),
+            child: const Padding(padding: EdgeInsets.all(4), child: Icon(LucideIcons.trash2, size: 18, color: WebPalette.neutral500)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildComposer() {
     final lockedReason = _backend.composerLockedReason;
     if (lockedReason != null) {
@@ -2435,6 +2606,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
     final hasReply = _replyTo != null;
     final hasEdit = _editingMessage != null;
+    // Tin nhắn thoại: nút 🎤 (nhấn giữ) hiện khi nguồn hỗ trợ và không ở chế độ sửa; đang ghi thì ô soạn đổi thành dải ghi âm.
+    final voice = _voice;
+    final recording = voice != null && voice.isActive;
     final cardHooks = _cardHooks;
     final hashRefs = cardHooks != null && cardHooks.supportsHashRefs;
     final staffPeople = context.watch<ChatProvider>().people;
@@ -2504,7 +2678,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             child: Row(
               children: [
                 // Ảnh / tệp / danh thiếp gom vào MỘT nút ba chấm (như Zalo): bấm mới hiện các chức năng, ô soạn tin gọn.
-                if (!hasEdit)
+                if (!hasEdit && !recording)
                   IconButton(
                     icon: _isUploadingAttachments
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
@@ -2514,7 +2688,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     onPressed: _isUploadingAttachments ? null : _openComposerMenu,
                   ),
                 // Gắn đơn hàng / chứng từ ERP (#) ở nguồn có thẻ nghiệp vụ.
-                if (!hasEdit && hashRefs)
+                if (!hasEdit && !recording && hashRefs)
                   IconButton(
                     key: const Key('chatHashRefButton'),
                     tooltip: 'Gắn đơn hàng, chứng từ (#)',
@@ -2522,60 +2696,68 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     onPressed: () => _openHashPicker(),
                     icon: const Text('#', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: WebPalette.neutral600)),
                   ),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(color: widget.look?.composerField ?? WebPalette.neutral100, borderRadius: BorderRadius.circular(24)),
-                    child: TextField(
-                      controller: _textController,
-                      focusNode: _focusNode,
-                      minLines: 1,
-                      maxLines: 6,
-                      textInputAction: TextInputAction.newline,
-                      onSubmitted: (_) => _sendMessage(),
-                      onTap: () {
-                        if (_showEmoji) setState(() => _showEmoji = false);
-                      },
-                      contentInsertionConfiguration: (_backend.pasteImageTypes.isEmpty || hasEdit)
-                          ? null
-                          : ContentInsertionConfiguration(
-                              allowedMimeTypes: _backend.pasteImageTypes.toList(),
-                              onContentInserted: _onContentInserted,
+                if (recording)
+                  Expanded(child: _voiceRecordingBar(voice))
+                else
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(color: widget.look?.composerField ?? WebPalette.neutral100, borderRadius: BorderRadius.circular(24)),
+                      child: TextField(
+                        controller: _textController,
+                        focusNode: _focusNode,
+                        minLines: 1,
+                        maxLines: 6,
+                        textInputAction: TextInputAction.newline,
+                        onSubmitted: (_) => _sendMessage(),
+                        onTap: () {
+                          if (_showEmoji) setState(() => _showEmoji = false);
+                        },
+                        contentInsertionConfiguration: (_backend.pasteImageTypes.isEmpty || hasEdit)
+                            ? null
+                            : ContentInsertionConfiguration(
+                                allowedMimeTypes: _backend.pasteImageTypes.toList(),
+                                onContentInserted: _onContentInserted,
+                              ),
+                        decoration: InputDecoration(
+                          suffixIcon: IconButton(
+                            tooltip: _showEmoji ? 'Bàn phím' : 'Biểu tượng cảm xúc',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _toggleEmoji,
+                            icon: Icon(
+                              _showEmoji ? LucideIcons.keyboard : LucideIcons.smile,
+                              size: 21,
+                              color: _showEmoji ? WebPalette.info500 : WebPalette.neutral500,
                             ),
-                      decoration: InputDecoration(
-                        suffixIcon: IconButton(
-                          tooltip: _showEmoji ? 'Bàn phím' : 'Biểu tượng cảm xúc',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: _toggleEmoji,
-                          icon: Icon(
-                            _showEmoji ? LucideIcons.keyboard : LucideIcons.smile,
-                            size: 21,
-                            color: _showEmoji ? WebPalette.info500 : WebPalette.neutral500,
                           ),
+                          hintText: hasEdit
+                              ? 'Chỉnh sửa nội dung...'
+                              : (_backend.composerHint ?? (hasReply ? 'Nhập câu trả lời...' : (cardHooks?.hashComposerHint ?? 'Nhập tin nhắn hoặc gõ @...'))),
+                          hintMaxLines: 1,
+                          hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
                         ),
-                        hintText: hasEdit
-                            ? 'Chỉnh sửa nội dung...'
-                            : (_backend.composerHint ?? (hasReply ? 'Nhập câu trả lời...' : (cardHooks?.hashComposerHint ?? 'Nhập tin nhắn hoặc gõ @...'))),
-                        hintMaxLines: 1,
-                        hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                     ),
                   ),
-                ),
                 const SizedBox(width: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    // Nút gửi như web: nền màu chủ đạo của công ty, icon màu tương phản.
-                    color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
+                // 🎤 nhấn giữ để ghi (giữ nguyên element qua Key để cử chỉ nhấn-giữ không đứt khi ô soạn đổi thành dải ghi âm).
+                if (voice != null && !hasEdit) _voiceMicButton(voice),
+                if (!recording) ...[
+                  if (voice != null && !hasEdit) const SizedBox(width: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      // Nút gửi như web: nền màu chủ đạo của công ty, icon màu tương phản.
+                      color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
+                    ),
+                    child: IconButton(
+                      icon: Icon(hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
+                      onPressed: _sendMessage,
+                    ),
                   ),
-                  child: IconButton(
-                    icon: Icon(hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
-                    onPressed: _sendMessage,
-                  ),
-                ),
+                ],
               ],
             ),
           ),
