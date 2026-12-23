@@ -20,6 +20,7 @@ import '../chat/connect_quick_replies.dart';
 import '../chat/connect_saved_messages.dart';
 import '../crm/connect_crm_dashboard_screen.dart';
 import '../crm/connect_erp_chat_binding.dart';
+import '../work/connect_work_thread.dart';
 import 'connect_case_banner.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_staff_actions.dart';
@@ -47,7 +48,7 @@ Future<void> openConnectStaffThread(
   final open = onOpenConversation ?? (String id) => openConnectStaffThreadById(context, id, inbox: repo, chat: chatRepo, onChanged: onChanged);
   final navigator = Navigator.of(context);
   final canManage = ConnectInboxAccess.canManage(auth);
-  late final ConnectChatThreadBackend backend;
+  late final ConnectStaffWorkThreadBackend backend;
   // Thông tin khách: đổi tên gợi nhớ / tắt thông báo thì đầu khung cập nhật; ẩn / xoá hội thoại thì đóng luôn khung chat.
   Future<void> openInfo(BuildContext ctx) => showConnectInboxDetailSheet(
     ctx,
@@ -64,7 +65,9 @@ Future<void> openConnectStaffThread(
     selfId: selfId,
     onHidden: () => navigator.maybePop(),
   );
-  backend = ConnectChatThreadBackend(
+  // Kênh khách phía nhân viên + "⚡ Biến thành…" (tự ẩn khi không có quyền `connect.work.create`).
+  backend = ConnectStaffWorkThreadBackend(
+    onOpenConversation: open,
     repository: chatRepo,
     conversationId: c.id,
     title: c.displayTitle,
@@ -98,6 +101,7 @@ Future<void> openConnectStaffThread(
         title: c.displayTitle,
         subtitle: c.isGroup ? 'connect.chat.members'.tr(args: {'n': c.participants.length}) : null,
         backend: backend,
+        initialMessageId: initialMessageId,
         toolsInMenu: true,
         initialMessageId: initialMessageId,
         topBanner: ConnectCaseBanner(

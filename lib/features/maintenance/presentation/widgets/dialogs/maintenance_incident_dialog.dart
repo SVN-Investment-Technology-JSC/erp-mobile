@@ -35,8 +35,8 @@ class MaintenanceIncidentPrefill {
   });
 }
 
-/// Mức ưu tiên của sự cố (web `MaintenancePriority`).
-const _incidentPriorities = ['High', 'Normal', 'Low'];
+/// Mức ưu tiên của sự cố (web `MaintenancePriority`): có Khẩn cấp (dừng máy, cần người ngay) như form sự cố web.
+const _incidentPriorities = ['Emergency', 'High', 'Normal', 'Low'];
 
 class MaintenanceIncidentDialog extends StatefulWidget {
   final String? initialAssetCode;

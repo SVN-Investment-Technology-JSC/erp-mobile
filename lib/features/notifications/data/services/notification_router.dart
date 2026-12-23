@@ -256,6 +256,7 @@ class NotificationRouter {
             'invite' => ConnectStaffView.invite,
             'settings' => ConnectStaffView.settings,
             'promotions' => ConnectStaffView.promotions,
+            'links' => ConnectStaffView.links,
             _ => ConnectStaffView.inbox,
           });
         }

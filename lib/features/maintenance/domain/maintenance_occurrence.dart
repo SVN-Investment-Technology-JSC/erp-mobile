@@ -94,7 +94,7 @@ class MaintOccurrence {
   final String? assetName;
   final String dueAt;
 
-  /// `High` | `Normal` | `Low`.
+  /// `Emergency` (chỉ sự cố, bảo trì 0013) | `High` | `Normal` | `Low`.
   final String priority;
 
   /// `planned` | `in_progress` | `dispatch_pending` | `generated` | `completed` | `failed` | `blocked`.
@@ -113,6 +113,16 @@ class MaintOccurrence {
 
   /// `procedure` | `manual` | `override`.
   final String? completionMode;
+
+  /// Sự cố từ chat khách (SVN Connect, bảo trì 0013): khách CRM, chat phiếu + tin gốc, hạn SLA, check-in hiện trường, nghiệm thu của khách.
+  final String? crmCustomerId;
+  final String? connectConversationId;
+  final String? connectMessageId;
+  final String? slaResponseDueAt;
+  final String? slaResolveDueAt;
+  final String? checkedInAt;
+  final String? checkInNote;
+  final MaintAcceptance? acceptance;
 
   const MaintOccurrence({
     required this.id,
@@ -139,10 +149,20 @@ class MaintOccurrence {
     this.completedAt,
     this.procedure,
     this.completionMode,
+    this.crmCustomerId,
+    this.connectConversationId,
+    this.connectMessageId,
+    this.slaResponseDueAt,
+    this.slaResolveDueAt,
+    this.checkedInAt,
+    this.checkInNote,
+    this.acceptance,
   });
 
   factory MaintOccurrence.fromJson(Map<String, dynamic> j) {
     final proc = j['procedure'];
+    final connect = j['connect'] is Map ? Map<String, dynamic>.from(j['connect'] as Map) : const <String, dynamic>{};
+    final acceptance = j['acceptance'];
     return MaintOccurrence(
       id: _str(j['id']) ?? '',
       kind: _str(j['kind']) ?? 'preventive',
@@ -168,13 +188,66 @@ class MaintOccurrence {
       completedAt: _str(j['completedAt']),
       procedure: proc is Map ? MaintProcedureSummary.fromJson(Map<String, dynamic>.from(proc)) : null,
       completionMode: _str(j['completionMode']),
+      crmCustomerId: _str(j['crmCustomerId']),
+      connectConversationId: _str(connect['conversationId']),
+      connectMessageId: _str(connect['messageId']),
+      slaResponseDueAt: _str(j['slaResponseDueAt']),
+      slaResolveDueAt: _str(j['slaResolveDueAt']),
+      checkedInAt: _str(j['checkedInAt']),
+      checkInNote: _str(j['checkInNote']),
+      acceptance: acceptance is Map ? MaintAcceptance.fromJson(Map<String, dynamic>.from(acceptance)) : null,
     );
   }
 
   bool get isIncident => kind == 'incident';
 
+  /// Có phần "Khách hàng & SLA" ở chi tiết phiếu (web `IncidentCustomerPanel`): sự cố gắn chat khách / có SLA / check-in / nghiệm thu.
+  bool get hasCustomerPanel =>
+      isIncident && (connectConversationId != null || slaResolveDueAt != null || checkedInAt != null || acceptance != null || crmCustomerId != null);
+
+  /// Người được giao (hoặc quản trị Bảo trì) check-in được khi phiếu chưa xong; máy chủ kiểm lại đúng người.
+  bool canCheckIn({required String? userId, required bool canManage}) =>
+      isIncident && status != 'completed' && (canManage || (userId != null && assigneeId != null && assigneeId!.toLowerCase() == userId.toLowerCase()));
+
   /// Thiết bị như web: "Tên (Mã)" hoặc chỉ mã.
   String get assetLabel => assetName != null ? '$assetName ($assetCode)' : assetCode;
+}
+
+/// Kết quả nghiệm thu của khách qua thẻ "Báo cáo xử lý" trong chat (web `MaintenanceIncidentAcceptance`).
+class MaintAcceptance {
+  /// `accepted` | `rejected`.
+  final String decision;
+  final String? note;
+  final String? byName;
+  final String at;
+
+  const MaintAcceptance({required this.decision, required this.at, this.note, this.byName});
+
+  bool get accepted => decision == 'accepted';
+
+  factory MaintAcceptance.fromJson(Map<String, dynamic> j) =>
+      MaintAcceptance(decision: _str(j['decision']) ?? 'accepted', note: _str(j['note']), byName: _str(j['byName']), at: _str(j['at']) ?? '');
+}
+
+/// Mức ưu tiên theo web `MAINTENANCE_PRIORITIES`, gấp nhất trước; `Emergency` (Khẩn cấp) chỉ dành cho sự cố.
+const List<String> maintPriorities = ['Emergency', 'High', 'Normal', 'Low'];
+
+/// Hạng gấp (nhỏ là gấp hơn; giá trị lạ xếp như Thường), web `MAINTENANCE_PRIORITY_RANK`.
+int maintPriorityUrgency(String p) => switch (p) { 'Emergency' => 0, 'High' => 1, 'Low' => 3, _ => 2 };
+
+/// "SLA còn 3h12" / "Quá hạn SLA 25 phút" (như thẻ phiếu trong chat, web `slaText`); xong hoặc không có hạn → null.
+String? maintSlaText(String? dueAt, {DateTime? now, bool done = false}) {
+  if (dueAt == null || dueAt.isEmpty || done) return null;
+  final due = DateTime.tryParse(dueAt);
+  if (due == null) return null;
+  final diff = ((due.millisecondsSinceEpoch - (now ?? DateTime.now()).millisecondsSinceEpoch) / 60000).round();
+  final m = diff.abs();
+  final span = m < 60
+      ? '$m phút'
+      : m >= 1440
+          ? '${m ~/ 1440} ngày${(m % 1440) ~/ 60 > 0 ? ' ${(m % 1440) ~/ 60}h' : ''}'
+          : '${m ~/ 60}h${(m % 60).toString().padLeft(2, '0')}';
+  return diff >= 0 ? 'SLA còn $span' : 'Quá hạn SLA $span';
 }
 
 /// Một dòng lịch sử thao tác của phiếu (web `OccurrenceEvent`).

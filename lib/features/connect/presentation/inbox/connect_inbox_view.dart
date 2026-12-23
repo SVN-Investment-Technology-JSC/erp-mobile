@@ -8,6 +8,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
+import '../../data/connect_work_api.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_list_tile.dart';
@@ -21,6 +22,7 @@ import '../../data/connect_crm_services.dart';
 import '../crm/connect_promotion_composer_screen.dart';
 import 'connect_staff_actions.dart';
 import 'connect_staff_thread.dart';
+import '../work/connect_work_hub.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -36,8 +38,8 @@ Color connectStatusColor(ConnectInboxStatus s) => switch (s) {
   ConnectInboxStatus.resolved => WebPalette.success500,
 };
 
-/// Điểm vào của khu Khách hàng (đồng bộ web `/customers?view=`): hộp thư (mặc định), danh bạ khách, mời khách, cài đặt.
-enum ConnectStaffView { inbox, customers, invite, settings, promotions }
+/// Điểm vào của khu Khách hàng (đồng bộ web `/customers?view=`): hộp thư (mặc định), danh bạ khách, mời khách, cài đặt, khuyến mãi, Hub "Liên kết từ chat".
+enum ConnectStaffView { inbox, customers, invite, settings, promotions, links }
 
 /// Ba nhóm xem của danh sách khách (như thiết kế): Của tôi / Chờ nhận / Tất cả.
 enum ConnectInboxScope { mine, waiting, all }
@@ -80,6 +82,9 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
   bool _canPromote = false;
   int _loadSeq = 0;
 
+  /// Có quyền "Biến thành…" (`connect.work.create`): hiện nút Hub "Liên kết từ chat".
+  bool _workHub = false;
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +100,9 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
     ConnectCrmServices.instance.staff.capabilities().then((c) {
       if (mounted && c.crmAvailable && c.canSendPromotions != _canPromote) setState(() => _canPromote = c.canSendPromotions);
     }).catchError((Object _) {});
+    ConnectWork.capabilities().then((caps) {
+      if (mounted && (caps != null) != _workHub) setState(() => _workHub = caps != null);
+    });
     if (widget.initialView != ConnectStaffView.inbox) WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialView());
   }
 
@@ -120,10 +128,19 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
       case ConnectStaffView.promotions:
         // Màn tự kiểm quyền `connect.promotion.send` (không có quyền: báo, không gửi được).
         openConnectPromotionComposer(context);
+      case ConnectStaffView.links:
+        _openWorkHub();
       case ConnectStaffView.inbox:
         break;
     }
   }
+
+  /// Hub "Liên kết từ chat" (mẫu màn 18): bấm dòng mở đúng tin gốc trong khung chat.
+  Future<void> _openWorkHub() => Navigator.of(context).push<void>(MaterialPageRoute(
+    builder: (ctx) => ConnectWorkHubScreen(
+      onOpen: (link) => openConnectStaffThreadById(ctx, link.conversationId, inbox: _inbox, chat: _chat, initialMessageId: link.messageId, onChanged: () => unawaited(_load(silent: true))),
+    ),
+  ));
 
   void _openCustomers() => showConnectCustomers(context, onOpenConversation: _openById, tenantName: _tenantLabel);
 
@@ -352,6 +369,14 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                   },
                 ),
               ),
+              if (_workHub)
+                IconButton(
+                  key: const Key('inboxWorkHub'),
+                  tooltip: 'connect.work.hub_title'.tr(),
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  icon: Icon(LucideIcons.link2, color: p.muted),
+                  onPressed: _openWorkHub,
+                ),
               PopupMenuButton<String>(
                 key: const Key('inboxMore'),
                 tooltip: '',

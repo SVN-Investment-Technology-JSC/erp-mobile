@@ -15,6 +15,7 @@ import '../../data/models/chat_models.dart';
 import '../../domain/chat_reply_logic.dart';
 import '../widgets/components/chat_attachment_widgets.dart' show ChatAttachmentUrlLoader, ChatReplyThumb;
 import 'chat_composer_menu_logic.dart';
+import 'chat_thread_message_hooks.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -625,6 +626,8 @@ void showChatMessageActionSheet(
   void Function(List<ChatAttachment> attachments)? onDownload,
   /// Ảnh/tệp đang được nhấn giữ trong tin (album): khung xem trước ghi rõ "Ảnh 2/5"; nơi gọi cho "Trả lời" trả lời đúng ảnh đó.
   ChatAttachment? focusAttachment,
+  /// Mục riêng của nguồn chat ([ChatThreadMessageHooks]), đứng đầu menu (vd. "⚡ Biến thành…").
+  List<ChatMessageExtraAction> extraActions = const [],
 }) {
   final downloadLabel = onDownload == null ? null : chatDownloadActionLabel(msg);
   String? myCurrentReaction;
@@ -759,6 +762,19 @@ void showChatMessageActionSheet(
               ),
               child: Column(
                 children: [
+                  for (final a in extraActions) ...[
+                    _ActionMenuItem(
+                      key: a.key,
+                      icon: a.icon ?? LucideIcons.zap,
+                      leading: a.leading,
+                      title: a.title,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        a.onTap();
+                      },
+                    ),
+                    const Divider(height: 1, indent: 48),
+                  ],
                   if (showReply) ...[
                     _ActionMenuItem(
                       icon: LucideIcons.reply,
@@ -955,9 +971,12 @@ class _ReactionOption extends StatelessWidget {
 }
 
 class _ActionMenuItem extends StatelessWidget {
-  const _ActionMenuItem({required this.icon, required this.title, required this.onTap, this.color});
+  const _ActionMenuItem({super.key, required this.icon, required this.title, required this.onTap, this.color, this.leading});
 
   final IconData icon;
+
+  /// Biểu tượng chữ (emoji) thay cho [icon].
+  final String? leading;
   final String title;
   final VoidCallback onTap;
   final Color? color;
@@ -972,7 +991,10 @@ class _ActionMenuItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: itemColor),
+            if (leading != null)
+              SizedBox(width: 20, child: Text(leading!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)))
+            else
+              Icon(icon, size: 20, color: itemColor),
             const SizedBox(width: 14),
             Text(
               title,

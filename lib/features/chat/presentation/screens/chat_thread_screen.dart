@@ -38,6 +38,7 @@ import '../widgets/sheets/group_info_sheet.dart';
 import '../../domain/chat_group_logic.dart';
 import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_card_hooks.dart';
+import '../thread/chat_thread_message_hooks.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/chat_message_menu_extended.dart';
 import '../thread/core_chat_thread_backend.dart';
@@ -2138,6 +2139,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       );
     }
 
+    // Nguồn có chỗ cắm cho từng tin (kênh khách phía nhân viên: "⚡ Biến thành…", viền gợi ý, chip bản ghi).
+    final msgHooks = _backend is ChatThreadMessageHooks ? _backend as ChatThreadMessageHooks : null;
+    final highlighted = msgHooks?.highlightMessage(msg) ?? false;
+    final footer = msgHooks?.buildMessageFooter(context, msg, isMe: isMe);
+
     // [focus]: ảnh/tệp đang được nhấn giữ trong tin (album): "Trả lời" trả lời đúng ảnh đó.
     void openActions([ChatAttachment? focus]) => _backend.extendedMessageMenu
         ? unawaited(_openExtendedMenu(msg, isMe: isMe, myUserId: myUserId, focus: focus))
@@ -2177,6 +2183,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         onRemind: () => _backend.openReminders(context, message: msg),
         onEdit: () => _startEdit(msg),
         onRecall: () => _handleRecall(msg),
+        extraActions: msgHooks?.extraMessageActions(context, msg) ?? const [],
       );
 
     return Padding(
@@ -2250,9 +2257,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           offset: const Offset(0, 2),
                         ),
                       ],
-                      // Tin đang mở menu nhấn giữ (mẫu màn 12): viền vàng; nếu không thì theo "look" của khung.
+                      // Viền vàng: tin đang mở menu nhấn giữ (mẫu màn 12, 3px) hoặc tin của khách có từ khoá gợi ý "Biến thành…"
+                      // (mẫu màn 15, 2.5px); nếu không thì theo "look" của khung.
                       border: _menuMessageId == msg.id
                           ? Border.all(color: WebPalette.primary500Xfbbf24, width: 3)
+                          : highlighted
+                          ? Border.all(color: WebPalette.primary500Xfbbf24, width: 2.5)
                           : (isMe || widget.look?.otherBubbleBorder == false ? null : Border.all(color: WebPalette.neutral200)),
                     ),
                     child: Column(
@@ -2327,6 +2337,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     if (!isMe) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
                   ],
                 ),
+                ?footer,
 
                 // Reactions display capsule under the bubble
                 ChatReactionsDisplay(

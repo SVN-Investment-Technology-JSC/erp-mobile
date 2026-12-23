@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../data/models/maintenance_models.dart';
 import '../../../../../core/theme/colors.dart';
 import '../dialogs/maintenance_incident_dialog.dart';
+import '../maintenance_ui.dart' show maintPriorityColor, maintPriorityLabel;
+import '../../../domain/maintenance_occurrence.dart' show maintPriorities, maintPriorityUrgency, maintSlaText;
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -34,7 +36,7 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
 
   List<MaintenanceIncident> get _filteredIncidents {
     return widget.incidents.where((inc) {
-      if (_priorityFilter != 'ALL' && inc.severity.toUpperCase() != _priorityFilter) return false;
+      if (_priorityFilter != 'ALL' && inc.severity.toUpperCase() != _legacySeverity(_priorityFilter)) return false;
       if (_statusFilter != 'ALL') {
         final status = inc.status.toLowerCase();
         final filter = _statusFilter.toLowerCase();
@@ -58,8 +60,23 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
     }).toList();
   }
 
+  /// Sự cố kiểu cũ (`severity`) theo mức đang lọc.
+  static String _legacySeverity(String priority) => switch (priority) { 'Emergency' || 'High' => 'CRITICAL', 'Low' => 'LOW', _ => 'MEDIUM' };
+
+  /// Phiếu đã lọc, gấp trước (Khẩn cấp → Cao → Thường → Thấp, web `MAINTENANCE_PRIORITY_RANK`), giữ thứ tự máy chủ trong cùng mức.
   List<Map<String, dynamic>> get _filteredOccurrences {
+    final list = _matchingOccurrences;
+    final indexed = [for (var i = 0; i < list.length; i++) (i, list[i])];
+    indexed.sort((a, b) {
+      final r = maintPriorityUrgency('${a.$2['priority'] ?? ''}') - maintPriorityUrgency('${b.$2['priority'] ?? ''}');
+      return r != 0 ? r : a.$1 - b.$1;
+    });
+    return [for (final e in indexed) e.$2];
+  }
+
+  List<Map<String, dynamic>> get _matchingOccurrences {
     return widget.occurrences.where((occ) {
+      if (_priorityFilter != 'ALL' && (occ['priority'] ?? 'Normal').toString() != _priorityFilter) return false;
       if (_kindFilter != 'ALL') {
         final kind = (occ['kind'] ?? '').toString();
         if (kind != _kindFilter) return false;
@@ -198,11 +215,11 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
               child: _buildDropdown(
                 value: _priorityFilter,
                 hint: 'Tất cả mức ưu tiên',
-                items: const [
-                  DropdownMenuItem(value: 'ALL', child: Text('Tất cả mức ưu tiên', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'CRITICAL', child: Text('Khẩn cấp / Cao', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'MEDIUM', child: Text('Trung bình', overflow: TextOverflow.ellipsis)),
-                  DropdownMenuItem(value: 'LOW', child: Text('Thấp', overflow: TextOverflow.ellipsis)),
+                // Như web `PRIORITY_OPTIONS`: Mọi mức ưu tiên, Khẩn cấp, Cao, Thường, Thấp.
+                items: [
+                  const DropdownMenuItem(value: 'ALL', child: Text('Mọi mức ưu tiên', overflow: TextOverflow.ellipsis)),
+                  for (final p in maintPriorities)
+                    DropdownMenuItem(value: p, child: Text(maintPriorityLabel(p), overflow: TextOverflow.ellipsis)),
                 ],
                 onChanged: (val) => setState(() => _priorityFilter = val ?? 'ALL'),
               ),
@@ -394,6 +411,8 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
     final assetCode = occ['assetCode']?.toString() ?? '';
     final title = occ['title']?.toString() ?? occ['name']?.toString() ?? 'Phiếu công tác bảo trì';
     final status = occ['status']?.toString() ?? 'OPEN';
+    final priority = occ['priority']?.toString();
+    final sla = occ['kind'] == 'incident' ? maintSlaText(occ['slaResolveDueAt']?.toString(), done: status == 'completed') : null;
 
     final card = Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -431,6 +450,20 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
             title,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
           ),
+          if (priority != null || sla != null) ...[
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (priority != null)
+                Container(
+                  key: Key('occPriority-${occ['id']}'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: maintPriorityColor(priority).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                  child: Text(maintPriorityLabel(priority), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: maintPriorityColor(priority))),
+                ),
+              if (sla != null)
+                Text(sla, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sla.startsWith('Quá hạn') ? WebPalette.danger600Xb91c1c : WebPalette.warning800X92400e)),
+            ]),
+          ],
         ],
       ),
     );
