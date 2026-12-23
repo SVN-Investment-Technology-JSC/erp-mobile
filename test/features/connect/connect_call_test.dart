@@ -197,7 +197,8 @@ void main() {
       expect((await a.decline('call-1')).error, 'done');
       expect((await a.config())!.enabled, isTrue);
       expect((await a.ringing()).single.call.callId, 'call-1');
-      expect((await a.add('call-1', ['x'])).error, 'not_supported', reason: 'cuộc gọi khách không mời thêm người');
+      // "👥 Thêm người" (đợt 23/12): máy chủ cũ không có route `calls/:id/add` → không mời được (không ném).
+      expect((await a.add('call-1', ['x'])).ok, isFalse);
     });
 
     test('mất mạng: báo "chưa kết nối" để bộ điều khiển thử lại', () async {
