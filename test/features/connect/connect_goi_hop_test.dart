@@ -1,3 +1,4 @@
+// web_theme_codemod: bỏ qua tệp (test so đúng mã màu xanh cố định của mẫu phía khách).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
