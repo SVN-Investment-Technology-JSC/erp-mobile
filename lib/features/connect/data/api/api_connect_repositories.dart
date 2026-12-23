@@ -11,6 +11,7 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_api_client.dart';
 import 'connect_http.dart';
+import 'connect_message_actions_api.dart';
 import 'connect_parsers.dart';
 import 'connect_realtime.dart';
 import 'staff_connect_api.dart';
@@ -409,8 +410,9 @@ class _NoSession implements ConnectSessionAccess {
   Future<CustomerSession?> refresh(CustomerSession expired) async => null;
 }
 
-class ApiConnectChatRepository implements ConnectChatRepository {
+class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectChatRepository {
   ApiConnectChatRepository(this.t, {ConnectGroupLinkStore? linkStore}) : _links = linkStore ?? ConnectGroupLinkStore();
+  @override
   final ConnectChatTransport t;
 
   /// Chữ link mời nhóm đã tạo trên máy (mã gốc chỉ trả một lần).

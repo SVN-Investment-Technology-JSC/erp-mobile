@@ -77,6 +77,8 @@ ConnectMessage parseMessage(Object? raw) {
     isEdited: j['isEdited'] == true,
     isDeleted: j['isDeleted'] == true,
     call: j['kind'] == 'call' && j['call'] is Map ? asMap(j['call']) : null,
+    saved: j['saved'] == true,
+    senderName: str(j['senderName']),
   );
 }
 

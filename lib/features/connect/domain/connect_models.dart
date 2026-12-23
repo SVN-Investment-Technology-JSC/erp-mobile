@@ -381,7 +381,15 @@ class ConnectMessage {
     this.isEdited = false,
     this.isDeleted = false,
     this.call,
+    this.saved = false,
+    this.senderName,
   });
+
+  /// Người xem đã lưu tin này ("⭐ Lưu tin nhắn", máy chủ trả `saved: true`).
+  final bool saved;
+
+  /// Tên người gửi như người xem thấy (tin đã lưu / kết quả tìm); null ở trang tin thường.
+  final String? senderName;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -412,6 +420,7 @@ class ConnectMessage {
     bool? isEdited,
     bool? isDeleted,
     List<ConnectAttachment>? attachments,
+    bool? saved,
   }) => ConnectMessage(
     id: id,
     conversationId: conversationId,
@@ -430,6 +439,8 @@ class ConnectMessage {
     isEdited: isEdited ?? this.isEdited,
     isDeleted: isDeleted ?? this.isDeleted,
     call: call,
+    saved: saved ?? this.saved,
+    senderName: senderName,
   );
 }
 
