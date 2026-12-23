@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,11 +8,15 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../call/connect_call_buttons.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/connect_crm_services.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../chat/connect_chat_thread_backend.dart';
+import '../crm/connect_crm_dashboard_screen.dart';
+import '../crm/connect_erp_chat_binding.dart';
 import 'connect_case_banner.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_staff_actions.dart';
@@ -68,6 +74,15 @@ Future<void> openConnectStaffThread(
     onLeftGroup: () => navigator.maybePop(),
     // Chat 1-1: bấm tên ở đầu khung mở "Thông tin khách" (như bấm tên chat nội bộ).
     onDirectInfo: (ctx, _) => openInfo(ctx),
+    // Thẻ nghiệp vụ ERP + "# để gắn chứng từ"; "Xem chi tiết" mở bảng điều khiển đơn hàng của khách (màn 28).
+    erp: ConnectErpChatBinding(
+      side: 'staff',
+      cards: ConnectCrmServices.instance.staffCards,
+      onOpenPath: (ctx, path) {
+        final crm = parseStaffCrmPath(path);
+        if (crm != null) unawaited(openCrmDashboard(ctx, crmCustomerId: crm.crmCustomerId, initialOrderId: crm.orderId, onOpenConversation: open));
+      },
+    ),
   );
   await navigator.push<void>(
     MaterialPageRoute(

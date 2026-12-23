@@ -164,6 +164,15 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                         const SizedBox(height: 6),
                         Text(inviter, key: const Key('inviteInviter'), textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: p.muted)),
                       ],
+                      if ((preview?.crmCustomerLabel ?? '').trim().isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Mã mời gắn sẵn với khách hàng trong ERP (${preview!.crmCustomerLabel!.trim()})',
+                          key: const Key('inviteCrmLabel'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: p.muted),
+                        ),
+                      ],
                       const SizedBox(height: 28),
                       TextField(
                         key: const Key('inviteNameField'),

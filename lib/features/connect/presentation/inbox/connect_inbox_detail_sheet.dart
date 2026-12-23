@@ -11,6 +11,7 @@ import '../chat/connect_group_avatar.dart';
 import '../chat/connect_group_info_screen.dart';
 import '../chat/connect_shared_media.dart';
 import '../connect_style.dart';
+import '../crm/connect_erp_profile_section.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
 import 'connect_staff_actions.dart';
 import 'connect_staff_widgets.dart';
@@ -447,6 +448,10 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           ],
         ),
         const SizedBox(height: 14),
+
+        // Hồ sơ ERP (mẫu màn 7): khách hàng CRM đã gắn, công nợ, đơn mở, Bảng đơn hàng, quyền khách; chưa gắn thì "Gắn khách hàng CRM".
+        if (_directCustomer != null)
+          ErpProfileSection(customerId: _directCustomer!.id, conversationId: _id, onOpenConversation: widget.onOpenConversation, onChanged: widget.onChanged),
 
         // Ghi chú nội bộ: chỉ nhân viên thấy.
         ChatInfoCollapsible(
