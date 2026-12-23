@@ -17,6 +17,7 @@ import 'connect_notify_prompt.dart';
 import 'customer_inbox_controller.dart';
 import 'customer_shell.dart';
 import 'customer_shell_slots.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Một dòng vùng "Công việc" khi tài khoản làm việc với ≥ 2 doanh nghiệp (sơ đồ: POSO "Hệ thống điện mặt trời mái nhà…", SAVINA "Thí nghiệm…").
 /// Gộp từ ví phiên trên máy (số chưa đọc / tin cuối lấy trực tiếp từ danh sách hội thoại) và `account/companies` (doanh nghiệp đã nối với
@@ -211,7 +212,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     return PopupMenuButton<String>(
       key: const Key('customerListMore'),
       tooltip: 'Thêm',
-      icon: const Icon(Icons.more_vert, color: Cx.primaryText),
+      icon: const Icon(LucideIcons.ellipsisVertical, color: Cx.primaryText),
       onSelected: (v) {
         if (v == 'saved') unawaited(openCustomerSavedMessages(context));
       },
