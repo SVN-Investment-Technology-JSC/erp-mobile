@@ -174,6 +174,7 @@ class CallTimings {
     this.remoteConnectWait = const Duration(seconds: 10),
     this.remoteRetryDelay = const Duration(milliseconds: 400),
     this.meetingConnectWait = const Duration(seconds: 12),
+    this.meetingWaitRetry = const Duration(seconds: 5),
     this.acceptWait = const Duration(seconds: 12),
     this.answerPoll = const Duration(seconds: 3),
     this.signalTimeout = const Duration(seconds: 5),
@@ -199,6 +200,9 @@ class CallTimings {
 
   /// Vào họp khi socket chưa nối: thử lại tối đa chừng này.
   final Duration meetingConnectWait;
+
+  /// Phòng họp của khách SVN Connect chưa có nhân viên (`not_started`): thử lại sau chừng này (web: 5 giây).
+  final Duration meetingWaitRetry;
 
   /// Nhận cuộc gọi qua REST mà mạng chập chờn: thử lại tối đa chừng này rồi báo "Không kết nối được".
   final Duration acceptWait;
@@ -908,6 +912,8 @@ class CallController extends ChangeNotifier {
       ack = await _api.invite(intent.conversationId!, intent.media);
     }
     if (_disposed) return;
+    // Người dùng đã thôi chờ phòng họp (bấm Rời lúc "Đang chờ nhân viên vào phòng…"): màn đã đóng.
+    if (!ack.ok && ack.error == 'cancelled' && intent.isMeeting) return;
     if (!ack.ok) {
       _joiningCallId = null;
       // Gọi đi mà máy bận: hiện màn "máy bận" như điện thoại (máy chủ đã ghi thẻ cuộc gọi và báo nhỡ cho người bận), không tắt lặng lẽ.
@@ -948,13 +954,40 @@ class CallController extends ChangeNotifier {
   /// trước khi báo mất mạng.
   Future<CallAck> _joinMeetingWhenConnected(String code) async {
     final clock = Stopwatch()..start();
+    _joinCancelled = false;
     var ack = await _api.joinMeeting(code);
-    while (!_disposed && !ack.ok && ack.error == 'unavailable' && clock.elapsed < _timings.meetingConnectWait) {
-      await Future<void>.delayed(_timings.remoteRetryDelay);
+    while (!_disposed && !_joinCancelled && !ack.ok) {
+      if (ack.error == 'not_started') {
+        // Phòng họp của khách SVN Connect chưa có nhân viên: chờ ("Đang chờ nhân viên vào phòng…") rồi thử lại tới khi vào được / người dùng rời.
+        if (!_waitingForHost) {
+          _waitingForHost = true;
+          _emit();
+        }
+        await Future<void>.delayed(_timings.meetingWaitRetry);
+      } else if (ack.error == 'unavailable' && clock.elapsed < _timings.meetingConnectWait) {
+        await Future<void>.delayed(_timings.remoteRetryDelay);
+      } else {
+        break;
+      }
+      if (_disposed || _joinCancelled) break;
       ack = await _api.joinMeeting(code);
+    }
+    if (_waitingForHost) {
+      _waitingForHost = false;
+      _emit();
+    }
+    if (_joinCancelled) {
+      // Vào được đúng lúc người dùng thôi chờ: rời ngay để máy chủ không giữ mình trong phòng.
+      if (ack.ok) unawaited(_api.end(ack.call!.callId));
+      return const CallAck.fail('cancelled', '');
     }
     return ack;
   }
+
+  /// Đang chờ nhân viên mở phòng họp (khách SVN Connect vào trước giờ / trước nhân viên).
+  bool get waitingForHost => _waitingForHost;
+  bool _waitingForHost = false;
+  bool _joinCancelled = false;
 
   /// Vào phòng LiveKit của [call] — lần đầu (sau khi nhận / gọi đi) hoặc vào lại giữa cuộc ([rejoin]).
   ///
@@ -1385,7 +1418,17 @@ class CallController extends ChangeNotifier {
   Future<void> hangup() async {
     if (_call == null && isConnectingRemote) return _cancelRemoteAccept();
     final call = _call;
-    if (call == null) return;
+    if (call == null) {
+      // Đang chờ vào phòng họp (chưa có cuộc): thôi chờ, đóng màn.
+      if (_phase == CallPhase.joining) {
+        _joinCancelled = true;
+        _waitingForHost = false;
+        _joiningCallId = null;
+        _phase = CallPhase.idle;
+        _emit();
+      }
+      return;
+    }
     _mark(call.callId, CallTelemetryStage.endedLocal, detail: 'hangup ${_phase.name} ${mediaStage.name}');
     if (_phase == CallPhase.joining) {
       // Chưa vào xong phòng: rời luôn ở máy mình.
@@ -1418,6 +1461,20 @@ class CallController extends ChangeNotifier {
     final call = _call;
     if (call == null || userIds.isEmpty) return false;
     final ack = await _api.add(call.callId, userIds);
+    if (!ack.ok) {
+      _fail(ack.message);
+      return false;
+    }
+    _call = ack.call;
+    _emit();
+    return true;
+  }
+
+  /// "👥 Thêm người" của cuộc gọi SVN Connect: mời nhân viên [userIds] và/hoặc khách của hội thoại [customerIds] (cuộc thành cuộc nhóm).
+  Future<bool> addConnectPeople({List<String> userIds = const [], List<String> customerIds = const []}) async {
+    final call = _call;
+    if (call == null || (userIds.isEmpty && customerIds.isEmpty)) return false;
+    final ack = await _api.addPeople(call.callId, userIds: userIds, customerIds: customerIds);
     if (!ack.ok) {
       _fail(ack.message);
       return false;

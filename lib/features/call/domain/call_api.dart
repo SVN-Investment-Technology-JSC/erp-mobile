@@ -13,6 +13,13 @@ abstract class CallApi {
   Future<CallAck> end(String callId, {bool all = false});
   Future<CallAck> add(String callId, List<String> userIds);
 
+  /// "👥 Thêm người" của cuộc gọi SVN Connect (đợt 23/12): mời nhân viên [userIds] và/hoặc khách của hội thoại [customerIds]. Mặc định chỉ
+  /// mời được nhân viên (cuộc gọi nội bộ); máy khách nhân viên gửi `call.add {customerIds}`, máy khách của khách gọi REST `calls/:id/add`.
+  Future<CallAck> addPeople(String callId, {List<String> userIds = const [], List<String> customerIds = const []}) async {
+    if (customerIds.isNotEmpty) return const CallAck.fail('not_supported', 'Cuộc gọi này không mời khách được.');
+    return add(callId, userIds);
+  }
+
   /// [action]: `mute`, `kick`, `make-host`.
   Future<CallAck> moderate(String callId, String userId, String action);
   Future<CallAck> heartbeat(String callId);
