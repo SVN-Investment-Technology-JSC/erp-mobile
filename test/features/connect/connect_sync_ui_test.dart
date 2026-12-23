@@ -44,6 +44,7 @@ void main() {
     final auth = TestAuth();
     await tester.pumpWidget(wrapApp(auth: auth, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
     await settle(tester);
+    await openGuestStep(tester);
     await tester.tap(find.byKey(const Key('inviteStart')));
     await settle(tester);
     expect(find.text('Link đã dùng trên máy khác. Dùng QR ghép thiết bị hoặc nhờ gửi lại link.'), findsOneWidget);
@@ -55,6 +56,7 @@ void main() {
     backend.captchaRequired = true;
     await tester.pumpWidget(wrapApp(auth: TestAuth(), home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
     await settle(tester);
+    await openGuestStep(tester);
     expect(find.byKey(const Key('inviteStart')), findsNothing);
     expect(find.byKey(const Key('inviteOpenBrowser')), findsOneWidget);
   });
