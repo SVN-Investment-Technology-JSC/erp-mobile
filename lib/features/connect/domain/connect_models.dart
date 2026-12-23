@@ -422,6 +422,7 @@ class ConnectMessage {
     this.saved = false,
     this.senderName,
     this.systemEvent,
+    this.erpCard,
   });
 
   /// Hạn tự xoá của tin (khách bật "Tự xoá tin nhắn sau…" lúc gửi); null = không tự xoá.
@@ -438,6 +439,9 @@ class ConnectMessage {
 
   /// `systemEvent` của tin hệ thống (vd. `{type: 'group.event', eventId}` = thẻ sự kiện nhóm, `{type: 'group.archived', orderId}`).
   final Map<String, dynamic>? systemEvent;
+
+  /// Thẻ nghiệp vụ ERP (tin `kind: erp_card`, `ConnectMessageView.erpCard`): JSON thô của `ConnectErpCard`, đọc bằng `ConnectErpCardData.tryParse`.
+  final Map<String, dynamic>? erpCard;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -492,6 +496,7 @@ class ConnectMessage {
     saved: saved ?? this.saved,
     senderName: senderName,
     systemEvent: systemEvent,
+    erpCard: erpCard,
   );
 }
 

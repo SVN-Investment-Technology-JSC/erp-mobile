@@ -7,6 +7,7 @@ import '../../../../core/realtime/realtime_service.dart';
 import '../../../call/presentation/call_voip_ios.dart';
 import '../../../chat/data/models/chat_group_models.dart';
 import '../../../chat/data/services/group_board_api.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_api_client.dart';
@@ -1014,10 +1015,10 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
   ConnectOrgInvite? _org;
 
   @override
-  Future<ConnectQuickInvite> quickInvite({String? phone, String? name}) async {
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name, ConnectCrmLinkInput? crm}) async {
     final p = (phone ?? '').trim();
     final n = (name ?? '').trim();
-    final j = asMap(await api.call('POST', 'customers/quick-invite', data: {if (p.isNotEmpty) 'phone': p, if (n.isNotEmpty) 'displayName': n}));
+    final j = asMap(await api.call('POST', 'customers/quick-invite', data: {if (p.isNotEmpty) 'phone': p, if (n.isNotEmpty) 'displayName': n, 'crm': ?crm?.toJson()}));
     return parseQuickInvite(j, selfId: selfIdProvider(), linkOf: linkOf);
   }
 

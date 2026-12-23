@@ -84,6 +84,8 @@ ConnectMessage parseMessage(Object? raw) {
     saved: j['saved'] == true,
     senderName: str(j['senderName']),
     systemEvent: j['systemEvent'] is Map ? asMap(j['systemEvent']) : null,
+    // Thẻ nghiệp vụ ERP (web `isErpCardMessage`: `kind == 'erp_card'` hoặc có `erpCard`).
+    erpCard: j['erpCard'] is Map ? asMap(j['erpCard']) : null,
   );
 }
 

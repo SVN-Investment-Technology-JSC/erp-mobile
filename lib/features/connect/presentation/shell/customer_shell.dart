@@ -13,10 +13,12 @@ import '../../data/account/connect_account_gateway.dart';
 import '../../data/account/connect_device_prefs.dart';
 import '../../data/account/connect_media_autosave.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/connect_crm_services.dart';
 import '../../data/connect_push_registrar.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_account_models.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
@@ -26,6 +28,8 @@ import '../chat/connect_chat_thread_backend.dart';
 import '../chat/connect_direct_info_screen.dart';
 import '../chat/connect_saved_messages.dart';
 import '../connect_list_tile.dart';
+import '../crm/connect_erp_chat_binding.dart';
+import '../crm/customer_orders_tab.dart';
 import '../customer/cx_theme.dart';
 import '../settings/customer_settings_tab.dart';
 import 'connect_device_approval.dart';
@@ -585,6 +589,15 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
     participants: c.participants,
     isGroup: c.isGroup,
     initialConversation: c,
+    // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) + "gõ # để gắn đơn"; "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách.
+    erp: ConnectErpChatBinding(
+      side: 'customer',
+      cards: ConnectCrmServices.instance.customerCards(t.tenantCode),
+      onOpenPath: (ctx, path) {
+        final order = parseCustomerOrderPath(path);
+        if (order != null) unawaited(openCustomerOrderDetail(ctx, tenantCode: t.tenantCode, orderId: order.orderId));
+      },
+    ),
     onLeftGroup: () => navigator.maybePop(),
     onDirectInfo: (ctx, b) async {
       final closed = await Navigator.of(ctx).push<bool>(

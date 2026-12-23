@@ -285,5 +285,7 @@ List<ChatMessage> mergeChatMessages(List<ChatMessage> current, List<ChatMessage>
 String chatMessageSignature(ChatMessage m) {
   final reactions = [for (final r in m.reactions) '${r.reaction}:${(List<String>.of(r.userIds)..sort()).join(",")}']
     ..sort();
-  return '${m.id}|${m.updatedAt}|${m.body}|${m.isDeleted}|${m.isEdited}|${m.attachments.length}|${reactions.join(";")}';
+  // Thẻ ERP được máy chủ cập nhật tại chỗ (cùng mã tin): so cả mốc cập nhật và trạng thái đã chốt của thẻ.
+  final card = m.erpCard == null ? '' : '|${m.erpCard!['updatedAt']}|${m.erpCard!['resolved'] != null}|${m.erpCard!['status']}';
+  return '${m.id}|${m.updatedAt}|${m.body}|${m.isDeleted}|${m.isEdited}|${m.attachments.length}|${reactions.join(";")}$card';
 }

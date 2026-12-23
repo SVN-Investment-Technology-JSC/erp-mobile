@@ -8,6 +8,7 @@ import '../../../call/domain/call_launch_inbox.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/thread/chat_attachment_mime.dart';
 import '../../../chat/presentation/thread/chat_thread_backend.dart';
+import '../../../chat/presentation/thread/chat_thread_card_hooks.dart';
 import '../../../chat/presentation/thread/core_chat_thread_backend.dart' show ChatUploadFailure;
 import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart';
 import '../../data/connect_chat_mapper.dart';
@@ -15,6 +16,7 @@ import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../crm/connect_erp_chat_binding.dart';
 import 'connect_chat_sheets.dart';
 import 'connect_composer_triggers.dart';
 import 'connect_quick_replies.dart';
@@ -50,7 +52,7 @@ Future<List<({String name, List<int> bytes})>> _defaultPicker({required bool ima
 /// đã nhận/đã xem, đang gõ, cuộn tải thêm, quản lý nhóm theo vai trò. Dùng chung cho hai phía: KHÁCH (`selfId` = mã người tham gia của
 /// khách trong doanh nghiệp) và NHÂN VIÊN trong tab "Khách hàng" (`selfId` = mã nhân viên). Không gọi API ERP nào: mọi thứ qua
 /// [ConnectChatRepository]. Không có ghi chú nội bộ (không nằm trong DTO tin nhắn).
-class ConnectChatThreadBackend extends ChatThreadBackend {
+class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHooks {
   ConnectChatThreadBackend({
     required this.repository,
     required this.conversationId,
@@ -66,6 +68,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     this.onOpenMessage,
     ConnectConversation? initialConversation,
     ConnectGroupW3Api? w3Api,
+    this.erp,
   }) : _picker = picker ?? _defaultPicker,
        _w3Api = w3Api,
        _participants = List.of(participants),
@@ -97,6 +100,22 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
 
   /// Mở tin [messageId] ở hội thoại KHÁC (bấm "Xem trong cuộc trò chuyện" ở "Tin nhắn đã lưu"); null = chỉ nhảy trong hội thoại này.
   final Future<void> Function(BuildContext context, String conversationId, String messageId)? onOpenMessage;
+
+  /// Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn, hợp đồng, công nợ, khuyến mãi...) và bảng chọn "#" của ô soạn. Null = không có (vẽ tin thẻ như chữ).
+  final ConnectErpChatBinding? erp;
+
+  @override
+  Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) =>
+      erp?.buildCard(context, conversationId, message, isMe: isMe, refresh: refresh);
+
+  @override
+  bool get supportsHashRefs => erp != null && composerLockedReason == null;
+
+  @override
+  String? get hashComposerHint => erp?.composerHint;
+
+  @override
+  Future<bool> openHashPicker(BuildContext context, {String query = ''}) async => erp == null ? false : erp!.openPicker(context, conversationId, query: query);
 
   /// Trạng thái hội thoại mới nhất (giải tán, thiết lập nhóm, vai trò, tên gợi nhớ): khoá ô soạn và tên đầu khung theo đó.
   ConnectConversation? _state;

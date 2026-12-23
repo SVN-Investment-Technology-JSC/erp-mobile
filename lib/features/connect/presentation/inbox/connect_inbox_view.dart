@@ -17,6 +17,8 @@ import 'connect_customers_screen.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_settings_screen.dart';
+import '../../data/connect_crm_services.dart';
+import '../crm/connect_promotion_composer_screen.dart';
 import 'connect_staff_actions.dart';
 import 'connect_staff_thread.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -35,7 +37,7 @@ Color connectStatusColor(ConnectInboxStatus s) => switch (s) {
 };
 
 /// Điểm vào của khu Khách hàng (đồng bộ web `/customers?view=`): hộp thư (mặc định), danh bạ khách, mời khách, cài đặt.
-enum ConnectStaffView { inbox, customers, invite, settings }
+enum ConnectStaffView { inbox, customers, invite, settings, promotions }
 
 /// Ba nhóm xem của danh sách khách (như thiết kế): Của tôi / Chờ nhận / Tất cả.
 enum ConnectInboxScope { mine, waiting, all }
@@ -74,6 +76,8 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
   final _searchCtl = TextEditingController();
   bool _openedInitial = false;
   bool _canConfigure = false;
+  // Quyền `connect.promotion.send` (theo `crm/capabilities`): mục "Thông báo khuyến mãi" trong menu "⋮".
+  bool _canPromote = false;
   int _loadSeq = 0;
 
   @override
@@ -88,6 +92,9 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
     _poll = PollingController(name: 'connect_inbox', interval: widget.pollInterval, onTick: () => _load(silent: true))..start();
     unawaited(_load());
     _loadConfigure();
+    ConnectCrmServices.instance.staff.capabilities().then((c) {
+      if (mounted && c.crmAvailable && c.canSendPromotions != _canPromote) setState(() => _canPromote = c.canSendPromotions);
+    }).catchError((Object _) {});
     if (widget.initialView != ConnectStaffView.inbox) WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialView());
   }
 
@@ -110,6 +117,9 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
         if (ConnectInboxAccess.canInvite(auth)) showConnectInviteSheet(context, tenantName: _tenantLabel, onOpenConversation: _openById);
       case ConnectStaffView.settings:
         _openSettings();
+      case ConnectStaffView.promotions:
+        // Màn tự kiểm quyền `connect.promotion.send` (không có quyền: báo, không gửi được).
+        openConnectPromotionComposer(context);
       case ConnectStaffView.inbox:
         break;
     }
@@ -350,6 +360,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                   'customers' => _openCustomers(),
                   'saved' => unawaited(openConnectStaffSavedMessages(context, inbox: _inbox, chat: _chat, onChanged: () => unawaited(_load(silent: true)))),
                   'quickReplies' => unawaited(openConnectStaffQuickReplies(context, chat: _chat)),
+                  'promotions' => openConnectPromotionComposer(context),
                   _ => _openSettings(),
                 },
                 itemBuilder: (_) => [
@@ -357,6 +368,7 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                   // Thao tác tin (web W2): tin đã lưu và mẫu trả lời nhanh "/".
                   const PopupMenuItem(key: Key('inboxSaved'), value: 'saved', child: Text('Tin nhắn đã lưu')),
                   const PopupMenuItem(key: Key('inboxQuickReplies'), value: 'quickReplies', child: Text('Mẫu trả lời nhanh')),
+                  if (_canPromote) const PopupMenuItem(key: Key('inboxPromotions'), value: 'promotions', child: Text('Thông báo khuyến mãi')),
                   if (_canConfigure) PopupMenuItem(key: const Key('inboxSettings'), value: 'settings', child: Text('connect.settings.title'.tr())),
                 ],
               ),

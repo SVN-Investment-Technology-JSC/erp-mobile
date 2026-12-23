@@ -37,6 +37,7 @@ import '../widgets/components/chat_pinned_messages_bar.dart';
 import '../widgets/sheets/group_info_sheet.dart';
 import '../../domain/chat_group_logic.dart';
 import '../thread/chat_thread_backend.dart';
+import '../thread/chat_thread_card_hooks.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/chat_message_menu_extended.dart';
 import '../thread/core_chat_thread_backend.dart';
@@ -424,6 +425,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       setState(() => _mentionQuery = nextQuery);
     }
     _detectComposerTrigger(text, cursor);
+    _detectHashRef(text, cursor);
   }
 
   void _detectComposerTrigger(String text, int cursor) {
@@ -460,6 +462,51 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     });
     _textController.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start + value.length));
     _focusNode.requestFocus();
+  }
+
+  /// Vị trí `#` đã mở bảng chọn (không mở lại khi gõ tiếp sau cùng dấu `#` đó).
+  int? _hashHandledAt;
+
+  /// Chỗ cắm thẻ nghiệp vụ của nguồn chat (kênh khách SVN Connect); null với chat nội bộ / công việc.
+  ChatThreadCardHooks? get _cardHooks {
+    final b = _backend;
+    return b is ChatThreadCardHooks ? b as ChatThreadCardHooks : null;
+  }
+
+  /// Gõ `#` (đầu dòng hoặc sau khoảng trắng) ở nguồn có thẻ nghiệp vụ: mở bảng chọn đơn hàng / chứng từ (mẫu màn 4 "gõ # để gắn đơn").
+  void _detectHashRef(String text, int cursor) {
+    final hooks = _cardHooks;
+    if (hooks == null || !hooks.supportsHashRefs || _editingMessage != null) return;
+    final hit = chatHashQueryBeforeCaret(text, cursor);
+    if (hit == null) {
+      _hashHandledAt = null;
+      return;
+    }
+    if (_hashHandledAt == hit.start || hit.query.isNotEmpty) return;
+    _hashHandledAt = hit.start;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openHashPicker(typedAt: hit.start));
+  }
+
+  /// Mở bảng chọn "#"; gửi thẻ xong thì xoá `#…` đã gõ khỏi ô soạn và tải lại khung chat.
+  Future<void> _openHashPicker({int? typedAt}) async {
+    final hooks = _cardHooks;
+    if (!mounted || hooks == null) return;
+    final sent = await hooks.openHashPicker(context, query: '');
+    if (!mounted || !sent) return;
+    if (typedAt != null) {
+      final text = _textController.text;
+      if (typedAt < text.length && text[typedAt] == '#') {
+        var end = typedAt + 1;
+        while (end < text.length && !RegExp(r'\s').hasMatch(text[end])) {
+          end++;
+        }
+        final next = text.replaceRange(typedAt, end, '');
+        _textController.value = TextEditingValue(text: next.trim().isEmpty ? '' : next, selection: TextSelection.collapsed(offset: next.trim().isEmpty ? 0 : typedAt));
+      }
+    }
+    _hashHandledAt = null;
+    _scheduleReload();
+    _scrollToBottom();
   }
 
   void _refreshStickerSuggestions() {
@@ -1191,6 +1238,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           mentions: oldMsg.mentions,
           systemEvent: oldMsg.systemEvent,
           call: oldMsg.call,
+          erpCard: oldMsg.erpCard,
           replyTo: oldMsg.replyTo,
           attachments: oldMsg.attachments,
           reactions: newReactions,
@@ -2004,6 +2052,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     required String myUserId,
     required List<ChatPerson> people,
   }) {
+    // Thẻ nghiệp vụ ERP (kênh khách SVN Connect): nguồn chat tự vẽ (nút trên thẻ, mở chi tiết); nguồn không cài → bong bóng chữ.
+    final cardHooks = _cardHooks;
+    if (msg.erpCard != null && !msg.isDeleted && cardHooks != null) {
+      final card = cardHooks.buildMessageCard(context, msg, isMe: isMe, refresh: _scheduleReload);
+      if (card != null) return Padding(padding: EdgeInsets.only(top: showSenderHeader ? 8 : 4, bottom: 4), child: card);
+    }
+
     // Thẻ cuộc gọi (máy chủ tạo khi cuộc gọi kết thúc): không có menu sửa/thu hồi/trả lời. Khối `call` thiếu → bong bóng chữ.
     if (msg.call != null && !msg.isDeleted) {
       final card = ChatCallHooks.cardBuilder?.call(
@@ -2365,6 +2420,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
     final hasReply = _replyTo != null;
     final hasEdit = _editingMessage != null;
+    final cardHooks = _cardHooks;
+    final hashRefs = cardHooks != null && cardHooks.supportsHashRefs;
     final staffPeople = context.watch<ChatProvider>().people;
     final people = _backend.participantDirectory ?? staffPeople;
     // Khung "Đang trả lời": ảnh thu nhỏ đúng ảnh đã chọn (tệp: biểu tượng) + "Ảnh 2/5" / tên tệp / chữ kèm; không bao giờ trống.
@@ -2441,6 +2498,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     visualDensity: VisualDensity.compact,
                     onPressed: _isUploadingAttachments ? null : _openComposerMenu,
                   ),
+                // Gắn đơn hàng / chứng từ ERP (#) ở nguồn có thẻ nghiệp vụ.
+                if (!hasEdit && hashRefs)
+                  IconButton(
+                    key: const Key('chatHashRefButton'),
+                    tooltip: 'Gắn đơn hàng, chứng từ (#)',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _openHashPicker(),
+                    icon: const Text('#', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: WebPalette.neutral600)),
+                  ),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -2474,7 +2540,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                         ),
                         hintText: hasEdit
                             ? 'Chỉnh sửa nội dung...'
-                            : (_backend.composerHint ?? (hasReply ? 'Nhập câu trả lời...' : 'Nhập tin nhắn hoặc gõ @...')),
+                            : (_backend.composerHint ?? (hasReply ? 'Nhập câu trả lời...' : (cardHooks?.hashComposerHint ?? 'Nhập tin nhắn hoặc gõ @...'))),
                         hintMaxLines: 1,
                         hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
                         border: InputBorder.none,
