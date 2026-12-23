@@ -13,6 +13,7 @@ import '../../data/connect_push_registrar.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_links.dart';
+import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
 import '../auth/customer_entry_screen.dart';
 import '../auth/invite_start_screen.dart';
@@ -20,6 +21,8 @@ import '../chat/connect_chat_thread_backend.dart';
 import '../chat/connect_conversation_menu.dart';
 import '../chat/connect_direct_info_screen.dart';
 import '../chat/connect_group_avatar.dart';
+import '../chat/connect_message_search.dart';
+import '../chat/connect_saved_messages.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
 import 'connect_device_approval.dart';
@@ -278,7 +281,7 @@ class _CustomerShellState extends State<CustomerShell> {
 /// Mở khung chat của KHÁCH cho [t]: đầu khung là ảnh + tên NHÂN VIÊN (chat 1-1, hoặc tên gợi nhớ mình đặt) kèm "(Doanh nghiệp) · đang
 /// hoạt động", nút gọi (khi có), khung tin dùng chung với chat nội bộ (bong bóng, đã xem, tệp dạng thẻ, ảnh, trả lời, cảm xúc...).
 /// Bấm tên: nhóm -> thông tin nhóm; 1-1 -> "Thông tin hội thoại" (tên gợi nhớ, tắt thông báo, ghim, Ảnh/Video - Tệp - Liên kết, ẩn, xoá).
-Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
+Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String? initialMessageId}) async {
   final c = t.conversation;
   final repo = (ConnectServices.instance..ensureReady()).customerChatFor(t.tenantCode);
   final staff = t.staff;
@@ -316,6 +319,8 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
       );
       if (closed == true) await navigator.maybePop();
     },
+    // "Tin nhắn đã lưu" của hội thoại khác (cùng doanh nghiệp): mở hội thoại đó tại đúng tin.
+    onOpenMessage: (ctx, conversationId, messageId) => openCustomerConversationAt(ctx, t.tenantCode, conversationId, messageId: messageId),
   );
   await navigator.push<void>(
     MaterialPageRoute(
@@ -325,10 +330,56 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
         subtitle: subtitle,
         backend: backend,
         toolsInMenu: true,
+        initialMessageId: initialMessageId,
         trailingActions: CustomerShell.callActions?.call(ctx, t) ?? const [],
       ),
     ),
   );
+}
+
+/// Mở hội thoại [conversationId] của doanh nghiệp [tenantCode] trong ví, cuộn tới tin [messageId] (tin đã lưu, kết quả tìm).
+Future<void> openCustomerConversationAt(BuildContext context, String tenantCode, String conversationId, {String? messageId}) async {
+  final auth = context.read<AuthProvider>();
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  CustomerSession? session;
+  for (final s in auth.customerWallet) {
+    if (s.tenantCode.toLowerCase() == tenantCode.toLowerCase()) session = s;
+  }
+  if (session == null) return;
+  ConnectConversation? conv;
+  try {
+    for (final c in await (ConnectServices.instance..ensureReady()).customerChatFor(session.tenantCode).listConversations()) {
+      if (c.id == conversationId) conv = c;
+    }
+  } catch (_) {}
+  if (conv == null) {
+    messenger?.showSnackBar(SnackBar(content: Text('connect.chat.load_failed'.tr()), behavior: SnackBarBehavior.floating));
+    return;
+  }
+  if (auth.customerSession?.tenantCode != session.tenantCode) await auth.setActiveWorkspace(session.tenantCode);
+  if (!context.mounted) return;
+  await openCustomerThread(context, CustomerThread(session: session, conversation: conv), initialMessageId: messageId);
+}
+
+/// Nguồn thao tác tin (lưu, tìm) của mọi doanh nghiệp trong ví khách.
+List<({CustomerSession session, ConnectMessageActions actions})> customerMessageSources(List<CustomerSession> wallet) {
+  final services = ConnectServices.instance..ensureReady();
+  return [
+    for (final s in wallet)
+      if (services.customerChatFor(s.tenantCode) case final ConnectMessageActions a) (session: s, actions: a),
+  ];
+}
+
+/// "Tin nhắn đã lưu" của KHÁCH (menu ⋮ của danh sách tin; điểm vào cho màn Cài đặt): tin đã lưu của mọi doanh nghiệp trong ví,
+/// "Xem trong cuộc trò chuyện" mở đúng hội thoại và cuộn tới tin.
+Future<void> openCustomerSavedMessages(BuildContext context) async {
+  final wallet = context.read<AuthProvider>().customerWallet;
+  final sources = [
+    for (final x in customerMessageSources(wallet)) ConnectSavedSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+  ];
+  final pick = await Navigator.of(context).push<ConnectSavedPick>(MaterialPageRoute(builder: (_) => ConnectSavedMessagesScreen(sources: sources)));
+  if (pick == null || !context.mounted) return;
+  await openCustomerConversationAt(context, pick.sourceKey, pick.conversationId, messageId: pick.messageId);
 }
 
 // ------------------------------------------------------------------ Tin nhắn
@@ -373,6 +424,23 @@ class _MessagesTabState extends State<_MessagesTab> {
       content = _Empty(icon: LucideIcons.wifiOff, text: 'connect.chat.load_failed'.tr(), action: 'connect.common.retry'.tr(), actionIcon: LucideIcons.refreshCw, onAction: () => c.reload());
     } else if (c.items.isEmpty) {
       content = _Empty(icon: LucideIcons.messageCircle, text: 'connect.chat.empty'.tr(), action: 'connect.workspaces.add'.tr(), onAction: widget.onAdd, actionKey: const Key('emptyAddWorkspace'));
+    } else if (c.query.length >= kConnectSearchMinLength) {
+      // Ô tìm (mẫu màn 3): hội thoại khớp tên + tin nhắn khớp trên MỌI hội thoại (`GET chat/search`), bấm là mở đúng tin.
+      final wallet = context.read<AuthProvider>().customerWallet;
+      content = ListView(
+        key: const Key('customerSearch'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          for (final t in list) ...[_tile(t), Divider(height: 1, indent: 76, color: p.line)],
+          ConnectMessageSearchResults(
+            query: c.query,
+            sources: [
+              for (final x in customerMessageSources(wallet)) ConnectSearchSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+            ],
+            onOpen: (source, conversationId, messageId) => unawaited(openCustomerConversationAt(context, source.key, conversationId, messageId: messageId)),
+          ),
+        ],
+      );
     } else {
       content = RefreshIndicator(
         color: p.brand,
@@ -384,10 +452,17 @@ class _MessagesTabState extends State<_MessagesTab> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: list.length,
                 separatorBuilder: (_, _) => Divider(height: 1, indent: 76, color: p.line),
-                itemBuilder: (context, i) {
-                  final t = list[i];
-                  final conv = t.conversation;
-                  return ConnectThreadTile(
+                itemBuilder: (context, i) => _tile(list[i]),
+              ),
+      );
+    }
+    return _page(p, c, content);
+  }
+
+  Widget _tile(CustomerThread t) {
+    final c = widget.inbox;
+    final conv = t.conversation;
+    return ConnectThreadTile(
                     key: Key('thread_${t.key}'),
                     avatar: conv.isGroup
                         ? ConnectConversationAvatar(name: conv.title, conversationId: conv.id, group: true, avatarVersion: conv.avatarVersion, repository: c.repositoryOf(t), size: 52)
@@ -402,10 +477,9 @@ class _MessagesTabState extends State<_MessagesTab> {
                     onTap: () => widget.onOpen(t),
                     onLongPress: () => _menu(t),
                   );
-                },
-              ),
-      );
-    }
+  }
+
+  Widget _page(ConnectPalette p, CustomerInboxController c, Widget content) {
     return SafeArea(
       bottom: false,
       child: ConnectMaxWidth(
@@ -423,6 +497,21 @@ class _MessagesTabState extends State<_MessagesTab> {
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     icon: Icon(LucideIcons.scanQrCode, color: p.ink, size: 26),
                     onPressed: widget.onAdd,
+                  ),
+                  PopupMenuButton<String>(
+                    key: const Key('customerListMore'),
+                    tooltip: 'Thêm',
+                    icon: Icon(LucideIcons.ellipsisVertical, color: p.ink),
+                    onSelected: (v) {
+                      if (v == 'saved') unawaited(openCustomerSavedMessages(context));
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        key: Key('customerSavedMessages'),
+                        value: 'saved',
+                        child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(LucideIcons.star), title: Text('Tin nhắn đã lưu')),
+                      ),
+                    ],
                   ),
                 ],
               ),

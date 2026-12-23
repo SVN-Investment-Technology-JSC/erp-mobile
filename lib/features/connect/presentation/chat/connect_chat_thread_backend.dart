@@ -11,9 +11,14 @@ import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/core_chat_thread_backend.dart' show ChatUploadFailure;
 import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/api/connect_http.dart' show ConnectApiException;
+import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_chat_sheets.dart';
+import 'connect_composer_triggers.dart';
+import 'connect_quick_replies.dart';
+import 'connect_saved_messages.dart';
 import 'connect_group_info_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -55,6 +60,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     this.onLeftGroup,
     this.onRead,
     this.onDirectInfo,
+    this.onOpenMessage,
     ConnectConversation? initialConversation,
   }) : _picker = picker ?? _defaultPicker,
        _participants = List.of(participants),
@@ -83,6 +89,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
 
   /// Chat 1-1: bấm tiêu đề mở màn thông tin (khách: thông tin hội thoại; nhân viên: thông tin khách). Null là tiêu đề không bấm được.
   final Future<void> Function(BuildContext context, ConnectChatThreadBackend backend)? onDirectInfo;
+
+  /// Mở tin [messageId] ở hội thoại KHÁC (bấm "Xem trong cuộc trò chuyện" ở "Tin nhắn đã lưu"); null = chỉ nhảy trong hội thoại này.
+  final Future<void> Function(BuildContext context, String conversationId, String messageId)? onOpenMessage;
 
   /// Trạng thái hội thoại mới nhất (giải tán, thiết lập nhóm, vai trò, tên gợi nhớ): khoá ô soạn và tên đầu khung theo đó.
   ConnectConversation? _state;
@@ -167,6 +176,13 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   ChatMessagePageData? cachedPage() => _cache;
 
   ChatMessagePageData _map(ConnectMessagePage page) {
+    for (final m in page.messages) {
+      if (m.saved) {
+        _saved.add(m.id);
+      } else {
+        _saved.remove(m.id);
+      }
+    }
     if (page.participants.isNotEmpty) _participants = List.of(page.participants);
     final c = page.conversation;
     if (c != null) applyConversation(c);
@@ -363,6 +379,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
 
   @override
   VoidCallback subscribe(ChatThreadListener listener) {
+    _loadMessageSettings();
     _disposedViewing = false;
     _viewingTimer?.cancel();
     _beat();
@@ -490,4 +507,209 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   /// Bấm tên/avatar người gửi: kênh khách không mở chat riêng với người khác (cô lập, khách không thấy danh bạ).
   @override
   Future<ChatConversation?> openDirect(String userId) async => null;
+
+  // ---------------------------------------------------------------- Thao tác tin theo mẫu màn 12 (web W2)
+
+  /// Nguồn có thao tác tin nhắn (bản API thật và mock); nguồn giả trong test không có thì menu giữ như cũ.
+  ConnectMessageActions? get messageActions => repository is ConnectMessageActions ? repository as ConnectMessageActions : null;
+
+  /// Phía nhân viên (`/api/platform/v1/connect`).
+  bool get staffSide => messageActions?.messageActionsStaffSide ?? false;
+
+  final Set<String> _saved = {};
+  int _recallWindow = kConnectDefaultRecallWindowMinutes;
+  bool _recallLate = false;
+  bool _settingsLoaded = false;
+
+  void _loadMessageSettings() {
+    final a = messageActions;
+    if (a == null || _settingsLoaded) return;
+    _settingsLoaded = true;
+    unawaited(a.messageSettings().then((v) {
+      _recallWindow = v.recallWindowMinutes;
+      _recallLate = v.canRecallLate;
+    }).catchError((Object _) {}));
+  }
+
+  static String _errorText(Object e, String fallback) => e is ConnectApiException && (e.message ?? '').trim().isNotEmpty ? e.message!.trim() : fallback;
+
+  @override
+  bool get extendedMessageMenu => messageActions != null;
+
+  @override
+  bool isMessageSaved(String messageId) => _saved.contains(messageId);
+
+  @override
+  Future<String?> setMessageSaved(String messageId, bool saved) async {
+    final a = messageActions;
+    if (a == null) return super.setMessageSaved(messageId, saved);
+    try {
+      final now = await a.setMessageSaved(messageId, saved);
+      now ? _saved.add(messageId) : _saved.remove(messageId);
+      return null;
+    } catch (e) {
+      return _errorText(e, 'Không lưu được tin nhắn.');
+    }
+  }
+
+  @override
+  Future<String?> hideForMe(String messageId) async {
+    final a = messageActions;
+    if (a == null) return super.hideForMe(messageId);
+    try {
+      await a.hideMessage(messageId);
+      _saved.remove(messageId);
+      return null;
+    } catch (e) {
+      return _errorText(e, 'Không xoá được tin nhắn.');
+    }
+  }
+
+  @override
+  Future<String?> markUnreadFrom(String messageId) async {
+    final a = messageActions;
+    if (a == null) return super.markUnreadFrom(messageId);
+    try {
+      await a.markUnreadFrom(messageId);
+      onRead?.call();
+      return null;
+    } catch (e) {
+      return _errorText(e, 'Không đánh dấu chưa đọc được.');
+    }
+  }
+
+  @override
+  int get recallWindowMinutes => messageActions == null ? 0 : _recallWindow;
+
+  @override
+  bool get canRecallLate => _recallLate;
+
+  @override
+  Future<String?> recall(String messageId) async {
+    try {
+      await repository.recallMessage(messageId);
+      _saved.remove(messageId);
+      return null;
+    } catch (e) {
+      return _errorText(e, 'Không thể thu hồi tin nhắn.');
+    }
+  }
+
+  @override
+  String get recalledText => kConnectRecalledText;
+
+  @override
+  bool get receiptsInBubble => true;
+
+  /// "10:42 ✔ / ✔✔ / ✔✔ Đã xem" trong bong bóng tin của mình (web `connectBubbleReceipt`).
+  @override
+  String? bubbleReceipt(ChatMessage message, List<ChatMember> members, String myUserId) {
+    final at = DateTime.tryParse(message.createdAt);
+    if (at == null) return null;
+    final receipt = connectReceiptOf(at, [
+      for (final m in members)
+        ConnectReceiptMember(userId: m.userId, lastReadAt: m.lastReadAt == null ? null : DateTime.tryParse(m.lastReadAt!), lastDeliveredAt: m.lastDeliveredAt == null ? null : DateTime.tryParse(m.lastDeliveredAt!)),
+    ], myUserId);
+    return connectBubbleReceiptText(at, receipt.state);
+  }
+
+  /// Gợi ý ô soạn theo mẫu: khách màn 4, nhân viên màn 7.
+  @override
+  String? get composerHint => staffSide ? 'Trả lời… (gõ / để chèn mẫu, # để gắn chứng từ)' : 'Nhắn tin, gõ # để gắn đơn…';
+
+  /// Tên khách cho biến `{ten_khach}` (1-1: khách đối diện; nhóm: để trống thành "anh/chị").
+  String? get customerName {
+    if (isGroup) return null;
+    for (final p in _participants) {
+      if (!p.isStaff && p.id != selfId) return p.displayName;
+    }
+    return null;
+  }
+
+  /// Tên của chính mình (biến `{ten_nhan_vien}`).
+  String? get selfName {
+    for (final p in _participants) {
+      if (p.id.toLowerCase() == selfId.toLowerCase()) return p.displayName;
+    }
+    return null;
+  }
+
+  @override
+  List<ChatComposerTrigger> get composerTriggers {
+    final a = messageActions;
+    if (a == null) return const [];
+    final out = <String, ChatComposerTrigger>{};
+    if (staffSide) out['/'] = connectQuickReplyTrigger(this, a);
+    for (final e in ConnectComposerTriggers.of(staff: staffSide).entries) {
+      out[e.key] = e.value(this);
+    }
+    return out.values.toList();
+  }
+
+  @override
+  List<ChatThreadMenuAction> threadMenuActions(BuildContext context) {
+    final a = messageActions;
+    if (a == null) return const [];
+    return [
+      ChatThreadMenuAction(
+        id: 'saved',
+        label: 'Tin nhắn đã lưu',
+        icon: LucideIcons.star,
+        run: (ctx) async {
+          final pick = await Navigator.of(ctx).push<ConnectSavedPick>(
+            MaterialPageRoute(
+              builder: (_) => ConnectSavedMessagesScreen(
+                sources: [ConnectSavedSource(key: 'self', actions: a, meId: selfId)],
+                conversationId: conversationId,
+                conversationTitle: liveTitle ?? _baseTitle,
+                customerSide: !staffSide,
+              ),
+            ),
+          );
+          if (pick == null) return null;
+          if (pick.conversationId == conversationId) return pick.messageId;
+          final open = onOpenMessage;
+          if (open != null && ctx.mounted) await open(ctx, pick.conversationId, pick.messageId);
+          return null;
+        },
+      ),
+      if (staffSide)
+        ChatThreadMenuAction(
+          id: 'quickReplies',
+          label: 'Mẫu trả lời nhanh',
+          icon: LucideIcons.messageSquareText,
+          run: (ctx) async {
+            await openConnectQuickRepliesManager(ctx, a);
+            return null;
+          },
+        ),
+    ];
+  }
+
+  /// Nhảy tới tin chưa tải: luồng "từ tin đó tới mới nhất" (tải lùi theo trang tới khi thấy, tối đa 10 trang).
+  @override
+  Future<ChatMessagePageData?> loadAround(String messageId) async {
+    try {
+      final pages = <ConnectMessagePage>[await repository.loadMessages(conversationId)];
+      for (var i = 0; i < 10; i++) {
+        if (pages.any((p) => p.messages.any((m) => m.id == messageId))) break;
+        final oldest = pages.last.messages.isEmpty ? null : pages.last.messages.first.id;
+        if (oldest == null || !pages.last.hasMore) return null;
+        pages.add(await repository.loadMessages(conversationId, beforeId: oldest));
+      }
+      if (!pages.any((p) => p.messages.any((m) => m.id == messageId))) return null;
+      final latest = pages.first;
+      final merged = ConnectMessagePage(
+        messages: [for (final p in pages.reversed) ...p.messages],
+        participants: latest.participants,
+        readMarkers: latest.readMarkers,
+        pins: latest.pins,
+        hasMore: pages.last.hasMore,
+        conversation: latest.conversation,
+      );
+      return _map(merged);
+    } catch (_) {
+      return null;
+    }
+  }
 }
