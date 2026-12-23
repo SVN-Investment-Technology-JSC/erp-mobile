@@ -114,9 +114,8 @@ Future<void> openConnectStaffThread(
             ),
           ),
         ),
-        trailingActions: [
-          if (!c.isGroup) ConnectCallButtons(conversationId: c.id, title: c.title, staffSide: true),
-        ],
+        // Gọi 1-1 / gọi cả nhóm (khi công ty bật) và 📹 "Họp online" mời khách họp (đợt 23/12, mẫu màn 13–14).
+        trailingActions: staffConnectCallActions(conversationId: c.id, title: c.title, isGroup: c.isGroup),
       ),
     ),
   );

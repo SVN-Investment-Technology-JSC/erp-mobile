@@ -10,6 +10,8 @@ import '../../../chat/presentation/thread/chat_attachment_mime.dart';
 import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/core_chat_thread_backend.dart' show ChatUploadFailure;
 import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart';
+import '../../call/connect_goi_hop_api.dart';
+import '../../call/connect_meeting_chat_card.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
@@ -459,9 +461,14 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     initialTitle: (message?.body.trim().isNotEmpty ?? false) ? message!.body.trim() : null,
   );
 
-  /// Nút "Gọi" họp bằng link (chỉ nhân viên, chỉ NHÓM khách: hội thoại 1-1 gọi thoại/video thật qua `ConnectCallButtons`).
+  /// Thẻ cuộc họp online (lời mời / nhắc giờ / huỷ / biên bản, tin hệ thống `connect.meeting`, mẫu màn 14).
   @override
-  List<Widget> headerActions(BuildContext context) => !repository.capabilities.calls || !isGroup
+  Widget? systemCard(BuildContext context, ChatMessage message) => connectMeetingChatCardFor(message);
+
+  /// Nút "Gọi" họp bằng link (chỉ nhân viên, chỉ NHÓM khách: hội thoại 1-1 gọi thoại/video thật qua `ConnectCallButtons`). Có máy chủ thật
+  /// (đợt 23/12) thì nhóm gọi thật cả nhóm và "Họp online" mời họp gắn hội thoại (nút ở đầu khung), nút họp bằng link cũ ẩn.
+  @override
+  List<Widget> headerActions(BuildContext context) => !repository.capabilities.calls || !isGroup || ConnectGoiHop.staff() != null
       ? const []
       : [
           IconButton(

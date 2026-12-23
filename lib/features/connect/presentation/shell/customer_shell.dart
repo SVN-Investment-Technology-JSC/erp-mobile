@@ -8,6 +8,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../call/connect_call_buttons.dart';
+import '../../call/connect_meetings_screen.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../data/connect_push_registrar.dart';
 import '../../data/connect_services.dart';
@@ -142,6 +143,11 @@ class _CustomerShellState extends State<CustomerShell> {
         return;
       }
       if (link.tenantCode.isNotEmpty && !inWallet) return;
+      // Link phòng họp `/<mã-dn>/hop/<id>` (Sao chép link của cuộc họp): vào phòng họp luôn (mẫu màn 14).
+      if (link.isMeeting) {
+        await joinConnectCustomerMeeting(context, tenantCode: link.tenantCode, meetingId: link.meetingId!);
+        return;
+      }
       setState(() => _index = 0);
       final id = link.conversationId;
       CustomerThread? t = id == null ? _inbox.latestOf(link.tenantCode) : _findAny(link.tenantCode, id);

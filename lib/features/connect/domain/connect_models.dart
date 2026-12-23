@@ -381,7 +381,11 @@ class ConnectMessage {
     this.isEdited = false,
     this.isDeleted = false,
     this.call,
+    this.systemEvent,
   });
+
+  /// Sự kiện của tin hệ thống (vd. thẻ cuộc họp `connect.meeting`: mời / nhắc giờ / huỷ / biên bản, đợt 23/12); null với tin thường.
+  final Map<String, dynamic>? systemEvent;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -430,6 +434,7 @@ class ConnectMessage {
     isEdited: isEdited ?? this.isEdited,
     isDeleted: isDeleted ?? this.isDeleted,
     call: call,
+    systemEvent: systemEvent,
   );
 }
 

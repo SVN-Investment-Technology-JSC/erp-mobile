@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../call/connect_staff_goi_hop.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
@@ -100,6 +101,8 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
                 _toggle('settingsGroupDm', 'connect.settings.group_dm', v.allowGroupDm, 'allowGroupDm'),
                 _toggle('settingsNotifyOwner', 'connect.settings.notify_owner', v.notifyOwnerOnDm, 'notifyOwnerOnDm'),
                 _toggle('settingsPreview', 'connect.settings.push_preview', v.customerPushPreview, 'customerPushPreview'),
+                // Cuộc gọi & họp online với khách (đợt 23/12): gọi nhóm, khách thêm người, họp online, nhắc giờ, biên bản, CRM.
+                const ConnectStaffCallSettingsSection(),
               ],
             ),
     );

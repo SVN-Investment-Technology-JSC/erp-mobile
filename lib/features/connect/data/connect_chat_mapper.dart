@@ -54,6 +54,7 @@ ChatMessage connectMessageToChat(ConnectMessage m) => ChatMessage(
   senderId: m.senderId,
   kind: m.call != null ? 'call' : (m.isSystem ? 'system' : 'text'),
   call: m.call,
+  systemEvent: m.systemEvent,
   body: m.body,
   mentions: m.mentions,
   sticker: m.sticker,
