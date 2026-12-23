@@ -381,7 +381,15 @@ class ConnectMessage {
     this.isEdited = false,
     this.isDeleted = false,
     this.call,
+    this.expiresAt,
+    this.autoDeleted = false,
   });
+
+  /// Hạn tự xoá của tin (khách bật "Tự xoá tin nhắn sau…" lúc gửi); null = không tự xoá.
+  final DateTime? expiresAt;
+
+  /// Tin đã quá hạn tự xoá: phía nhân viên còn dòng "Tin đã tự xoá" (không nội dung/tệp), phía khách bị ẩn hẳn.
+  final bool autoDeleted;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -430,6 +438,8 @@ class ConnectMessage {
     isEdited: isEdited ?? this.isEdited,
     isDeleted: isDeleted ?? this.isDeleted,
     call: call,
+    expiresAt: expiresAt,
+    autoDeleted: autoDeleted,
   );
 }
 
@@ -467,6 +477,16 @@ class ConnectMessagePage {
 
   /// Hội thoại kèm trang (giải tán, thiết lập nhóm, vai trò của mình, tên gợi nhớ); null ở nguồn cũ.
   final ConnectConversation? conversation;
+
+  /// Bỏ tin đã tự xoá (phía khách: tin quá hạn ẩn hẳn, kể cả ở danh sách ghim).
+  ConnectMessagePage withoutAutoDeleted() => ConnectMessagePage(
+    messages: [for (final m in messages) if (!m.autoDeleted) m],
+    participants: participants,
+    readMarkers: readMarkers,
+    pins: [for (final p in pins) if (!p.message.autoDeleted) p],
+    hasMore: hasMore,
+    conversation: conversation,
+  );
 }
 
 class ConnectSearchPage {
@@ -537,6 +557,7 @@ class ConnectConversation {
     this.dissolvedAt,
     this.avatarVersion,
     this.groupSettings = const ConnectGroupSettings(),
+    this.isMainChannel = false,
   });
 
   final String id;
@@ -569,6 +590,9 @@ class ConnectConversation {
   /// Nhóm có ảnh đại diện: phiên bản ảnh (đổi ảnh thì tăng); null là chưa có ảnh.
   final int? avatarVersion;
   final ConnectGroupSettings groupSettings;
+
+  /// Hội thoại 1-1 CHÍNH của khách với doanh nghiệp (`ConnectConversationView.isMainChannel`, mẫu màn 3 "Kênh chính"): mang tên doanh nghiệp.
+  final bool isMainChannel;
 
   bool get isGroup => kind == ConnectConversationKind.group;
   bool get isDissolved => dissolvedAt != null;
@@ -619,6 +643,7 @@ class ConnectConversation {
     dissolvedAt: dissolvedAt ?? this.dissolvedAt,
     avatarVersion: clearAvatar ? null : (avatarVersion ?? this.avatarVersion),
     groupSettings: groupSettings ?? this.groupSettings,
+    isMainChannel: isMainChannel,
   );
 }
 

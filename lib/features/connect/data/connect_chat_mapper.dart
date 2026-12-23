@@ -48,7 +48,18 @@ ChatSharedPage connectSharedPageToChat(ConnectSharedPage p) => ChatSharedPage(
   nextAfter: p.nextAfter,
 );
 
-ChatMessage connectMessageToChat(ConnectMessage m) => ChatMessage(
+/// Tin đã tự xoá (phía nhân viên): một dòng "Tin đã tự xoá" kiểu tin thu hồi, không nội dung/tệp/cảm xúc/trích dẫn, không thao tác được.
+ChatMessage _autoDeletedToChat(ConnectMessage m) => ChatMessage(
+  id: m.id,
+  conversationId: m.conversationId,
+  senderId: m.senderId,
+  body: kChatAutoDeletedText,
+  isDeleted: true,
+  createdAt: _iso(m.createdAt),
+  updatedAt: _iso(m.updatedAt ?? m.createdAt),
+);
+
+ChatMessage connectMessageToChat(ConnectMessage m) => m.autoDeleted ? _autoDeletedToChat(m) : ChatMessage(
   id: m.id,
   conversationId: m.conversationId,
   senderId: m.senderId,

@@ -479,8 +479,11 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   Future<void> markAllRead() => t.call('POST', 'chat/conversations/read-all');
 
   @override
-  Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId}) async =>
-      parsePage(await t.call('GET', '${_conv(conversationId)}/messages', query: {'limit': 30, if (beforeId != null) 'before': beforeId}), selfId: t.selfId);
+  Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId}) async {
+    final page = parsePage(await t.call('GET', '${_conv(conversationId)}/messages', query: {'limit': 30, if (beforeId != null) 'before': beforeId}), selfId: t.selfId);
+    // Tin đã tự xoá: máy chủ đã ẩn với khách; phòng máy chủ cũ/bộ nhớ đệm vẫn trả dòng đó thì phía khách cũng không hiện.
+    return t.staffSide ? page : page.withoutAutoDeleted();
+  }
 
   @override
   Future<ConnectMessage> sendMessage({
@@ -531,7 +534,7 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   @override
   Future<ConnectSearchPage> searchMessages(String conversationId, String query, {String? beforeId}) async {
     final j = asMap(await t.call('GET', '${_conv(conversationId)}/messages/search', query: {'q': query, if (beforeId != null) 'before': beforeId}));
-    return ConnectSearchPage(messages: [for (final m in asList(j['messages'])) parseMessage(m)], hasMore: j['hasMore'] == true);
+    return ConnectSearchPage(messages: [for (final m in asList(j['messages'])) parseMessage(m)].where((m) => t.staffSide || !m.autoDeleted).toList(), hasMore: j['hasMore'] == true);
   }
 
   @override
