@@ -1049,8 +1049,9 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
       return cellText('${fmtUnits(u > 0 ? u : 1)}L', okColor, fontSize: 10);
     }
     if (st.contains('TRIP')) {
+      // Công tác vào ngày nghỉ / lễ: 'CT' (không có công), lễ có lương '1CT'; ngày làm việc '<công>CT'.
       final u = dayObj?.workdayUnits ?? 0;
-      return cellText('${fmtUnits(u > 0 ? u : 1)}CT', okColor, fontSize: 9.5);
+      return cellText(dayObj?.tripCellLabel ?? '${fmtUnits(u > 0 ? u : 1)}CT', okColor, fontSize: 9.5);
     }
     final leave = dayObj?.leave;
     if (leave != null && leave.days > 0) {
@@ -1133,6 +1134,7 @@ extension _HrmTimesheetBoardUi on _HrmTimesheetSummaryViewState {
       pill(leading: codeTag('1P', okColor), label: 'Nghỉ có lương'),
       pill(leading: codeTag('1L', okColor), label: 'Ngày lễ'),
       pill(leading: codeTag('1CT', okColor), label: 'Công tác'),
+      pill(leading: codeTag('CT', okColor), label: 'Công tác vào ngày nghỉ / lễ (không tính công, có công tác phí)'),
       pill(leading: codeTag('0', okColor), label: 'Nghỉ không lương'),
       pill(leading: codeTag('0', badColor), label: 'Thiếu dữ liệu chấm công'),
       pill(leading: codeTag('0.49', badColor), label: 'Đi trễ, về sớm hoặc thiếu công (số công thực tế theo giờ chấm)'),

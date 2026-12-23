@@ -314,6 +314,24 @@ class HrmBoardDay {
   bool get isHoliday => kind == 'HOLIDAY' || status == 'HOLIDAY';
   bool get isFuture => status == 'FUTURE';
 
+  /// Công tác vào ngày nghỉ tuần / ngày lễ (đơn đã duyệt): máy chủ trả `status` TRIP, `kind` giữ OFF / HOLIDAY. Ô ngày hiện CT;
+  /// ngày nghỉ 0 công, lễ có lương giữ công lễ; vẫn tính công tác phí và số ngày công tác (đồng bộ Web `isRestDayTrip`).
+  bool get isRestDayTrip => status == 'TRIP' && (kind == 'OFF' || kind == 'HOLIDAY');
+
+  /// Nhãn ô số của ngày công tác (đồng bộ Web `monthCellNumber`): ngày nghỉ / lễ không công là `CT`, lễ có lương `1CT`;
+  /// ngày làm việc `<số công>CT` (chưa có số công thì 1). Ngày không phải công tác trả null.
+  String? get tripCellLabel {
+    if (status != 'TRIP') return null;
+    final u = (workdayUnits * 100).round() / 100.0;
+    if (isRestDayTrip) return u > 0 ? '${_fmtUnits(u)}CT' : 'CT';
+    return '${_fmtUnits(u > 0 ? u : 1)}CT';
+  }
+
+  static String _fmtUnits(double v) {
+    if (v == v.truncateToDouble()) return '${v.toInt()}';
+    return v.toString().replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+  }
+
   factory HrmBoardDay.fromJson(Map<String, dynamic> json) {
     final anomaliesRaw = json['anomalies'];
     final List<String> anomaliesList = [];
@@ -455,6 +473,25 @@ class HrmBoardTotals {
       holidayDays: (json['holidayDays'] ?? json['holiday_days'] as num?)?.toInt() ?? 0,
     );
   }
+}
+
+/// Sức chứa công của một ngày theo ca (đồng bộ máy chủ `dayCapacityUnits`): ca từ 7 giờ là 1 công, ca ngắn theo tỷ lệ 480 phút
+/// (ca sáng thứ Bảy 4 giờ là 0,5), ngày không có ca là 0.
+double dayCapacityUnits(int scheduledMinutes) {
+  if (scheduledMinutes <= 0) return 0;
+  if (scheduledMinutes >= 420) return 1;
+  return (scheduledMinutes / 480 * 100).round() / 100.0;
+}
+
+/// Công chuẩn động của tháng (đồng bộ máy chủ `standardScheduledUnits`): CHỈ các ngày đã phân ca. Chủ nhật / ngày nghỉ, ngày chưa
+/// phân ca và ngày nghỉ có công tác (không có ca) không được tính; ngày lễ còn giữ ca vẫn tính.
+double standardScheduledUnits(Iterable<HrmBoardDay> days) {
+  var total = 0.0;
+  for (final d in days) {
+    if (d.kind == 'OFF' || d.scheduledMinutes <= 0) continue;
+    total += dayCapacityUnits(d.scheduledMinutes);
+  }
+  return (total * 100).round() / 100.0;
 }
 
 class HrmBoardStandard {
@@ -745,7 +782,8 @@ class MonthlyTimesheetRow {
     final totalAbsent = emp.totals.absentDays;
     final totalAbnormal = emp.totals.abnormalDays;
     final combinedMissing = totalAbsent > 0 ? (totalAbsent + totalAbnormal) : totalAbnormal;
-    final standardDays = standard?.workdays ?? 22.0;
+    // Máy chủ luôn trả công chuẩn; thiếu (máy chủ cũ) thì tự tính như công chuẩn động: chỉ các ngày đã phân ca.
+    final standardDays = standard?.workdays ?? standardScheduledUnits(emp.days.values);
     final isFixed = standard?.mode == 'FIXED' || standard?.mode == 'MINUTES';
     final stdHint = isFixed ? 'models.standard.fixed'.tr() : 'models.standard.dynamic'.tr();
     final totalLeaves = (emp.totals.annualLeaveDays + emp.totals.paidLeaveDays + emp.totals.unpaidLeaveDays).toDouble();
