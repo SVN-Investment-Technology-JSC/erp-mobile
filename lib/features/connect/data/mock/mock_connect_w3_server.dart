@@ -14,7 +14,7 @@ class MockConnectW3Server {
   final MockConnectBackend backend;
 
   /// Mọi lời gọi đã nhận (method + path + thân) để test kiểm.
-  final List<({String method, String path, Object? data, bool staff})> calls = [];
+  final List<({String method, String path, Object? data, Map<String, dynamic>? query, bool staff})> calls = [];
 
   String get customerSelfId => backend.tenant(backend.activeTenant()).meId;
   String get customerName => backend.tenant(backend.activeTenant()).meName;
@@ -63,7 +63,7 @@ class MockConnectW3Server {
       (method, path, {data, query}) async => handle(method, path, data: data, query: query, staff: staff);
 
   dynamic handle(String method, String path, {Object? data, Map<String, dynamic>? query, required bool staff}) {
-    calls.add((method: method, path: path, data: data, staff: staff));
+    calls.add((method: method, path: path, data: data, query: query, staff: staff));
     final body = asMap(data);
     final seg = path.split('?').first.split('/').where((s) => s.isNotEmpty).map(Uri.decodeComponent).toList();
     String me() => staff ? MockConnectBackend.staffId : customerSelfId;

@@ -469,8 +469,11 @@ class W3Select<T> extends StatelessWidget {
 
 /// Khung QR (trắng, viền đen như mẫu) hoặc ô trống khi chưa có mã.
 class W3QrFrame extends StatelessWidget {
-  const W3QrFrame({super.key, required this.child});
+  const W3QrFrame({super.key, required this.child, this.loading = true});
   final Widget? child;
+
+  /// Chưa có mã: đang tạo thì vòng quay, không thì ô trống (mã vừa thu hồi).
+  final bool loading;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -478,7 +481,7 @@ class W3QrFrame extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Colors.black, width: 2)),
-      child: SizedBox(width: 166, height: 166, child: child ?? const Center(child: CircularProgressIndicator(strokeWidth: 2))),
+      child: SizedBox(width: 166, height: 166, child: child ?? (loading ? const Center(child: CircularProgressIndicator(strokeWidth: 2)) : const SizedBox.shrink())),
     ),
   );
 }

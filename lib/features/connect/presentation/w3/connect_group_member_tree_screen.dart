@@ -61,46 +61,17 @@ class _ConnectGroupMemberTreeScreenState extends State<ConnectGroupMemberTreeScr
 
   /// ⋯ của một thành viên: gỡ (kèm tuỳ chọn gỡ cả nhánh) và báo cáo spam.
   Future<void> _actions(ConnectTreeMember m) async {
-    var branch = false;
-    final reason = TextEditingController();
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showModalBottomSheet<_MemberAction>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(m.displayName, style: W3Look.of(ctx, _side).sectionStyle),
-              const SizedBox(height: 8),
-              if (_canRemove(m)) ...[
-                if (m.invitedCount > 0)
-                  W3Check(
-                    key: const Key('treeBranch'),
-                    side: _side,
-                    checked: branch,
-                    label: 'Gỡ cả nhánh người ${connectShortName(m.displayName)} mời (${m.invitedCount}+)',
-                    onChanged: (v) => setS(() => branch = v),
-                  ),
-                W3Button(key: const Key('treeRemove'), side: _side, danger: true, label: 'Gỡ khỏi nhóm', onPressed: () => Navigator.pop(ctx, 'remove')),
-                const SizedBox(height: 8),
-              ],
-              TextField(key: const Key('treeReason'), controller: reason, maxLength: 500, decoration: W3Look.of(ctx, _side).input('Lý do (tuỳ chọn)').copyWith(counterText: '')),
-              const SizedBox(height: 6),
-              W3Button(key: const Key('treeReport'), side: _side, outline: true, label: 'Báo cáo spam', onPressed: () => Navigator.pop(ctx, 'report')),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => _MemberActionsSheet(side: _side, member: m, canRemove: _canRemove(m)),
     );
-    final text = reason.text;
-    reason.dispose();
+    final branch = picked?.branch ?? false;
+    final text = picked?.reason ?? '';
     if (!mounted || picked == null) return;
-    if (picked == 'remove') {
+    if (picked!.remove) {
       await _run(() async {
         final n = await widget.api.remove(widget.conversationId, memberType: m.type, memberId: m.id, includeBranch: branch);
         return 'Đã gỡ $n người khỏi nhóm.';
@@ -209,6 +180,64 @@ class _ConnectGroupMemberTreeScreenState extends State<ConnectGroupMemberTreeScr
           ),
         ],
       ],
+    );
+  }
+}
+
+typedef _MemberAction = ({bool remove, bool branch, String reason});
+
+/// Bảng ⋯ của một thành viên (giữ ô "Lý do" trong state riêng để không dùng controller đã huỷ khi bảng đang đóng).
+class _MemberActionsSheet extends StatefulWidget {
+  const _MemberActionsSheet({required this.side, required this.member, required this.canRemove});
+  final ConnectW3Side side;
+  final ConnectTreeMember member;
+  final bool canRemove;
+
+  @override
+  State<_MemberActionsSheet> createState() => _MemberActionsSheetState();
+}
+
+class _MemberActionsSheetState extends State<_MemberActionsSheet> {
+  final _reason = TextEditingController();
+  bool _branch = false;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  void _done(bool remove) => Navigator.pop<_MemberAction>(context, (remove: remove, branch: _branch, reason: _reason.text));
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, widget.side);
+    final m = widget.member;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(m.displayName, style: l.sectionStyle),
+          const SizedBox(height: 8),
+          if (widget.canRemove) ...[
+            if (m.invitedCount > 0)
+              W3Check(
+                key: const Key('treeBranch'),
+                side: widget.side,
+                checked: _branch,
+                label: 'Gỡ cả nhánh người ${connectShortName(m.displayName)} mời (${m.invitedCount}+)',
+                onChanged: (v) => setState(() => _branch = v),
+              ),
+            W3Button(key: const Key('treeRemove'), side: widget.side, danger: true, label: 'Gỡ khỏi nhóm', onPressed: () => _done(true)),
+            const SizedBox(height: 8),
+          ],
+          TextField(key: const Key('treeReason'), controller: _reason, maxLength: 500, decoration: l.input('Lý do (tuỳ chọn)').copyWith(counterText: '')),
+          const SizedBox(height: 6),
+          W3Button(key: const Key('treeReport'), side: widget.side, outline: true, label: 'Báo cáo spam', onPressed: () => _done(false)),
+        ],
+      ),
     );
   }
 }

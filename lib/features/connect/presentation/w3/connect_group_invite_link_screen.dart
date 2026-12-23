@@ -118,7 +118,7 @@ class _ConnectGroupInviteLinkScreenState extends State<ConnectGroupInviteLinkScr
         if (meta != null && !meta.canInvite)
           W3Notice(side: _side, child: Text(meta.archivedAt != null ? 'Nhóm đã lưu trữ.' : 'Chỉ trưởng nhóm hoặc phó nhóm được tạo mã mời.', key: const Key('groupLinkNotAllowed'))),
         if (meta != null && meta.canInvite) ...[
-          W3QrFrame(child: created == null ? null : QrImageView(key: const Key('groupLinkQr'), data: widget.api.portalUrl(created.path, qr: true), size: 166, padding: EdgeInsets.zero, backgroundColor: Colors.white)),
+          W3QrFrame(loading: _busy, child: created == null ? null : QrImageView(key: const Key('groupLinkQr'), data: widget.api.portalUrl(created.path, qr: true), size: 166, padding: EdgeInsets.zero, backgroundColor: Colors.white)),
           Text(_url.isEmpty ? 'Đang tạo mã…' : _url.replaceFirst(RegExp(r'^https?://'), ''), key: const Key('groupLinkUrl'), textAlign: TextAlign.center, style: l.mutedStyle),
           if ((created?.link.shortCode ?? '').isNotEmpty)
             Text.rich(TextSpan(children: [const TextSpan(text: 'Mã: '), TextSpan(text: created!.link.shortCode, style: const TextStyle(fontWeight: FontWeight.w700))]), textAlign: TextAlign.center, style: l.mutedStyle),

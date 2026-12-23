@@ -135,7 +135,7 @@ class _ConnectInviteColleaguesScreenState extends State<ConnectInviteColleaguesS
             textAlign: TextAlign.center,
             style: l.bodyStyle,
           ),
-          W3QrFrame(child: invite == null ? null : QrImageView(key: const Key('colleagueQr'), data: widget.api.portalUrl(invite.path, qr: true), size: 166, padding: EdgeInsets.zero, backgroundColor: Colors.white)),
+          W3QrFrame(loading: _busy, child: invite == null ? null : QrImageView(key: const Key('colleagueQr'), data: widget.api.portalUrl(invite.path, qr: true), size: 166, padding: EdgeInsets.zero, backgroundColor: Colors.white)),
           Text(_url.isEmpty ? 'Đang tạo link…' : _url.replaceFirst(RegExp(r'^https?://'), ''), key: const Key('colleagueLink'), textAlign: TextAlign.center, style: l.mutedStyle),
           if ((invite?.invite.shortCode ?? '').isNotEmpty)
             Padding(
