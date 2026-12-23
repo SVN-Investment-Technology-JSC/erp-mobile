@@ -13,6 +13,7 @@ import 'domain/connect_models.dart';
 import 'personal/data/personal_space_controller.dart';
 import 'personal/presentation/friends_section.dart';
 import 'personal/presentation/personal_space.dart';
+import 'personal/presentation/personal_thread.dart';
 import 'presentation/auth/connect_claim.dart';
 import 'presentation/crm/customer_crm_widgets.dart';
 import 'presentation/crm/customer_orders_tab.dart';
@@ -40,7 +41,10 @@ void installConnectCustomerIntegration() {
     },
     friendsSection: (context, slot) {
       final c = PersonalSpaceController.instance;
-      return c == null ? const SizedBox.shrink() : FriendsSection(controller: c, embedded: true);
+      // Bấm một người bạn → mở khung chat 1-1 cá nhân (hội thoại do `_openChat` của FriendsSection lấy qua `friends/:id/chat`).
+      return c == null
+          ? const SizedBox.shrink()
+          : FriendsSection(controller: c, embedded: true, onOpenChat: (conversationId) => openPersonalConversation(context, c, conversationId));
     },
     // M4: tab "📦 Đơn hàng" của doanh nghiệp đang mở.
     ordersTab: (context, slot) {
