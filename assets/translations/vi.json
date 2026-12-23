@@ -13249,5 +13249,21 @@
   "connect.actions.remove_watcher": "Bớt {name}",
   "connect.actions.revoke_share": "Thu hồi {name}",
   "connect.actions.unit_share": "Đơn vị {name}",
-  "connect.actions.note": "Lời nhắn (tuỳ chọn)"
+  "connect.actions.note": "Lời nhắn (tuỳ chọn)",
+  "maintenance.incident.priority_emergency": "Khẩn cấp",
+  "maintenance.occ.priority_emergency": "Khẩn cấp",
+  "maintenance.occ.accepted": "Khách đã nghiệm thu",
+  "maintenance.occ.rejected": "Khách báo chưa đạt",
+  "maintenance.occ.awaiting_acceptance": "Chờ khách nghiệm thu trong chat.",
+  "maintenance.occ.checked_in": "Đã check-in {time}",
+  "maintenance.occ.checked_in_at": " tại {place}",
+  "maintenance.occ.checkin": "Check-in hiện trường",
+  "maintenance.occ.checkin_failed": "Không check-in được.",
+  "maintenance.occ.checkin_ok": "Đã check-in hiện trường",
+  "maintenance.occ.checkin_place_hint": "Nơi check-in (vd. Line B)",
+  "maintenance.occ.checkin_sending": "Đang gửi…",
+  "maintenance.occ.customer_sla": "Khách hàng & SLA",
+  "maintenance.occ.open_ticket_chat": "Mở chat phiếu với khách",
+  "maintenance.occ.sla_resolve_by": "Hạn xử lý {time}",
+  "maintenance.occ.sla_response_before": "Phản hồi trước {time}"
 }

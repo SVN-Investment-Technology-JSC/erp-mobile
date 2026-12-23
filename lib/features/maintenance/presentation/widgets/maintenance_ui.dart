@@ -18,14 +18,16 @@ const Color maintBorder = WebPalette.neutral200;
 /// Dịch một câu [MaintText] của lớp domain.
 String maintTx(MaintText t) => t.key.tr(args: t.args);
 
-/// Nhãn mức ưu tiên `High` | `Normal` | `Low`.
+/// Nhãn mức ưu tiên `Emergency` (Khẩn cấp, chỉ sự cố) | `High` | `Normal` | `Low`.
 String maintPriorityLabel(String p) {
   final k = p.toLowerCase();
-  return const {'high', 'normal', 'low'}.contains(k) ? 'maintenance.occ.priority_$k'.tr() : p;
+  return const {'emergency', 'high', 'normal', 'low'}.contains(k) ? 'maintenance.occ.priority_$k'.tr() : p;
 }
 
+/// Màu như web `PRIORITY_TONE`: Khẩn cấp đỏ, Cao cam, Thường xanh, Thấp xám.
 Color maintPriorityColor(String p) => switch (p) {
-      'High' => maintRed,
+      'Emergency' => maintRed,
+      'High' => maintAmber,
       'Low' => AppColors.slate500,
       _ => maintBlue,
     };

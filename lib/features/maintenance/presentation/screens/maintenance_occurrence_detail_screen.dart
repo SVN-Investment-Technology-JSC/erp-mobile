@@ -11,6 +11,9 @@ import '../../domain/maintenance_occurrence.dart';
 import '../../domain/maintenance_plan.dart';
 import '../../../procedure/presentation/screens/procedure_screen.dart';
 import '../widgets/dialogs/maintenance_occurrence_dialogs.dart';
+import '../widgets/maintenance_incident_customer_panel.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../connect/presentation/inbox/connect_staff_thread.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -60,7 +63,7 @@ const _border = WebPalette.neutral200;
 String _tx(MaintText t) => t.key.tr(args: t.args);
 
 const _knownStatuses = {'planned', 'in_progress', 'dispatch_pending', 'generated', 'completed', 'failed', 'blocked'};
-const _knownPriorities = {'high', 'normal', 'low'};
+const _knownPriorities = {'emergency', 'high', 'normal', 'low'};
 
 String _statusLabel(String s) => _knownStatuses.contains(s) ? 'maintenance.occ.status_$s'.tr() : s;
 String _priorityLabel(String p) =>
@@ -394,6 +397,20 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
     }
   }
 
+  /// Check-in hiện trường (sự cố từ chat khách): máy chủ báo vào chat phiếu "📍 … đã check-in tại …".
+  Future<void> _checkIn(String? note) async {
+    final occ = _occ;
+    if (occ == null) return;
+    try {
+      final saved = await _api.checkIn(occ.id, note: note);
+      if (!mounted) return;
+      AppToast.success(context, 'maintenance.occ.checkin_ok'.tr());
+      _applySaved(saved);
+    } catch (e) {
+      throw _err(e, 'maintenance.occ.checkin_failed');
+    }
+  }
+
   // ---------------------------------------------------------------- Giao diện
 
   @override
@@ -453,6 +470,15 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       _header(o),
       const SizedBox(height: 12),
       _summary(o),
+      if (o.hasCustomerPanel) ...[
+        const SizedBox(height: 12),
+        MaintenanceIncidentCustomerPanel(
+          occurrence: o,
+          canCheckIn: o.canCheckIn(userId: AuthProvider.instance?.userId, canManage: canManage),
+          onCheckIn: _checkIn,
+          onOpenChat: o.connectConversationId == null ? null : () => openConnectStaffThreadById(context, o.connectConversationId!),
+        ),
+      ],
       if (MaintRules.canResubmit(o)) ...[const SizedBox(height: 12), _rejection(o, canResubmit)],
       if (failure.isNotEmpty) ...[const SizedBox(height: 12), _failure(o, failure, canManage)],
       if (o.procedure != null) ...[const SizedBox(height: 12), _procedure(o)],
@@ -522,8 +548,9 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           _pill(_statusLabel(o.status), statusColor(o.status)),
+          // Như web `PRIORITY_TONE`: Khẩn cấp đỏ, Cao cam, Thường xanh, Thấp xám.
           _pill(_priorityLabel(o.priority),
-              o.priority == 'High' ? _red : (o.priority == 'Low' ? AppColors.slate500 : _blue)),
+              switch (o.priority) { 'Emergency' => _red, 'High' => _amber, 'Low' => AppColors.slate500, _ => _blue }),
           if (due != null)
             Text(_tx(due.text),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: due.late ? _red : AppColors.slate700)),

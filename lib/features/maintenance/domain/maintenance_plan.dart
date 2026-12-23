@@ -740,7 +740,8 @@ MaintText? matrixPausedReasonText(String? reason) => switch (reason) {
       _ => null,
     };
 
-int priorityRank(String p) => switch (p) { 'Low' => 1, 'High' => 3, _ => 2 };
+/// Thứ tự để sắp xếp giảm dần: gấp lên trước (Khẩn cấp của sự cố cao nhất, web `PRIORITY_RANK`).
+int priorityRank(String p) => switch (p) { 'Low' => 1, 'High' => 3, 'Emergency' => 4, _ => 2 };
 
 // ---------------------------------------------------------------- Lịch sử phân trang phía máy chủ
 

@@ -13249,5 +13249,21 @@
   "connect.actions.remove_watcher": "Remove {name}",
   "connect.actions.revoke_share": "Revoke {name}",
   "connect.actions.unit_share": "Unit {name}",
-  "connect.actions.note": "Note (optional)"
+  "connect.actions.note": "Note (optional)",
+  "maintenance.incident.priority_emergency": "Emergency",
+  "maintenance.occ.priority_emergency": "Emergency",
+  "maintenance.occ.accepted": "Customer accepted",
+  "maintenance.occ.rejected": "Customer rejected",
+  "maintenance.occ.awaiting_acceptance": "Waiting for customer acceptance in chat.",
+  "maintenance.occ.checked_in": "Checked in {time}",
+  "maintenance.occ.checked_in_at": " at {place}",
+  "maintenance.occ.checkin": "On-site check-in",
+  "maintenance.occ.checkin_failed": "Could not check in.",
+  "maintenance.occ.checkin_ok": "Checked in on site",
+  "maintenance.occ.checkin_place_hint": "Check-in place (e.g. Line B)",
+  "maintenance.occ.checkin_sending": "Sending…",
+  "maintenance.occ.customer_sla": "Customer & SLA",
+  "maintenance.occ.open_ticket_chat": "Open ticket chat with customer",
+  "maintenance.occ.sla_resolve_by": "Resolve by {time}",
+  "maintenance.occ.sla_response_before": "Respond before {time}"
 }
