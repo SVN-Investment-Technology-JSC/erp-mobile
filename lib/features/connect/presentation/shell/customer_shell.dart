@@ -9,9 +9,11 @@ import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../call/connect_call_buttons.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/connect_crm_services.dart';
 import '../../data/connect_push_registrar.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
 import '../auth/customer_entry_screen.dart';
@@ -22,6 +24,8 @@ import '../chat/connect_direct_info_screen.dart';
 import '../chat/connect_group_avatar.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
+import '../crm/connect_erp_chat_binding.dart';
+import '../crm/customer_orders_tab.dart';
 import 'connect_device_approval.dart';
 import 'connect_notify_prompt.dart';
 import 'customer_account_tab.dart';
@@ -295,6 +299,15 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
     participants: c.participants,
     isGroup: c.isGroup,
     initialConversation: c,
+    // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) + "gõ # để gắn đơn"; "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách.
+    erp: ConnectErpChatBinding(
+      side: 'customer',
+      cards: ConnectCrmServices.instance.customerCards(t.tenantCode),
+      onOpenPath: (ctx, path) {
+        final order = parseCustomerOrderPath(path);
+        if (order != null) unawaited(openCustomerOrderDetail(ctx, tenantCode: t.tenantCode, orderId: order.orderId));
+      },
+    ),
     onLeftGroup: () => navigator.maybePop(),
     onDirectInfo: (ctx, b) async {
       final closed = await Navigator.of(ctx).push<bool>(
