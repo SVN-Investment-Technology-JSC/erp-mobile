@@ -421,6 +421,7 @@ class ConnectMessage {
     this.autoDeleted = false,
     this.saved = false,
     this.senderName,
+    this.systemEvent,
   });
 
   /// Hạn tự xoá của tin (khách bật "Tự xoá tin nhắn sau…" lúc gửi); null = không tự xoá.
@@ -434,6 +435,9 @@ class ConnectMessage {
 
   /// Tên người gửi như người xem thấy (tin đã lưu / kết quả tìm); null ở trang tin thường.
   final String? senderName;
+
+  /// `systemEvent` của tin hệ thống (vd. `{type: 'group.event', eventId}` = thẻ sự kiện nhóm, `{type: 'group.archived', orderId}`).
+  final Map<String, dynamic>? systemEvent;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -487,6 +491,7 @@ class ConnectMessage {
     autoDeleted: autoDeleted,
     saved: saved ?? this.saved,
     senderName: senderName,
+    systemEvent: systemEvent,
   );
 }
 

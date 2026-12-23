@@ -91,12 +91,13 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
   });
 
   @override
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName}) => _auth(() async {
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName, String? via}) => _auth(() async {
     final j = await client.publicCall('POST', '/api/connect/v1/guest/start', data: {
       'tenantCode': tenantCode,
       'invitationCode': inviteCode,
       'displayName': displayName.trim(),
       'platform': _platformName(),
+      if (via != null) 'via': via == 'qr' || via == 'code' ? via : 'link',
     });
     final s = parseSessionResponse(j);
     if (s.accessToken.isEmpty) throw const ConnectAuthException(ConnectAuthError.notAvailable);

@@ -8,7 +8,7 @@ import '../../../core/config/app_environment.dart';
 /// - `https://<connectHost>/<mã-dn>/moi/<mã>` (host lấy từ `AppEnvironment.connectBaseUrl`, mặc định connect.svndts.com)
 /// - `savinaerp://connect/<mã-dn>/moi/<mã>` và `savinaerp://connect/<mã-dn>/chat/<id>` (không phụ thuộc tên miền)
 class ConnectLink {
-  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode, this.isShared = false, this.isGroupLink = false});
+  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode, this.isShared = false, this.isGroupLink = false, this.via});
 
   final String tenantCode;
   final String? inviteCode;
@@ -18,6 +18,10 @@ class ConnectLink {
   final String? deviceCode;
 
   bool get isInvite => (inviteCode ?? '').isNotEmpty;
+
+  /// Lối vào để máy chủ lưu vết người mời: `qr` khi link mở có `?v=qr` (link trong QR mời), null = link thường.
+  /// Màn mời gửi kèm `via` ở `guest/start` (gõ mã tay thì người gọi tự truyền `code`).
+  final String? via;
 
   /// Link chung của doanh nghiệp (không gắn cá nhân).
   final bool isShared;
@@ -75,7 +79,8 @@ class ConnectLink {
     } else if (segments.length != 1) {
       return null;
     }
-    return ConnectLink(tenantCode: tenant, inviteCode: invite, conversationId: conversation, isShared: shared, isGroupLink: groupLink);
+    final via = invite != null && uri.queryParameters['v'] == 'qr' ? 'qr' : null;
+    return ConnectLink(tenantCode: tenant, inviteCode: invite, conversationId: conversation, isShared: shared, isGroupLink: groupLink, via: via);
   }
 
   /// Đường dẫn KHÔNG kèm tên miền mà hệ điều hành giao khi mở app bằng App Links / Universal Links lúc app còn tắt (Flutter chỉ đưa
@@ -89,7 +94,9 @@ class ConnectLink {
     final isDevice = segments.length == 2 && segments.first == deviceSegment;
     final isInvite = segments.length == 3 && (segments[1] == inviteSegment || segments[1] == sharedSegment || segments[1] == groupSegment);
     if (!isDevice && !isInvite) return null;
-    return tryParse('$customScheme://$customHost/${segments.join('/')}');
+    // Giữ `?v=qr` (QR mời) để lưu vết "Qua QR".
+    final qr = isInvite && Uri.tryParse(text)?.queryParameters['v'] == 'qr';
+    return tryParse('$customScheme://$customHost/${segments.join('/')}${qr ? '?v=qr' : ''}');
   }
 
   /// Link trong dữ liệu push của kênh khách: `type` bắt đầu bằng `connect.`.

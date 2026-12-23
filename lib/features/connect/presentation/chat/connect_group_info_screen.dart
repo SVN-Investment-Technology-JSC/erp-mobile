@@ -13,6 +13,8 @@ import 'connect_conversation_menu.dart';
 import 'connect_group_avatar.dart';
 import 'connect_group_manage_screen.dart';
 import 'connect_shared_media.dart';
+import '../../data/api/connect_w3_api.dart';
+import '../w3/connect_group_w3_sections.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -24,8 +26,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// - Nhóm đã giải tán: chỉ xem lại (không đổi tên/ảnh/thành viên).
 /// Dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`). Trả `true` khi đã rời / giải tán (màn chat đóng).
 class ConnectGroupInfoScreen extends StatefulWidget {
-  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged});
+  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api});
   final ConnectChatRepository repository;
+
+  /// API phần W3 (cây người mời, link nhóm có truy vết, lịch nhóm); mặc định theo [repository]. Null (nguồn không hỗ trợ) thì ẩn.
+  final ConnectGroupW3Api? w3Api;
   final String conversationId;
   final String selfId;
 
@@ -42,6 +47,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
   bool _busy = false;
 
   ConnectConversationActions get _actions => ConnectConversationActions(widget.repository);
+  late final ConnectGroupW3Api? _w3 = widget.w3Api ?? ConnectGroupW3Api.forRepository(widget.repository);
 
   @override
   void initState() {
@@ -324,6 +330,21 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
           title: '${'connect.inbox.members'.tr()} (${info.members.length})',
           children: [for (final m in info.members) _memberTile(m, isOwnerCan: isOwnerCan, canMembers: canMembers)],
         ),
+
+        // Phần W3: cây người mời, mời vào nhóm (QR / link có truy vết), lịch nhóm & sự kiện, thiết lập của trưởng/phó.
+        if (_w3 != null) ...[
+          const SizedBox(height: 14),
+          ConnectGroupW3Sections(
+            api: _w3,
+            conversationId: info.id,
+            groupTitle: info.title,
+            meId: widget.selfId,
+            meName: info.members.where((m) => m.id == widget.selfId).map((m) => m.displayName).firstOrNull ?? 'Bạn',
+            dissolved: info.isDissolved,
+            canCreateEvent: connectMayPin(info.myRole, info.settings),
+            onChanged: _load,
+          ),
+        ],
 
         if (canLink) ...[
           const SizedBox(height: 14),

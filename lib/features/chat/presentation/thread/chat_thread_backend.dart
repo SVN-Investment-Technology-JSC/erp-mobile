@@ -206,6 +206,9 @@ abstract class ChatThreadBackend {
   /// Nút phụ trên thanh tiêu đề (vd. "Chi tiết công việc").
   List<Widget> headerActions(BuildContext context) => const [];
 
+  /// Thẻ riêng cho một tin hệ thống (vd. thẻ sự kiện nhóm `systemEvent.type == 'group.event'` của kênh khách); null là vẽ dòng chữ hệ thống như cũ.
+  Widget? systemCard(BuildContext context, ChatMessage message) => null;
+
   /// Báo khung chat vẽ lại khi [liveTitle] / [composerLockedReason] đổi (vd. đổi tên gợi nhớ, nhóm vừa giải tán); null là không đổi.
   Listenable? get uiChanges => null;
 

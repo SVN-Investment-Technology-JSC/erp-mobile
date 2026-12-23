@@ -15,8 +15,8 @@ class ConnectWorkspaceActions {
   ConnectAuthRepository get _repo => (ConnectServices.instance..ensureReady()).auth;
 
   /// Bắt đầu bằng lời mời (link/QR): tên + "Bắt đầu" -> thẻ doanh nghiệp vào ví và mở luôn. Ném [ConnectAuthException] khi lời mời không hợp lệ.
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName}) async {
-    final session = await _repo.startWithInvite(tenantCode: tenantCode, inviteCode: inviteCode, displayName: displayName);
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName, String? via}) async {
+    final session = await _repo.startWithInvite(tenantCode: tenantCode, inviteCode: inviteCode, displayName: displayName, via: via);
     final ok = await auth.addWalletSession(session);
     if (!ok) throw const ConnectAuthException(ConnectAuthError.notAvailable);
     return session;
