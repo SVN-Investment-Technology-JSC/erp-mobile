@@ -6,7 +6,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_models.dart';
-import '../auth/customer_password_screen.dart';
+import '../auth/connect_account_password_screen.dart';
 import '../auth/otp_input_field.dart';
 import '../connect_style.dart';
 import 'connect_device_approval.dart';
@@ -182,14 +182,14 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
           ),
         ]),
         ?widget.businesses,
-        // Mật khẩu đăng nhập (số điện thoại + mật khẩu ở màn đăng nhập chung), theo từng doanh nghiệp.
+        // Mật khẩu đăng nhập của TÀI KHOẢN khách (một tài khoản cho mọi doanh nghiệp). Cài đặt tài khoản đầy đủ: slice M1.
         Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(color: pal.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: pal.line)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: const Key('customerPasswordItem'),
-            onTap: () => openCustomerPasswordSettings(context, context.read<AuthProvider>()),
+            onTap: () => Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const ConnectAccountPasswordScreen())),
             child: Container(
               constraints: const BoxConstraints(minHeight: 60),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

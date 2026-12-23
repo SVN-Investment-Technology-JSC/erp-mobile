@@ -305,7 +305,7 @@ void main() {
       expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsWidgets);
     });
 
-    testWidgets('khách đã có doanh nghiệp: nút quét QR thêm doanh nghiệp mới -> màn "Trò chuyện với ..." -> Bắt đầu -> chat', (tester) async {
+    testWidgets('khách đã có doanh nghiệp: nút quét QR thêm doanh nghiệp mới -> màn mời -> Vào nhanh -> Bắt đầu chat -> chat', (tester) async {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
@@ -316,7 +316,8 @@ void main() {
       expect(find.byKey(const Key('fakeCamera')), findsOneWidget);
       fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');
       await settle(tester, frames: 10);
-      expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
+      expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
+      await openGuestStep(tester);
       await tester.tap(find.byKey(const Key('inviteStart')));
       await settle(tester, frames: 14);
       expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
@@ -344,7 +345,7 @@ void main() {
     await tester.tap(find.byKey(const Key('entryClipboard')));
     await settle(tester, frames: 10);
     expect(reads, 1);
-    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
+    expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
   });
 
   test('giờ trong danh sách và xem trước tin', () {

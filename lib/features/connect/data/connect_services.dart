@@ -5,6 +5,7 @@ import 'api/api_connect_repositories.dart';
 import 'api/connect_api_client.dart';
 import 'api/connect_realtime.dart';
 import 'api/staff_connect_api.dart';
+import 'connect_account_service.dart';
 import '../domain/connect_models.dart';
 import 'mock/mock_connect_backend.dart';
 
@@ -124,10 +125,12 @@ class _AuthSessionAccess implements ConnectSessionAccess {
     try {
       final fresh = await repo.refreshSession(expired);
       if (fresh == null) {
+        // Thẻ con của tài khoản khách: đổi thẻ mới từ phiên tài khoản (tài khoản quyết định giữ/bỏ doanh nghiệp này).
+        if (expired.viaAccount && auth.customerAccount != null) return ConnectAccountService(auth: auth).reissueCompany(expired.tenantCode);
         await auth.removeWalletSession(expired.tenantCode);
         return null;
       }
-      final merged = fresh.copyWith(displayName: expired.displayName.isEmpty ? null : fresh.displayName);
+      final merged = fresh.copyWith(displayName: expired.displayName.isEmpty ? null : fresh.displayName, viaAccount: expired.viaAccount);
       await auth.addWalletSession(merged, activate: auth.customerSession?.tenantCode == expired.tenantCode);
       return merged;
     } catch (_) {

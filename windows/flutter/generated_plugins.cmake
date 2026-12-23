@@ -11,6 +11,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   gal
   geolocator_windows
   livekit_client
+  local_auth_windows
   printing
   share_plus
   url_launcher_windows

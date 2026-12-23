@@ -83,6 +83,7 @@ dependencies:
   html: ^0.15.6
   flutter_svg: ^2.3.4
   lucide_icons_flutter: ^4.0.5
+  local_auth: ^3.0.2
 
 dev_dependencies:
   flutter_test:

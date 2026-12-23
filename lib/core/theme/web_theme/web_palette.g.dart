@@ -57,6 +57,7 @@ abstract final class WebPalette {
   static const info500X4338ca = EpColor(0xFF4338CA, EpFamily.info, 500);
   static const info500X4f46e5 = EpColor(0xFF4F46E5, EpFamily.info, 500);
   static const info600X06b6d4 = EpColor(0xFF06B6D4, EpFamily.info, 600);
+  static const info600X0b5ed7 = EpColor(0xFF0B5ED7, EpFamily.info, 600);
   static const info600X0ea5e9 = EpColor(0xFF0EA5E9, EpFamily.info, 600);
   static const info600X1a56c4 = EpColor(0xFF1A56C4, EpFamily.info, 600);
   static const info600X1d4ed8 = EpColor(0xFF1D4ED8, EpFamily.info, 600);
@@ -73,6 +74,7 @@ abstract final class WebPalette {
   static const info800X1e3a8a = EpColor(0xFF1E3A8A, EpFamily.info, 800);
   static const info900X021e73 = EpColor(0xFF021E73, EpFamily.info, 900);
   static const info900X0c4a6e = EpColor(0xFF0C4A6E, EpFamily.info, 900);
+  static const info900X0f2a5c = EpColor(0xFF0F2A5C, EpFamily.info, 900);
   static const info900X134e4a = EpColor(0xFF134E4A, EpFamily.info, 900);
   static const info900X1e1b4b = EpColor(0xFF1E1B4B, EpFamily.info, 900);
   static const info950X042f2e = EpColor(0xFF042F2E, EpFamily.info, 950);

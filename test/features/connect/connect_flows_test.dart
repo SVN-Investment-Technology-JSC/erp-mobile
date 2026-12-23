@@ -26,8 +26,9 @@ void main() {
     await settle(tester);
 
     expect(find.byKey(const Key('inviteTenantName')), findsOneWidget);
-    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
-    expect(find.text('Công ty Demo · Phòng Kinh doanh'), findsOneWidget, reason: 'tên công ty + chức danh nhân viên mời ở dòng dưới');
+    expect(find.text('Công ty Demo mời bạn tham gia kênh làm việc'), findsOneWidget, reason: 'màn 1: tên đã có "Công ty" thì không lặp');
+    expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
+    await openGuestStep(tester);
     expect(tester.widget<TextField>(find.byKey(const Key('inviteNameField'))).controller!.text, 'Anh Khách');
 
     await tester.tap(find.byKey(const Key('inviteStart')));
@@ -43,9 +44,10 @@ void main() {
     final auth2 = TestAuth();
     await tester.pumpWidget(wrapApp(auth: auth2, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
     await settle(tester);
+    await openGuestStep(tester);
     await tester.tap(find.byKey(const Key('inviteStart')));
     await settle(tester);
-    expect(find.byKey(const Key('inviteFailed')), findsOneWidget);
+    expect(find.byKey(const Key('inviteError')), findsOneWidget);
     expect(auth2.isCustomerSession, isFalse);
 
     // Link chung của doanh nghiệp: tự gõ tên, dùng được nhiều lần.
@@ -53,6 +55,7 @@ void main() {
       final a = TestAuth();
       await tester.pumpWidget(wrapApp(auth: a, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'ORG1')));
       await settle(tester);
+      await openGuestStep(tester);
       await tester.enterText(find.byKey(const Key('inviteNameField')), 'Khách $i');
       await tester.pump();
       await tester.tap(find.byKey(const Key('inviteStart')));
@@ -100,7 +103,7 @@ void main() {
     fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');
     await settle(tester);
     expect(find.byType(InviteStartScreen), findsOneWidget);
-    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
+    expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
     expect(connectLinkFromScan('abc ABC-1')?.inviteCode, 'ABC-1', reason: 'cũng nhận "mã-dn mã-mời" gõ tay');
 
     // OA đã cấu hình: nút OTP vẫn ẩn (không thành lối đăng nhập thứ hai); mã giữ lại, bật bằng cờ.

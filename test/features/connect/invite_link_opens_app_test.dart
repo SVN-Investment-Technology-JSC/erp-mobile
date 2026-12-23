@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/app_root.dart';
 import 'package:power_quality_analysis/features/auth/data/services/login_theme_service.dart';
@@ -29,7 +30,9 @@ void main() {
     await settle(tester);
     expect(find.byType(InviteStartScreen), findsOneWidget);
     expect(ConnectLinkInbox.pending.value, isNull, reason: 'link đã được nhận');
-    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
+    // Màn 1 của mẫu: doanh nghiệp mời, người mời.
+    expect(find.byKey(const Key('inviteLanding')), findsOneWidget);
+    expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
 
     // Quay lại: về màn đăng nhập chung.
     await tester.pageBack();

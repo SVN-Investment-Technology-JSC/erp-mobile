@@ -80,6 +80,12 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
       inviterName: str(inv?['inviterName']) ?? str(asMap(inv?['inviter'])['name']) ?? str(asMap(inv?['inviter'])['displayName']),
       inviterTitle: str(inv?['inviterTitle']) ?? str(inv?['inviterUnit']) ?? str(asMap(inv?['inviter'])['title']) ?? str(asMap(inv?['inviter'])['unit']),
       captchaRequired: str(j['captchaSiteKey']) != null,
+      isGroup: inv?['kind'] == 'group',
+      label: str(inv?['label']),
+      expiresAt: date(inv?['expiresAt']),
+      maxUses: inv?['maxUses'] is num ? (inv!['maxUses'] as num).toInt() : null,
+      shortCode: str(inv?['shortCode']),
+      crmCustomerLabel: str(inv?['crmCustomerLabel']),
     );
   });
 

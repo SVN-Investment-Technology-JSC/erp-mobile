@@ -17,9 +17,11 @@ import 'package:power_quality_analysis/features/call/domain/call_models.dart';
 import 'package:power_quality_analysis/features/call/presentation/call_service.dart';
 import 'package:power_quality_analysis/features/connect/call/connect_call_log.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
-import 'package:power_quality_analysis/features/connect/data/api/connect_password_api.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_account_api.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_biometric.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/connect_qr_scanner.dart';
-import 'package:power_quality_analysis/features/connect/presentation/auth/customer_password_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_biometric_offer.dart';
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_claim.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_case_banner.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -126,6 +128,34 @@ const CustomerSession kTestSessionAbc = CustomerSession(
   accessToken: 'tok-abc',
 );
 
+/// Sinh trắc học giả: [available] = máy có Face ID / vân tay; [accept] = người dùng xác thực thành công.
+class FakeBiometric implements ConnectBiometricAuthenticator {
+  FakeBiometric({this.available = false, this.accept = true, this.kind = ConnectBiometricKind.fingerprint});
+  bool available;
+  bool accept;
+  ConnectBiometricKind kind;
+  int prompts = 0;
+
+  @override
+  Future<ConnectBiometricSupport> support() async => ConnectBiometricSupport(available: available, kind: kind);
+
+  @override
+  Future<bool> authenticate(String reason) async {
+    prompts++;
+    return accept;
+  }
+}
+
+/// Đi từ màn mời (màn 1) tới bước "Vào nhanh không cần tài khoản" (ô tên + "Bắt đầu chat").
+Future<void> openGuestStep(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('inviteContinue')));
+  await settle(tester);
+  final guest = find.byKey(const Key('inviteGuestLink'));
+  await tester.ensureVisible(guest);
+  await tester.tap(guest);
+  await settle(tester);
+}
+
 /// Hàm nhận mã của ô camera giả đang hiện (gọi để giả lập quét QR).
 ValueChanged<String>? fakeCameraScan;
 
@@ -150,9 +180,11 @@ Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}
     return const ColoredBox(key: Key('fakeCamera'), color: Colors.black);
   };
   ConnectCaseBanner.actionsUnsupported = false;
-  // Gợi ý "Đặt mật khẩu" sau khi vào bằng link/QR có test riêng; các luồng khác vào thẳng như cũ.
-  ConnectPasswordPrompt.enabled = false;
-  ConnectPasswordApis.debugOverride = null;
+  // Lời nhắc "Tạo tài khoản…" và gợi ý Face ID / vân tay có test riêng; các luồng khác vào thẳng như cũ (máy test "không có" sinh trắc học).
+  ConnectClaimBanner.enabled = false;
+  ConnectAccountApis.debugOverride = null;
+  ConnectAccountBiometric.authenticator = FakeBiometric();
+  ConnectBiometricOffer.cancelPending();
   ConnectCallLog.instance.resetForTest();
   ChatListTabMemory.resetForTest();
   return backend;

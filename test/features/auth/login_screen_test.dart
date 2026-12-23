@@ -102,7 +102,7 @@ void main() {
     // Khách lần đầu: lối nhận lời mời (QR / link) ngay dưới thẻ, mọi bản build.
     expect(find.byKey(const Key('loginCustomerLink')), LoginScreen.customerLoginEnabled ? findsOneWidget : findsNothing);
     if (LoginScreen.customerLoginEnabled) {
-      expect(find.text('Khách hàng lần đầu? Quét QR hoặc dán link'), findsOneWidget);
+      expect(find.text('Khách hàng lần đầu? Quét QR, dán link hoặc nhập mã mời'), findsOneWidget);
       expect(find.text('Email hoặc số điện thoại'), findsOneWidget, reason: 'một ô chung cho nhân viên (email) và khách (số điện thoại)');
     }
     // Khung hẹp: không có cột giới thiệu.

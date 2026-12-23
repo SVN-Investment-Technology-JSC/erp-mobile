@@ -11,7 +11,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -23,8 +23,11 @@ import io.flutter.plugin.common.MethodChannel
  * Cờ được giữ suốt cuộc gọi (Dart báo `setCallActive`), kể cả khi màn hình tắt giữa cuộc (áp tai, bấm nút nguồn); tháo khi
  * Activity dừng mà không còn cuộc gọi, hoặc khi Dart báo hết cuộc gọi (`releaseLockScreen`).
  * Kênh `ep_call/native`: quyền thông báo toàn màn hình (Android 14+) và tối ưu pin, để hướng dẫn người dùng bật.
+ *
+ * Kế thừa `FlutterFragmentActivity` (không phải `FlutterActivity`) vì `local_auth` (Face ID / vân tay của tài khoản khách SVN Connect)
+ * cần `FragmentActivity` để hiện hộp `BiometricPrompt`.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     companion object {
         /** Id thông báo cuộc gọi đến (trùng `CallNotifications.incomingId` và plugin `ep_call_ring`). */
         private const val INCOMING_CALL_NOTIFICATION_ID = 73010
@@ -202,6 +205,8 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { setProximity(on) }
                     result.success(null)
                 }
+                // Mức API Android: Face ID / vân tay của khách chỉ bật từ Android 9 (API 28), xem `LocalAuthBiometricAuthenticator`.
+                "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                 "hasMicPermission" -> {
                     result.success(checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
                 }

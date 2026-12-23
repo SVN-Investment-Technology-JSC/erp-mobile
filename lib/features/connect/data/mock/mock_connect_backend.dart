@@ -85,6 +85,10 @@ class MockConnectBackend {
   final Map<String, String> inviteTenant = {};
   final Set<String> usedInvites = {};
 
+  /// Mã mời gõ tay và khách hàng CRM gắn sẵn của lời mời (màn 1 của mẫu).
+  final Map<String, String> inviteShortCodes = {'KH-ANH': 'ABC-7K2Q'};
+  final Map<String, String> inviteCrmLabels = {'KH-ANH': 'KH0123 – Cty Minh Phát'};
+
   /// OA Zalo đã cấu hình (cho phép xác minh số điện thoại) và yêu cầu đăng nhập QR / thiết bị.
   bool verificationAvailable = true;
   final Map<String, MockDeviceRequest> deviceRequests = {};
@@ -300,6 +304,10 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
       captchaRequired: backend.captchaRequired,
       inviterName: inv == null ? null : 'Nguyễn Văn An',
       inviterTitle: inv == null ? null : 'Phòng Kinh doanh',
+      expiresAt: inv == null ? null : (inv.expiresAt ?? DateTime.now().add(const Duration(days: 7, minutes: 1))),
+      maxUses: inv == null ? null : 1,
+      shortCode: backend.inviteShortCodes[inviteCode],
+      crmCustomerLabel: backend.inviteCrmLabels[inviteCode],
     );
   });
 
