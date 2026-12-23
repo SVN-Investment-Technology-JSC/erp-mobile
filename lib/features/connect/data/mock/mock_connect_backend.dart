@@ -3,8 +3,10 @@ import 'dart:async';
 import '../../../../core/config/app_environment.dart';
 import '../../../chat/data/models/chat_group_models.dart';
 import '../../../chat/data/services/group_board_api.dart';
+import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../api/connect_http.dart' show ConnectApiException;
 
 /// Dữ liệu của MỘT doanh nghiệp trong máy chủ giả: hội thoại, tin, ghi chú, thông báo... Doanh nghiệp này không thấy dữ liệu của doanh nghiệp kia.
 class MockTenantData {
@@ -33,6 +35,13 @@ class MockTenantData {
   final List<ConnectNotification> notifications = [];
   final List<ConnectParticipant> directory = [];
   final List<String> labels = ['Báo giá', 'Khiếu nại', 'VIP'];
+
+  /// Tin đã lưu và tin "Xoá với tôi" theo người xem (`customer:<id>` / `staff:<id>`).
+  final Map<String, Map<String, DateTime>> savedMessages = {};
+  final Map<String, Set<String>> hiddenMessages = {};
+
+  /// Mẫu trả lời nhanh (chỉ nhân viên): mẫu chung + mẫu riêng của từng người.
+  final List<({ConnectQuickReply reply, String? owner})> quickReplies = [];
 }
 
 /// Máy chủ giả trong bộ nhớ cho kênh khách (đa doanh nghiệp): dùng khi chạy dev/test, TRƯỚC khi backend chốt hợp đồng API.
@@ -112,6 +121,10 @@ class MockConnectBackend {
 
   /// Lời nhắn của lần "Giao trao đổi" (mời đồng nghiệp) gần nhất.
   String? lastColleagueNote;
+
+  /// Cấu hình tin nhắn của công ty (giả): thời hạn thu hồi (phút, 0 = không giới hạn), quyền quản lý mẫu dùng chung của nhân viên.
+  int recallWindowMinutes = 15;
+  bool staffManagesSharedQuickReplies = true;
 
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
   final List<String> calls = [];
@@ -497,7 +510,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
 
 enum MockConnectSide { customer, staff }
 
-class MockConnectChatRepository implements ConnectChatRepository {
+class MockConnectChatRepository implements ConnectChatRepository, ConnectMessageActions {
   MockConnectChatRepository(this.backend, {this.side = MockConnectSide.customer, this.tenantCode});
   final MockConnectBackend backend;
   final MockConnectSide side;
@@ -613,7 +626,12 @@ class MockConnectChatRepository implements ConnectChatRepository {
   @override
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId}) => backend.run(_n('messages'), () {
     final conv = _conv(conversationId);
-    final all = _t.messages[conversationId] ?? const <ConnectMessage>[];
+    final hidden = _t.hiddenMessages[_pk] ?? const <String>{};
+    final saved = _t.savedMessages[_pk] ?? const <String, DateTime>{};
+    final all = [
+      for (final m in _t.messages[conversationId] ?? const <ConnectMessage>[])
+        if (!hidden.contains(m.id)) saved.containsKey(m.id) ? m.copyWith(saved: true) : m,
+    ];
     var end = all.length;
     if (beforeId != null) {
       final i = all.indexWhere((m) => m.id == beforeId);
@@ -666,6 +684,9 @@ class MockConnectChatRepository implements ConnectChatRepository {
   Future<void> recallMessage(String messageId) => backend.run(_n('recall'), () {
     final m = _findMessage(messageId);
     if (m == null || m.senderId != _me) throw StateError('forbidden');
+    if (!connectWithinRecallWindow(m.createdAt, backend.recallWindowMinutes)) {
+      throw ConnectApiException(status: 409, message: 'Đã quá thời hạn thu hồi. ${connectRecallWindowText(backend.recallWindowMinutes)}.');
+    }
     _replace(m.copyWith(body: '', isDeleted: true, attachments: const [], updatedAt: DateTime.now()));
   });
 
@@ -973,6 +994,144 @@ class MockConnectChatRepository implements ConnectChatRepository {
       _t.notifications[i] = ConnectNotification(id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, conversationId: n.conversationId, read: true);
     }
   });
+
+  // ---------------------------------------------------------------- Thao tác tin nhắn (mẫu màn 12)
+
+  String get _pk => '${side.name}:$_me';
+
+  ConnectMessageConversationRef _ref(String conversationId) {
+    final c = _t.conversations[conversationId];
+    return ConnectMessageConversationRef(id: conversationId, title: c?.title ?? '', isGroup: c?.isGroup ?? false);
+  }
+
+  @override
+  bool get messageActionsStaffSide => side == MockConnectSide.staff;
+
+  @override
+  Future<ConnectMessageSettingsView> messageSettings() => backend.run(_n('messageSettings'), () => ConnectMessageSettingsView(
+    recallWindowMinutes: backend.recallWindowMinutes,
+    canManageSharedQuickReplies: side == MockConnectSide.staff && backend.staffManagesSharedQuickReplies,
+  ));
+
+  @override
+  Future<bool> setMessageSaved(String messageId, bool saved) => backend.run(_n(saved ? 'save' : 'unsave'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.isDeleted || m.isSystem) throw const ConnectApiException(status: 409, message: 'Không lưu được tin này.');
+    final map = _t.savedMessages[_pk] ??= {};
+    if (saved) {
+      map[messageId] = DateTime.now();
+    } else {
+      map.remove(messageId);
+    }
+    return saved;
+  });
+
+  @override
+  Future<ConnectSavedMessagePage> savedMessages({String? conversationId, String? before, int? limit}) => backend.run(_n('savedList'), () {
+    final hidden = _t.hiddenMessages[_pk] ?? const <String>{};
+    final entries = (_t.savedMessages[_pk] ?? const <String, DateTime>{}).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final items = <ConnectSavedMessage>[];
+    for (final e in entries) {
+      final m = _findMessage(e.key);
+      if (m == null || m.isDeleted || hidden.contains(m.id)) continue;
+      if (conversationId != null && m.conversationId != conversationId) continue;
+      items.add(ConnectSavedMessage(message: m.copyWith(saved: true), conversation: _ref(m.conversationId), savedAt: e.value));
+    }
+    final start = before == null ? 0 : items.indexWhere((x) => x.message.id == before) + 1;
+    final size = limit ?? 30;
+    final page = items.skip(start).take(size).toList();
+    final more = start + page.length < items.length;
+    return ConnectSavedMessagePage(items: page, hasMore: more, nextBefore: more && page.isNotEmpty ? page.last.message.id : null);
+  });
+
+  @override
+  Future<void> hideMessage(String messageId) => backend.run(_n('hideMessage'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.isSystem) throw const ConnectApiException(status: 409, message: 'Không xoá được tin này.');
+    (_t.hiddenMessages[_pk] ??= {}).add(messageId);
+    _t.savedMessages[_pk]?.remove(messageId);
+  });
+
+  @override
+  Future<int> markUnreadFrom(String messageId) => backend.run(_n('unreadFrom'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.isSystem) throw const ConnectApiException(status: 409, message: 'Không đánh dấu được tin này.');
+    (_t.reads[m.conversationId] ??= {})[_me] = m.createdAt.subtract(const Duration(milliseconds: 1));
+    final unread = (_t.messages[m.conversationId] ?? const <ConnectMessage>[]).where((x) => x.senderId != _me && !x.isSystem && !x.createdAt.isBefore(m.createdAt)).length;
+    _pref(m.conversationId, (c) => c.copyWith(markedUnread: true, unreadCount: unread));
+    return unread;
+  });
+
+  @override
+  Future<ConnectMessageSearchPage> searchAllMessages(String query, {String? before, int? limit}) => backend.run(_n('searchAll'), () {
+    final q = foldVietnamese(query.trim());
+    if (q.length < kConnectSearchMinLength) return const ConnectMessageSearchPage();
+    final hidden = _t.hiddenMessages[_pk] ?? const <String>{};
+    final hits = <ConnectMessageSearchHit>[];
+    for (final e in _t.messages.entries) {
+      if (!_t.conversations.containsKey(e.key)) continue;
+      for (final m in e.value) {
+        if (m.isDeleted || m.isSystem || hidden.contains(m.id) || !foldVietnamese(m.body).contains(q)) continue;
+        hits.add(ConnectMessageSearchHit(message: m, conversation: _ref(e.key)));
+      }
+    }
+    hits.sort((a, b) => b.message.createdAt.compareTo(a.message.createdAt));
+    final page = hits.take(limit ?? 20).toList();
+    return ConnectMessageSearchPage(hits: page, hasMore: hits.length > page.length);
+  });
+
+  void _staffOnly() {
+    if (side != MockConnectSide.staff) throw UnsupportedError('quick replies: staff only');
+  }
+
+  @override
+  Future<ConnectQuickReplyList> quickReplies({String? query}) => backend.run(_n('quickReplies'), () {
+    _staffOnly();
+    final mine = [for (final r in _t.quickReplies) if (r.owner == _me) r.reply];
+    final shared = [for (final r in _t.quickReplies) if (r.owner == null) r.reply];
+    return ConnectQuickReplyList(items: [...mine, ...shared], canManageShared: backend.staffManagesSharedQuickReplies);
+  });
+
+  @override
+  Future<ConnectQuickReply> createQuickReply({required String title, required String body, String? shortcut, bool shared = false}) => backend.run(_n('quickReplyCreate'), () {
+    _staffOnly();
+    if (shared && !backend.staffManagesSharedQuickReplies) throw const ConnectApiException(status: 403, message: 'Bạn không có quyền quản lý mẫu dùng chung.');
+    final key = normalizeQuickReplyShortcut(shortcut);
+    if (key != null && _t.quickReplies.any((r) => r.reply.shortcut == key && r.owner == (shared ? null : _me))) {
+      throw ConnectApiException(status: 409, message: 'Từ gõ tắt "/$key" đã có.');
+    }
+    final r = ConnectQuickReply(id: backend.nextId('qr'), scope: shared ? QuickReplyScope.shared : QuickReplyScope.personal, title: title.trim(), body: body.trim(), shortcut: key, updatedAt: DateTime.now(), canEdit: true);
+    _t.quickReplies.add((reply: r, owner: shared ? null : _me));
+    return r;
+  });
+
+  @override
+  Future<ConnectQuickReply> updateQuickReply(String id, {String? title, String? body, String? shortcut}) => backend.run(_n('quickReplyUpdate'), () {
+    _staffOnly();
+    final i = _t.quickReplies.indexWhere((r) => r.reply.id == id && (r.owner == _me || (r.owner == null && backend.staffManagesSharedQuickReplies)));
+    if (i < 0) throw const ConnectApiException(status: 404, message: 'Không tìm thấy mẫu.');
+    final old = _t.quickReplies[i];
+    final r = ConnectQuickReply(
+      id: id,
+      scope: old.reply.scope,
+      title: (title ?? old.reply.title).trim(),
+      body: (body ?? old.reply.body).trim(),
+      shortcut: normalizeQuickReplyShortcut(shortcut),
+      updatedAt: DateTime.now(),
+      canEdit: true,
+    );
+    _t.quickReplies[i] = (reply: r, owner: old.owner);
+    return r;
+  });
+
+  @override
+  Future<void> deleteQuickReply(String id) => backend.run(_n('quickReplyDelete'), () {
+    _staffOnly();
+    _t.quickReplies.removeWhere((r) => r.reply.id == id && (r.owner == _me || (r.owner == null && backend.staffManagesSharedQuickReplies)));
+  });
+
+  @override
+  Future<String> companyName() async => side == MockConnectSide.staff ? _t.info.name : '';
 }
 
 /// Bảng tin nhóm giả trong bộ nhớ (ghi chú, bình chọn) cho dev/test.

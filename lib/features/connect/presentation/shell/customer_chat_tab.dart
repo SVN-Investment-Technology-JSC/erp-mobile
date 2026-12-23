@@ -1,14 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
 import '../chat/connect_conversation_menu.dart';
 import '../chat/connect_group_avatar.dart';
+import '../chat/connect_message_search.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
 import '../customer/cx_theme.dart';
 import 'connect_notify_prompt.dart';
 import 'customer_inbox_controller.dart';
+import 'customer_shell.dart';
 import 'customer_shell_slots.dart';
 
 /// Một dòng vùng "Công việc" khi tài khoản làm việc với ≥ 2 doanh nghiệp (sơ đồ: POSO "Hệ thống điện mặt trời mái nhà…", SAVINA "Thí nghiệm…").
@@ -199,6 +206,33 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     if (picked != null && mounted) await widget.onOpenThread(picked);
   }
 
+  /// Menu "⋮" của danh sách tin (mẫu màn 3): "Tin nhắn đã lưu" của mọi doanh nghiệp trong ví.
+  Widget _moreButton() {
+    return PopupMenuButton<String>(
+      key: const Key('customerListMore'),
+      tooltip: 'Thêm',
+      icon: const Icon(Icons.more_vert, color: Cx.primaryText),
+      onSelected: (v) {
+        if (v == 'saved') unawaited(openCustomerSavedMessages(context));
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(key: Key('customerSavedMessages'), value: 'saved', child: Text('⭐  Tin nhắn đã lưu')),
+      ],
+    );
+  }
+
+  /// Kết quả tìm tin nhắn (nội dung) trên MỌI hội thoại của ví khi gõ ≥ [kConnectSearchMinLength] ký tự (mẫu màn 3, `GET chat/search`).
+  Widget _searchResults() {
+    final wallet = context.read<AuthProvider>().customerWallet;
+    return ConnectMessageSearchResults(
+      query: _query,
+      sources: [
+        for (final x in customerMessageSources(wallet)) ConnectSearchSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+      ],
+      onOpen: (source, conversationId, messageId) => unawaited(openCustomerConversationAt(context, source.key, conversationId, messageId: messageId)),
+    );
+  }
+
   Widget _plusButton() {
     final extra = CustomerShellSlots.instance.extraNewMenuItems;
     final inCompany = widget.space == 0 && _tenant != null;
@@ -231,7 +265,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
           title: title,
           showBack: inCompany,
           onBack: inCompany ? widget.onBackToCompanies : null,
-          actions: [_plusButton()],
+          actions: [_moreButton(), _plusButton()],
         ),
         body: ConnectMaxWidth(
           maxWidth: 760,
@@ -298,12 +332,13 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           for (final r in rows) _companyTile(r),
-          if (q.isNotEmpty && rows.isEmpty && threads.isEmpty)
+          if (q.isNotEmpty && rows.isEmpty && threads.isEmpty && _query.length < kConnectSearchMinLength)
             Padding(padding: const EdgeInsets.all(28), child: CxNote('connect.shell.no_match'.tr(args: {'q': _query}), center: true)),
           if (threads.isNotEmpty) ...[
             Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text('connect.shell.conversations'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, color: Cx.text))),
             for (final t in threads) _threadTile(t, showCompany: true),
           ],
+          if (_query.length >= kConnectSearchMinLength) _searchResults(),
         ],
       ),
     );
@@ -379,13 +414,23 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
       return CxEmpty(icon: '📶', text: 'connect.chat.load_failed'.tr(), action: SizedBox(width: 200, child: CxButton('connect.common.retry'.tr(), onPressed: () => c.reload())));
     }
     final name = _company?.name ?? '';
+    final searching = _query.length >= kConnectSearchMinLength;
     return RefreshIndicator(
       color: Cx.primary,
       onRefresh: () => c.reload(silent: true),
-      child: all.isEmpty
+      child: all.isEmpty && !searching
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [Padding(padding: const EdgeInsets.all(32), child: CxNote('connect.shell.empty_hint'.tr(args: {'name': name}), center: true))],
+            )
+          : searching
+          ? ListView(
+              key: const Key('customerThreads'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                for (final t in list) ...[_threadTile(t), const Divider(height: 1, indent: 72, color: Cx.border)],
+                _searchResults(),
+              ],
             )
           : list.isEmpty
           ? ListView(

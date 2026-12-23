@@ -18,11 +18,13 @@ import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_account_models.dart';
 import '../../domain/connect_links.dart';
+import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
 import '../auth/customer_entry_screen.dart';
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
 import '../chat/connect_direct_info_screen.dart';
+import '../chat/connect_saved_messages.dart';
 import '../connect_list_tile.dart';
 import '../customer/cx_theme.dart';
 import '../settings/customer_settings_tab.dart';
@@ -566,7 +568,7 @@ class _CxRail extends StatelessWidget {
 /// Mở khung chat của KHÁCH cho [t]: đầu khung là ảnh + tên NHÂN VIÊN (chat 1-1, hoặc tên gợi nhớ mình đặt) kèm "(Doanh nghiệp) · đang
 /// hoạt động", nút gọi (khi có), khung tin dùng chung với chat nội bộ (bong bóng, đã xem, tệp dạng thẻ, ảnh, trả lời, cảm xúc...).
 /// Bấm tên: nhóm -> thông tin nhóm; 1-1 -> "Thông tin hội thoại" (tên gợi nhớ, tắt thông báo, ghim, Ảnh/Video - Tệp - Liên kết, ẩn, xoá).
-Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
+Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String? initialMessageId}) async {
   final c = t.conversation;
   final repo = (ConnectServices.instance..ensureReady()).customerChatFor(t.tenantCode);
   final staff = t.staff;
@@ -604,6 +606,8 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
       );
       if (closed == true) await navigator.maybePop();
     },
+    // "Tin nhắn đã lưu" của hội thoại khác (cùng doanh nghiệp): mở hội thoại đó tại đúng tin.
+    onOpenMessage: (ctx, conversationId, messageId) => openCustomerConversationAt(ctx, t.tenantCode, conversationId, messageId: messageId),
   );
   await navigator.push<void>(
     cxRoute(
@@ -614,9 +618,54 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
         backend: backend,
         toolsInMenu: true,
         look: kCxThreadLook,
+        initialMessageId: initialMessageId,
         trailingActions: CustomerShell.callActions?.call(ctx, t) ?? const [],
       ),
     ),
   );
 }
 
+/// Mở hội thoại [conversationId] của doanh nghiệp [tenantCode] trong ví, cuộn tới tin [messageId] (tin đã lưu, kết quả tìm).
+Future<void> openCustomerConversationAt(BuildContext context, String tenantCode, String conversationId, {String? messageId}) async {
+  final auth = context.read<AuthProvider>();
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  CustomerSession? session;
+  for (final s in auth.customerWallet) {
+    if (s.tenantCode.toLowerCase() == tenantCode.toLowerCase()) session = s;
+  }
+  if (session == null) return;
+  ConnectConversation? conv;
+  try {
+    for (final c in await (ConnectServices.instance..ensureReady()).customerChatFor(session.tenantCode).listConversations()) {
+      if (c.id == conversationId) conv = c;
+    }
+  } catch (_) {}
+  if (conv == null) {
+    messenger?.showSnackBar(SnackBar(content: Text('connect.chat.load_failed'.tr()), behavior: SnackBarBehavior.floating));
+    return;
+  }
+  if (auth.customerSession?.tenantCode != session.tenantCode) await auth.setActiveWorkspace(session.tenantCode);
+  if (!context.mounted) return;
+  await openCustomerThread(context, CustomerThread(session: session, conversation: conv), initialMessageId: messageId);
+}
+
+/// Nguồn thao tác tin (lưu, tìm) của mọi doanh nghiệp trong ví khách.
+List<({CustomerSession session, ConnectMessageActions actions})> customerMessageSources(List<CustomerSession> wallet) {
+  final services = ConnectServices.instance..ensureReady();
+  return [
+    for (final s in wallet)
+      if (services.customerChatFor(s.tenantCode) case final ConnectMessageActions a) (session: s, actions: a),
+  ];
+}
+
+/// "Tin nhắn đã lưu" của KHÁCH (menu ⋮ của danh sách tin; điểm vào cho màn Cài đặt): tin đã lưu của mọi doanh nghiệp trong ví,
+/// "Xem trong cuộc trò chuyện" mở đúng hội thoại và cuộn tới tin.
+Future<void> openCustomerSavedMessages(BuildContext context) async {
+  final wallet = context.read<AuthProvider>().customerWallet;
+  final sources = [
+    for (final x in customerMessageSources(wallet)) ConnectSavedSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+  ];
+  final pick = await Navigator.of(context).push<ConnectSavedPick>(MaterialPageRoute(builder: (_) => ConnectSavedMessagesScreen(sources: sources)));
+  if (pick == null || !context.mounted) return;
+  await openCustomerConversationAt(context, pick.sourceKey, pick.conversationId, messageId: pick.messageId);
+}

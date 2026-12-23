@@ -346,9 +346,17 @@ class _ConnectInboxViewState extends State<ConnectInboxView> {
                 key: const Key('inboxMore'),
                 tooltip: '',
                 icon: Icon(LucideIcons.ellipsisVertical, color: p.muted),
-                onSelected: (v) => v == 'customers' ? _openCustomers() : _openSettings(),
+                onSelected: (v) => switch (v) {
+                  'customers' => _openCustomers(),
+                  'saved' => unawaited(openConnectStaffSavedMessages(context, inbox: _inbox, chat: _chat, onChanged: () => unawaited(_load(silent: true)))),
+                  'quickReplies' => unawaited(openConnectStaffQuickReplies(context, chat: _chat)),
+                  _ => _openSettings(),
+                },
                 itemBuilder: (_) => [
                   PopupMenuItem(key: const Key('inboxCustomers'), value: 'customers', child: Text('connect.customers.title'.tr())),
+                  // Thao tác tin (web W2): tin đã lưu và mẫu trả lời nhanh "/".
+                  const PopupMenuItem(key: Key('inboxSaved'), value: 'saved', child: Text('Tin nhắn đã lưu')),
+                  const PopupMenuItem(key: Key('inboxQuickReplies'), value: 'quickReplies', child: Text('Mẫu trả lời nhanh')),
                   if (_canConfigure) PopupMenuItem(key: const Key('inboxSettings'), value: 'settings', child: Text('connect.settings.title'.tr())),
                 ],
               ),

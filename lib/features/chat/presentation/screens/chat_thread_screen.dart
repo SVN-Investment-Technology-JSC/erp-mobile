@@ -38,6 +38,7 @@ import '../widgets/sheets/group_info_sheet.dart';
 import '../../domain/chat_group_logic.dart';
 import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_parts.dart';
+import '../thread/chat_message_menu_extended.dart';
 import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -139,6 +140,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   TextEditingValue _prevComposer = TextEditingValue.empty;
   bool _converting = false;
   bool _jumpedToInitial = false;
+
+  // Menu nhấn giữ theo mẫu màn 12 (nguồn bật `extendedMessageMenu`): tin đang mở menu có viền vàng.
+  String? _menuMessageId;
+
+  // Bảng chọn theo ký tự gợi mở ("/" mẫu trả lời, "#" chứng từ) của nguồn chat; bảng vừa đóng giữ đóng khi gõ tiếp cùng chữ.
+  ChatComposerTriggerQuery? _trigger;
+  ChatComposerTriggerQuery? _triggerDismissed;
 
   // Nháp tin nhắn (lưu theo hội thoại, như Zalo)
   final ChatDraftStore _drafts = ChatDraftStore.instance;
@@ -415,6 +423,43 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (nextQuery != _mentionQuery && mounted) {
       setState(() => _mentionQuery = nextQuery);
     }
+    _detectComposerTrigger(text, cursor);
+  }
+
+  void _detectComposerTrigger(String text, int cursor) {
+    final triggers = _backend.composerTriggers;
+    var found = triggers.isEmpty || _editingMessage != null ? null : findChatComposerTrigger(text, cursor, [for (final t in triggers) t.char]);
+    final was = _triggerDismissed;
+    if (found != null && was != null && was.start == found.start && was.char == found.char && found.query.isNotEmpty && found.query.startsWith(was.query)) {
+      found = null;
+    } else {
+      _triggerDismissed = null;
+    }
+    if (found != _trigger && mounted) setState(() => _trigger = found);
+  }
+
+  void _closeComposerTrigger() {
+    if (_trigger == null) return;
+    setState(() {
+      _triggerDismissed = _trigger;
+      _trigger = null;
+    });
+  }
+
+  /// Chọn trong bảng gợi mở: thay đoạn từ ký tự gợi mở tới con trỏ bằng [value].
+  void _insertFromTrigger(String value) {
+    final active = _trigger;
+    if (active == null) return;
+    final text = _textController.text;
+    final start = active.start.clamp(0, text.length);
+    final end = active.end.clamp(start, text.length);
+    final next = text.replaceRange(start, end, value);
+    setState(() {
+      _trigger = null;
+      _triggerDismissed = null;
+    });
+    _textController.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start + value.length));
+    _focusNode.requestFocus();
   }
 
   void _refreshStickerSuggestions() {
@@ -1283,6 +1328,143 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (_editingMessage?.id == msg.id) _leaveEditMode();
   }
 
+  // ---- Menu nhấn giữ theo mẫu màn 12 (nguồn bật `extendedMessageMenu`, kênh khách SVN Connect)
+
+  Future<bool> _confirmDanger({required String title, required String text, required String confirm}) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
+          TextButton(
+            key: const Key('msgConfirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(confirm, style: const TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _toggleSaved(ChatMessage msg) async {
+    final saved = !_backend.isMessageSaved(msg.id);
+    final error = await _backend.setMessageSaved(msg.id, saved);
+    if (!mounted) return;
+    if (error != null) {
+      _snack(error, error: true);
+      return;
+    }
+    setState(() {});
+    _snack(saved ? 'Đã lưu tin nhắn. Xem lại ở “Tin nhắn đã lưu”.' : 'Đã bỏ lưu tin nhắn.');
+  }
+
+  Future<void> _hideForMe(ChatMessage msg) async {
+    final ok = await _confirmDanger(
+      title: 'Xoá với tôi?',
+      text: 'Tin nhắn chỉ bị xoá ở phía bạn. Người khác trong cuộc trò chuyện vẫn thấy tin này.',
+      confirm: 'Xoá với tôi',
+    );
+    if (!ok || !mounted) return;
+    final error = await _backend.hideForMe(msg.id);
+    if (!mounted) return;
+    if (error != null) {
+      _snack(error, error: true);
+      return;
+    }
+    setState(() {
+      _messages = _messages.where((m) => m.id != msg.id).toList();
+      if (_replyTo?.id == msg.id) {
+        _replyTo = null;
+        _replyAttachmentId = null;
+      }
+    });
+    if (_editingMessage?.id == msg.id) _leaveEditMode();
+  }
+
+  Future<void> _markUnreadFrom(ChatMessage msg) async {
+    final error = await _backend.markUnreadFrom(msg.id);
+    if (!mounted) return;
+    if (error != null) {
+      _snack(error, error: true);
+      return;
+    }
+    _snack('Đã đánh dấu chưa đọc từ tin này.');
+    // Như "Đánh dấu chưa đọc" ở danh sách: đóng khung để dấu chưa đọc còn đó (mở lại là đọc).
+    unawaited(Navigator.of(context).maybePop());
+  }
+
+  Future<void> _recallForEveryone(ChatMessage msg) async {
+    final window = _backend.recallWindowMinutes;
+    final ok = await _confirmDanger(
+      title: 'Thu hồi với mọi người?',
+      text: 'Mọi người sẽ thấy “${_backend.recalledText}” thay cho nội dung và tệp của tin này. ${chatRecallWindowText(window)}.',
+      confirm: 'Thu hồi',
+    );
+    if (!ok || !mounted) return;
+    final error = await _backend.recall(msg.id);
+    if (!mounted) return;
+    if (error != null) {
+      _snack(error, error: true);
+      return;
+    }
+    if (_editingMessage?.id == msg.id) _leaveEditMode();
+    unawaited(_loadMessages());
+  }
+
+  Future<void> _openExtendedMenu(ChatMessage msg, {required bool isMe, required String myUserId, ChatAttachment? focus}) async {
+    if (msg.kind == 'system') return;
+    final readOnly = _backend.composerLockedReason != null || _postLocked;
+    final text = msg.kind == 'text' && !msg.isDeleted;
+    String? myReaction;
+    for (final r in msg.reactions) {
+      if (r.userIds.contains(myUserId)) myReaction = r.reaction;
+    }
+    final recallable = !readOnly && (_backend.canRecallLate || _withinRecallWindow(msg));
+    final downloadLabel = text ? chatDownloadActionLabel(msg) : null;
+    final items = ChatExtendedMenuItems(
+      onReact: _backend.supportsReactions && !readOnly && text ? (r) => _toggleReaction(msg, r, myUserId) : null,
+      myReaction: myReaction,
+      onReply: _backend.supportsReply && !readOnly && !msg.isDeleted && msg.kind != 'call' ? () => _startReply(msg, attachment: focus) : null,
+      saved: _backend.isMessageSaved(msg.id),
+      onToggleSave: text ? () => _toggleSaved(msg) : null,
+      pinned: _pins.any((p) => p.message.id == msg.id),
+      onTogglePin: _backend.supportsPins && !readOnly && text ? () => _togglePinMessage(msg) : null,
+      onForward: _backend.supportsForward && text ? () => _backend.forward(context, msg) : null,
+      onMarkUnread: () => _markUnreadFrom(msg),
+      onCopy: msg.body.isNotEmpty && !msg.isDeleted && msg.sticker == null ? () => _copyMessage(msg.body) : null,
+      onEdit: !readOnly && _backend.supportsEditAndRemove && _canEditMessage(msg, isMe) ? () => _startEdit(msg) : null,
+      extras: [
+        if (downloadLabel != null)
+          ChatMenuExtraItem(
+            key: 'download',
+            icon: '⬇',
+            label: downloadLabel,
+            onTap: () => downloadChatAttachmentsToDevice(context, msg.attachments, urlLoader: _backend.attachmentUrl, downloadUrlLoader: _backend.attachmentDownloadUrl),
+          ),
+        if (text && _backend.hasMessageReminder && !readOnly)
+          ChatMenuExtraItem(key: 'remind', icon: '⏰', label: 'Nhắc về tin này', onTap: () => _backend.openReminders(context, message: msg)),
+      ],
+      onHide: () => _hideForMe(msg),
+      onRecall: isMe && !msg.isDeleted && msg.kind != 'call' && _backend.supportsEditAndRemove ? () => _recallForEveryone(msg) : null,
+      recallable: recallable,
+      recallNote: chatRecallWindowText(_backend.recallWindowMinutes),
+    );
+    HapticFeedback.selectionClick();
+    setState(() => _menuMessageId = msg.id);
+    await showChatExtendedMessageMenu(context, items);
+    if (mounted) setState(() => _menuMessageId = null);
+  }
+
+  bool _withinRecallWindow(ChatMessage msg) {
+    final window = _backend.recallWindowMinutes;
+    if (window <= 0) return true;
+    final at = DateTime.tryParse(msg.createdAt);
+    return at != null && DateTime.now().toUtc().difference(at.toUtc()).inMilliseconds <= window * 60000;
+  }
+
   /// Nguồn báo đổi tên / khoá ô soạn (kênh khách: tên gợi nhớ, nhóm giải tán): vẽ lại đầu khung và ô soạn.
   void _onBackendUi() {
     if (!mounted) return;
@@ -1439,6 +1621,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
 
     final headerOpensTarget = !_backend.hasInfoScreen && _backend.onHeaderTap != null;
+    final menuActions = widget.toolsInMenu ? _backend.threadMenuActions(context) : const <ChatThreadMenuAction>[];
 
     // Tìm tin nhắn cuối cùng của chính mình để hiển thị trạng thái "Đã xem" / "Đã gửi"
     ChatMessage? lastOwnMsg;
@@ -1491,7 +1674,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               onPressed: () => _openGroupInfo(myUserId),
             ),
           ..._backend.headerActions(context),
-          if (widget.toolsInMenu && (_backend.supportsSearch || _backend.supportsReminders))
+          if (widget.toolsInMenu && (_backend.supportsSearch || _backend.supportsReminders || menuActions.isNotEmpty))
             PopupMenuButton<String>(
               key: const Key('chatToolsMenu'),
               tooltip: 'Thêm',
@@ -1502,9 +1685,21 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
                 } else if (v == 'reminders' && mounted) {
                   await _backend.openReminders(context);
+                } else {
+                  for (final a in menuActions) {
+                    if (a.id != v) continue;
+                    final jump = await a.run(context);
+                    if (jump != null && mounted) unawaited(_scrollToMessageById(jump));
+                  }
                 }
               },
               itemBuilder: (_) => [
+                for (final a in menuActions)
+                  PopupMenuItem(
+                    key: Key('chatTools-${a.id}'),
+                    value: a.id,
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(a.icon), title: Text(a.label)),
+                  ),
                 if (_backend.supportsSearch)
                   const PopupMenuItem(
                     key: Key('chatToolsSearch'),
@@ -1705,6 +1900,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               onSelect: _insertMention,
             ),
 
+          // Bảng chọn theo ký tự gợi mở ("/" mẫu trả lời nhanh, "#" chứng từ) của nguồn chat.
+          if (_trigger != null && _editingMessage == null && _backend.composerLockedReason == null)
+            for (final t in _backend.composerTriggers)
+              if (t.char == _trigger!.char)
+                t.builder(context, ChatComposerTriggerArgs(query: _trigger!.query, insert: _insertFromTrigger, close: _closeComposerTrigger)),
+
           // Composer
           _buildComposer(),
         ],
@@ -1848,7 +2049,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Align(
           alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
+          child: GestureDetector(
+            // Menu theo mẫu màn 12: tin đã thu hồi vẫn "Đánh dấu chưa đọc" / "Xoá với tôi" được.
+            onLongPress: _backend.extendedMessageMenu ? () => _openExtendedMenu(msg, isMe: isMe, myUserId: myUserId) : null,
+            child: Container(
             margin: EdgeInsets.only(left: isMe ? 0 : 36),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
@@ -1862,18 +2066,21 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 Icon(LucideIcons.ban, size: 13, color: Colors.grey.shade500),
                 const SizedBox(width: 5),
                 Text(
-                  msg.body == kChatAutoDeletedText ? kChatAutoDeletedText : 'Tin nhắn đã được thu hồi',
+                  msg.body == kChatAutoDeletedText ? kChatAutoDeletedText : _backend.recalledText,
                   style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey.shade500),
                 ),
               ],
             ),
+          ),
           ),
         ),
       );
     }
 
     // [focus]: ảnh/tệp đang được nhấn giữ trong tin (album): "Trả lời" trả lời đúng ảnh đó.
-    void openActions([ChatAttachment? focus]) => showChatMessageActionSheet(
+    void openActions([ChatAttachment? focus]) => _backend.extendedMessageMenu
+        ? unawaited(_openExtendedMenu(msg, isMe: isMe, myUserId: myUserId, focus: focus))
+        : showChatMessageActionSheet(
         context,
         msg: msg,
         focusAttachment: focus,
@@ -1982,7 +2189,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           offset: const Offset(0, 2),
                         ),
                       ],
-                      border: isMe || widget.look?.otherBubbleBorder == false ? null : Border.all(color: WebPalette.neutral200),
+                      // Tin đang mở menu nhấn giữ (mẫu màn 12): viền vàng; nếu không thì theo "look" của khung.
+                      border: _menuMessageId == msg.id
+                          ? Border.all(color: WebPalette.primary500Xfbbf24, width: 3)
+                          : (isMe || widget.look?.otherBubbleBorder == false ? null : Border.all(color: WebPalette.neutral200)),
                     ),
                     child: Column(
                       crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -2042,7 +2252,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                               ),
                             ],
                             Text(
-                              chatFormatTime(msg.createdAt),
+                              (isMe ? _backend.bubbleReceipt(msg, members, myUserId) : null) ?? chatFormatTime(msg.createdAt),
+                              key: isMe && _backend.receiptsInBubble ? Key('receipt-${msg.id}') : null,
                               style: TextStyle(color: isMe ? ChatMine.sub(context) : WebPalette.neutral400, fontSize: 10),
                             ),
                           ],
@@ -2066,7 +2277,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 ),
 
                 // Seen / Delivered / Sent status line under last own message
-                if (isLastOwnMessage)
+                if (isLastOwnMessage && !_backend.receiptsInBubble)
                   ChatSeenStatusLine(msg: msg, members: members, myUserId: myUserId, people: people),
               ],
             ),
@@ -2257,7 +2468,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                         ),
                         hintText: hasEdit
                             ? 'Chỉnh sửa nội dung...'
-                            : (hasReply ? 'Nhập câu trả lời...' : 'Nhập tin nhắn hoặc gõ @...'),
+                            : (_backend.composerHint ?? (hasReply ? 'Nhập câu trả lời...' : 'Nhập tin nhắn hoặc gõ @...')),
+                        hintMaxLines: 1,
                         hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(vertical: 10),

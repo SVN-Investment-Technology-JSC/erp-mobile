@@ -419,6 +419,8 @@ class ConnectMessage {
     this.call,
     this.expiresAt,
     this.autoDeleted = false,
+    this.saved = false,
+    this.senderName,
   });
 
   /// Hạn tự xoá của tin (khách bật "Tự xoá tin nhắn sau…" lúc gửi); null = không tự xoá.
@@ -426,6 +428,12 @@ class ConnectMessage {
 
   /// Tin đã quá hạn tự xoá: phía nhân viên còn dòng "Tin đã tự xoá" (không nội dung/tệp), phía khách bị ẩn hẳn.
   final bool autoDeleted;
+
+  /// Người xem đã lưu tin này ("⭐ Lưu tin nhắn", máy chủ trả `saved: true`).
+  final bool saved;
+
+  /// Tên người gửi như người xem thấy (tin đã lưu / kết quả tìm); null ở trang tin thường.
+  final String? senderName;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -456,6 +464,7 @@ class ConnectMessage {
     bool? isEdited,
     bool? isDeleted,
     List<ConnectAttachment>? attachments,
+    bool? saved,
   }) => ConnectMessage(
     id: id,
     conversationId: conversationId,
@@ -476,6 +485,8 @@ class ConnectMessage {
     call: call,
     expiresAt: expiresAt,
     autoDeleted: autoDeleted,
+    saved: saved ?? this.saved,
+    senderName: senderName,
   );
 }
 

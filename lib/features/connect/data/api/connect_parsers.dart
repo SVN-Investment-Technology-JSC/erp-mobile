@@ -79,6 +79,8 @@ ConnectMessage parseMessage(Object? raw) {
     call: j['kind'] == 'call' && j['call'] is Map ? asMap(j['call']) : null,
     expiresAt: date(j['expiresAt']),
     autoDeleted: j['autoDeleted'] == true,
+    saved: j['saved'] == true,
+    senderName: str(j['senderName']),
   );
 }
 
