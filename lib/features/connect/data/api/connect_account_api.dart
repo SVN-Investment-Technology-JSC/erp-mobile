@@ -1,0 +1,582 @@
+import 'dart:io' show Platform;
+
+import '../../domain/connect_account.dart';
+import '../../domain/connect_models.dart';
+import '../../domain/connect_phone.dart';
+import '../connect_services.dart';
+import '../mock/mock_connect_backend.dart';
+import 'connect_api_client.dart';
+import 'connect_http.dart';
+import 'connect_parsers.dart';
+
+/// Chọn bản API tài khoản theo chế độ của [ConnectServices] (mock ở dev/test, thật ở production). Test gán [debugOverride].
+class ConnectAccountApis {
+  ConnectAccountApis._();
+
+  static ConnectAccountApi? debugOverride;
+  static ApiConnectAccountApi? _api;
+  static final Expando<MockConnectAccountApi> _mocks = Expando<MockConnectAccountApi>();
+
+  static ConnectAccountApi get current {
+    final o = debugOverride;
+    if (o != null) return o;
+    final services = ConnectServices.instance..ensureReady();
+    final mock = services.mockBackend;
+    if (mock != null) return _mocks[mock] ??= MockConnectAccountApi(mock);
+    return _api ??= ApiConnectAccountApi();
+  }
+}
+
+String _platformName() {
+  try {
+    return Platform.isIOS ? 'ios' : 'android';
+  } catch (_) {
+    return 'android';
+  }
+}
+
+/// Số gửi máy chủ: dạng chuẩn +84… khi hợp lệ, không thì giữ chữ khách gõ (máy chủ tự chuẩn hoá / trả lỗi chung).
+String connectAccountPhone(String raw) => connectPhoneE164(raw) ?? raw.trim();
+
+const String _base = '/api/connect/v1';
+
+ConnectAccountProfile parseAccountProfile(Object? raw) {
+  final j = asMap(raw);
+  return ConnectAccountProfile(
+    id: str(j['id']) ?? '',
+    displayName: str(j['displayName']) ?? '',
+    avatarUrl: str(j['avatarUrl']),
+    jobTitle: str(j['jobTitle']),
+    phone: str(j['phone']),
+    phoneVerified: j['phoneVerified'] == true,
+    language: j['language'] == 'en' ? 'en' : 'vi',
+    hasPassword: j['hasPassword'] != false,
+    createdAt: date(j['createdAt']),
+  );
+}
+
+ConnectAccountCompany parseAccountCompany(Object? raw) {
+  final j = asMap(raw);
+  final status = switch (j['status']?.toString()) {
+    'blocked' => ConnectAccountCompanyStatus.blocked,
+    'left' => ConnectAccountCompanyStatus.left,
+    _ => ConnectAccountCompanyStatus.active,
+  };
+  return ConnectAccountCompany(
+    tenantCode: (str(j['tenantCode']) ?? '').toLowerCase(),
+    tenantName: str(j['tenantName']) ?? str(j['tenantCode']) ?? '',
+    logoUrl: str(j['logoUrl']),
+    unread: j['unread'] is num ? (j['unread'] as num).toInt() : 0,
+    lastMessagePreview: str(j['lastMessagePreview']),
+    lastMessageAt: date(j['lastMessageAt']),
+    status: status,
+    portalPermissions: [for (final p in asList(j['portalPermissions'])) p.toString()],
+    myCompanyName: str(j['myCompanyName']),
+    invitedByName: str(asMap(j['inviteTrace'])['invitedByName']),
+  );
+}
+
+List<ConnectAccountCompany> parseAccountCompanies(Object? raw) => [
+  for (final c in asList(raw))
+    if ((str(asMap(c)['tenantCode']) ?? '').isNotEmpty) parseAccountCompany(c),
+];
+
+ConnectAccountTerms parseAccountTerms(Object? raw) {
+  final j = asMap(raw);
+  return ConnectAccountTerms(version: str(j['version']) ?? '', title: str(j['title']) ?? '', body: str(j['body']) ?? '', acceptedVersion: str(j['acceptedVersion']));
+}
+
+ConnectAccountPasswordStatus parseAccountPasswordStatus(Object? raw) {
+  final j = asMap(raw);
+  return ConnectAccountPasswordStatus(
+    hasPassword: j['hasPassword'] == true,
+    phone: str(j['phone']),
+    canResetWithoutCurrent: j['canResetWithoutCurrent'] == true,
+    viaCompanySession: j['viaCompanySession'] == true,
+  );
+}
+
+/// Thẻ doanh nghiệp kèm trong phản hồi tài khoản (`session`, `ConnectAccountLinkResponse.session`): luôn là con của phiên tài khoản.
+CustomerSession? _companyOf(Object? raw) {
+  if (raw is! Map) return null;
+  final s = parseSessionResponse(raw);
+  if (s.accessToken.isEmpty || s.tenantCode.isEmpty) return null;
+  return s.copyWith(viaAccount: true, joinedConversationId: s.joinedConversationId);
+}
+
+/// `ConnectAccountSessionResponse` (thẻ trong thân vì app gửi `x-connect-client: mobile`).
+ConnectAccountAuthResult parseAccountSessionResponse(Object? raw) {
+  final j = asMap(raw);
+  final token = str(j['accessToken']) ?? '';
+  if (token.isEmpty) throw const ConnectAccountException(ConnectAccountError.unavailable);
+  final profile = parseAccountProfile(j['account']);
+  final identity = asMap(j['identity']);
+  final id = profile.id.isNotEmpty ? profile.id : (str(identity['id']) ?? '');
+  return ConnectAccountAuthResult(
+    session: ConnectAccountSession(
+      accountId: id,
+      displayName: profile.displayName.isNotEmpty ? profile.displayName : (str(identity['displayName']) ?? ''),
+      phone: profile.phone,
+      accessToken: token,
+      refreshToken: str(j['refreshToken']),
+      expiresAt: date(j['accessExpiresAt']),
+    ),
+    profile: profile,
+    companies: parseAccountCompanies(j['companies']),
+    companySession: _companyOf(j['session']),
+  );
+}
+
+/// Lỗi máy chủ → lỗi màn hình. Mã `{code}` của W0 thắng; đăng nhập sai gì cũng 401 chung; 401 bằng thẻ tài khoản = phiên hết hạn.
+ConnectAccountException mapAccountError(ConnectApiException e, {bool login = false}) {
+  if (e.network) return const ConnectAccountException(ConnectAccountError.network);
+  final status = e.status ?? 0;
+  final message = (e.message ?? '').trim().isEmpty ? null : e.message!.trim();
+  switch (e.code) {
+    case 'phone_taken':
+      return ConnectAccountException(ConnectAccountError.phoneTaken, message: message);
+    case 'terms_outdated':
+      return ConnectAccountException(ConnectAccountError.termsOutdated, message: message);
+    case 'company_already_linked':
+      return ConnectAccountException(ConnectAccountError.companyAlreadyLinked, message: message);
+    case 'account_already_linked':
+      return ConnectAccountException(ConnectAccountError.accountAlreadyLinked, message: message);
+    case 'current_password_required':
+      return ConnectAccountException(ConnectAccountError.currentPasswordRequired, message: message);
+    case 'company_blocked':
+      return ConnectAccountException(ConnectAccountError.companyBlocked, message: message);
+  }
+  if (status == 429) return const ConnectAccountException(ConnectAccountError.rateLimited);
+  if (status >= 500) return const ConnectAccountException(ConnectAccountError.unavailable);
+  if (status == 401) return ConnectAccountException(login ? ConnectAccountError.invalidCredentials : ConnectAccountError.sessionExpired);
+  if (status == 403) return ConnectAccountException(ConnectAccountError.companyBlocked, message: message);
+  if (status == 404) return const ConnectAccountException(ConnectAccountError.inviteInvalid);
+  return ConnectAccountException(ConnectAccountError.invalid, message: message);
+}
+
+class _NoSessionAccess implements ConnectSessionAccess {
+  const _NoSessionAccess();
+  @override
+  CustomerSession? get active => null;
+  @override
+  Future<CustomerSession?> refresh(CustomerSession expired) async => null;
+}
+
+/// Bản thật: các route `/api/connect/v1/account/*`, `identity/refresh`, `invite-code/resolve` (W0).
+class ApiConnectAccountApi implements ConnectAccountApi {
+  /// [client] dùng cho mọi lời gọi (test); mặc định: máy khách công khai, và thẻ doanh nghiệp qua [ConnectServices.customerClientFor] (tự làm mới).
+  ApiConnectAccountApi({ConnectApiClient? client}) : _client = client;
+
+  final ConnectApiClient? _client;
+  ConnectApiClient? _public;
+
+  ConnectApiClient get _anon => _client ?? (_public ??= ConnectApiClient(access: const _NoSessionAccess()));
+  ConnectApiClient _company(CustomerSession s) => _client ?? ConnectServices.instance.customerClientFor(s.tenantCode);
+
+  Future<T> _guard<T>(Future<T> Function() body, {bool login = false}) async {
+    try {
+      return await body();
+    } on ConnectApiException catch (e) {
+      throw mapAccountError(e, login: login);
+    }
+  }
+
+  @override
+  Future<ConnectAccountAuthResult> login({required String phone, required String password}) => _guard(
+    () async => parseAccountSessionResponse(
+      await _anon.publicCall('POST', '$_base/account/login', data: {'phone': connectAccountPhone(phone), 'password': password, 'platform': _platformName()}),
+    ),
+    login: true,
+  );
+
+  @override
+  Future<ConnectAccountAuthResult> register({
+    required String tenantCode,
+    required String invitationCode,
+    required String displayName,
+    required String phone,
+    required String password,
+    required String acceptTermsVersion,
+    String via = 'link',
+  }) => _guard(
+    () async => parseAccountSessionResponse(
+      await _anon.publicCall('POST', '$_base/account/register', data: {
+        'tenantCode': tenantCode,
+        'invitationCode': invitationCode,
+        'displayName': displayName.trim(),
+        'phone': connectAccountPhone(phone),
+        'password': password,
+        'acceptTermsVersion': acceptTermsVersion,
+        'via': via,
+        'platform': _platformName(),
+      }),
+    ),
+  );
+
+  @override
+  Future<ConnectAccountTerms> currentTerms() => _guard(() async => parseAccountTerms(await _anon.publicCall('GET', '$_base/account/terms/current')));
+
+  @override
+  Future<String> resolveInviteCode(String code) => _guard(() async {
+    final path = str(asMap(await _anon.publicCall('POST', '$_base/invite-code/resolve', data: {'code': code}))['path']);
+    if (path == null) throw const ConnectAccountException(ConnectAccountError.inviteInvalid);
+    return path;
+  });
+
+  @override
+  Future<ConnectAccountSession?> refresh(ConnectAccountSession session) async {
+    final rt = session.refreshToken;
+    if (rt == null || rt.isEmpty) return null;
+    try {
+      final j = asMap(await _anon.publicCall('POST', '$_base/identity/refresh', data: {'refreshToken': rt}));
+      final token = str(j['accessToken']) ?? '';
+      if (token.isEmpty) return null;
+      final identity = asMap(j['identity']);
+      return session.copyWith(
+        accessToken: token,
+        refreshToken: str(j['refreshToken']) ?? rt,
+        expiresAt: date(j['accessExpiresAt']),
+        displayName: str(identity['displayName']),
+      );
+    } on ConnectApiException catch (e) {
+      // Máy chủ trục trặc / mất mạng: KHÔNG bỏ phiên (lần sau thử lại). Chỉ thẻ bị từ chối mới là hết phiên.
+      if (e.network) throw const ConnectAccountException(ConnectAccountError.network);
+      if ((e.status ?? 0) >= 500 || e.status == 429) throw const ConnectAccountException(ConnectAccountError.unavailable);
+      return null;
+    }
+  }
+
+  @override
+  Future<ConnectAccountAuthResult> claim(
+    CustomerSession company, {
+    required String phone,
+    required String password,
+    String? displayName,
+    String acceptTermsVersion = '',
+    bool existing = false,
+  }) => _guard(
+    () async => parseAccountSessionResponse(
+      await _company(company).call('POST', '$_base/account/claim', session: company, data: {
+        'phone': connectAccountPhone(phone),
+        'password': password,
+        if ((displayName ?? '').trim().isNotEmpty) 'displayName': displayName!.trim(),
+        'acceptTermsVersion': acceptTermsVersion,
+        if (existing) 'existing': true,
+      }),
+    ),
+    // Đăng nhập tài khoản có sẵn sai mật khẩu: 401 chung như ô đăng nhập.
+    login: existing,
+  );
+
+  @override
+  Future<bool?> companyHasAccount(CustomerSession company) async {
+    try {
+      final v = asMap(await _company(company).call('GET', '$_base/me', session: company))['hasAccount'];
+      return v is bool ? v : null;
+    } on ConnectApiException {
+      return null;
+    }
+  }
+
+  @override
+  Future<({List<ConnectAccountCompany> companies, CustomerSession session})> link(String accessToken, {required String tenantCode, required String invitationCode, String via = 'link'}) =>
+      _guard(() async {
+        final j = asMap(await _anon.withToken('POST', '$_base/account/link', accessToken, data: {'tenantCode': tenantCode, 'invitationCode': invitationCode, 'via': via}));
+        final session = _companyOf(j['session']);
+        if (session == null) throw const ConnectAccountException(ConnectAccountError.unavailable);
+        return (companies: parseAccountCompanies(j['companies']), session: session);
+      });
+
+  @override
+  Future<ConnectAccountMe> me(String accessToken) => _guard(() async {
+    final j = asMap(await _anon.withToken('GET', '$_base/account/me', accessToken));
+    return ConnectAccountMe(
+      profile: parseAccountProfile(j['account']),
+      companies: parseAccountCompanies(j['companies']),
+      terms: j['terms'] is Map ? parseAccountTerms(j['terms']) : null,
+      canResetPasswordWithoutCurrent: j['canResetPasswordWithoutCurrent'] == true,
+      personalEnabled: j['personalEnabled'] == true,
+    );
+  });
+
+  @override
+  Future<List<ConnectAccountCompany>> companies(String accessToken) =>
+      _guard(() async => parseAccountCompanies(asMap(await _anon.withToken('GET', '$_base/account/companies', accessToken))['companies']));
+
+  @override
+  Future<CustomerSession> companyToken(String accessToken, String tenantCode) => _guard(() async {
+    final s = _companyOf(await _anon.withToken('POST', '$_base/account/companies/${Uri.encodeComponent(tenantCode)}/token', accessToken));
+    if (s == null) throw const ConnectAccountException(ConnectAccountError.unavailable);
+    return s;
+  });
+
+  @override
+  Future<void> leaveCompany(String accessToken, String tenantCode) =>
+      _guard(() => _anon.withToken('POST', '$_base/account/companies/${Uri.encodeComponent(tenantCode)}/leave', accessToken));
+
+  @override
+  Future<void> logout(String accessToken) => _guard(() => _anon.withToken('POST', '$_base/account/logout', accessToken));
+
+  @override
+  Future<void> setBiometric(String accessToken, {required bool enabled, String? deviceLabel}) => _guard(
+    () => _anon.withToken('PUT', '$_base/account/biometric', accessToken, data: {'enabled': enabled, if ((deviceLabel ?? '').trim().isNotEmpty) 'deviceLabel': deviceLabel!.trim()}),
+  );
+
+  @override
+  Future<ConnectAccountPasswordStatus> passwordStatus({String? accessToken, CustomerSession? company}) => _guard(() async {
+    if (accessToken != null) return parseAccountPasswordStatus(await _anon.withToken('GET', '$_base/account/password', accessToken));
+    if (company == null) throw const ConnectAccountException(ConnectAccountError.sessionExpired);
+    return parseAccountPasswordStatus(await _company(company).call('GET', '$_base/account/password', session: company));
+  });
+
+  @override
+  Future<ConnectAccountPasswordStatus> setPassword({String? accessToken, CustomerSession? company, required String newPassword, String? currentPassword}) => _guard(() async {
+    final data = {'newPassword': newPassword, if ((currentPassword ?? '').isNotEmpty) 'currentPassword': currentPassword};
+    if (accessToken != null) return parseAccountPasswordStatus(await _anon.withToken('PUT', '$_base/account/password', accessToken, data: data));
+    if (company == null) throw const ConnectAccountException(ConnectAccountError.sessionExpired);
+    return parseAccountPasswordStatus(await _company(company).call('PUT', '$_base/account/password', session: company, data: data));
+  });
+}
+
+/// Một tài khoản của bản giả.
+class MockAccount {
+  MockAccount({required this.id, required this.phone, required this.password, required this.displayName});
+  final String id;
+  String phone;
+  String password;
+  String displayName;
+  final Set<String> companies = {};
+  bool biometric = false;
+}
+
+/// Bản giả (dev, chế độ mock, test): tài khoản trong bộ nhớ, thẻ doanh nghiệp lấy từ [MockConnectBackend].
+class MockConnectAccountApi implements ConnectAccountApi {
+  MockConnectAccountApi(this.backend);
+  final MockConnectBackend backend;
+
+  /// Số (+84…) → tài khoản.
+  final Map<String, MockAccount> accounts = {};
+  final Map<String, String> _access = {};
+  final Map<String, String> _refresh = {};
+
+  /// `tenantCode|accountId` của tài khoản khách doanh nghiệp đã nối với một tài khoản chung (claim / đăng ký / liên kết).
+  final Map<String, String> linkedCompanyAccounts = {};
+
+  /// Mã ngắn → đường dẫn cổng.
+  final Map<String, String> shortCodes = {'ABC-7K2Q': '/demo/moi/KH-ANH'};
+  String termsVersion = '2026-12-23';
+
+  /// Nhật ký lời gọi ('login', 'register', 'refresh', 'companyToken:demo'...).
+  final List<String> calls = [];
+
+  /// Thẻ truy cập bị coi là hết hạn ngay (giả lập 401 để kiểm tra làm mới).
+  final Set<String> expiredAccess = {};
+  int _n = 0;
+
+  MockAccount createAccount({required String phone, required String password, String displayName = 'Khách'}) {
+    final p = connectPhoneE164(phone) ?? phone;
+    return accounts[p] = MockAccount(id: 'acct-${++_n}', phone: p, password: password, displayName: displayName);
+  }
+
+  ConnectAccountProfile _profile(MockAccount a) => ConnectAccountProfile(id: a.id, displayName: a.displayName, phone: a.phone);
+
+  List<ConnectAccountCompany> _companies(MockAccount a) => [
+    for (final code in a.companies)
+      if (backend.tenants[code] != null) ConnectAccountCompany(tenantCode: code, tenantName: backend.tenants[code]!.info.name, unread: backend.unreadOf(code)),
+  ];
+
+  ConnectAccountSession _open(MockAccount a) {
+    final access = 'mock-cid1-${a.id}-${++_n}';
+    final refresh = 'mock-idr1-${a.id}-$_n';
+    _access[access] = a.id;
+    _refresh[refresh] = a.id;
+    return ConnectAccountSession(accountId: a.id, displayName: a.displayName, phone: a.phone, accessToken: access, refreshToken: refresh, expiresAt: DateTime.now().add(const Duration(minutes: 15)));
+  }
+
+  MockAccount _byToken(String token) {
+    final id = _access[token];
+    if (id == null || expiredAccess.contains(token)) throw const ConnectAccountException(ConnectAccountError.sessionExpired);
+    return accounts.values.firstWhere((a) => a.id == id);
+  }
+
+  CustomerSession _companySession(MockAccount a, String code, {String? joined}) {
+    final t = backend.tenant(code);
+    return CustomerSession(
+      accountId: t.meId,
+      displayName: a.displayName,
+      tenantCode: code,
+      tenantName: t.info.name,
+      accessToken: 'mock-cx1-$code-${++_n}',
+      joinedConversationId: joined,
+      viaAccount: true,
+    );
+  }
+
+  ConnectAccountAuthResult _result(MockAccount a, {CustomerSession? company}) =>
+      ConnectAccountAuthResult(session: _open(a), profile: _profile(a), companies: _companies(a), companySession: company);
+
+  Future<T> _run<T>(String name, T Function() body) => backend.run('account.$name', () {
+    calls.add(name);
+    return body();
+  });
+
+  MockAccount _check(String phone, String password) {
+    final a = accounts[connectPhoneE164(phone) ?? phone];
+    if (a == null || a.password != password) throw const ConnectAccountException(ConnectAccountError.invalidCredentials);
+    return a;
+  }
+
+  @override
+  Future<ConnectAccountAuthResult> login({required String phone, required String password}) => _run('login', () => _result(_check(phone, password)));
+
+  @override
+  Future<ConnectAccountAuthResult> register({
+    required String tenantCode,
+    required String invitationCode,
+    required String displayName,
+    required String phone,
+    required String password,
+    required String acceptTermsVersion,
+    String via = 'link',
+  }) async {
+    calls.add('register');
+    final p = connectPhoneE164(phone);
+    if (p == null || password.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
+    if (accounts.containsKey(p)) throw const ConnectAccountException(ConnectAccountError.phoneTaken);
+    if (acceptTermsVersion != termsVersion) throw const ConnectAccountException(ConnectAccountError.termsOutdated);
+    CustomerSession joined;
+    try {
+      joined = await MockConnectAuthRepository(backend).startWithInvite(tenantCode: tenantCode, inviteCode: invitationCode, displayName: displayName);
+    } on ConnectAuthException {
+      throw const ConnectAccountException(ConnectAccountError.inviteInvalid);
+    }
+    final a = createAccount(phone: p, password: password, displayName: displayName.trim());
+    a.companies.add(joined.tenantCode);
+    linkedCompanyAccounts['${joined.tenantCode}|${joined.accountId}'] = a.id;
+    return _result(a, company: joined.copyWith(viaAccount: true, joinedConversationId: joined.joinedConversationId));
+  }
+
+  @override
+  Future<ConnectAccountTerms> currentTerms() => _run(
+    'terms',
+    () => ConnectAccountTerms(version: termsVersion, title: 'Thoả thuận ứng dụng SVN Connect', body: '1. Tài khoản: bạn dùng số điện thoại và mật khẩu của mình để đăng nhập.'),
+  );
+
+  @override
+  Future<String> resolveInviteCode(String code) => _run('resolve', () {
+    final path = shortCodes[normalizeInviteShortCode(code) ?? code];
+    if (path == null) throw const ConnectAccountException(ConnectAccountError.inviteInvalid);
+    return path;
+  });
+
+  @override
+  Future<ConnectAccountSession?> refresh(ConnectAccountSession session) => _run('refresh', () {
+    final id = _refresh.remove(session.refreshToken ?? '');
+    if (id == null) return null;
+    final a = accounts.values.firstWhere((x) => x.id == id);
+    return _open(a).copyWith(biometric: session.biometric);
+  });
+
+  /// Thu hồi mọi thẻ của tài khoản (giả lập đổi mật khẩu ở máy khác / đăng xuất từ xa).
+  void revokeAll(String accountId) {
+    _access.removeWhere((_, v) => v == accountId);
+    _refresh.removeWhere((_, v) => v == accountId);
+  }
+
+  @override
+  Future<ConnectAccountAuthResult> claim(
+    CustomerSession company, {
+    required String phone,
+    required String password,
+    String? displayName,
+    String acceptTermsVersion = '',
+    bool existing = false,
+  }) => _run('claim', () {
+    final key = '${company.tenantCode}|${company.accountId}';
+    if (linkedCompanyAccounts.containsKey(key)) throw const ConnectAccountException(ConnectAccountError.accountAlreadyLinked);
+    MockAccount a;
+    if (existing) {
+      a = _check(phone, password);
+      if (a.companies.contains(company.tenantCode)) throw const ConnectAccountException(ConnectAccountError.companyAlreadyLinked);
+    } else {
+      final p = connectPhoneE164(phone);
+      if (p == null || password.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
+      if (accounts.containsKey(p)) throw const ConnectAccountException(ConnectAccountError.phoneTaken);
+      if (acceptTermsVersion != termsVersion) throw const ConnectAccountException(ConnectAccountError.termsOutdated);
+      a = createAccount(phone: p, password: password, displayName: (displayName ?? '').trim().isEmpty ? company.displayName : displayName!.trim());
+    }
+    a.companies.add(company.tenantCode);
+    linkedCompanyAccounts[key] = a.id;
+    return _result(a);
+  });
+
+  @override
+  Future<bool?> companyHasAccount(CustomerSession company) =>
+      _run('hasAccount', () => company.viaAccount || linkedCompanyAccounts.containsKey('${company.tenantCode}|${company.accountId}'));
+
+  @override
+  Future<({List<ConnectAccountCompany> companies, CustomerSession session})> link(String accessToken, {required String tenantCode, required String invitationCode, String via = 'link'}) async {
+    final a = await _run('link', () => _byToken(accessToken));
+    final code = tenantCode.toLowerCase();
+    final isOrg = invitationCode == 'ORG1';
+    if (backend.tenants[code] == null || (!isOrg && backend.inviteTenant[invitationCode] != code)) throw const ConnectAccountException(ConnectAccountError.inviteInvalid);
+    a.companies.add(code);
+    final t = backend.tenant(code);
+    final direct = t.conversations.values.where((c) => !c.isGroup).map((c) => c.id).firstOrNull;
+    return (companies: _companies(a), session: _companySession(a, code, joined: direct));
+  }
+
+  @override
+  Future<ConnectAccountMe> me(String accessToken) => _run('me', () {
+    final a = _byToken(accessToken);
+    return ConnectAccountMe(profile: _profile(a), companies: _companies(a));
+  });
+
+  @override
+  Future<List<ConnectAccountCompany>> companies(String accessToken) => _run('companies', () => _companies(_byToken(accessToken)));
+
+  @override
+  Future<CustomerSession> companyToken(String accessToken, String tenantCode) => _run('companyToken:$tenantCode', () {
+    final a = _byToken(accessToken);
+    if (!a.companies.contains(tenantCode) || backend.tenants[tenantCode] == null) throw const ConnectAccountException(ConnectAccountError.companyBlocked);
+    return _companySession(a, tenantCode);
+  });
+
+  @override
+  Future<void> leaveCompany(String accessToken, String tenantCode) => _run('leave:$tenantCode', () {
+    _byToken(accessToken).companies.remove(tenantCode);
+  });
+
+  @override
+  Future<void> logout(String accessToken) => _run('logout', () {
+    final id = _access[accessToken];
+    if (id != null) revokeAll(id);
+  });
+
+  @override
+  Future<void> setBiometric(String accessToken, {required bool enabled, String? deviceLabel}) => _run('biometric:$enabled', () {
+    _byToken(accessToken).biometric = enabled;
+  });
+
+  @override
+  Future<ConnectAccountPasswordStatus> passwordStatus({String? accessToken, CustomerSession? company}) => _run('password.status', () {
+    if (accessToken != null) {
+      final a = _byToken(accessToken);
+      return ConnectAccountPasswordStatus(hasPassword: true, phone: a.phone);
+    }
+    return const ConnectAccountPasswordStatus(hasPassword: true, canResetWithoutCurrent: true, viaCompanySession: true);
+  });
+
+  @override
+  Future<ConnectAccountPasswordStatus> setPassword({String? accessToken, CustomerSession? company, required String newPassword, String? currentPassword}) =>
+      _run('password.set', () {
+        if (newPassword.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
+        if (accessToken != null) {
+          final a = _byToken(accessToken);
+          if (currentPassword != a.password) throw const ConnectAccountException(ConnectAccountError.currentPasswordRequired);
+          a.password = newPassword;
+          return ConnectAccountPasswordStatus(hasPassword: true, phone: a.phone);
+        }
+        return const ConnectAccountPasswordStatus(hasPassword: true, canResetWithoutCurrent: true, viaCompanySession: true);
+      });
+}

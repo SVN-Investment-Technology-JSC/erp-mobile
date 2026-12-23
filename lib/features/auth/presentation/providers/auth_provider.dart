@@ -19,6 +19,7 @@ import '../../../../core/config/app_environment.dart';
 import '../../../../core/security/tls_policy.dart';
 import '../../../../core/storage/session_vault.dart';
 import '../../../connect/data/connect_session_hooks.dart';
+import '../../../connect/domain/connect_account.dart';
 import '../../../connect/domain/connect_models.dart';
 import '../../domain/session_kind.dart';
 import 'dart:convert';
@@ -34,6 +35,8 @@ class AuthProvider extends ChangeNotifier {
   List<CustomerSession> _wallet = [];
   String? _activeTenant;
   CustomerIdentity? _verifiedIdentity;
+  // Tài khoản khách dùng chung (số + mật khẩu): phiên tài khoản sinh ra các thẻ doanh nghiệp `viaAccount` trong ví.
+  ConnectAccountSession? _account;
   Map<String, int> _unread = {};
   String? _kind; // 'tenant-user' | 'platform-admin'
   String? _userId;
@@ -53,7 +56,14 @@ class AuthProvider extends ChangeNotifier {
 
   /// Loại phiên hiện tại. Một máy một phiên ở MVP.
   SessionKind get sessionKind => isCustomerSession ? SessionKind.customer : SessionKind.staff;
-  bool get isCustomerSession => _wallet.isNotEmpty;
+  /// Có phiên khách: còn thẻ doanh nghiệp trong ví, HOẶC đã đăng nhập tài khoản khách (kể cả khi chưa có doanh nghiệp nào / đang khoá chờ Face ID).
+  bool get isCustomerSession => _wallet.isNotEmpty || _account != null;
+
+  /// Phiên TÀI KHOẢN khách (null = chỉ có thẻ vào nhanh bằng link, hoặc không phải khách).
+  ConnectAccountSession? get customerAccount => _account;
+
+  /// Tài khoản bật Face ID / vân tay và chưa mở khoá trong lần chạy này: app hiện màn mở khoá thay vì vỏ khách.
+  bool get customerAccountLocked => _account?.locked == true;
 
   /// Các thẻ theo doanh nghiệp trong ví của máy.
   List<CustomerSession> get customerWallet => List.unmodifiable(_wallet);
@@ -206,9 +216,14 @@ class AuthProvider extends ChangeNotifier {
       if (map is! Map) throw const FormatException('wallet');
       _wallet = [for (final s in (map['sessions'] is List ? map['sessions'] as List : const [])) ?CustomerSession.tryParse(s)];
       _verifiedIdentity = CustomerIdentity.tryParse(map['identity']);
+      _account = ConnectAccountSession.tryParse(map['account']);
+      // Bật sinh trắc học: thẻ doanh nghiệp sinh từ tài khoản không được lưu (xem _persistWallet); còn sót thì bỏ, mở khoá xong đổi lại.
+      if (_account?.biometric == true) _wallet = [..._wallet.where((s) => !s.viaAccount)];
+      // Mất phiên tài khoản (ví cũ / hỏng): thẻ con của nó không dùng một mình.
+      if (_account == null) _wallet = [..._wallet.where((s) => !s.viaAccount)];
       final active = map['active']?.toString();
       _activeTenant = _wallet.any((s) => s.tenantCode == active) ? active : null;
-      if (_wallet.isEmpty) {
+      if (_wallet.isEmpty && _account == null) {
         await SessionVault.clearAllCustomer();
         return;
       }
@@ -219,26 +234,81 @@ class AuthProvider extends ChangeNotifier {
       _wallet = [];
       _activeTenant = null;
       _verifiedIdentity = null;
+      _account = null;
     }
   }
 
   Future<void> _persistWallet() async {
-    if (_wallet.isEmpty) {
+    if (_wallet.isEmpty && _account == null) {
       await SessionVault.clearAllCustomer();
       return;
     }
+    final account = _account;
+    // Face ID / vân tay: thẻ tài khoản và thẻ doanh nghiệp sinh từ nó KHÔNG nằm trong ví; thẻ làm mới (đã quay vòng) ghi vào khoá riêng.
+    final bio = account?.biometric == true;
+    if (bio && !account!.locked && (account.refreshToken ?? '').isNotEmpty) {
+      await SessionVault.writeCustomerBiometric(account.refreshToken!);
+    }
     final saved = await SessionVault.writeCustomerWallet(jsonEncode({
-      'sessions': [for (final s in _wallet) s.toJson()],
+      'sessions': [for (final s in _wallet) if (!(bio && s.viaAccount)) s.toJson()],
       'active': _activeTenant,
       if (_verifiedIdentity != null) 'identity': _verifiedIdentity!.toJson(),
+      if (account != null) 'account': account.toJson(withTokens: !bio),
     }));
     if (!saved) debugPrint('[AuthProvider] customer wallet kept in memory only');
+  }
+
+  /// Ghi (hoặc thay) phiên TÀI KHOẢN khách. Trả `false` nếu máy đang có phiên nhân viên. [biometric] giữ nguyên lựa chọn cũ khi null.
+  Future<bool> setCustomerAccount(ConnectAccountSession account) async {
+    if (isLoggedIn) return false;
+    final prev = _account;
+    final keepBio = prev != null && prev.accountId == account.accountId && prev.biometric;
+    // Đổi sang tài khoản KHÁC: thẻ doanh nghiệp của tài khoản cũ bỏ đi; Face ID của tài khoản cũ không áp cho tài khoản mới.
+    if (prev != null && prev.accountId != account.accountId) {
+      _wallet = [..._wallet.where((s) => !s.viaAccount)];
+      if (_activeTenant != null && !_wallet.any((s) => s.tenantCode == _activeTenant)) _activeTenant = null;
+      await SessionVault.clearCustomerBiometric();
+    }
+    _account = keepBio && !account.biometric ? account.copyWith(biometric: true) : account;
+    _errorMessage = null;
+    _kind = null;
+    await _persistWallet();
+    notifyListeners();
+    return true;
+  }
+
+  /// Bật/tắt mở khoá bằng Face ID / vân tay cho phiên tài khoản trên máy này (gọi qua `ConnectAccountBiometric`).
+  Future<void> setCustomerAccountBiometric(bool enabled) async {
+    final a = _account;
+    if (a == null || a.biometric == enabled) return;
+    _account = a.copyWith(biometric: enabled);
+    if (!enabled) await SessionVault.clearCustomerBiometric();
+    await _persistWallet();
+    notifyListeners();
+  }
+
+  /// Phiên tài khoản kết thúc (đăng xuất tài khoản, thẻ làm mới bị từ chối): bỏ tài khoản và mọi thẻ doanh nghiệp sinh từ nó; thẻ vào
+  /// nhanh bằng link vẫn giữ. Không gọi máy chủ.
+  Future<void> clearCustomerAccount() async {
+    if (_account == null) return;
+    _account = null;
+    final removed = _wallet.where((s) => s.viaAccount).map((s) => s.tenantCode).toSet();
+    _wallet = [..._wallet.where((s) => !s.viaAccount)];
+    if (removed.contains(_activeTenant)) _activeTenant = null;
+    for (final code in removed) {
+      _unread.remove(code);
+    }
+    await SessionVault.clearCustomerBiometric();
+    await _persistWallet();
+    notifyListeners();
   }
 
   /// Thêm (hoặc thay) thẻ THEO DOANH NGHIỆP vào "ví phiên" của máy (mỗi lần mở lời mời của một doanh nghiệp). Trả `false` nếu máy đang có
   /// phiên nhân viên (phải đăng xuất trước). Không tải quyền, phạm vi ERP hay đăng ký push ERP; chỉ giữ thông tin tối thiểu.
   Future<bool> addWalletSession(CustomerSession session, {bool activate = true}) async {
     if (isLoggedIn) return false;
+    // Thẻ con của tài khoản phải có tài khoản đi kèm (không có thì là thẻ thường).
+    if (session.viaAccount && _account == null) session = session.copyWith(viaAccount: false, joinedConversationId: session.joinedConversationId);
     _wallet = [..._wallet.where((s) => s.tenantCode != session.tenantCode), session];
     if (activate) _activeTenant = session.tenantCode;
     _errorMessage = null;
@@ -296,10 +366,11 @@ class AuthProvider extends ChangeNotifier {
 
   /// Phiên khách hết hạn / bị thu hồi: xoá sạch cục bộ (không gọi máy chủ), quay về màn đầu.
   Future<void> expireCustomerSession() async {
-    if (_wallet.isEmpty) return;
+    if (_wallet.isEmpty && _account == null) return;
     _wallet = [];
     _activeTenant = null;
     _verifiedIdentity = null;
+    _account = null;
     _unread = {};
     await SessionVault.clearAllCustomer();
     notifyListeners();
@@ -308,10 +379,11 @@ class AuthProvider extends ChangeNotifier {
   Future<void> _logoutCustomer() async {
     final wallet = List<CustomerSession>.of(_wallet);
     final identity = _verifiedIdentity;
+    final account = _account;
     _isLoading = true;
     notifyListeners();
     try {
-      await ConnectSessionHooks.onCustomerLogout(wallet, identity);
+      await ConnectSessionHooks.onCustomerLogout(wallet, identity, account: account);
     } catch (_) {}
     try {
       await ChatDraftStore.instance.clearForCurrentUser();
@@ -319,6 +391,7 @@ class AuthProvider extends ChangeNotifier {
     _wallet = [];
     _activeTenant = null;
     _verifiedIdentity = null;
+    _account = null;
     _unread = {};
     await SessionVault.clearAllCustomer();
     _isLoading = false;

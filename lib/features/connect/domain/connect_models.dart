@@ -24,8 +24,35 @@ class ConnectTenant {
 
 /// Xem trước lời mời (mở link mời): doanh nghiệp + tên nhân viên đã nhập sẵn (điền sẵn cho khách).
 class ConnectInvitePreview {
-  const ConnectInvitePreview({required this.tenant, this.inviteeName, this.phone, this.captchaRequired = false, this.inviterName, this.inviterTitle});
+  const ConnectInvitePreview({
+    required this.tenant,
+    this.inviteeName,
+    this.phone,
+    this.captchaRequired = false,
+    this.inviterName,
+    this.inviterTitle,
+    this.isGroup = false,
+    this.label,
+    this.expiresAt,
+    this.maxUses,
+    this.shortCode,
+    this.crmCustomerLabel,
+  });
   final ConnectTenant tenant;
+
+  /// Lời mời vào NHÓM (`invitation.kind == 'group'`): màn 1 nói "mời bạn tham gia nhóm <[label]>".
+  final bool isGroup;
+  final String? label;
+
+  /// Hạn và số lượt tối đa của lời mời (màn 1 "hết hạn sau 7 ngày, dùng 1 lần"); null = không nói.
+  final DateTime? expiresAt;
+  final int? maxUses;
+
+  /// Mã mời gõ tay của lời mời ("ABC-7K2Q"); null khi lời mời không có mã ngắn.
+  final String? shortCode;
+
+  /// Khách hàng CRM gắn sẵn ("KH0123 – Cty Minh Phát").
+  final String? crmCustomerLabel;
 
   /// Nhân viên tạo lời mời và đơn vị/chức danh (máy chủ trả thì hiện "Hồ Thọ · Phòng Kinh doanh"; không có thì ẩn dòng này).
   final String? inviterName;
@@ -213,6 +240,7 @@ class CustomerSession {
     this.verified = false,
     this.logoUrl,
     this.joinedConversationId,
+    this.viaAccount = false,
   });
 
   /// Mã người tham gia của khách TRONG doanh nghiệp này.
@@ -231,16 +259,22 @@ class CustomerSession {
   /// Hội thoại vừa được mở sẵn khi bắt đầu bằng lời mời (không lưu): app mở thẳng hội thoại này.
   final String? joinedConversationId;
 
-  CustomerSession copyWith({String? accessToken, String? refreshToken, DateTime? expiresAt, String? displayName, bool? verified}) => CustomerSession(
+  /// Thẻ sinh từ PHIÊN TÀI KHOẢN (`account/companies/:mã/token`, đăng ký, liên kết, nhận tài khoản): là con của phiên tài khoản, hết hạn thì
+  /// đổi lại từ tài khoản; đăng xuất tài khoản thì bỏ theo. `false` = khách vào nhanh bằng link (thẻ riêng của doanh nghiệp).
+  final bool viaAccount;
+
+  CustomerSession copyWith({String? accessToken, String? refreshToken, DateTime? expiresAt, String? displayName, bool? verified, bool? viaAccount, String? tenantCode, String? joinedConversationId}) => CustomerSession(
     accountId: accountId,
     displayName: displayName ?? this.displayName,
-    tenantCode: tenantCode,
+    tenantCode: tenantCode ?? this.tenantCode,
     tenantName: tenantName,
     accessToken: accessToken ?? this.accessToken,
     refreshToken: refreshToken ?? this.refreshToken,
     expiresAt: expiresAt ?? this.expiresAt,
     verified: verified ?? this.verified,
     logoUrl: logoUrl,
+    joinedConversationId: joinedConversationId,
+    viaAccount: viaAccount ?? this.viaAccount,
   );
 
   bool get isExpired => expiresAt != null && DateTime.now().isAfter(expiresAt!);
@@ -255,6 +289,7 @@ class CustomerSession {
     if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
     'verified': verified,
     if (logoUrl != null) 'logoUrl': logoUrl,
+    if (viaAccount) 'viaAccount': true,
   };
 
   static CustomerSession? tryParse(Object? raw) {
@@ -272,6 +307,7 @@ class CustomerSession {
       expiresAt: DateTime.tryParse(raw['expiresAt']?.toString() ?? ''),
       verified: raw['verified'] == true,
       logoUrl: raw['logoUrl']?.toString(),
+      viaAccount: raw['viaAccount'] == true,
     );
   }
 }

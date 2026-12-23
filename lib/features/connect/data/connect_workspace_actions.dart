@@ -4,6 +4,7 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../call/connect_call_log.dart';
 import '../domain/connect_models.dart';
 import '../domain/connect_repositories.dart';
+import 'connect_account_service.dart';
 import 'connect_services.dart';
 
 /// Thao tác "ví phiên" của khách: bắt đầu bằng lời mời, chuyển doanh nghiệp, số tin chưa đọc, gom doanh nghiệp sau khi xác minh số.
@@ -48,12 +49,17 @@ class ConnectWorkspaceActions {
     await auth.updateCustomerWallet(verifiedIdentity: identity);
   }
 
-  /// Rời một doanh nghiệp: thu hồi thẻ phía máy chủ rồi bỏ khỏi ví.
+  /// Rời một doanh nghiệp: thu hồi thẻ phía máy chủ rồi bỏ khỏi ví. Doanh nghiệp của tài khoản: rời hẳn ở tài khoản
+  /// (`account/companies/:mã/leave`), không thì lần đồng bộ sau doanh nghiệp lại hiện.
   Future<void> leave(CustomerSession session) async {
-    try {
-      await _repo.leaveWorkspace(session);
-    } catch (_) {}
-    await auth.removeWalletSession(session.tenantCode);
+    if (session.viaAccount && auth.customerAccount != null) {
+      await ConnectAccountService(auth: auth).leaveCompany(session.tenantCode);
+    } else {
+      try {
+        await _repo.leaveWorkspace(session);
+      } catch (_) {}
+      await auth.removeWalletSession(session.tenantCode);
+    }
     await ConnectCallLog.instance.clear(tenantCode: session.tenantCode);
   }
 }
