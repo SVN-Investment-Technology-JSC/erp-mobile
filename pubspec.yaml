@@ -84,6 +84,8 @@ dependencies:
   flutter_svg: ^2.3.4
   lucide_icons_flutter: ^4.0.5
   local_auth: ^3.0.2
+  # Ghi âm tin nhắn thoại (nhấn giữ 🎤 ở ô soạn). Ghim 6.2.1 vì 7.x cần Dart ^3.12 (máy đang Dart 3.11); phát lại dùng video_player sẵn có.
+  record: 6.2.1
 
 dev_dependencies:
   flutter_test:

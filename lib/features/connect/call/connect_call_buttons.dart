@@ -103,6 +103,12 @@ List<Widget> customerCallActions(BuildContext context, CustomerThread thread) {
   ];
 }
 
+/// Nút gọi trên khung chat VÙNG CÁ NHÂN (bạn bè / nhóm cá nhân): gọi thoại/video bằng thẻ cá nhân, KHÔNG có "Họp online".
+/// Chỉ dùng khi vùng cá nhân bật gọi (`ConnectPersonalSettings.callsEnabled`) và nơi mở khung đã gắn phiên gọi cá nhân vào [CallService].
+List<Widget> personalConnectCallActions({required String conversationId, required String title, required bool isGroup, String? expectMe}) => [
+  ConnectCallButtons(conversationId: conversationId, title: title, staffSide: false, group: isGroup, expectMe: expectMe),
+];
+
 /// Nút gọi trên khung chat khách của NHÂN VIÊN: 1-1 luôn; nhóm khi công ty bật gọi nhóm (`call-settings.groupCallsEnabled`); kèm 📹 "Họp online".
 List<Widget> staffConnectCallActions({required String conversationId, required String title, required bool isGroup}) => [
   if (isGroup)

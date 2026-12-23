@@ -155,6 +155,13 @@ abstract class ChatThreadBackend {
   Future<({ChatAttachment? attachment, String? error})> uploadPasted(List<int> bytes, String mimeType) async =>
       (attachment: null, error: 'Khung chat này chưa nhận dán ảnh.');
 
+  /// Có ghi âm tin nhắn thoại (nút 🎤 nhấn giữ ở ô soạn) không.
+  bool get supportsVoiceMessages => false;
+
+  /// Tải một đoạn ghi âm (m4a/aac) lên để gửi như tệp đính kèm thoại. Chỉ gọi khi [supportsVoiceMessages].
+  Future<({ChatAttachment? attachment, String? error})> uploadVoice({required List<int> bytes, required String fileName, required String contentType}) async =>
+      (attachment: null, error: 'Khung chat này chưa hỗ trợ tin nhắn thoại.');
+
   /// Bỏ một tệp đã tải lên mà chưa gửi (chat công việc dọn tệp mồ côi).
   Future<void> discardAttachment(ChatAttachment attachment) async {}
 

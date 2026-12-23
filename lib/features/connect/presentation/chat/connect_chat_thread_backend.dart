@@ -399,6 +399,20 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     }
   }
 
+  // Tin nhắn thoại (mẫu composer 🎤): máy chủ nhận tệp âm thanh như mọi đính kèm. Dùng chung đường tải đính kèm của kênh khách.
+  @override
+  bool get supportsVoiceMessages => true;
+
+  @override
+  Future<({ChatAttachment? attachment, String? error})> uploadVoice({required List<int> bytes, required String fileName, required String contentType}) async {
+    try {
+      final a = await repository.uploadAttachment(conversationId: conversationId, bytes: bytes, fileName: fileName, contentType: contentType);
+      return (attachment: connectAttachmentToChat(a), error: null);
+    } catch (_) {
+      return (attachment: null, error: 'Không gửi được tin nhắn thoại.');
+    }
+  }
+
   @override
   void markRead(String lastMessageId) {
     unawaited(repository.markRead(conversationId, lastMessageId).then((_) => onRead?.call()).catchError((_) {}));

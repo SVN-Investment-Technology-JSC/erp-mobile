@@ -46,12 +46,34 @@ class PersonalErrorCode {
   static const relayExpired = 'relay_expired';
 }
 
+/// Cài đặt vùng cá nhân do máy chủ trả trong `settings` của `POST personal/session` (Super admin cấu hình được theo tenant).
+class ConnectPersonalSettings {
+  const ConnectPersonalSettings({this.callsEnabled = false, this.callMax = 0});
+
+  /// Bật gọi cá nhân/nhóm trong vùng Cá nhân (ẩn nút gọi nếu tắt).
+  final bool callsEnabled;
+
+  /// Trần số người một cuộc gọi nhóm cá nhân (0 = không giới hạn/không nói).
+  final int callMax;
+
+  static ConnectPersonalSettings parse(Object? raw) {
+    final j = asMap(raw);
+    return ConnectPersonalSettings(
+      callsEnabled: j['callsEnabled'] == true,
+      callMax: (j['callMax'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 /// Phản hồi `POST personal/session`: thẻ cá nhân cho app (được mô hình hoá lại thành [CustomerSession] để dùng chung hạ tầng chat).
 class ConnectPersonalSessionResponse {
-  const ConnectPersonalSessionResponse({required this.session});
+  const ConnectPersonalSessionResponse({required this.session, this.settings = const ConnectPersonalSettings()});
 
   /// Thẻ cá nhân dưới dạng [CustomerSession] (`tenantCode = 'ca-nhan'`).
   final CustomerSession session;
+
+  /// Cài đặt vùng cá nhân (gọi bật/tắt, trần nhóm...).
+  final ConnectPersonalSettings settings;
 
   static ConnectPersonalSessionResponse? tryParse(Object? raw) {
     final j = asMap(raw);
@@ -61,6 +83,7 @@ class ConnectPersonalSessionResponse {
     if (token == null) return null;
     final accountId = str(profile['id']) ?? str(profile['accountId']) ?? str(j['accountId']) ?? '';
     return ConnectPersonalSessionResponse(
+      settings: ConnectPersonalSettings.parse(j['settings']),
       session: CustomerSession(
         accountId: accountId,
         displayName: str(profile['displayName']) ?? '',
