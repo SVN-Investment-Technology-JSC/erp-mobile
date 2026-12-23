@@ -199,8 +199,8 @@ class _ConnectSavedMessagesScreenState extends State<ConnectSavedMessagesScreen>
                     ),
                     const SizedBox(height: 4),
                     Text(connectMessageExcerpt(item.saved.message), maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: ink, height: 1.35)),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                    Wrap(
+                      alignment: WrapAlignment.end,
                       children: [
                         TextButton(key: Key('unsave-${item.saved.message.id}'), onPressed: () => _unsave(item), child: Text('Bỏ lưu', style: TextStyle(color: muted))),
                         TextButton(
