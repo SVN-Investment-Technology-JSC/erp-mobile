@@ -12,6 +12,7 @@ import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
+import 'customer_password_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// THIẾT BỊ MỚI: "Đăng nhập bằng QR từ thiết bị khác" (kiểu Zalo Web). Hiện QR + mã ngắn; thiết bị đã đăng nhập quét/nhập để duyệt;
@@ -96,6 +97,8 @@ class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
     for (var i = 0; i < sessions.length; i++) {
       await auth.addWalletSession(sessions[i], activate: sessions.length == 1 && i == 0);
     }
+    if (!mounted) return;
+    await ConnectPasswordPrompt.maybeShow(context, sessions);
     if (!mounted) return;
     navigator.pushAndRemoveUntil(MaterialPageRoute<void>(builder: (_) => const CustomerShell()), (r) => false);
   }

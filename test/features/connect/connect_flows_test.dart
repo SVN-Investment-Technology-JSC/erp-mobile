@@ -70,7 +70,7 @@ void main() {
     expect(find.byKey(const Key('inviteStart')), findsNothing);
   });
 
-  testWidgets('màn vào khi không có link: quét/dán link mời, QR từ thiết bị khác; đăng nhập bằng số chỉ hiện khi OA đã cấu hình', (tester) async {
+  testWidgets('màn vào khi không có link: quét/dán link mời, QR từ thiết bị khác; nút OTP bằng số đã ẩn (khách đăng nhập ở màn chung)', (tester) async {
     final backend = await setUpConnectEnv();
     await setScreen(tester, width: 360);
     backend.verificationAvailable = false;
@@ -103,7 +103,13 @@ void main() {
     expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
     expect(connectLinkFromScan('abc ABC-1')?.inviteCode, 'ABC-1', reason: 'cũng nhận "mã-dn mã-mời" gõ tay');
 
+    // OA đã cấu hình: nút OTP vẫn ẩn (không thành lối đăng nhập thứ hai); mã giữ lại, bật bằng cờ.
     backend.verificationAvailable = true;
+    await tester.pumpWidget(wrapApp(auth: TestAuth(), home: const CustomerEntryScreen()));
+    await settle(tester);
+    expect(find.byKey(const Key('entryPhone')), findsNothing);
+    CustomerEntryScreen.phoneOtpEntry = true;
+    addTearDown(() => CustomerEntryScreen.phoneOtpEntry = false);
     await tester.pumpWidget(wrapApp(auth: TestAuth(), home: const CustomerEntryScreen()));
     await settle(tester);
     expect(find.byKey(const Key('entryPhone')), findsOneWidget);

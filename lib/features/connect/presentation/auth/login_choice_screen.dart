@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
-import '../../domain/connect_links.dart';
 import '../connect_style.dart';
+import 'connect_pending_link.dart';
 import 'customer_entry_screen.dart';
-import 'device_login_screen.dart';
-import 'invite_start_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Màn đầu khi CHƯA đăng nhập (chỉ hiện khi kênh khách bật): hai thẻ lớn "Nhân viên" (đăng nhập ERP như cũ, không đổi gì)
-/// và "Khách hàng" (quét QR / dán link mời). Link mời mở app sẽ vào thẳng màn "Trò chuyện với (Doanh nghiệp)".
+/// Màn chọn lối cũ: hai thẻ lớn "Nhân viên" và "Khách hàng" (quét QR / dán link mời). Gốc app KHÔNG còn dùng màn này (từ 23/12 nhân
+/// viên và khách đăng nhập chung một ô ở `LoginScreen`); giữ lại cho nơi còn gọi. Link mời mở app vẫn vào thẳng màn mời.
 class LoginChoiceScreen extends StatefulWidget {
   const LoginChoiceScreen({super.key});
 
@@ -18,39 +16,7 @@ class LoginChoiceScreen extends StatefulWidget {
   State<LoginChoiceScreen> createState() => _LoginChoiceScreenState();
 }
 
-class _LoginChoiceScreenState extends State<LoginChoiceScreen> {
-  bool _opening = false;
-
-  @override
-  void initState() {
-    super.initState();
-    ConnectLinkInbox.pending.addListener(_consumeLink);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _consumeLink());
-  }
-
-  @override
-  void dispose() {
-    ConnectLinkInbox.pending.removeListener(_consumeLink);
-    super.dispose();
-  }
-
-  void _consumeLink() {
-    if (!mounted || _opening) return;
-    final link = ConnectLinkInbox.pending.value;
-    if (link == null) return;
-    final route = ModalRoute.of(context);
-    if (route?.isCurrent != true) {
-      // Màn khác đang phủ lên (màn quét, màn đăng nhập): link mời / QR thiết bị vẫn phải mở, đưa về màn này trước.
-      if (!(link.isInvite || link.isDeviceLogin) || route == null) return;
-      Navigator.of(context).popUntil((r) => r == route);
-    }
-    ConnectLinkInbox.take();
-    _opening = true;
-    Navigator.of(context)
-        .push<void>(MaterialPageRoute(builder: (_) => link.isInvite ? InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode) : link.isDeviceLogin ? const DeviceLoginScreen() : const CustomerEntryScreen()))
-        .whenComplete(() => _opening = false);
-  }
-
+class _LoginChoiceScreenState extends State<LoginChoiceScreen> with ConnectPendingLinkOpener<LoginChoiceScreen> {
   @override
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);

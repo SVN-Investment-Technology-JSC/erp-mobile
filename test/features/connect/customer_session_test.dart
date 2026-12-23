@@ -9,9 +9,9 @@ import 'package:power_quality_analysis/core/storage/secure_key_value_store.dart'
 import 'package:power_quality_analysis/core/storage/session_vault.dart';
 import 'package:power_quality_analysis/features/auth/domain/session_kind.dart';
 import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/auth/presentation/screens/login_screen.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_links.dart';
-import 'package:power_quality_analysis/features/connect/presentation/auth/login_choice_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:power_quality_analysis/features/home/presentation/screens/home_screen.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_router.dart';
@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Tôi'), findsWidgets);
     expect(rootScreenFor(auth), isA<CustomerShell>());
     await auth.logout();
-    expect(rootScreenFor(auth), isA<LoginChoiceScreen>());
+    expect(rootScreenFor(auth), isA<LoginScreen>(), reason: 'một màn đăng nhập chung cho nhân viên và khách');
     expect(rootScreenFor(auth), isNot(isA<HomeScreen>()));
   });
 
