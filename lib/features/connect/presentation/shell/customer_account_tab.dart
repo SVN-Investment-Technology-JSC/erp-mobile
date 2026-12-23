@@ -213,8 +213,6 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
             ),
           ),
         ),
-        // TẠM (M7): lối vào vùng Cá nhân để tự kiểm thử khi vỏ W1 chưa gộp. NGƯỜI GỘP XOÁ dòng này.
-        const PersonalTempEntryTile(),
         if (_verificationAvailable && profile != null)
           _card([
             Row(children: [Expanded(child: Text('connect.account.phone'.tr(), style: _label)), const ConnectHelpButton('connect.account.phone_hint')]),
@@ -313,6 +311,9 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
           label: Text('connect.account.logout'.tr()),
           onPressed: _confirmLogout,
         ),
+        // TẠM (M7): lối vào vùng Cá nhân để tự kiểm thử khi vỏ W1 chưa gộp. NGƯỜI GỘP XOÁ dòng này.
+        const SizedBox(height: 12),
+        const PersonalTempEntryTile(),
       ],
     );
   }

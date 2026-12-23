@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/api/api_connect_repositories.dart';
 import '../../data/api/connect_api_client.dart';
@@ -177,14 +178,15 @@ class PersonalSpaceController extends ChangeNotifier {
 
   // ---- POLL lời mời kết bạn (không có đẩy) ----
 
-  Timer? _poll;
+  /// Dùng [PollingController] (tự dừng khi app ở nền) thay cho Timer.periodic trần.
+  PollingController? _poll;
 
   void startPolling() {
-    _poll ??= Timer.periodic(pollInterval, (_) => unawaited(loadHome()));
+    _poll ??= PollingController(name: 'personal.home', interval: pollInterval, onTick: loadHome)..start();
   }
 
   void stopPolling() {
-    _poll?.cancel();
+    _poll?.dispose();
     _poll = null;
   }
 
