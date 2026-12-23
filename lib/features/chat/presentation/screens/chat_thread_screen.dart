@@ -37,6 +37,7 @@ import '../widgets/components/chat_pinned_messages_bar.dart';
 import '../widgets/sheets/group_info_sheet.dart';
 import '../../domain/chat_group_logic.dart';
 import '../thread/chat_thread_backend.dart';
+import '../thread/chat_thread_message_hooks.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
@@ -1862,6 +1863,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       );
     }
 
+    // Nguồn có chỗ cắm cho từng tin (kênh khách phía nhân viên: "⚡ Biến thành…", viền gợi ý, chip bản ghi).
+    final msgHooks = _backend is ChatThreadMessageHooks ? _backend as ChatThreadMessageHooks : null;
+    final highlighted = msgHooks?.highlightMessage(msg) ?? false;
+    final footer = msgHooks?.buildMessageFooter(context, msg, isMe: isMe);
+
     // [focus]: ảnh/tệp đang được nhấn giữ trong tin (album): "Trả lời" trả lời đúng ảnh đó.
     void openActions([ChatAttachment? focus]) => showChatMessageActionSheet(
         context,
@@ -1899,6 +1905,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         onRemind: () => _backend.openReminders(context, message: msg),
         onEdit: () => _startEdit(msg),
         onRecall: () => _handleRecall(msg),
+        extraActions: msgHooks?.extraMessageActions(context, msg) ?? const [],
       );
 
     return Padding(
@@ -1972,7 +1979,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           offset: const Offset(0, 2),
                         ),
                       ],
-                      border: isMe ? null : Border.all(color: WebPalette.neutral200),
+                      // Viền vàng: tin của khách có từ khoá gợi ý "Biến thành…" (mẫu màn 15).
+                      border: highlighted
+                          ? Border.all(color: WebPalette.primary500Xfbbf24, width: 2.5)
+                          : (isMe ? null : Border.all(color: WebPalette.neutral200)),
                     ),
                     child: Column(
                       crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -2045,6 +2055,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     if (!isMe) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
                   ],
                 ),
+                ?footer,
 
                 // Reactions display capsule under the bubble
                 ChatReactionsDisplay(
