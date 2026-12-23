@@ -11,6 +11,7 @@ import '../chat/connect_group_avatar.dart';
 import '../chat/connect_group_info_screen.dart';
 import '../chat/connect_shared_media.dart';
 import '../connect_style.dart';
+import '../work/connect_work_ticket_section.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
 import 'connect_staff_actions.dart';
 import 'connect_staff_widgets.dart';
@@ -447,6 +448,9 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           ],
         ),
         const SizedBox(height: 14),
+
+        // Hồ sơ ERP: bản ghi tạo từ chat này + nút "Tạo ticket từ chat" (mẫu màn 7); tự ẩn khi không có quyền.
+        ConnectWorkTicketSection(conversationId: c.id, onOpenConversation: widget.onOpenConversation),
 
         // Ghi chú nội bộ: chỉ nhân viên thấy.
         ChatInfoCollapsible(
