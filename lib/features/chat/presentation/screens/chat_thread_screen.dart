@@ -2181,7 +2181,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                       ],
                       // Tin đang mở menu nhấn giữ (mẫu màn 12): viền vàng.
                       border: _menuMessageId == msg.id
-                          ? Border.all(color: const Color(0xFFFBBF24), width: 3)
+                          ? Border.all(color: WebPalette.primary500Xfbbf24, width: 3)
                           : (isMe ? null : Border.all(color: WebPalette.neutral200)),
                     ),
                     child: Column(

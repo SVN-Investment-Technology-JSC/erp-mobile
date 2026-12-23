@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// "Thu hồi trong 15 phút sau khi gửi" / "... 2 giờ ..." / "... 1 ngày ..." / "Thu hồi không giới hạn thời gian" (web `recallWindowText`).
 String chatRecallWindowText(int windowMinutes) {
@@ -61,7 +62,7 @@ class ChatExtendedMenuItems {
 }
 
 const _menuBg = Color(0xFF111111);
-const _menuDanger = Color(0xFFF87171);
+const _menuDanger = WebPalette.danger300Xf87171;
 const _reactions = [('love', '❤️'), ('haha', '😆'), ('wow', '😮'), ('sad', '😢'), ('angry', '😡'), ('like', '👍')];
 
 /// Menu nhấn giữ tin nhắn ĐÚNG mẫu màn 12 (web `ConnectMessageMenu`): nền đen, ↩ Trả lời · ⭐ Lưu tin nhắn · 📌 Ghim · ↪ Chuyển tiếp ·
@@ -92,7 +93,7 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
                   SizedBox(width: 28, child: Text(icon, style: TextStyle(fontSize: 17, color: color))),
                   const SizedBox(width: 6),
                   Expanded(child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color))),
-                  if (note != null) Text(note, style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4D4D8))),
+                  if (note != null) Text(note, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral300)),
                 ],
               ),
             ),
@@ -115,7 +116,7 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
         if (items.onRecall != null && !items.recallable && items.recallNote != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-            child: Text('${items.recallNote}.', key: const Key('msgMenu-recallNote'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4D4D8))),
+            child: Text('${items.recallNote}.', key: const Key('msgMenu-recallNote'), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral300)),
           ),
       ];
 
