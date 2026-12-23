@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../../core/config/app_environment.dart';
 import '../../../chat/data/models/chat_group_models.dart';
 import '../../../chat/data/services/group_board_api.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 
@@ -218,9 +219,11 @@ class MockConnectBackend {
       ConnectReplyRef? replyTo,
       List<String> mentions = const [],
       String? sticker,
-      ConnectLocation? location}) {
+      ConnectLocation? location,
+      Map<String, dynamic>? erpCard}) {
     final t = tenant(code);
     final msg = ConnectMessage(
+      erpCard: erpCard,
       id: nextId('msg'),
       conversationId: conversationId,
       senderId: senderId,
@@ -1235,7 +1238,7 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
 
   /// Giống máy chủ: SĐT đã là khách thì không tạo trùng (chưa vào -> link mới; đã vào -> chỉ mở trò chuyện); khách mới do mình phụ trách.
   @override
-  Future<ConnectQuickInvite> quickInvite({String? phone, String? name}) => backend.run('invite.quick', () {
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name, ConnectCrmLinkInput? crm}) => backend.run(crm == null ? 'invite.quick' : 'invite.quick.crm:${crm.crmCustomerId}', () {
     final p = (phone ?? '').replaceAll(RegExp(r'[\s.\-()]'), '');
     final n = (name ?? '').trim();
     if (p.isEmpty && n.isEmpty) throw StateError('phone or name required');

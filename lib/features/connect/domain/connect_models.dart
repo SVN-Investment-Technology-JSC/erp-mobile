@@ -24,8 +24,11 @@ class ConnectTenant {
 
 /// Xem trước lời mời (mở link mời): doanh nghiệp + tên nhân viên đã nhập sẵn (điền sẵn cho khách).
 class ConnectInvitePreview {
-  const ConnectInvitePreview({required this.tenant, this.inviteeName, this.phone, this.captchaRequired = false, this.inviterName, this.inviterTitle});
+  const ConnectInvitePreview({required this.tenant, this.inviteeName, this.phone, this.captchaRequired = false, this.inviterName, this.inviterTitle, this.crmCustomerLabel});
   final ConnectTenant tenant;
+
+  /// Lời mời gắn sẵn khách hàng CRM: "KH0123 – Cty Minh Phát" (mẫu màn 1; nhãn chụp lúc tạo lời mời, trang mời không gọi CRM).
+  final String? crmCustomerLabel;
 
   /// Nhân viên tạo lời mời và đơn vị/chức danh (máy chủ trả thì hiện "Hồ Thọ · Phòng Kinh doanh"; không có thì ẩn dòng này).
   final String? inviterName;
@@ -381,7 +384,11 @@ class ConnectMessage {
     this.isEdited = false,
     this.isDeleted = false,
     this.call,
+    this.erpCard,
   });
+
+  /// Thẻ nghiệp vụ ERP (tin `kind: erp_card`, `ConnectMessageView.erpCard`): JSON thô của `ConnectErpCard`, đọc bằng `ConnectErpCardData.tryParse`.
+  final Map<String, dynamic>? erpCard;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -430,6 +437,7 @@ class ConnectMessage {
     isEdited: isEdited ?? this.isEdited,
     isDeleted: isDeleted ?? this.isDeleted,
     call: call,
+    erpCard: erpCard,
   );
 }
 

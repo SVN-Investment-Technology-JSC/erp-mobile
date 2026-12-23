@@ -1,4 +1,5 @@
 import '../../chat/data/services/group_board_api.dart';
+import 'connect_crm_models.dart';
 import 'connect_models.dart';
 
 export '../../chat/data/services/group_board_api.dart' show GroupBoardApi;
@@ -259,7 +260,8 @@ abstract class ConnectInviteRepository {
 
   /// "Mời khách nhanh" (`POST customers/quick-invite`): SĐT và/hoặc tên -> khách do mình phụ trách + link 1 lần. Zalo OA tự gửi khi đã cấu hình.
   /// SĐT đã là khách: chưa vào -> link mới; đã vào -> chỉ mở trò chuyện; của đồng nghiệp khác -> lỗi 409 (thông báo của máy chủ).
-  Future<ConnectQuickInvite> quickInvite({String? phone, String? name});
+  /// [crm]: gắn sẵn khách hàng CRM + quyền cổng (mẫu màn 1 "Mã mời gắn sẵn với khách hàng trong ERP"; cần `connect.crm.link`).
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name, ConnectCrmLinkInput? crm});
 
   /// "Gửi qua Zalo tự động" có dùng được không (false khi OA chưa cấu hình / hết hạn mức): nút bị khoá/ẩn.
   Future<bool> isZaloAutoAvailable();

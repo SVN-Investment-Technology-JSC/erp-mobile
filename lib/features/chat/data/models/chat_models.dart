@@ -465,6 +465,9 @@ class ChatMessage {
   /// `answeredAt`, `endedAt`, `durationSeconds`, `endReason`, `participants`. Đọc bằng `CallCardInfo.tryParse`.
   final Map<String, dynamic>? call;
 
+  /// Thẻ nghiệp vụ ERP của kênh khách SVN Connect (`kind: erp_card`): JSON thô, nguồn chat tự vẽ qua `ChatThreadCardHooks`. Null với tin thường.
+  final Map<String, dynamic>? erpCard;
+
   /// Vị trí / hành trình chia sẻ kèm tin (tin vẫn là `kind: text`, `body` là chữ + link bản đồ cho bản cũ); null với tin thường.
   final ChatLocation? location;
 
@@ -487,6 +490,7 @@ class ChatMessage {
     this.mentions = const [],
     this.systemEvent,
     this.call,
+    this.erpCard,
     this.location,
     this.sticker,
     this.replyTo,

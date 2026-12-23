@@ -77,6 +77,8 @@ ConnectMessage parseMessage(Object? raw) {
     isEdited: j['isEdited'] == true,
     isDeleted: j['isDeleted'] == true,
     call: j['kind'] == 'call' && j['call'] is Map ? asMap(j['call']) : null,
+    // Thẻ nghiệp vụ ERP (web `isErpCardMessage`: `kind == 'erp_card'` hoặc có `erpCard`).
+    erpCard: j['erpCard'] is Map ? asMap(j['erpCard']) : null,
   );
 }
 
