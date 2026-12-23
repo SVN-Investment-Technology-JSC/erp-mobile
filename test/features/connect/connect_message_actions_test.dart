@@ -389,7 +389,8 @@ void main() {
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
-      expect(find.text('Tìm kiếm hội thoại, đơn hàng...'), findsOneWidget);
+      // Vỏ khách gộp (M1) dùng CxSearchField (có tiền tố 🔍); tìm ô bằng khoá cho bền.
+      expect(find.byKey(const Key('convSearch')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('convSearch')), 'giao hang');
       await tester.pump(const Duration(milliseconds: 400));
       await settle(tester);

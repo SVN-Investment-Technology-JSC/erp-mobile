@@ -12,11 +12,14 @@ String chatRecallWindowText(int windowMinutes) {
 
 /// Một mục phụ của menu (tải xuống, chia sẻ tệp, nhắc về tin này).
 class ChatMenuExtraItem {
-  const ChatMenuExtraItem({required this.key, required this.icon, required this.label, required this.onTap});
+  const ChatMenuExtraItem({required this.key, required this.icon, required this.label, required this.onTap, this.widgetKey});
   final String key;
   final String icon;
   final String label;
   final VoidCallback onTap;
+
+  /// Khoá widget riêng của mục (vd. mục "Biến thành…" của M5 cần `Key('workMenuItem')`); null thì dùng `Key('msgMenu-$key')`.
+  final Key? widgetKey;
 }
 
 /// Các mục của menu nhấn giữ theo mẫu màn 12 (kênh khách SVN Connect). Mục nào có hàm (khác null) thì hiện.
@@ -78,10 +81,10 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
         work();
       }
 
-      Widget row(String key, String icon, String label, VoidCallback? onTap, {bool danger = false, bool disabled = false, String? note}) {
+      Widget row(String key, String icon, String label, VoidCallback? onTap, {bool danger = false, bool disabled = false, String? note, Key? widgetKey}) {
         final color = danger ? _menuDanger : Colors.white;
         return InkWell(
-          key: Key('msgMenu-$key'),
+          key: widgetKey ?? Key('msgMenu-$key'),
           onTap: disabled || onTap == null ? null : () => choose(onTap),
           child: Opacity(
             opacity: disabled ? 0.45 : 1,
@@ -109,7 +112,7 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
         if (items.onMarkUnread != null) row('unread', '✔', 'Đánh dấu chưa đọc', items.onMarkUnread),
         if (items.onCopy != null) row('copy', '⧉', 'Sao chép', items.onCopy),
         if (items.onEdit != null) row('edit', '✎', 'Sửa tin', items.onEdit),
-        for (final e in items.extras) row(e.key, e.icon, e.label, e.onTap),
+        for (final e in items.extras) row(e.key, e.icon, e.label, e.onTap, widgetKey: e.widgetKey),
         if (items.onHide != null) row('hide', '🗑', 'Xoá với tôi', items.onHide, danger: true),
         if (items.onRecall != null)
           row('recall', '🗑', 'Thu hồi với mọi người', items.onRecall, danger: true, disabled: !items.recallable, note: items.recallable ? null : 'Quá hạn'),

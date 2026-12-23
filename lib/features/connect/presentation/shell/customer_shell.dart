@@ -23,6 +23,7 @@ import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
+import '../auth/connect_biometric_offer.dart';
 import '../auth/customer_entry_screen.dart';
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
@@ -104,6 +105,8 @@ class _CustomerShellState extends State<CustomerShell> {
       _ensureActive();
       unawaited(_registerPush());
       unawaited(_loadAccount());
+      // Gợi ý bật Face ID / vân tay một lần sau khi có tài khoản (mẫu màn 10); tự ẩn khi máy không hỗ trợ / đã bật / đã từ chối.
+      unawaited(ConnectBiometricOffer.showIfPending(context));
       _onLink();
     });
   }

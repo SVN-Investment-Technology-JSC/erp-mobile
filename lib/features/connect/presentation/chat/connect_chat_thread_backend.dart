@@ -683,9 +683,10 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     return connectBubbleReceiptText(at, receipt.state);
   }
 
-  /// Gợi ý ô soạn theo mẫu: khách màn 4, nhân viên màn 7.
+  /// Gợi ý ô soạn theo mẫu: khách màn 4, nhân viên màn 7. Có thẻ nghiệp vụ ERP (M4) thì dùng gợi ý "#" của nó (gắn đơn/chứng từ);
+  /// không có thì gợi ý chung (nhân viên có thêm "/" chèn mẫu trả lời nhanh của M2).
   @override
-  String? get composerHint => staffSide ? 'Trả lời… (gõ / để chèn mẫu, # để gắn chứng từ)' : 'Nhắn tin, gõ # để gắn đơn…';
+  String? get composerHint => erp?.composerHint ?? (staffSide ? 'Trả lời… (gõ / để chèn mẫu, # để gắn chứng từ)' : 'Nhắn tin, gõ # để gắn đơn…');
 
   /// Tên khách cho biến `{ten_khach}` (1-1: khách đối diện; nhóm: để trống thành "anh/chị").
   String? get customerName {

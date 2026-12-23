@@ -1495,6 +1495,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ),
         if (text && _backend.hasMessageReminder && !readOnly)
           ChatMenuExtraItem(key: 'remind', icon: '⏰', label: 'Nhắc về tin này', onTap: () => _backend.openReminders(context, message: msg)),
+        // Mục thêm của nguồn chat (M5: "⚡ Biến thành…" nghiệp vụ ERP) — giữ khoá widget riêng của mục (vd. workMenuItem).
+        if (_backend is ChatThreadMessageHooks)
+          for (final a in (_backend as ChatThreadMessageHooks).extraMessageActions(context, msg))
+            ChatMenuExtraItem(key: 'hook-${a.key ?? a.title}', widgetKey: a.key, icon: a.leading ?? '⚡', label: a.title, onTap: a.onTap),
       ],
       onHide: () => _hideForMe(msg),
       onRecall: isMe && !msg.isDeleted && msg.kind != 'call' && _backend.supportsEditAndRemove ? () => _recallForEveryone(msg) : null,

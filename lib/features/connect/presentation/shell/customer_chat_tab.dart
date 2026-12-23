@@ -13,6 +13,7 @@ import '../chat/connect_message_search.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
 import '../customer/cx_theme.dart';
+import '../auth/connect_claim.dart';
 import 'connect_notify_prompt.dart';
 import 'customer_inbox_controller.dart';
 import 'customer_shell.dart';
@@ -287,6 +288,8 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
                 ),
               ),
               const ConnectNotifyBanner(),
+              // Khách vào bằng link chưa có tài khoản: lời nhắc "Tạo tài khoản…" (M0); tự ẩn khi đã có tài khoản / đã "Để sau".
+              const ConnectClaimBanner(),
               Expanded(child: widget.space == 1 ? _personal() : _work()),
             ],
           ),
