@@ -385,25 +385,8 @@ void main() {
     });
   });
 
-  testWidgets('tab Tôi: "Mật khẩu đăng nhập"; ví nhiều doanh nghiệp thì hỏi doanh nghiệp nào', (tester) async {
-    await _env(tester, height: 900);
-    final auth = TestAuth();
-    await auth.addWalletSession(kTestSession);
-    await auth.addWalletSession(kTestSessionAbc, activate: false);
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
-    await settle(tester);
-    await tester.tap(find.text('Tôi').last);
-    await settle(tester);
-    await tester.ensureVisible(find.byKey(const Key('customerPasswordItem')));
-    expect(find.text('Mật khẩu đăng nhập'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('customerPasswordItem')));
-    await settle(tester);
-    expect(find.byKey(const Key('connectTenantChooser')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('chooseTenant_abc')));
-    await settle(tester);
-    expect(find.byType(CustomerPasswordScreen), findsOneWidget);
-    expect(find.textContaining('ABC Logistics'), findsOneWidget);
-  });
+  // "tab Tôi › Mật khẩu đăng nhập" (mật khẩu theo từng doanh nghiệp) đã bỏ: mật khẩu thuộc TÀI KHOẢN chung (W0), đổi ở Cài đặt › Bảo mật
+  // (test ở customer_settings_m1_test.dart).
 
   testWidgets('không tràn: màn mật khẩu và bảng gợi ý ở 320px, chữ to, bàn phím mở', (tester) async {
     final api = await _env(tester);

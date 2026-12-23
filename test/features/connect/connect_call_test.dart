@@ -260,7 +260,7 @@ void main() {
     });
   });
 
-  testWidgets('tab Cuộc gọi: nhật ký (nhỡ / thời lượng); bấm một dòng mở lại hội thoại', (tester) async {
+  testWidgets('nhật ký cuộc gọi (nút 📞 của tab Danh bạ): nhỡ / thời lượng; bấm một dòng mở lại hội thoại', (tester) async {
     await setScreen(tester, width: 360, height: 800);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
@@ -268,7 +268,9 @@ void main() {
     await ConnectCallLog.instance.add(ConnectCallLogEntry(callId: 'c2', tenantCode: 'demo', conversationId: 'conv-direct', name: 'Nguyễn Văn An', businessName: 'Công ty Demo', video: true, outgoing: true, answered: true, at: DateTime.now(), durationSeconds: 75));
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    await tester.tap(find.text('Cuộc gọi').last);
+    await tester.tap(find.byKey(const Key('customerTab_contacts')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('cxCallLog')));
     await settle(tester);
     expect(find.text('Thoại · Nhỡ'), findsOneWidget);
     expect(find.text('Video · 01:15'), findsOneWidget);
@@ -311,7 +313,10 @@ void main() {
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('customerAddWorkspace')));
+      // Menu "＋" của thanh "Tin nhắn ＋" › Thêm doanh nghiệp (quét QR / nhập link).
+      await tester.tap(find.byKey(const Key('cxNewMenu')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('cxNewMenu_scan')));
       await settle(tester);
       expect(find.byKey(const Key('fakeCamera')), findsOneWidget);
       fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');

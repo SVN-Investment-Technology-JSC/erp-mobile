@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
+import '../../../core/theme/web_theme/connect_customer_palette.dart';
+import 'customer/cx_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -110,9 +112,26 @@ class ConnectPalette {
     field: WebPalette.neutral800,
   );
 
+  /// Phía KHÁCH theo mẫu (trong [CxScope]): nền trắng, xanh #0b5ed7, luôn sáng như mẫu (`ConnectCustomerPalette`).
+  static const ConnectPalette customer = ConnectPalette._(
+    dark: false,
+    bg: ConnectCustomerPalette.surface,
+    card: ConnectCustomerPalette.surface,
+    ink: ConnectCustomerPalette.text,
+    muted: ConnectCustomerPalette.muted,
+    line: ConnectCustomerPalette.border,
+    brand: ConnectCustomerPalette.primary,
+    brandSoft: ConnectCustomerPalette.tagBlueBg,
+    onBrand: ConnectCustomerPalette.primaryText,
+    danger: ConnectCustomerPalette.danger,
+    ok: ConnectCustomerPalette.success,
+    warn: ConnectCustomerPalette.warningBorder,
+    field: ConnectCustomerPalette.inputBg,
+  );
+
   static ConnectPalette of(BuildContext context) {
     final theme = Theme.of(context);
-    final base = theme.brightness == Brightness.dark ? darkPalette : light;
+    final base = CxScope.of(context) ? customer : (theme.brightness == Brightness.dark ? darkPalette : light);
     final family = theme.textTheme.labelLarge?.fontFamily;
     return family == null ? base : base._withFamily(family);
   }
@@ -297,7 +316,7 @@ class ConnectCountBadge extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(color: ConnectStyle.danger, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: CxScope.of(context) ? ConnectCustomerPalette.badge : ConnectStyle.danger, borderRadius: BorderRadius.circular(10)),
       alignment: Alignment.center,
       child: Text(
         count > 99 ? '99+' : '$count',

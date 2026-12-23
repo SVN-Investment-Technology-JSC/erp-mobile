@@ -25,6 +25,8 @@ void main() {
     expect(unused, isEmpty, reason: 'khoá dịch không dùng (đã dọn)');
     // Không có kênh email trong chữ hiển thị cho khách/nhân viên của kênh Connect.
     for (final e in vi.entries.where((e) => e.key.startsWith('connect.'))) {
+      // Mẫu màn 9 (như web W1): ghi chú hồ sơ "Email & công ty do ERP quản lý…" nói về dữ liệu ERP, không phải kênh email.
+      if (e.key == 'connect.account.profile.erp_note') continue;
       expect(e.value.toString().toLowerCase(), isNot(contains('email')), reason: e.key);
     }
   });
