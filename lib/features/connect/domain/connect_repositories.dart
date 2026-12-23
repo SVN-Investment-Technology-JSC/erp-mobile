@@ -1,4 +1,7 @@
+import '../../chat/data/services/group_board_api.dart';
 import 'connect_models.dart';
+
+export '../../chat/data/services/group_board_api.dart' show GroupBoardApi;
 
 /// Vào kênh khách. CÁCH CHÍNH: mở link / quét QR mời -> tên điền sẵn -> "Bắt đầu" -> chat ngay, KHÔNG OTP. Mỗi lời mời của một doanh nghiệp
 /// cho một thẻ THEO DOANH NGHIỆP ([CustomerSession]) cất trong "ví phiên" trên máy. Tuỳ chọn: xác minh số điện thoại bằng OTP Zalo (khi OA đã
@@ -74,11 +77,25 @@ abstract class ConnectChatRepository {
   Future<List<ConnectConversation>> searchConversations(String query);
 
   Future<void> setConversationPinned(String conversationId, bool value);
-  Future<void> setConversationMuted(String conversationId, bool value);
+
+  /// Tắt/bật thông báo; [until] (tương lai) là tắt tạm thời tới lúc đó, null là vô thời hạn (như chat nội bộ).
+  Future<void> setConversationMuted(String conversationId, bool value, {DateTime? until});
 
   /// Ẩn hội thoại khỏi danh sách (hiện lại khi có tin mới).
   Future<void> hideConversation(String conversationId);
   Future<void> setConversationMarkedUnread(String conversationId, bool value);
+
+  /// Tên gợi nhớ (chỉ 1-1, ≤ 60 ký tự, chỉ mình thấy); null/rỗng là xoá.
+  Future<void> setConversationAlias(String conversationId, String? alias);
+
+  /// Xoá lịch sử phía mình (người khác vẫn thấy đủ).
+  Future<void> clearConversationHistory(String conversationId);
+
+  /// Xoá hội thoại phía mình: xoá lịch sử rồi ẩn khỏi danh sách (tin mới thì hiện lại). Không rời nhóm.
+  Future<void> deleteConversation(String conversationId);
+
+  /// Đánh dấu đã đọc mọi hội thoại (`POST chat/conversations/read-all`).
+  Future<void> markAllRead();
 
   // ---- tin nhắn
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId});
@@ -159,9 +176,26 @@ abstract class ConnectChatRepository {
 
   Future<void> leaveGroup(String conversationId);
 
-  /// Link/QR mời vào nhóm (có hạn, thu hồi được).
+  /// Giải tán nhóm (chỉ trưởng nhóm): còn xem lịch sử, không ai gửi tin được nữa.
+  Future<void> dissolveGroup(String conversationId);
+
+  /// Link/QR mời vào nhóm (có hạn, thu hồi được). Link đã tạo được nhớ trên máy (mã gốc chỉ trả một lần).
   Future<String> createGroupInviteLink(String conversationId);
   Future<void> revokeGroupInviteLink(String conversationId);
+
+  /// Thiết lập nhóm (trưởng/phó): chỉ gửi khoá cần đổi; trả thiết lập mới.
+  Future<ConnectGroupSettings> updateGroupSettings(String conversationId, Map<String, bool> patch);
+
+  /// Duyệt / từ chối người xin vào nhóm (trưởng/phó).
+  Future<void> decideJoinRequest(String conversationId, String participantId, {required bool approve});
+
+  /// Ảnh nhóm: đặt từ ảnh đã tải lên vào chính nhóm (trả phiên bản ảnh), gỡ ảnh, lấy URL xem (ký, có hạn; null khi chưa có ảnh).
+  Future<int?> setGroupAvatar(String conversationId, String attachmentId);
+  Future<void> removeGroupAvatar(String conversationId);
+  Future<String?> groupAvatarUrl(String conversationId);
+
+  /// Bảng tin nhóm (ghi chú, bình chọn) cùng giao diện với chat nội bộ.
+  GroupBoardApi groupBoard(String conversationId);
 
   // ---- thông báo trong app
   Future<List<ConnectNotification>> listNotifications();

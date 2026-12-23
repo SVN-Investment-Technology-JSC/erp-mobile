@@ -5,21 +5,31 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
+import '../../../chat/presentation/widgets/sheets/group_board_screens.dart';
 import '../connect_style.dart';
+import 'connect_conversation_info_parts.dart';
+import 'connect_conversation_menu.dart';
+import 'connect_group_avatar.dart';
+import 'connect_group_manage_screen.dart';
 import 'connect_shared_media.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thông tin nhóm của kênh khách, có VAI TRÒ như nhóm chat nội bộ: trưởng nhóm / phó nhóm / thành viên.
-/// - Trưởng & phó: đổi tên, thêm/bớt thành viên, tạo/thu hồi link mời nhóm. Chỉ trưởng nhóm: bổ nhiệm/gỡ phó nhóm.
-/// - Mọi người: xem thành viên (chỉ TÊN HIỂN THỊ, không có số điện thoại), rời nhóm (trưởng nhóm phải nhường quyền trước).
-/// Dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`) để hai bên giống nhau; thêm mục Ảnh/Video, Tệp, Liên kết.
-/// Trả `true` khi người dùng đã rời nhóm (màn chat tự đóng).
+/// - Trưởng & phó: đổi tên/ảnh, thêm/bớt thành viên, link mời nhóm, "Quản lý nhóm" (quyền thành viên, duyệt người mới). Chỉ trưởng nhóm:
+///   bổ nhiệm/gỡ phó nhóm, nhường quyền, giải tán nhóm. Nhóm cho phép thì thành viên cũng đổi được tên/ảnh, tạo ghi chú/bình chọn.
+/// - Mọi người: tắt thông báo (có hạn), ghim, bảng tin nhóm (ghi chú, bình chọn), Ảnh/Video - Tệp - Liên kết, ẩn, xoá lịch sử, xoá hội
+///   thoại phía mình, rời nhóm (trưởng nhóm phải nhường quyền trước). Chỉ TÊN HIỂN THỊ, không có số điện thoại.
+/// - Nhóm đã giải tán: chỉ xem lại (không đổi tên/ảnh/thành viên).
+/// Dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`). Trả `true` khi đã rời / giải tán (màn chat đóng).
 class ConnectGroupInfoScreen extends StatefulWidget {
-  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId});
+  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged});
   final ConnectChatRepository repository;
   final String conversationId;
   final String selfId;
+
+  /// Hội thoại vừa đổi (tắt thông báo, ghim, tên, giải tán, thiết lập): khung chat phía sau cập nhật đầu khung / ô soạn.
+  final ValueChanged<ConnectConversation>? onConversationChanged;
 
   @override
   State<ConnectGroupInfoScreen> createState() => _ConnectGroupInfoScreenState();
@@ -28,6 +38,9 @@ class ConnectGroupInfoScreen extends StatefulWidget {
 class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
   ConnectGroupInfo? _info;
   String? _error;
+  bool _busy = false;
+
+  ConnectConversationActions get _actions => ConnectConversationActions(widget.repository);
 
   @override
   void initState() {
@@ -35,10 +48,20 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     _load();
   }
 
+  /// Hội thoại để vẽ nút nhanh (nguồn cũ không trả kèm thì dựng tối thiểu từ thông tin nhóm).
+  ConnectConversation _convOf(ConnectGroupInfo i) =>
+      i.conversation ??
+      ConnectConversation(id: i.id, kind: ConnectConversationKind.group, title: i.title, participants: i.members, myRole: i.myRole, groupSettings: i.settings, avatarVersion: i.avatarVersion, dissolvedAt: i.dissolvedAt);
+
   Future<void> _load() async {
     try {
       final i = await widget.repository.getGroup(widget.conversationId);
-      if (mounted) setState(() { _info = i; _error = null; });
+      if (!mounted) return;
+      setState(() {
+        _info = i;
+        _error = null;
+      });
+      widget.onConversationChanged?.call(_convOf(i));
     } catch (_) {
       if (mounted) setState(() => _error = 'connect.inbox.error'.tr());
     }
@@ -48,9 +71,19 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     try {
       await action();
       await _load();
-    } catch (_) {
-      if (mounted) setState(() => _error = 'connect.group.not_allowed'.tr());
+    } catch (e) {
+      if (mounted) setState(() => _error = ConnectConversationActions.errorText(e));
     }
+  }
+
+  /// Thao tác chung (tắt tiếng, ghim, ẩn, xoá...) đã tự báo lỗi: thành công thì tải lại.
+  Future<void> _pref(Future<bool> Function(ConnectConversation c) action) async {
+    final info = _info;
+    if (info == null || _busy) return;
+    setState(() => _busy = true);
+    final changed = await action(_convOf(info));
+    if (mounted) setState(() => _busy = false);
+    if (changed) await _load();
   }
 
   Future<void> _rename() async {
@@ -59,7 +92,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('connect.group.rename'.tr()),
-        content: TextField(key: const Key('renameField'), controller: ctl, autofocus: true, decoration: ConnectStyle.field('connect.group.name'.tr())),
+        content: TextField(key: const Key('renameField'), controller: ctl, autofocus: true, maxLength: 120, decoration: ConnectStyle.field('connect.group.name'.tr())),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text('connect.common.cancel'.tr())),
           TextButton(key: const Key('renameOk'), onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: Text('connect.common.continue'.tr())),
@@ -67,6 +100,30 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
       ),
     );
     if (v != null && v.isNotEmpty) await _run(() => widget.repository.renameGroup(widget.conversationId, v));
+  }
+
+  Future<void> _changeAvatar() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final v = await pickAndSetConnectGroupAvatar(context, repository: widget.repository, conversationId: widget.conversationId);
+      if (v != null) {
+        messenger?.showSnackBar(SnackBar(content: Text('connect.group.avatar_updated'.tr()), behavior: SnackBarBehavior.floating));
+        await _load();
+      }
+    } catch (e) {
+      messenger?.showSnackBar(SnackBar(content: Text(connectAvatarErrorText(e)), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _removeAvatar() async {
+    await _run(() async {
+      await widget.repository.removeGroupAvatar(widget.conversationId);
+      ConnectConversationAvatar.forget(widget.conversationId);
+    });
   }
 
   Future<void> _addMembers() async {
@@ -123,10 +180,66 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     try {
       await widget.repository.leaveGroup(widget.conversationId);
       if (mounted) Navigator.pop(context, true);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'connect.group.owner_leave'.tr());
+    } catch (e) {
+      // Trưởng nhóm phải nhường quyền trước; lỗi khác hiện đúng câu của máy chủ (không còn báo nhầm "nhường quyền").
+      if (mounted) setState(() => _error = _info?.isOwner == true ? 'connect.group.owner_leave'.tr() : ConnectConversationActions.errorText(e));
     }
   }
+
+  Future<void> _dissolve() async {
+    final info = _info;
+    if (info == null) return;
+    if (!await _actions.dissolve(context, _convOf(info)) || !mounted) return;
+    Navigator.pop(context, true);
+  }
+
+  Future<void> _openManage() async {
+    final info = _info;
+    if (info == null) return;
+    var dissolved = false;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => ConnectGroupManageScreen(repository: widget.repository, info: info, onChanged: _load, onDissolved: () => dissolved = true)),
+    );
+    if (!mounted) return;
+    if (dissolved) {
+      Navigator.pop(context, true);
+    } else {
+      await _load();
+    }
+  }
+
+  String _nameOf(String id) {
+    for (final m in _info?.members ?? const <ConnectParticipant>[]) {
+      if (m.id == id) return m.displayName;
+    }
+    return 'connect.group.someone'.tr();
+  }
+
+  void _openNotes(ConnectGroupInfo info) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => GroupNotesScreen(
+        conversationId: info.id,
+        myUserId: widget.selfId,
+        canWrite: !info.isDissolved && connectMayPin(info.myRole, info.settings),
+        isAdmin: info.canManage,
+        api: widget.repository.groupBoard(info.id),
+        nameOf: _nameOf,
+      ),
+    ),
+  );
+
+  void _openPolls(ConnectGroupInfo info) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => GroupPollsScreen(
+        conversationId: info.id,
+        myUserId: widget.selfId,
+        canCreate: !info.isDissolved && connectMayPin(info.myRole, info.settings),
+        isAdmin: info.canManage,
+        api: widget.repository.groupBoard(info.id),
+        nameOf: _nameOf,
+      ),
+    ),
+  );
 
   String _roleLabel(ConnectRole r) => switch (r) {
     ConnectRole.owner => 'connect.group.role.owner'.tr(),
@@ -148,29 +261,52 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         ],
       );
     }
+    final conv = _convOf(info);
+    final live = !info.isDissolved;
     final isOwner = info.myRole == ConnectRole.owner;
     final caps = widget.repository.capabilities;
-    final isOwnerCan = isOwner && caps.groupManage;
-    final canManage = info.canManage && caps.groupManage;
+    final isOwnerCan = isOwner && caps.groupManage && live;
+    final canManage = info.canManage && caps.groupManage && live;
+    final canEditInfo = caps.groupManage && live && connectMayEditInfo(info.myRole, info.settings);
+    final canAvatar = canEditInfo && caps.groupAvatar;
     final canMembers = canManage && caps.groupMembers;
-    final canLink = info.canManage && caps.groupInviteLink;
+    final canLink = info.canManage && caps.groupInviteLink && live;
+    final link = info.inviteLink ?? info.invite?.link;
+    final muteNote = connectMuteNote(conv);
     return ChatInfoScaffold(
       title: 'connect.group.title'.tr(),
       children: [
         ChatInfoHero(
-          avatar: ConnectAvatar(name: info.title, group: true, size: 84),
+          avatar: ConnectConversationAvatar(name: info.title, conversationId: info.id, group: true, avatarVersion: info.avatarVersion ?? conv.avatarVersion, repository: widget.repository, size: 84),
+          avatarEditable: canAvatar,
+          onAvatarTap: canAvatar && !_busy ? _changeAvatar : null,
           title: info.title,
           titleTextKey: const Key('groupTitle'),
-          titleKey: canManage ? const Key('renameButton') : null,
-          titleEditable: canManage,
-          onTitleTap: canManage ? _rename : null,
+          titleKey: canEditInfo ? const Key('renameButton') : null,
+          titleEditable: canEditInfo,
+          onTitleTap: canEditInfo ? _rename : null,
           subtitle: 'connect.group.members'.tr(args: {'n': info.members.length}),
         ),
-        if (canMembers) ...[
-          const SizedBox(height: 18),
-          ChatInfoQuickActions(
+        const SizedBox(height: 18),
+        ChatInfoQuickActions(
+          children: [
+            ...connectPrefsQuickActions(conv, onMute: _busy ? null : () => _pref((c) => _actions.toggleMute(context, c)), onPin: _busy ? null : () => _pref((c) => _actions.togglePin(context, c))),
+            if (canMembers) ChatInfoQuickAction(key: const Key('addMembersButton'), icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
+            if (canManage) ChatInfoQuickAction(key: const Key('quickManage'), icon: LucideIcons.settings, label: 'connect.group.manage'.tr(), onTap: _openManage),
+          ],
+        ),
+        ?muteNote,
+        if (info.isDissolved) ...[const SizedBox(height: 14), ChatInfoNotice('connect.group.dissolved_notice'.tr(), key: const Key('groupDissolvedNotice'), alert: true)],
+        if (canManage && info.joinRequests.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          ChatInfoCard(
             children: [
-              ChatInfoQuickAction(key: const Key('addMembersButton'), icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
+              ChatInfoTile(
+                key: const Key('infoJoinRequests'),
+                icon: LucideIcons.userCheck,
+                title: 'connect.group.requests'.tr(args: {'n': info.joinRequests.length}),
+                onTap: _openManage,
+              ),
             ],
           ),
         ],
@@ -189,8 +325,22 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
             toggleKey: const Key('groupInvite-toggle'),
             title: 'connect.group.invite'.tr(),
             children: [
-              if (info.inviteLink != null) ...[
-                _linkTile(info.inviteLink!),
+              if (link != null)
+                _linkTile(link)
+              else if (info.invite != null)
+                Padding(
+                  key: const Key('groupInviteOther'),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                  child: Text('connect.group.link_other_device'.tr(args: {'hint': info.invite!.hint ?? ''}), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
+                ),
+              if (link == null)
+                ChatInfoTile(
+                  key: const Key('createLink'),
+                  icon: LucideIcons.link2,
+                  title: info.invite == null ? 'connect.group.invite_create'.tr() : 'connect.group.link_new'.tr(),
+                  onTap: () => _run(() => widget.repository.createGroupInviteLink(widget.conversationId)),
+                ),
+              if (link != null || info.invite != null)
                 ChatInfoTile(
                   key: const Key('revokeLink'),
                   icon: LucideIcons.unlink,
@@ -199,13 +349,19 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
                   showChevron: false,
                   onTap: () => _run(() => widget.repository.revokeGroupInviteLink(widget.conversationId)),
                 ),
-              ] else
-                ChatInfoTile(
-                  key: const Key('createLink'),
-                  icon: LucideIcons.link2,
-                  title: 'connect.group.invite_create'.tr(),
-                  onTap: () => _run(() => widget.repository.createGroupInviteLink(widget.conversationId)),
-                ),
+            ],
+          ),
+        ],
+
+        // Bảng tin nhóm: ghi chú, bình chọn (cùng màn với chat nội bộ, dữ liệu qua API kênh khách).
+        if (caps.groupBoard) ...[
+          const SizedBox(height: 14),
+          ChatInfoCollapsible(
+            toggleKey: const Key('infoBoard-toggle'),
+            title: 'connect.group.board'.tr(),
+            children: [
+              ChatInfoTile(key: const Key('infoNotes'), icon: LucideIcons.stickyNote, title: 'connect.group.notes'.tr(), onTap: () => _openNotes(info)),
+              ChatInfoTile(key: const Key('infoPolls'), icon: LucideIcons.chartColumn, title: 'connect.group.polls'.tr(), onTap: () => _openPolls(info)),
             ],
           ),
         ],
@@ -221,9 +377,17 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
           ),
         const SizedBox(height: 18),
 
-        // Vùng nguy hiểm (như "Rời nhóm" của chat nội bộ)
+        // Thiết lập + vùng nguy hiểm (như chat nội bộ): ẩn, gỡ ảnh, xoá lịch sử, xoá phía mình, rời nhóm, giải tán (trưởng nhóm).
+        ChatInfoSectionLabel('connect.chat.settings_section'.tr()),
         ChatInfoCard(
           children: [
+            ...connectPrefsTiles(
+              onHide: _busy ? null : () => _pref((c) async => await _actions.hide(context, c, confirm: true) && _close()),
+              onClear: _busy ? null : () => _pref((c) => _actions.clearHistory(context, c)),
+              onDelete: _busy ? null : () => _pref((c) async => await _actions.delete(context, c) && _close()),
+            ),
+            if (canAvatar && (info.avatarVersion ?? conv.avatarVersion) != null)
+              ChatInfoTile(key: const Key('removeGroupAvatar'), icon: LucideIcons.imageOff, title: 'connect.group.avatar_remove'.tr(), onTap: _busy ? null : _removeAvatar),
             ChatInfoTile(
               key: const Key('leaveGroupButton'),
               icon: LucideIcons.logOut,
@@ -232,10 +396,25 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
               showChevron: false,
               onTap: _leave,
             ),
+            if (isOwnerCan)
+              ChatInfoTile(
+                key: const Key('infoDissolve'),
+                icon: LucideIcons.userX,
+                title: 'connect.group.dissolve'.tr(),
+                isDanger: true,
+                showChevron: false,
+                onTap: _busy ? null : _dissolve,
+              ),
           ],
         ),
       ],
     );
+  }
+
+  /// Đã ẩn / xoá phía mình: đóng màn thông tin, khung chat phía sau đóng theo (như chat nội bộ).
+  bool _close() {
+    if (mounted) Navigator.pop(context, true);
+    return false;
   }
 
   Widget _memberTile(ConnectParticipant m, {required bool isOwnerCan, required bool canMembers}) {

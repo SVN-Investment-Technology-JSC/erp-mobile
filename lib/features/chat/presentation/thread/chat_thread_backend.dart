@@ -199,6 +199,15 @@ abstract class ChatThreadBackend {
   /// Nút phụ trên thanh tiêu đề (vd. "Chi tiết công việc").
   List<Widget> headerActions(BuildContext context) => const [];
 
+  /// Báo khung chat vẽ lại khi [liveTitle] / [composerLockedReason] đổi (vd. đổi tên gợi nhớ, nhóm vừa giải tán); null là không đổi.
+  Listenable? get uiChanges => null;
+
+  /// Tên hiện ở đầu khung (thay tên lúc mở); null là giữ tên đang có.
+  String? get liveTitle => null;
+
+  /// Khoá ô soạn tin kèm lý do (vd. "Nhóm đã giải tán"); null là gửi được bình thường.
+  String? get composerLockedReason => null;
+
   void dispose() {}
 }
 

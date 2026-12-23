@@ -140,6 +140,9 @@ void main() {
     await tester.tap(find.byKey(const Key('pickOk')));
     await settle(tester);
     expect(find.byKey(const Key('watcher_staff-2')), findsOneWidget);
+    // Màn có thêm nút nhanh (tắt thông báo, ghim): đưa chip vào giữa màn (không nằm dưới thanh tiêu đề) rồi mới bấm dấu x.
+    await Scrollable.ensureVisible(tester.element(find.byKey(const Key('watcher_staff-2'))), alignment: 0.5);
+    await settle(tester);
     await tester.tap(find.descendant(of: find.byKey(const Key('watcher_staff-2')), matching: find.byIcon(LucideIcons.x)));
     await settle(tester);
     expect(backend.calls, contains('dir.removeColleague'));

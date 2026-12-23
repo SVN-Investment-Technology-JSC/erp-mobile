@@ -5,6 +5,9 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../chat/connect_conversation_info_parts.dart';
+import '../chat/connect_conversation_menu.dart';
+import '../chat/connect_group_avatar.dart';
 import '../chat/connect_group_info_screen.dart';
 import '../chat/connect_shared_media.dart';
 import '../connect_style.dart';
@@ -26,6 +29,7 @@ Future<void> showConnectInboxDetailSheet(
   Future<void> Function(String conversationId)? onOpenConversation,
   ConnectChatRepository? chat,
   String? selfId,
+  VoidCallback? onHidden,
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -38,6 +42,7 @@ Future<void> showConnectInboxDetailSheet(
         onOpenConversation: onOpenConversation,
         chat: chat,
         selfId: selfId,
+        onHidden: onHidden,
       ),
     ),
   );
@@ -66,8 +71,12 @@ class ConnectInboxDetail extends StatefulWidget {
     this.onOpenConversation,
     this.chat,
     this.selfId,
+    this.onHidden,
   });
   final ConnectCustomerDirectoryRepository? directory;
+
+  /// Đã ẩn / xoá hội thoại phía mình: màn thông tin đóng, người gọi đóng tiếp khung chat (như chat nội bộ).
+  final VoidCallback? onHidden;
   final Future<void> Function(String conversationId)? onOpenConversation;
   final ConnectInboxItem item;
   final ConnectInboxRepository inbox;
@@ -194,6 +203,24 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Tắt thông báo / ghim / tên gợi nhớ / ẩn / xoá (cùng thao tác với menu nhấn giữ): thành công thì tải lại hội thoại và báo danh sách.
+  Future<void> _pref(Future<bool> Function(ConnectConversationActions a, ConnectConversation c) action, {bool close = false}) async {
+    final chat = widget.chat;
+    if (chat == null || _busy) return;
+    setState(() => _busy = true);
+    final changed = await action(ConnectConversationActions(chat), _item.conversation);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!changed) return;
+    widget.onChanged?.call();
+    if (close) {
+      Navigator.of(context).pop();
+      widget.onHidden?.call();
+      return;
+    }
+    await _refreshItem();
   }
 
   void _snack(String text) => ScaffoldMessenger.maybeOf(context)
@@ -328,17 +355,32 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     final c = _item.conversation;
     final enabled = widget.canManage && !_busy;
     final dir = widget.directory;
-    final actions = _quickActions();
+    final chat = widget.chat;
+    final actions = [
+      if (chat != null)
+        ...connectPrefsQuickActions(
+          c,
+          onMute: _busy ? null : () => _pref((a, x) => a.toggleMute(context, x)),
+          onPin: _busy ? null : () => _pref((a, x) => a.togglePin(context, x)),
+        ),
+      ..._quickActions(),
+    ];
+    final muteNote = chat == null ? null : connectMuteNote(c);
+    final canAlias = chat != null && !c.isGroup;
     final groupCustomers = c.isGroup && (dir?.caps.message ?? false) ? c.participants.where((p) => !p.isStaff).toList() : const <ConnectParticipant>[];
     return ChatInfoScaffold(
       title: 'connect.inbox.info.title'.tr(),
       children: [
         ChatInfoHero(
-          avatar: ConnectAvatar(name: c.title, group: c.isGroup, size: 84),
-          title: c.title,
-          subtitle: _subtitle(customer),
+          avatar: ConnectConversationAvatar(name: c.displayTitle, conversationId: c.id, group: c.isGroup, avatarVersion: c.avatarVersion, repository: chat, size: 84),
+          title: c.displayTitle,
+          titleTextKey: const Key('detailTitle'),
+          titleEditable: canAlias,
+          onTitleTap: canAlias && !_busy ? () => _pref((a, x) async => (await a.editAlias(context, x, personName: customer?.displayName ?? x.title)).saved) : null,
+          subtitle: c.hasAlias && customer != null ? '${customer.displayName} · ${_subtitle(customer)}' : _subtitle(customer),
         ),
         if (actions.isNotEmpty) ...[const SizedBox(height: 18), ChatInfoQuickActions(children: actions)],
+        ?muteNote,
         const SizedBox(height: 22),
         if (_error != null)
           Padding(
@@ -493,6 +535,28 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
         if (widget.chat != null) ...[
           const SizedBox(height: 14),
           ConnectSharedMediaCard(repository: widget.chat!, conversationId: _id, isGroup: c.isGroup, people: c.participants),
+        ],
+
+        // Thiết lập của riêng mình (như chat nội bộ): tên gợi nhớ (1-1), ẩn, xoá lịch sử, xoá hội thoại phía mình.
+        if (chat != null) ...[
+          const SizedBox(height: 18),
+          ChatInfoSectionLabel('connect.chat.settings_section'.tr()),
+          ChatInfoCard(
+            children: [
+              if (canAlias)
+                ChatInfoTile(
+                  key: const Key('infoAlias'),
+                  icon: LucideIcons.idCard,
+                  title: c.hasAlias ? 'connect.chat.alias_edit'.tr() : 'connect.chat.alias_set'.tr(),
+                  onTap: _busy ? null : () => _pref((a, x) async => (await a.editAlias(context, x, personName: customer?.displayName ?? x.title)).saved),
+                ),
+              ...connectPrefsTiles(
+                onHide: _busy ? null : () => _pref((a, x) => a.hide(context, x, confirm: true), close: true),
+                onClear: _busy ? null : () => _pref((a, x) => a.clearHistory(context, x)),
+                onDelete: _busy ? null : () => _pref((a, x) => a.delete(context, x), close: true),
+              ),
+            ],
+          ),
         ],
 
         // Vùng nguy hiểm: chặn / bỏ chặn khách (1-1, người quản lý hộp thư).

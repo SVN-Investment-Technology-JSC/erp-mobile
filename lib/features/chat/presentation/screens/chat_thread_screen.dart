@@ -170,6 +170,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     WidgetsBinding.instance.addObserver(this);
     unawaited(_restoreDraft());
     _subscribeRealtime();
+    _backend.uiChanges?.addListener(_onBackendUi);
     _loadMessages(silent: cached != null);
     _startPolling();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1277,8 +1278,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (_editingMessage?.id == msg.id) _leaveEditMode();
   }
 
+  /// Nguồn báo đổi tên / khoá ô soạn (kênh khách: tên gợi nhớ, nhóm giải tán): vẽ lại đầu khung và ô soạn.
+  void _onBackendUi() {
+    if (!mounted) return;
+    setState(() {
+      final t = _backend.liveTitle;
+      if (t != null && t.trim().isNotEmpty) _groupTitle = t;
+    });
+  }
+
   @override
   void dispose() {
+    _backend.uiChanges?.removeListener(_onBackendUi);
     ChatBubbleVisibility.leaveChatScreen();
     ChatActiveConversation.leave(widget.conversation.id);
     WidgetsBinding.instance.removeObserver(this);
@@ -2100,6 +2111,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   bool get _postLocked => _conv.kind == 'group' && !chatMayPost(_conv.myRole, _conv.groupSettings);
 
   Widget _buildComposer() {
+    final lockedReason = _backend.composerLockedReason;
+    if (lockedReason != null) {
+      return Container(
+        key: const Key('chatComposerLocked'),
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(16, 14, 16, 14 + MediaQuery.of(context).padding.bottom),
+        decoration: BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Colors.grey.shade200))),
+        child: Text(lockedReason, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: WebPalette.neutral500)),
+      );
+    }
     if (_postLocked) {
       return Container(
         key: const Key('chatPostLocked'),

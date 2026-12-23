@@ -35,23 +35,45 @@ Future<void> openConnectStaffThread(
   final selfId = auth.userId ?? '';
   final c = item.conversation;
   final open = onOpenConversation ?? (String id) => openConnectStaffThreadById(context, id, inbox: repo, chat: chatRepo, onChanged: onChanged);
-  final backend = ConnectChatThreadBackend(
+  final navigator = Navigator.of(context);
+  final canManage = ConnectInboxAccess.canManage(auth);
+  late final ConnectChatThreadBackend backend;
+  // Thông tin khách: đổi tên gợi nhớ / tắt thông báo thì đầu khung cập nhật; ẩn / xoá hội thoại thì đóng luôn khung chat.
+  Future<void> openInfo(BuildContext ctx) => showConnectInboxDetailSheet(
+    ctx,
+    item: item,
+    inbox: repo,
+    canManage: canManage,
+    onChanged: () {
+      onChanged?.call();
+      repo.conversation(c.id).then((fresh) => backend.applyConversation(fresh.conversation)).catchError((Object _) {});
+    },
+    directory: services.directory,
+    onOpenConversation: open,
+    chat: chatRepo,
+    selfId: selfId,
+    onHidden: () => navigator.maybePop(),
+  );
+  backend = ConnectChatThreadBackend(
     repository: chatRepo,
     conversationId: c.id,
-    title: c.title,
+    title: c.displayTitle,
     selfId: selfId,
     participants: c.participants,
     isGroup: c.isGroup,
+    initialConversation: c,
     // Đã đọc xong ở máy chủ: số chưa đọc ở huy hiệu chat, tab Nội bộ / Khách hàng và mục Khách hàng giảm ngay.
     onRead: ConnectInboxAccess.requestRefresh,
+    // Rời / giải tán / ẩn nhóm từ màn thông tin nhóm: đóng khung chat.
+    onLeftGroup: () => navigator.maybePop(),
+    // Chat 1-1: bấm tên ở đầu khung mở "Thông tin khách" (như bấm tên chat nội bộ).
+    onDirectInfo: (ctx, _) => openInfo(ctx),
   );
-  final canManage = ConnectInboxAccess.canManage(auth);
-  void openInfo(BuildContext ctx) => showConnectInboxDetailSheet(ctx, item: item, inbox: repo, canManage: canManage, onChanged: () => onChanged?.call(), directory: services.directory, onOpenConversation: open, chat: chatRepo, selfId: selfId);
-  await Navigator.of(context).push<void>(
+  await navigator.push<void>(
     MaterialPageRoute(
       builder: (_) => ChatThreadScreen(
         conversation: connectConversationToChat(c),
-        title: c.title,
+        title: c.displayTitle,
         subtitle: c.isGroup ? 'connect.chat.members'.tr(args: {'n': c.participants.length}) : null,
         backend: backend,
         toolsInMenu: true,

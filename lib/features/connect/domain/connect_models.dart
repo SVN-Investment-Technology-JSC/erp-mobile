@@ -455,6 +455,7 @@ class ConnectMessagePage {
     this.readMarkers = const [],
     this.pins = const [],
     this.hasMore = false,
+    this.conversation,
   });
 
   /// Cũ -> mới.
@@ -463,6 +464,9 @@ class ConnectMessagePage {
   final List<ConnectReadMarker> readMarkers;
   final List<ConnectPinned> pins;
   final bool hasMore;
+
+  /// Hội thoại kèm trang (giải tán, thiết lập nhóm, vai trò của mình, tên gợi nhớ); null ở nguồn cũ.
+  final ConnectConversation? conversation;
 }
 
 class ConnectSearchPage {
@@ -470,6 +474,47 @@ class ConnectSearchPage {
   final List<ConnectMessage> messages;
   final bool hasMore;
 }
+
+/// Thiết lập quản lý nhóm (như chat nội bộ `ChatGroupSettings`): mặc định cho phép hết, không duyệt.
+class ConnectGroupSettings {
+  const ConnectGroupSettings({this.membersEditInfo = true, this.membersPin = true, this.membersPost = true, this.joinApproval = false});
+
+  /// Thành viên đổi tên, ảnh nhóm.
+  final bool membersEditInfo;
+
+  /// Thành viên ghim tin, tạo ghi chú, bình chọn.
+  final bool membersPin;
+
+  /// Thành viên gửi tin (tắt = chỉ trưởng/phó nhóm gửi).
+  final bool membersPost;
+
+  /// Người mới (thêm bởi thành viên thường / vào bằng link) phải được trưởng/phó nhóm duyệt.
+  final bool joinApproval;
+
+  factory ConnectGroupSettings.fromJson(Object? raw) {
+    if (raw is! Map) return const ConnectGroupSettings();
+    bool pick(String k, bool fallback) => raw[k] is bool ? raw[k] as bool : fallback;
+    return ConnectGroupSettings(
+      membersEditInfo: pick('membersEditInfo', true),
+      membersPin: pick('membersPin', true),
+      membersPost: pick('membersPost', true),
+      joinApproval: pick('joinApproval', false),
+    );
+  }
+
+  ConnectGroupSettings copyWith({bool? membersEditInfo, bool? membersPin, bool? membersPost, bool? joinApproval}) => ConnectGroupSettings(
+    membersEditInfo: membersEditInfo ?? this.membersEditInfo,
+    membersPin: membersPin ?? this.membersPin,
+    membersPost: membersPost ?? this.membersPost,
+    joinApproval: joinApproval ?? this.joinApproval,
+  );
+}
+
+/// Quyền trong nhóm theo vai trò + thiết lập (như `chat_group_logic.dart` của chat nội bộ).
+bool connectIsGroupAdmin(ConnectRole role) => role == ConnectRole.owner || role == ConnectRole.deputy;
+bool connectMayEditInfo(ConnectRole role, ConnectGroupSettings s) => connectIsGroupAdmin(role) || s.membersEditInfo;
+bool connectMayPin(ConnectRole role, ConnectGroupSettings s) => connectIsGroupAdmin(role) || s.membersPin;
+bool connectMayPost(ConnectRole role, ConnectGroupSettings s) => connectIsGroupAdmin(role) || s.membersPost;
 
 /// Hội thoại nhìn từ phía KHÁCH.
 class ConnectConversation {
@@ -486,6 +531,12 @@ class ConnectConversation {
     this.muted = false,
     this.markedUnread = false,
     this.myRole = ConnectRole.member,
+    this.mutedUntil,
+    this.pinnedAt,
+    this.alias,
+    this.dissolvedAt,
+    this.avatarVersion,
+    this.groupSettings = const ConnectGroupSettings(),
   });
 
   final String id;
@@ -503,7 +554,32 @@ class ConnectConversation {
   final bool markedUnread;
   final ConnectRole myRole;
 
+  /// Tắt thông báo tạm thời đến lúc này; null là vô thời hạn (khi [muted]) hoặc không tắt.
+  final DateTime? mutedUntil;
+
+  /// Lúc ghim (ghim sau đứng trên); null khi không ghim hoặc máy chủ cũ.
+  final DateTime? pinnedAt;
+
+  /// 1-1: tên gợi nhớ CHỈ người xem đặt và thấy; giao diện hiện `alias ?? title`.
+  final String? alias;
+
+  /// Nhóm đã giải tán: còn xem lịch sử, không ai gửi tin được nữa.
+  final DateTime? dissolvedAt;
+
+  /// Nhóm có ảnh đại diện: phiên bản ảnh (đổi ảnh thì tăng); null là chưa có ảnh.
+  final int? avatarVersion;
+  final ConnectGroupSettings groupSettings;
+
   bool get isGroup => kind == ConnectConversationKind.group;
+  bool get isDissolved => dissolvedAt != null;
+  bool get hasAlias => (alias ?? '').trim().isNotEmpty;
+
+  /// Tên hiện ở danh sách, đầu khung chat, màn thông tin: tên gợi nhớ (1-1) rồi mới tới tên thật.
+  String get displayTitle => !isGroup && hasAlias ? alias!.trim() : title;
+
+  /// Đang tắt thông báo (tắt vô thời hạn, hoặc còn trong hạn [mutedUntil]).
+  bool isMutedAt(DateTime now) => muted && (mutedUntil == null || mutedUntil!.isAfter(now));
+  bool get isMutedNow => isMutedAt(DateTime.now());
 
   ConnectConversation copyWith({
     String? title,
@@ -514,6 +590,16 @@ class ConnectConversation {
     bool? pinned,
     bool? muted,
     bool? markedUnread,
+    DateTime? mutedUntil,
+    bool clearMutedUntil = false,
+    DateTime? pinnedAt,
+    String? alias,
+    bool clearAlias = false,
+    DateTime? dissolvedAt,
+    int? avatarVersion,
+    bool clearAvatar = false,
+    ConnectGroupSettings? groupSettings,
+    ConnectRole? myRole,
   }) => ConnectConversation(
     id: id,
     kind: kind,
@@ -526,8 +612,38 @@ class ConnectConversation {
     pinned: pinned ?? this.pinned,
     muted: muted ?? this.muted,
     markedUnread: markedUnread ?? this.markedUnread,
-    myRole: myRole,
+    myRole: myRole ?? this.myRole,
+    mutedUntil: clearMutedUntil ? null : (mutedUntil ?? this.mutedUntil),
+    pinnedAt: pinned == false ? null : (pinnedAt ?? this.pinnedAt),
+    alias: clearAlias ? null : (alias ?? this.alias),
+    dissolvedAt: dissolvedAt ?? this.dissolvedAt,
+    avatarVersion: clearAvatar ? null : (avatarVersion ?? this.avatarVersion),
+    groupSettings: groupSettings ?? this.groupSettings,
   );
+}
+
+/// Xếp hội thoại như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo hoạt động mới nhất ([activityOf]); cùng mốc giữ thứ tự cũ.
+List<T> connectSortPinnedFirst<T>(List<T> items, ConnectConversation Function(T) conversationOf, DateTime? Function(T) activityOf) {
+  final indexed = [for (final (i, item) in items.indexed) (i: i, item: item)];
+  int desc(DateTime? a, DateTime? b) {
+    if (a == null && b == null) return 0;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    return b.compareTo(a);
+  }
+
+  indexed.sort((a, b) {
+    final x = conversationOf(a.item);
+    final y = conversationOf(b.item);
+    if (x.pinned != y.pinned) return x.pinned ? -1 : 1;
+    if (x.pinned) {
+      final pin = desc(x.pinnedAt?.toUtc(), y.pinnedAt?.toUtc());
+      if (pin != 0) return pin;
+    }
+    final t = desc(activityOf(a.item)?.toUtc(), activityOf(b.item)?.toUtc());
+    return t != 0 ? t : a.i.compareTo(b.i);
+  });
+  return [for (final e in indexed) e.item];
 }
 
 /// Loại mục chia sẻ trong hội thoại (như chat nội bộ).
@@ -556,16 +672,58 @@ class ConnectSharedPage {
   final String? nextAfter;
 }
 
+/// Người xin vào nhóm đang chờ trưởng/phó nhóm duyệt (chỉ trưởng/phó nhóm thấy).
+class ConnectJoinRequest {
+  const ConnectJoinRequest({required this.participantId, required this.name, this.requestedAt});
+  final String participantId;
+  final String name;
+  final DateTime? requestedAt;
+}
+
+/// Link mời vào nhóm còn hiệu lực (`GET invitations` lọc theo nhóm). Mã gốc chỉ trả một lần lúc tạo nên [link] chỉ có khi máy này
+/// đã tạo/lưu link đó; tạo ở máy khác thì chỉ biết là có link ([hint] = 4 ký tự cuối) và thu hồi được.
+class ConnectGroupInvite {
+  const ConnectGroupInvite({required this.id, this.link, this.hint, this.expiresAt});
+  final String id;
+  final String? link;
+  final String? hint;
+  final DateTime? expiresAt;
+}
+
 /// Thông tin nhóm cho màn quản lý nhóm.
 class ConnectGroupInfo {
-  const ConnectGroupInfo({required this.id, required this.title, required this.members, required this.myRole, this.inviteLink});
+  const ConnectGroupInfo({
+    required this.id,
+    required this.title,
+    required this.members,
+    required this.myRole,
+    this.inviteLink,
+    this.invite,
+    this.settings = const ConnectGroupSettings(),
+    this.joinRequests = const [],
+    this.avatarVersion,
+    this.dissolvedAt,
+    this.conversation,
+  });
   final String id;
   final String title;
   final List<ConnectParticipant> members;
   final ConnectRole myRole;
   final String? inviteLink;
 
+  /// Link mời đang hiệu lực (kể cả khi không biết chữ link vì tạo ở máy khác).
+  final ConnectGroupInvite? invite;
+  final ConnectGroupSettings settings;
+  final List<ConnectJoinRequest> joinRequests;
+  final int? avatarVersion;
+  final DateTime? dissolvedAt;
+
+  /// Hội thoại (tắt thông báo, ghim...) để màn thông tin vẽ nút nhanh; null ở nguồn cũ.
+  final ConnectConversation? conversation;
+
   bool get canManage => myRole == ConnectRole.owner || myRole == ConnectRole.deputy;
+  bool get isOwner => myRole == ConnectRole.owner;
+  bool get isDissolved => dissolvedAt != null;
 }
 
 class ConnectReminder {
@@ -813,7 +971,15 @@ class ConnectChatCapabilities {
     this.groupMembers = true,
     this.searchConversations = true,
     this.calls = false,
+    this.groupBoard = true,
+    this.groupAvatar = true,
   });
+
+  /// Bảng tin nhóm: ghi chú, bình chọn.
+  final bool groupBoard;
+
+  /// Đổi / gỡ ảnh đại diện nhóm.
+  final bool groupAvatar;
   final bool reminders;
   final bool stickers;
   final bool location;

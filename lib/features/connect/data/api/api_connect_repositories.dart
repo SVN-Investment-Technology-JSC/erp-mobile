@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../call/presentation/call_voip_ios.dart';
+import '../../../chat/data/models/chat_group_models.dart';
+import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_api_client.dart';
@@ -13,6 +15,7 @@ import 'connect_parsers.dart';
 import 'connect_realtime.dart';
 import 'staff_connect_api.dart';
 import 'connect_client_id.dart';
+import '../connect_group_link_store.dart';
 
 // BẢN THẬT: nối API backend `docs/svn-connect.md` mục 4 ở `/api/connect/v1` (khách, Bearer thẻ doanh nghiệp/danh tính) và
 // `/api/platform/v1/connect` (nhân viên, cookie ERP). Chức năng backend CHƯA có thì ném [ConnectApiNotReady] và giao diện ẩn qua `capabilities`.
@@ -317,6 +320,9 @@ abstract class ConnectChatTransport {
   String get selfId;
   bool get staffSide;
   Stream<ConnectEvent> events();
+
+  /// Gửi tín hiệu tạm lên socket (vd. `connect.typing`); không có socket thì bỏ qua.
+  void emit(String event, Object data);
 }
 
 class CustomerChatTransport implements ConnectChatTransport {
@@ -339,10 +345,23 @@ class CustomerChatTransport implements ConnectChatTransport {
 
   @override
   Stream<ConnectEvent> events() => realtime?.stream() ?? const Stream.empty();
+
+  @override
+  void emit(String event, Object data) => realtime?.emit(event, data);
 }
 
 class StaffChatTransport implements ConnectChatTransport {
-  StaffChatTransport(this.api, {required this.selfIdProvider, this.uploader, ConnectStaffSignalSource? signals}) : signals = signals ?? _erpSignals;
+  StaffChatTransport(
+    this.api, {
+    required this.selfIdProvider,
+    this.uploader,
+    ConnectStaffSignalSource? signals,
+    ConnectStaffSignalSource? typingSignals,
+    void Function(String event, Object data)? emitter,
+  }) : signals = signals ?? _erpSignals,
+       // Nguồn tín hiệu riêng (test) mà không có nguồn "đang nhập" thì không nghe socket ERP thật.
+       typingSignals = typingSignals ?? (signals == null ? _erpTyping : null),
+       _emitter = emitter ?? RealtimeService.instance.emit;
   final StaffConnectApi api;
   final String Function() selfIdProvider;
   final Future<void> Function(String url, List<int> bytes, Map<String, String> headers)? uploader;
@@ -350,7 +369,15 @@ class StaffChatTransport implements ConnectChatTransport {
   /// Tín hiệu realtime `connect.staff.changed` (mặc định socket ERP chung, cùng socket với chat nội bộ).
   final ConnectStaffSignalSource signals;
 
+  /// "Đang nhập" (`connect.typing`) của khách/đồng nghiệp tới đúng nhân viên trong hội thoại (socket ERP chung).
+  final ConnectStaffSignalSource? typingSignals;
+  final void Function(String event, Object data) _emitter;
+
   static VoidCallback _erpSignals(void Function(Map<String, dynamic> data) onData) => RealtimeService.instance.listen(connectStaffSignalEvent, onData);
+  static VoidCallback _erpTyping(void Function(Map<String, dynamic> data) onData) => RealtimeService.instance.listen(connectTypingEvent, onData);
+
+  @override
+  void emit(String event, Object data) => _emitter(event, data);
 
   @override
   Future<dynamic> call(String method, String path, {Object? data, Map<String, dynamic>? query}) => api.call(method, path, data: data, query: query);
@@ -372,7 +399,7 @@ class StaffChatTransport implements ConnectChatTransport {
 
   /// Máy chủ báo nhân viên "có thay đổi" (không kèm mã hội thoại): danh sách và khung chat đang mở tải lại qua API đã áp phạm vi.
   @override
-  Stream<ConnectEvent> events() => connectStaffEvents(signals);
+  Stream<ConnectEvent> events() => connectStaffEvents(signals, typing: typingSignals);
 }
 
 class _NoSession implements ConnectSessionAccess {
@@ -383,8 +410,11 @@ class _NoSession implements ConnectSessionAccess {
 }
 
 class ApiConnectChatRepository implements ConnectChatRepository {
-  ApiConnectChatRepository(this.t);
+  ApiConnectChatRepository(this.t, {ConnectGroupLinkStore? linkStore}) : _links = linkStore ?? ConnectGroupLinkStore();
   final ConnectChatTransport t;
+
+  /// Chữ link mời nhóm đã tạo trên máy (mã gốc chỉ trả một lần).
+  final ConnectGroupLinkStore _links;
 
   /// Nhắc hẹn vẫn "Làm sau" ở backend. Nhãn dán, vị trí tĩnh, vai trò nhóm, đổi tên nhóm đã có route (4.3.5-4.3.6); thêm/bớt thành viên và link nhóm chỉ nhân viên;
   /// "Gọi" chỉ nhân viên (họp bằng link, 4.3.7).
@@ -418,7 +448,7 @@ class ApiConnectChatRepository implements ConnectChatRepository {
     if (q.isEmpty) return all;
     return [
       for (final c in all)
-        if (c.title.toLowerCase().contains(q) || (c.lastMessage?.body.toLowerCase().contains(q) ?? false)) c,
+        if (c.title.toLowerCase().contains(q) || (c.alias?.toLowerCase().contains(q) ?? false) || (c.lastMessage?.body.toLowerCase().contains(q) ?? false)) c,
     ];
   }
 
@@ -427,11 +457,26 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   @override
   Future<void> setConversationPinned(String conversationId, bool value) => _patch(conversationId, {'pinned': value});
   @override
-  Future<void> setConversationMuted(String conversationId, bool value) => _patch(conversationId, {'muted': value});
+  Future<void> setConversationMuted(String conversationId, bool value, {DateTime? until}) =>
+      _patch(conversationId, {'muted': value, if (value && until != null) 'mutedUntil': until.toUtc().toIso8601String()});
   @override
   Future<void> hideConversation(String conversationId) => _patch(conversationId, {'hidden': true});
   @override
   Future<void> setConversationMarkedUnread(String conversationId, bool value) => _patch(conversationId, {'markedUnread': value});
+
+  /// Rỗng là xoá (máy chủ nhận null hoặc chuỗi rỗng); cắt 60 ký tự như máy chủ.
+  @override
+  Future<void> setConversationAlias(String conversationId, String? alias) {
+    final v = (alias ?? '').trim();
+    return _patch(conversationId, {'alias': v.isEmpty ? null : (v.length > 60 ? v.substring(0, 60) : v)});
+  }
+
+  @override
+  Future<void> clearConversationHistory(String conversationId) => t.call('POST', '${_conv(conversationId)}/clear');
+  @override
+  Future<void> deleteConversation(String conversationId) => t.call('POST', '${_conv(conversationId)}/delete');
+  @override
+  Future<void> markAllRead() => t.call('POST', 'chat/conversations/read-all');
 
   @override
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId}) async =>
@@ -517,9 +562,13 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   @override
   Future<void> markRead(String conversationId, String lastMessageId) => t.call('POST', '${_conv(conversationId)}/read');
 
-  /// "Đang nhập" của khách đi qua socket (chưa có API ghi); no-op.
+  /// "Đang nhập" đi qua socket (`connect.typing {conversationId}`), cả khách lẫn nhân viên; máy chủ tự hết hạn nên không gửi "thôi nhập".
+  /// Màn chat đã giãn nhịp (≥ 2 giây một lần) như chat nội bộ.
   @override
-  Future<void> sendTyping(String conversationId, bool typing) async {}
+  Future<void> sendTyping(String conversationId, bool typing) async {
+    if (!typing || conversationId.isEmpty) return;
+    t.emit(connectTypingEvent, {'conversationId': conversationId});
+  }
 
   @override
   Stream<ConnectEvent> events() => t.events();
@@ -535,28 +584,57 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   Future<ConnectGroupInfo> getGroup(String conversationId) async {
     final c = parseConversation(await t.call('GET', _conv(conversationId)), selfId: t.selfId);
     var role = c.myRole;
+    final invite = await _activeInvite(conversationId);
     try {
-      final g = asMap(await t.call('GET', '${_conv(conversationId)}/group-info'));
-      // Vai trò của từng thành viên lấy từ group-info; tên lấy từ `people` của hội thoại.
-      final roles = {for (final m in asList(g['members'])) str(asMap(m)['userId']) ?? '': roleOf(asMap(m)['role'])};
-      if (g['isOwner'] == true) {
+      final g = parseGroupInfo(await t.call('GET', '${_conv(conversationId)}/group-info'));
+      if (g.owner) {
         role = ConnectRole.owner;
-      } else if (g['canManage'] == true && role == ConnectRole.member) {
+      } else if (g.admin && role == ConnectRole.member) {
         role = ConnectRole.deputy;
       }
+      // Vai trò của từng thành viên lấy từ group-info; tên lấy từ `people` của hội thoại.
       return ConnectGroupInfo(
         id: c.id,
         title: c.title,
-        members: [for (final p in c.participants) ConnectParticipant(id: p.id, displayName: p.displayName, isStaff: p.isStaff, role: roles[p.id] ?? p.role)],
+        members: [for (final p in c.participants) ConnectParticipant(id: p.id, displayName: p.displayName, isStaff: p.isStaff, role: g.roles[p.id] ?? p.role, online: p.online)],
         myRole: role,
-        inviteLink: _groupLinks[conversationId]?.link,
+        inviteLink: invite?.link,
+        invite: invite,
+        settings: g.settings,
+        joinRequests: g.requests,
+        avatarVersion: c.avatarVersion,
+        dissolvedAt: c.dissolvedAt,
+        conversation: c.copyWith(myRole: role, groupSettings: g.settings),
       );
     } on ConnectApiException {
-      return ConnectGroupInfo(id: c.id, title: c.title, members: c.participants, myRole: role);
+      return ConnectGroupInfo(
+        id: c.id,
+        title: c.title,
+        members: c.participants,
+        myRole: role,
+        inviteLink: invite?.link,
+        invite: invite,
+        settings: c.groupSettings,
+        avatarVersion: c.avatarVersion,
+        dissolvedAt: c.dissolvedAt,
+        conversation: c,
+      );
     }
   }
 
-  final Map<String, ({String id, String link})> _groupLinks = {};
+  /// Link mời nhóm còn hiệu lực (CHỈ nhân viên: `GET invitations` lọc theo nhóm). Chữ link lấy từ bộ nhớ máy (mã gốc chỉ trả lúc tạo).
+  /// Không đọc được danh sách (thiếu quyền mời, máy chủ cũ) thì dùng link máy này đã tạo.
+  Future<ConnectGroupInvite?> _activeInvite(String conversationId) async {
+    if (!t.staffSide) return null;
+    try {
+      final found = parseActiveGroupInvite(await t.call('GET', 'invitations'), conversationId, pathToLink: ApiConnectInviteRepository.linkOf);
+      if (found == null) return null;
+      return ConnectGroupInvite(id: found.id, link: found.link ?? await _links.linkOf(found.id), hint: found.hint, expiresAt: found.expiresAt);
+    } on ConnectApiException {
+      final saved = await _links.latestFor(conversationId);
+      return saved == null ? null : ConnectGroupInvite(id: saved.id, link: saved.link);
+    }
+  }
 
   @override
   Future<void> renameGroup(String conversationId, String title) => t.call('PATCH', '${_conv(conversationId)}/title', data: {'title': title});
@@ -586,26 +664,89 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   Future<void> transferGroupOwner(String conversationId, String participantId) =>
       t.call('POST', '${_conv(conversationId)}/transfer-owner', data: {'userId': participantId});
 
+  /// Rời nhóm: khách và nhân viên cùng route `POST chat/conversations/:id/leave` (trưởng nhóm phải nhường quyền trước: máy chủ trả 409).
   @override
-  Future<void> leaveGroup(String conversationId) async =>
-      t.staffSide ? _na('group.leave') : t.call('POST', '${_conv(conversationId)}/leave');
+  Future<void> leaveGroup(String conversationId) => t.call('POST', '${_conv(conversationId)}/leave');
+
+  @override
+  Future<void> dissolveGroup(String conversationId) => t.call('POST', '${_conv(conversationId)}/dissolve');
 
   /// Link nhóm do trưởng/phó hoặc nhân viên quản lý nhóm tạo (`POST invitations kind=group`); khách vào chỉ thấy tin từ lúc tham gia.
+  /// Chữ link được nhớ trên máy theo mã lời mời để mở lại vẫn thấy.
   @override
   Future<String> createGroupInviteLink(String conversationId) async {
     if (!t.staffSide) _na('group.inviteLink');
     final j = asMap(await t.call('POST', 'invitations', data: {'kind': 'group', 'groupConversationId': conversationId, 'expiresInHours': 168}));
     final link = ApiConnectInviteRepository.linkOf(str(j['path']) ?? '');
-    _groupLinks[conversationId] = (id: str(asMap(j['invitation'])['id']) ?? '', link: link);
+    await _links.put(str(asMap(j['invitation'])['id']) ?? '', conversationId, link);
     return link;
   }
 
+  /// Thu hồi MỌI link nhóm còn hiệu lực của nhóm (kể cả link tạo ở máy khác) rồi quên link đã lưu.
   @override
   Future<void> revokeGroupInviteLink(String conversationId) async {
-    final saved = _groupLinks.remove(conversationId);
-    if (saved == null || !t.staffSide) return;
-    await t.call('DELETE', 'invitations/${Uri.encodeComponent(saved.id)}');
+    if (!t.staffSide) return;
+    final ids = <String>{};
+    try {
+      final rows = await t.call('GET', 'invitations');
+      for (final r in rows is Map ? asList(rows['items'] ?? rows['invitations']) : asList(rows)) {
+        final m = asMap(r);
+        if (m['kind'] == 'group' && str(m['groupConversationId']) == conversationId && (str(m['state']) ?? 'active') == 'active' && str(m['id']) != null) ids.add(str(m['id'])!);
+      }
+    } on ConnectApiException {
+      final saved = await _links.latestFor(conversationId);
+      if (saved != null) ids.add(saved.id);
+    }
+    for (final id in ids) {
+      await t.call('DELETE', 'invitations/${Uri.encodeComponent(id)}');
+    }
+    await _links.removeConversation(conversationId);
   }
+
+  @override
+  Future<ConnectGroupSettings> updateGroupSettings(String conversationId, Map<String, bool> patch) async {
+    final j = await t.call('PATCH', '${_conv(conversationId)}/group-settings', data: patch);
+    final m = asMap(j);
+    return ConnectGroupSettings.fromJson(m['settings'] is Map ? m['settings'] : m);
+  }
+
+  @override
+  Future<void> decideJoinRequest(String conversationId, String participantId, {required bool approve}) =>
+      t.call('POST', '${_conv(conversationId)}/join-requests/${Uri.encodeComponent(participantId)}/${approve ? 'approve' : 'reject'}');
+
+  @override
+  Future<int?> setGroupAvatar(String conversationId, String attachmentId) async {
+    final j = asMap(await t.call('PUT', '${_conv(conversationId)}/group-avatar', data: {'attachmentId': attachmentId}));
+    _avatarUrls.remove(conversationId);
+    return j['avatarVersion'] is num ? (j['avatarVersion'] as num).toInt() : null;
+  }
+
+  @override
+  Future<void> removeGroupAvatar(String conversationId) async {
+    await t.call('DELETE', '${_conv(conversationId)}/group-avatar');
+    _avatarUrls.remove(conversationId);
+  }
+
+  /// URL ký (hạn ~2 phút) của ảnh nhóm; nhớ ~90 giây để danh sách không gọi lại liên tục. 404 (chưa có ảnh) là null.
+  final Map<String, ({String url, DateTime at})> _avatarUrls = {};
+
+  @override
+  Future<String?> groupAvatarUrl(String conversationId) async {
+    final cached = _avatarUrls[conversationId];
+    if (cached != null && DateTime.now().difference(cached.at) < const Duration(seconds: 90)) return cached.url;
+    try {
+      final url = str(asMap(await t.call('GET', '${_conv(conversationId)}/group-avatar'))['url']);
+      if (url == null) return null;
+      _avatarUrls[conversationId] = (url: url, at: DateTime.now());
+      return url;
+    } on ConnectApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  GroupBoardApi groupBoard(String conversationId) => _ConnectGroupBoard(t, _conv(conversationId));
 
   @override
   Future<void> markViewing(String conversationId) async {
@@ -644,6 +785,84 @@ class ApiConnectChatRepository implements ConnectChatRepository {
 
   @override
   Future<void> markNotificationsRead() => t.call('POST', 'chat/conversations/read-all');
+}
+
+/// Bảng tin nhóm của kênh khách (`chat/conversations/:id/group-notes|polls`, khách và nhân viên): cùng dạng `ChatNoteView`/`ChatPollView`
+/// của chat nội bộ nên dùng chung mô hình và màn hình. Kênh khách chưa có xoá bình chọn.
+class _ConnectGroupBoard extends GroupBoardApi {
+  _ConnectGroupBoard(this.t, this.base);
+  final ConnectChatTransport t;
+  final String base;
+
+  @override
+  bool get canDeletePoll => false;
+
+  Future<GroupResult<T>> _run<T>(Future<T> Function() body) async {
+    try {
+      return GroupResult.ok(await body());
+    } on ConnectApiException catch (e) {
+      return GroupResult.fail(!e.network && (e.message ?? '').isNotEmpty ? e.message : 'Không thực hiện được. Vui lòng thử lại.');
+    } catch (_) {
+      return const GroupResult.fail('Không thực hiện được. Vui lòng thử lại.');
+    }
+  }
+
+  static List<Object?> _rows(Object? j, String key) => j is Map ? asList(j[key] ?? j['items']) : asList(j);
+  static ChatNote _note(Object? j) => ChatNote.fromJson(asMap(j));
+  static ChatPoll _poll(Object? j) => ChatPoll.fromJson(asMap(j));
+
+  @override
+  Future<GroupResult<List<ChatNote>>> notes() => _run(() async => [for (final n in _rows(await t.call('GET', '$base/group-notes'), 'notes')) _note(n)]);
+
+  @override
+  Future<GroupResult<ChatNote>> createNote({String title = '', required String body, bool pinned = false}) =>
+      _run(() async => _note(await t.call('POST', '$base/group-notes', data: {'title': title, 'body': body, 'pinned': pinned})));
+
+  @override
+  Future<GroupResult<ChatNote>> updateNote(String noteId, {String? title, String? body, bool? pinned}) => _run(
+    () async => _note(await t.call('PATCH', '$base/group-notes/${Uri.encodeComponent(noteId)}', data: {'title': ?title, 'body': ?body, 'pinned': ?pinned})),
+  );
+
+  @override
+  Future<GroupResult<void>> deleteNote(String noteId) => _run(() async {
+    await t.call('DELETE', '$base/group-notes/${Uri.encodeComponent(noteId)}');
+  });
+
+  @override
+  Future<GroupResult<List<ChatPoll>>> polls() => _run(() async => [for (final p in _rows(await t.call('GET', '$base/polls'), 'polls')) _poll(p)]);
+
+  @override
+  Future<GroupResult<ChatPoll>> createPoll({
+    required String question,
+    required List<String> options,
+    bool multiple = false,
+    bool allowAddOptions = false,
+    bool anonymous = false,
+    DateTime? endsAt,
+  }) => _run(
+    () async => _poll(await t.call('POST', '$base/polls', data: {
+      'question': question,
+      'options': options,
+      'multiple': multiple,
+      'allowAddOptions': allowAddOptions,
+      'anonymous': anonymous,
+      if (endsAt != null) 'endsAt': endsAt.toUtc().toIso8601String(),
+    })),
+  );
+
+  @override
+  Future<GroupResult<ChatPoll>> vote(String pollId, List<String> optionIds) =>
+      _run(() async => _poll(await t.call('PUT', '$base/polls/${Uri.encodeComponent(pollId)}/votes', data: {'optionIds': optionIds})));
+
+  @override
+  Future<GroupResult<ChatPoll>> addOption(String pollId, String label) =>
+      _run(() async => _poll(await t.call('POST', '$base/polls/${Uri.encodeComponent(pollId)}/options', data: {'label': label})));
+
+  @override
+  Future<GroupResult<ChatPoll>> closePoll(String pollId) => _run(() async => _poll(await t.call('POST', '$base/polls/${Uri.encodeComponent(pollId)}/close')));
+
+  @override
+  Future<GroupResult<void>> deletePoll(String pollId) async => const GroupResult.fail('Kênh khách chưa hỗ trợ xoá bình chọn.');
 }
 
 // ------------------------------------------------------------------ Hộp thư nhân viên

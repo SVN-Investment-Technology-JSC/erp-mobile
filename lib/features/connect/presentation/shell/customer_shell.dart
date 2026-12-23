@@ -17,6 +17,9 @@ import '../../domain/connect_models.dart';
 import '../auth/customer_entry_screen.dart';
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
+import '../chat/connect_conversation_menu.dart';
+import '../chat/connect_direct_info_screen.dart';
+import '../chat/connect_group_avatar.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
 import 'connect_device_approval.dart';
@@ -272,13 +275,14 @@ class _CustomerShellState extends State<CustomerShell> {
   }
 }
 
-/// Mở khung chat của KHÁCH cho [t]: đầu khung là ảnh + tên NHÂN VIÊN (chat 1-1) kèm "(Doanh nghiệp) · đang hoạt động", nút gọi
-/// (khi có), khung tin dùng chung với chat nội bộ (bong bóng, đã xem, tệp dạng thẻ, ảnh, trả lời, cảm xúc...).
+/// Mở khung chat của KHÁCH cho [t]: đầu khung là ảnh + tên NHÂN VIÊN (chat 1-1, hoặc tên gợi nhớ mình đặt) kèm "(Doanh nghiệp) · đang
+/// hoạt động", nút gọi (khi có), khung tin dùng chung với chat nội bộ (bong bóng, đã xem, tệp dạng thẻ, ảnh, trả lời, cảm xúc...).
+/// Bấm tên: nhóm -> thông tin nhóm; 1-1 -> "Thông tin hội thoại" (tên gợi nhớ, tắt thông báo, ghim, Ảnh/Video - Tệp - Liên kết, ẩn, xoá).
 Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
   final c = t.conversation;
   final repo = (ConnectServices.instance..ensureReady()).customerChatFor(t.tenantCode);
   final staff = t.staff;
-  final title = c.isGroup ? c.title : (staff?.displayName ?? c.title);
+  final title = t.title;
   final subtitle = c.isGroup
       ? 'connect.chat.members'.tr(args: {'n': c.participants.length})
       : (staff?.online == true ? 'connect.chat.online'.tr(args: {'tenant': t.session.tenantName}) : t.session.tenantName);
@@ -286,11 +290,32 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
   final backend = ConnectChatThreadBackend(
     repository: repo,
     conversationId: c.id,
-    title: title,
+    title: c.isGroup ? title : t.realName,
     selfId: t.session.accountId,
     participants: c.participants,
     isGroup: c.isGroup,
+    initialConversation: c,
     onLeftGroup: () => navigator.maybePop(),
+    onDirectInfo: (ctx, b) async {
+      final closed = await Navigator.of(ctx).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => ConnectDirectInfoScreen(
+            repository: repo,
+            conversation: b.state ?? c,
+            personName: t.realName,
+            subtitle: t.session.tenantName,
+            reload: () async {
+              for (final x in await repo.listConversations()) {
+                if (x.id == c.id) return x;
+              }
+              return null;
+            },
+            onConversationChanged: b.applyConversation,
+          ),
+        ),
+      );
+      if (closed == true) await navigator.maybePop();
+    },
   );
   await navigator.push<void>(
     MaterialPageRoute(
@@ -327,40 +352,14 @@ class _MessagesTabState extends State<_MessagesTab> {
     super.dispose();
   }
 
-  /// Giữ lâu: ghim, tắt tiếng, đánh dấu chưa đọc, ẩn (như danh sách chat nội bộ).
-  Future<void> _menu(CustomerThread t) {
+  /// Giữ lâu: CÙNG menu với danh sách chat nội bộ (đọc/chưa đọc, ghim, tắt thông báo có hạn, tên gợi nhớ, đổi tên nhóm, ẩn, xoá phía mình).
+  Future<void> _menu(CustomerThread t) async {
     final c = widget.inbox;
-    final conv = t.conversation;
-    final p = ConnectPalette.of(context);
-    return showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: p.card,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _item(ctx, 'convPin', conv.pinned ? LucideIcons.pin : LucideIcons.pin, conv.pinned ? 'connect.chat.unpin' : 'connect.chat.pin', () => c.setPinned(t, !conv.pinned)),
-            _item(ctx, 'convMute', conv.muted ? LucideIcons.bellRing : LucideIcons.bellOff, conv.muted ? 'connect.chat.unmute' : 'connect.chat.mute', () => c.setMuted(t, !conv.muted)),
-            _item(ctx, 'convUnread', LucideIcons.messageSquareDot, conv.markedUnread ? 'connect.chat.mark_read' : 'connect.chat.mark_unread', () => c.setMarkedUnread(t, !conv.markedUnread)),
-            _item(ctx, 'convHide', LucideIcons.eyeOff, 'connect.chat.hide', () => c.hide(t)),
-          ],
-        ),
-      ),
-    );
+    // Tiêu đề menu và tên gốc khi đặt tên gợi nhớ: đúng tên đang hiện ở dòng (nhân viên / doanh nghiệp).
+    final conv = t.conversation.isGroup ? t.conversation : t.conversation.copyWith(title: t.realName);
+    final changed = await showConnectConversationMenu<Never>(context, repository: c.repositoryOf(t), conversation: conv, staffSide: false, personName: t.realName);
+    if (changed) await c.reload(silent: true);
   }
-
-  Widget _item(BuildContext ctx, String key, IconData icon, String label, Future<void> Function() action) => ListTile(
-    key: Key(key),
-    minTileHeight: 52,
-    leading: Icon(icon),
-    title: Text(label.tr()),
-    onTap: () {
-      Navigator.pop(ctx);
-      action();
-    },
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -388,19 +387,18 @@ class _MessagesTabState extends State<_MessagesTab> {
                 itemBuilder: (context, i) {
                   final t = list[i];
                   final conv = t.conversation;
-                  final staff = t.staff;
-                  // Chat 1-1: tên NHÂN VIÊN phụ trách/đang chat (máy chủ đặt người phụ trách đứng đầu); chưa có ai thì tên doanh nghiệp.
-                  final title = conv.isGroup ? conv.title : (staff?.isStaff == true ? staff!.displayName : t.session.tenantName);
                   return ConnectThreadTile(
                     key: Key('thread_${t.key}'),
-                    avatar: conv.isGroup ? ConnectAvatar(name: conv.title, group: true, size: 52) : ConnectTenantLogo(name: t.session.tenantName, logoUrl: t.session.logoUrl, size: 52),
-                    title: title,
+                    avatar: conv.isGroup
+                        ? ConnectConversationAvatar(name: conv.title, conversationId: conv.id, group: true, avatarVersion: conv.avatarVersion, repository: c.repositoryOf(t), size: 52)
+                        : ConnectTenantLogo(name: t.session.tenantName, logoUrl: t.session.logoUrl, size: 52),
+                    title: t.title,
                     preview: connectPreviewText(conv, selfId: t.session.accountId, alwaysSender: true),
                     time: conv.lastMessageAt ?? conv.lastMessage?.createdAt,
                     unread: conv.unreadCount,
                     markedUnread: conv.markedUnread,
                     pinned: conv.pinned,
-                    muted: conv.muted,
+                    muted: conv.isMutedNow,
                     onTap: () => widget.onOpen(t),
                     onLongPress: () => _menu(t),
                   );

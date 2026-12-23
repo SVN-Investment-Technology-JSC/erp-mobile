@@ -126,10 +126,54 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     unreadCount: j['unreadCount'] is num ? (j['unreadCount'] as num).toInt() : 0,
     canLeave: kind == ConnectConversationKind.group,
     pinned: str(j['pinnedAt']) != null,
+    pinnedAt: date(j['pinnedAt']),
     muted: j['muted'] == true,
+    mutedUntil: date(j['mutedUntil']),
     markedUnread: j['markedUnread'] == true,
     myRole: myRole,
+    alias: str(j['alias']),
+    dissolvedAt: date(j['dissolvedAt']),
+    avatarVersion: j['avatarVersion'] is num ? (j['avatarVersion'] as num).toInt() : null,
+    groupSettings: ConnectGroupSettings.fromJson(j['groupSettings']),
   );
+}
+
+/// `GET chat/conversations/:id/group-info` (kênh khách): vai trò từng thành viên, thiết lập, yêu cầu chờ duyệt (chỉ trưởng/phó thấy).
+({Map<String, ConnectRole> roles, ConnectGroupSettings settings, List<ConnectJoinRequest> requests, bool owner, bool admin}) parseGroupInfo(Object? raw) {
+  final g = asMap(raw);
+  return (
+    roles: {for (final m in asList(g['members'])) str(asMap(m)['userId']) ?? '': roleOf(asMap(m)['role'])},
+    settings: ConnectGroupSettings.fromJson(g['settings']),
+    requests: [
+      for (final r in asList(g['joinRequests']))
+        if (str(asMap(r)['userId']) != null)
+          ConnectJoinRequest(participantId: str(asMap(r)['userId'])!, name: str(asMap(r)['name']) ?? str(asMap(r)['displayName']) ?? 'Khách', requestedAt: date(asMap(r)['requestedAt'])),
+    ],
+    owner: g['isOwner'] == true,
+    admin: g['canManage'] == true,
+  );
+}
+
+/// Link mời nhóm còn hiệu lực của [conversationId] trong `GET invitations` (mới nhất trước); [linkOf] tra chữ link đã lưu theo mã lời mời.
+ConnectGroupInvite? parseActiveGroupInvite(Object? raw, String conversationId, {String? Function(String invitationId)? linkOf, String Function(String path)? pathToLink, DateTime? now}) {
+  final rows = raw is Map ? asList(raw['items'] ?? raw['invitations']) : asList(raw);
+  final at = now ?? DateTime.now();
+  ConnectGroupInvite? best;
+  DateTime? bestAt;
+  for (final r in rows) {
+    final m = asMap(r);
+    final id = str(m['id']);
+    if (id == null || m['kind'] != 'group' || str(m['groupConversationId']) != conversationId) continue;
+    final state = str(m['state']);
+    final expires = date(m['expiresAt']);
+    if ((state != null && state != 'active') || str(m['revokedAt']) != null || (expires != null && !expires.isAfter(at))) continue;
+    final created = date(m['createdAt']);
+    if (best != null && created != null && bestAt != null && !created.isAfter(bestAt)) continue;
+    final path = str(m['path']);
+    best = ConnectGroupInvite(id: id, link: linkOf?.call(id) ?? (path != null && pathToLink != null ? pathToLink(path) : null), hint: str(m['codeHint']), expiresAt: expires);
+    bestAt = created;
+  }
+  return best;
 }
 
 ConnectMessagePage parsePage(Object? raw, {required String selfId}) {
@@ -138,6 +182,7 @@ ConnectMessagePage parsePage(Object? raw, {required String selfId}) {
   final people = j['people'] ?? convo['people'];
   final participants = parsePeople(people, members: j['members']);
   return ConnectMessagePage(
+    conversation: convo.isEmpty ? null : parseConversation({...convo, if (convo['people'] == null && people != null) 'people': people}, selfId: selfId),
     messages: [for (final m in asList(j['messages'])) parseMessage(m)],
     participants: participants,
     readMarkers: [

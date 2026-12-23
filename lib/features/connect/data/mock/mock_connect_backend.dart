@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import '../../../../core/config/app_environment.dart';
+import '../../../chat/data/models/chat_group_models.dart';
+import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 
@@ -23,6 +25,11 @@ class MockTenantData {
   final Map<String, ConnectReminder> reminders = {};
   final Map<String, String> inviteLinks = {};
   final Set<String> hidden = {};
+
+  /// Bảng tin nhóm (ghi chú, bình chọn) và người xin vào nhóm chờ duyệt, theo mã hội thoại.
+  final Map<String, List<ChatNote>> groupNotes = {};
+  final Map<String, List<ChatPoll>> polls = {};
+  final Map<String, List<ConnectJoinRequest>> joinRequests = {};
   final List<ConnectNotification> notifications = [];
   final List<ConnectParticipant> directory = [];
   final List<String> labels = ['Báo giá', 'Khiếu nại', 'VIP'];
@@ -544,13 +551,49 @@ class MockConnectChatRepository implements ConnectChatRepository {
 
   void _pref(String id, ConnectConversation Function(ConnectConversation) f) {
     _t.conversations[id] = f(_conv(id));
+    // Danh sách của nhân viên (`chat-list`) giữ bản sao hội thoại riêng: đổi cùng lúc.
+    final item = _t.inbox[id];
+    if (item != null) _t.inbox[id] = item.copyWith(conversation: f(item.conversation));
   }
 
   @override
-  Future<void> setConversationPinned(String conversationId, bool value) => backend.run(_n('pin'), () => _pref(conversationId, (c) => c.copyWith(pinned: value)));
+  Future<void> setConversationPinned(String conversationId, bool value) =>
+      backend.run(_n('pin'), () => _pref(conversationId, (c) => c.copyWith(pinned: value, pinnedAt: value ? DateTime.now() : null)));
 
   @override
-  Future<void> setConversationMuted(String conversationId, bool value) => backend.run(_n('mute'), () => _pref(conversationId, (c) => c.copyWith(muted: value)));
+  Future<void> setConversationMuted(String conversationId, bool value, {DateTime? until}) => backend.run(
+    _n('mute'),
+    () => _pref(conversationId, (c) => c.copyWith(muted: value, mutedUntil: value ? until : null, clearMutedUntil: !value || until == null)),
+  );
+
+  @override
+  Future<void> setConversationAlias(String conversationId, String? alias) => backend.run(_n('alias'), () {
+    final v = (alias ?? '').trim();
+    if (_conv(conversationId).isGroup) throw StateError('direct only');
+    _pref(conversationId, (c) => v.isEmpty ? c.copyWith(clearAlias: true) : c.copyWith(alias: v.length > 60 ? v.substring(0, 60) : v));
+  });
+
+  @override
+  Future<void> clearConversationHistory(String conversationId) => backend.run(_n('clear'), () {
+    _conv(conversationId);
+    _t.messages[conversationId] = [];
+    _t.pins.remove(conversationId);
+  });
+
+  @override
+  Future<void> deleteConversation(String conversationId) => backend.run(_n('delete'), () {
+    _conv(conversationId);
+    _t.messages[conversationId] = [];
+    _t.pins.remove(conversationId);
+    _t.hidden.add(conversationId);
+  });
+
+  @override
+  Future<void> markAllRead() => backend.run(_n('readAll'), () {
+    for (final id in _t.conversations.keys.toList()) {
+      _pref(id, (c) => c.copyWith(unreadCount: 0, markedUnread: false));
+    }
+  });
 
   @override
   Future<void> hideConversation(String conversationId) => backend.run(_n('hide'), () => _t.hidden.add(conversationId));
@@ -779,8 +822,77 @@ class MockConnectChatRepository implements ConnectChatRepository {
   Future<ConnectGroupInfo> getGroup(String conversationId) => backend.run(_n('group'), () {
     final c = _conv(conversationId);
     if (!c.isGroup) throw StateError('not group');
-    return ConnectGroupInfo(id: c.id, title: c.title, members: c.participants, myRole: _roleOf(c), inviteLink: _t.inviteLinks[c.id]);
+    final role = _roleOf(c);
+    final link = _t.inviteLinks[c.id];
+    return ConnectGroupInfo(
+      id: c.id,
+      title: c.title,
+      members: c.participants,
+      myRole: role,
+      inviteLink: link,
+      invite: link == null ? null : ConnectGroupInvite(id: 'inv-${c.id}', link: link),
+      settings: c.groupSettings,
+      joinRequests: connectIsGroupAdmin(role) ? List.of(_t.joinRequests[c.id] ?? const []) : const [],
+      avatarVersion: c.avatarVersion,
+      dissolvedAt: c.dissolvedAt,
+      conversation: c.copyWith(myRole: role),
+    );
   });
+
+  @override
+  Future<void> dissolveGroup(String conversationId) => backend.run(_n('dissolve'), () {
+    final c = _conv(conversationId);
+    if (!c.isGroup || _roleOf(c) != ConnectRole.owner) throw StateError('forbidden');
+    _pref(conversationId, (x) => x.copyWith(dissolvedAt: DateTime.now()));
+    backend.events.add(ConnectEvent(ConnectEventKind.conversation, conversationId: conversationId, tenantCode: _code));
+  });
+
+  @override
+  Future<ConnectGroupSettings> updateGroupSettings(String conversationId, Map<String, bool> patch) => backend.run(_n('groupSettings'), () {
+    final c = _conv(conversationId);
+    _mustManage(c);
+    final s = c.groupSettings.copyWith(
+      membersEditInfo: patch['membersEditInfo'],
+      membersPin: patch['membersPin'],
+      membersPost: patch['membersPost'],
+      joinApproval: patch['joinApproval'],
+    );
+    _pref(conversationId, (x) => x.copyWith(groupSettings: s));
+    return s;
+  });
+
+  @override
+  Future<void> decideJoinRequest(String conversationId, String participantId, {required bool approve}) => backend.run(_n('decideJoin'), () {
+    final c = _conv(conversationId);
+    _mustManage(c);
+    final list = _t.joinRequests[conversationId] ?? <ConnectJoinRequest>[];
+    final r = list.where((x) => x.participantId == participantId).firstOrNull;
+    if (r == null) throw StateError('not found');
+    list.remove(r);
+    if (approve) _setParticipants(conversationId, [...c.participants, ConnectParticipant(id: r.participantId, displayName: r.name)]);
+  });
+
+  @override
+  Future<int?> setGroupAvatar(String conversationId, String attachmentId) => backend.run(_n('setAvatar'), () {
+    final c = _conv(conversationId);
+    if (!connectMayEditInfo(_roleOf(c), c.groupSettings) || _t.attachments[attachmentId]?.isImage != true) throw StateError('forbidden');
+    final v = (c.avatarVersion ?? 0) + 1;
+    _pref(conversationId, (x) => x.copyWith(avatarVersion: v));
+    return v;
+  });
+
+  @override
+  Future<void> removeGroupAvatar(String conversationId) => backend.run(_n('removeAvatar'), () {
+    final c = _conv(conversationId);
+    if (!connectMayEditInfo(_roleOf(c), c.groupSettings)) throw StateError('forbidden');
+    _pref(conversationId, (x) => x.copyWith(clearAvatar: true));
+  });
+
+  @override
+  Future<String?> groupAvatarUrl(String conversationId) async => null;
+
+  @override
+  GroupBoardApi groupBoard(String conversationId) => _MockGroupBoard(this, conversationId);
 
   @override
   Future<void> renameGroup(String conversationId, String title) => backend.run(_n('rename'), () {
@@ -853,6 +965,122 @@ class MockConnectChatRepository implements ConnectChatRepository {
       _t.notifications[i] = ConnectNotification(id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, conversationId: n.conversationId, read: true);
     }
   });
+}
+
+/// Bảng tin nhóm giả trong bộ nhớ (ghi chú, bình chọn) cho dev/test.
+class _MockGroupBoard extends GroupBoardApi {
+  _MockGroupBoard(this.repo, this.conversationId);
+  final MockConnectChatRepository repo;
+  final String conversationId;
+
+  MockConnectBackend get _b => repo.backend;
+  MockTenantData get _t => repo._t;
+  String get _me => repo._me;
+  String get _now => DateTime.now().toUtc().toIso8601String();
+  List<ChatNote> get _notes => _t.groupNotes[conversationId] ??= [];
+  List<ChatPoll> get _polls => _t.polls[conversationId] ??= [];
+
+  @override
+  bool get canDeletePoll => false;
+
+  Future<GroupResult<T>> _run<T>(String op, T Function() body) async {
+    try {
+      return GroupResult.ok(await _b.run(repo._n(op), body));
+    } catch (_) {
+      return const GroupResult.fail('Không thực hiện được. Vui lòng thử lại.');
+    }
+  }
+
+  @override
+  Future<GroupResult<List<ChatNote>>> notes() => _run('notes', () => List.of(_notes));
+
+  @override
+  Future<GroupResult<ChatNote>> createNote({String title = '', required String body, bool pinned = false}) => _run('createNote', () {
+    final n = ChatNote(id: _b.nextId('note'), title: title, body: body, pinned: pinned, createdBy: _me, createdAt: _now, updatedBy: _me, updatedAt: _now);
+    _notes.insert(0, n);
+    return n;
+  });
+
+  @override
+  Future<GroupResult<ChatNote>> updateNote(String noteId, {String? title, String? body, bool? pinned}) => _run('updateNote', () {
+    final i = _notes.indexWhere((n) => n.id == noteId);
+    if (i < 0) throw StateError('not found');
+    final n = _notes[i];
+    return _notes[i] = ChatNote(id: n.id, title: title ?? n.title, body: body ?? n.body, pinned: pinned ?? n.pinned, createdBy: n.createdBy, createdAt: n.createdAt, updatedBy: _me, updatedAt: _now);
+  });
+
+  @override
+  Future<GroupResult<void>> deleteNote(String noteId) => _run('deleteNote', () => _notes.removeWhere((n) => n.id == noteId));
+
+  @override
+  Future<GroupResult<List<ChatPoll>>> polls() => _run('polls', () => List.of(_polls));
+
+  @override
+  Future<GroupResult<ChatPoll>> createPoll({
+    required String question,
+    required List<String> options,
+    bool multiple = false,
+    bool allowAddOptions = false,
+    bool anonymous = false,
+    DateTime? endsAt,
+  }) => _run('createPoll', () {
+    final p = ChatPoll(
+      id: _b.nextId('poll'),
+      question: question,
+      multiple: multiple,
+      allowAddOptions: allowAddOptions,
+      anonymous: anonymous,
+      endsAt: endsAt?.toUtc().toIso8601String(),
+      createdBy: _me,
+      createdAt: _now,
+      options: [for (final o in options) ChatPollOption(id: _b.nextId('opt'), label: o)],
+    );
+    _polls.insert(0, p);
+    return p;
+  });
+
+  ChatPoll _replace(String pollId, ChatPoll Function(ChatPoll) f) {
+    final i = _polls.indexWhere((p) => p.id == pollId);
+    if (i < 0) throw StateError('not found');
+    return _polls[i] = f(_polls[i]);
+  }
+
+  ChatPoll _copy(ChatPoll p, {List<ChatPollOption>? options, bool? closed, int? voterCount}) => ChatPoll(
+    id: p.id,
+    question: p.question,
+    multiple: p.multiple,
+    allowAddOptions: p.allowAddOptions,
+    anonymous: p.anonymous,
+    endsAt: p.endsAt,
+    closed: closed ?? p.closed,
+    createdBy: p.createdBy,
+    createdAt: p.createdAt,
+    voterCount: voterCount ?? p.voterCount,
+    options: options ?? p.options,
+  );
+
+  @override
+  Future<GroupResult<ChatPoll>> vote(String pollId, List<String> optionIds) => _run('vote', () => _replace(pollId, (p) {
+    if (p.closed) throw StateError('closed');
+    final options = [
+      for (final o in p.options)
+        () {
+          final voters = [...o.voterIds.where((v) => v != _me), if (optionIds.contains(o.id)) _me];
+          return ChatPollOption(id: o.id, label: o.label, voteCount: voters.length, voterIds: voters, voted: optionIds.contains(o.id));
+        }(),
+    ];
+    return _copy(p, options: options, voterCount: {for (final o in options) ...o.voterIds}.length);
+  }));
+
+  @override
+  Future<GroupResult<ChatPoll>> addOption(String pollId, String label) =>
+      _run('addOption', () => _replace(pollId, (p) => _copy(p, options: [...p.options, ChatPollOption(id: _b.nextId('opt'), label: label)])));
+
+  @override
+  Future<GroupResult<ChatPoll>> closePoll(String pollId) => _run('closePoll', () => _replace(pollId, (p) => _copy(p, closed: true)));
+
+  @override
+  Future<GroupResult<void>> deletePoll(String pollId) async => const GroupResult.fail('Kênh khách chưa hỗ trợ xoá bình chọn.');
 }
 
 // ------------------------------------------------------------------ Mặt tiền: Customer Inbox (nhân viên)

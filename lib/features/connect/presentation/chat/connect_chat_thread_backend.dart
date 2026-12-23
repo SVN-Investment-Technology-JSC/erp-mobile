@@ -51,8 +51,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     this.isGroup = false,
     this.onLeftGroup,
     this.onRead,
+    this.onDirectInfo,
+    ConnectConversation? initialConversation,
   }) : _picker = picker ?? _defaultPicker,
        _participants = List.of(participants),
+       _state = initialConversation,
+       _baseTitle = title,
        conversation = ChatConversation(
          id: conversationId,
          kind: kConnectConversationKind,
@@ -73,6 +77,43 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
 
   /// Gọi sau khi máy chủ đã ghi "đã đọc" (nhân viên: làm mới ngay số chưa đọc ở huy hiệu chat, tab, mục Khách hàng).
   final VoidCallback? onRead;
+
+  /// Chat 1-1: bấm tiêu đề mở màn thông tin (khách: thông tin hội thoại; nhân viên: thông tin khách). Null là tiêu đề không bấm được.
+  final Future<void> Function(BuildContext context, ConnectChatThreadBackend backend)? onDirectInfo;
+
+  /// Trạng thái hội thoại mới nhất (giải tán, thiết lập nhóm, vai trò, tên gợi nhớ): khoá ô soạn và tên đầu khung theo đó.
+  ConnectConversation? _state;
+  String? _liveTitle;
+  final String _baseTitle;
+  final ValueNotifier<int> _ui = ValueNotifier<int>(0);
+  bool _uiDisposed = false;
+
+  ConnectConversation? get state => _state;
+
+  /// Cập nhật trạng thái hội thoại (màn thông tin đổi tên gợi nhớ, nhóm giải tán...): đầu khung và ô soạn vẽ lại.
+  void applyConversation(ConnectConversation c) {
+    final before = (composerLockedReason, _liveTitle);
+    _state = c;
+    // 1-1: tên gợi nhớ nếu có, không thì giữ tên lúc mở (khách: tên nhân viên phụ trách). Nhóm: tên nhóm mới nhất.
+    _liveTitle = c.isGroup ? c.title : (c.hasAlias ? c.alias!.trim() : _baseTitle);
+    if (!_uiDisposed && before != (composerLockedReason, _liveTitle)) _ui.value++;
+  }
+
+  @override
+  Listenable? get uiChanges => _ui;
+
+  @override
+  String? get liveTitle => _liveTitle;
+
+  /// Nhóm đã giải tán: chỉ xem lịch sử. Nhóm tắt "thành viên gửi tin": chỉ trưởng/phó gửi.
+  @override
+  String? get composerLockedReason {
+    final c = _state;
+    if (c == null) return null;
+    if (c.isDissolved) return 'connect.group.dissolved_notice'.tr();
+    if (c.isGroup && !connectMayPost(c.myRole, c.groupSettings)) return 'connect.group.post_locked'.tr();
+    return null;
+  }
   final ConnectFilePicker _picker;
   List<ConnectParticipant> _participants;
   ChatMessagePageData? _cache;
@@ -106,23 +147,34 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   @override
   bool get hasMessageReminder => repository.capabilities.reminders;
 
-  /// Tiêu đề nhóm bấm được -> thông tin nhóm (vai trò, thêm/bớt, link mời, rời nhóm). Chat 1-1 không có.
+  /// Tiêu đề nhóm bấm được -> thông tin nhóm (vai trò, thêm/bớt, link mời, rời nhóm, giải tán...). Chat 1-1: màn thông tin [onDirectInfo].
   @override
   Future<void> Function(BuildContext context)? get onHeaderTap => isGroup
       ? (context) async {
           final left = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(builder: (_) => ConnectGroupInfoScreen(repository: repository, conversationId: conversationId, selfId: selfId)),
+            MaterialPageRoute(
+              builder: (_) => ConnectGroupInfoScreen(repository: repository, conversationId: conversationId, selfId: selfId, onConversationChanged: applyConversation),
+            ),
           );
           if (left == true) onLeftGroup?.call();
         }
-      : null;
+      : (onDirectInfo == null ? null : (context) => onDirectInfo!(context, this));
 
   @override
   ChatMessagePageData? cachedPage() => _cache;
 
   ChatMessagePageData _map(ConnectMessagePage page) {
     if (page.participants.isNotEmpty) _participants = List.of(page.participants);
+    final c = page.conversation;
+    if (c != null) applyConversation(c);
     return connectPageToChat(page, conversation);
+  }
+
+  @override
+  void dispose() {
+    _uiDisposed = true;
+    _ui.dispose();
+    super.dispose();
   }
 
   @override
