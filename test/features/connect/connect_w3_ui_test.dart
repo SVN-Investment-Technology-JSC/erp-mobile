@@ -11,7 +11,6 @@ import 'package:power_quality_analysis/features/connect/presentation/w3/connect_
 import 'package:power_quality_analysis/features/connect/presentation/w3/connect_customer_plus_menu.dart';
 import 'package:power_quality_analysis/features/connect/presentation/w3/connect_group_events.dart';
 import 'package:power_quality_analysis/features/connect/presentation/w3/connect_group_invite_link_screen.dart';
-import 'package:power_quality_analysis/features/connect/presentation/w3/connect_group_invite_preview.dart';
 import 'package:power_quality_analysis/features/connect/presentation/w3/connect_group_member_tree_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/w3/connect_group_w3_sections.dart';
 import 'package:power_quality_analysis/features/connect/presentation/w3/connect_invite_colleagues_screen.dart';
@@ -197,36 +196,6 @@ void main() {
     await tester.tap(find.byKey(const Key('groupLinkRevoke')));
     await tester.pumpAndSettle();
     expect(find.text('Đã thu hồi mã.'), findsOneWidget);
-  });
-
-  testWidgets('màn 21 "Lời mời tham gia nhóm": tên nhóm, số thành viên, người mời, Xin tham gia / Từ chối', (tester) async {
-    var joined = 0;
-    var declined = 0;
-    await tester.pumpWidget(_app(Scaffold(
-      body: SingleChildScrollView(
-        child: ConnectGroupInvitePreviewView(api: customer, tenantCode: 'savina', invitationCode: 'L12A', onJoin: () => joined++, onDecline: () => declined++, nameField: const TextField(key: Key('name'))),
-      ),
-    )));
-    await tester.pumpAndSettle();
-    expect(find.text('Lời mời tham gia nhóm'), findsOneWidget);
-    expect(find.text('Lớp 12A – K2005'), findsOneWidget);
-    expect(find.text('32 thành viên'), findsOneWidget);
-    expect(find.text('Được mời bởi Nguyễn Hùng'), findsOneWidget);
-    expect(find.text('Quản trị viên nhóm · mã L12A-5Q9X'), findsOneWidget);
-    expect(find.text('Khi tham gia, thành viên trong nhóm sẽ thấy tên, ảnh của bạn. Bạn không chia sẻ dữ liệu công việc.'), findsOneWidget);
-    expect(find.textContaining('Không có mã mời → không thể vào nhóm.'), findsOneWidget);
-    expect(find.byKey(const Key('name')), findsOneWidget);
-    await tester.tap(find.text('Xin tham gia'));
-    await tester.tap(find.text('Từ chối'));
-    expect((joined, declined), (1, 1));
-    expect(server.calls.last.query, {'invitation': 'L12A'});
-  });
-
-  testWidgets('màn 21: lời mời hết hạn → báo lỗi, không có nút', (tester) async {
-    await tester.pumpWidget(_app(Scaffold(body: ConnectGroupInvitePreviewView(api: customer, tenantCode: 'savina', invitationCode: 'expired', onJoin: () {}, onDecline: () {}))));
-    await tester.pumpAndSettle();
-    expect(find.text('Lời mời không còn hiệu lực.'), findsOneWidget);
-    expect(find.text('Xin tham gia'), findsNothing);
   });
 
   testWidgets('màn 24 "Thành viên & cây người mời": người sáng lập, "Do X mời (n)", "Qua link của Tuấn", duyệt người chờ, gỡ cả nhánh, báo cáo spam', (tester) async {

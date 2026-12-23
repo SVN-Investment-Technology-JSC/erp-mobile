@@ -42,7 +42,7 @@ mixin ConnectPendingLinkOpener<T extends StatefulWidget> on State<T> {
     Navigator.of(context)
         .push<void>(MaterialPageRoute(
           builder: (_) => link.isInvite
-              ? InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode, via: link.via, isGroupLink: link.isGroupLink)
+              ? InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode, via: link.via)
               : link.isDeviceLogin
               ? const DeviceLoginScreen()
               : const CustomerEntryScreen(),

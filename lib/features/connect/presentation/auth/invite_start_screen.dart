@@ -14,7 +14,6 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_phone.dart';
 import '../connect_customer_theme.dart';
 import '../connect_style.dart';
-import '../../data/api/connect_w3_api.dart';
 import '../shell/customer_shell.dart';
 import 'connect_biometric_offer.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -29,19 +28,13 @@ enum _Step { invite, verify, login, guest }
 ///    dụng, ba dòng ✔ → `account/register`. Số đã có tài khoản (409 `phone_taken`) → "Đăng nhập để liên kết" (`account/login` + `account/link`).
 ///    Đã đăng nhập tài khoản trên máy → "Vào kênh" (`account/link`). Vẫn còn "Vào nhanh không cần tài khoản" (`guest/start`).
 class InviteStartScreen extends StatefulWidget {
-  const InviteStartScreen({super.key, required this.tenantCode, this.inviteCode, this.via, this.isGroupLink = false, this.w3Api});
+  const InviteStartScreen({super.key, required this.tenantCode, this.inviteCode, this.via});
 
   final String tenantCode;
   final String? inviteCode;
 
   /// Lối vào gửi kèm `guest/start` để lưu vết người mời: `qr` (link có `?v=qr`), `code` (gõ mã tay), null = link.
   final String? via;
-
-  /// Link vào NHÓM (`/<mã-dn>/nhom/<mã>`): hiện màn 21 "Lời mời tham gia nhóm" [Xin tham gia] [Từ chối].
-  final bool isGroupLink;
-
-  /// API xem trước lời mời nhóm (công khai); mặc định theo chế độ chạy.
-  final ConnectCustomerW3Api? w3Api;
 
   @override
   State<InviteStartScreen> createState() => _InviteStartScreenState();
