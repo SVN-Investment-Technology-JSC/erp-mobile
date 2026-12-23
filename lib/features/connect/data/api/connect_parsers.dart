@@ -30,6 +30,8 @@ String _systemBody(Map<String, dynamic> j, String? body) {
   if (j['kind'] != 'system') return body ?? '';
   final type = str(asMap(j['systemEvent'])['type']);
   if (type == connectGroupDissolvedSystemEvent) return 'Nhóm đã được giải tán';
+  if (type == 'group.archived') return 'Nhóm đã được lưu trữ vì đơn hàng đã đóng';
+  if (type == 'group.event') return '📅 Sự kiện mới trong nhóm';
   return body ?? '';
 }
 
@@ -77,6 +79,7 @@ ConnectMessage parseMessage(Object? raw) {
     isEdited: j['isEdited'] == true,
     isDeleted: j['isDeleted'] == true,
     call: j['kind'] == 'call' && j['call'] is Map ? asMap(j['call']) : null,
+    systemEvent: j['systemEvent'] is Map ? asMap(j['systemEvent']) : null,
   );
 }
 

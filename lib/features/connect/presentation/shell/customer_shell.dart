@@ -28,6 +28,9 @@ import 'customer_account_tab.dart';
 import 'customer_calls_tab.dart';
 import 'customer_inbox_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../data/api/connect_w3_api.dart';
+import '../w3/connect_colleagues_section.dart';
+import '../w3/connect_customer_plus_menu.dart';
 
 /// Nút gọi thoại/video trên đầu khung chat của KHÁCH (nối ở `features/connect/call`); null = chưa có gọi.
 typedef CustomerCallActions = List<Widget> Function(BuildContext context, CustomerThread thread);
@@ -138,7 +141,7 @@ class _CustomerShellState extends State<CustomerShell> {
         return;
       }
       if (link.isInvite && !inWallet) {
-        await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode)));
+        await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode, via: link.via, isGroupLink: link.isGroupLink)));
         return;
       }
       if (link.tenantCode.isNotEmpty && !inWallet) return;
@@ -346,6 +349,24 @@ class _MessagesTab extends StatefulWidget {
 class _MessagesTabState extends State<_MessagesTab> {
   final _searchCtl = TextEditingController();
 
+  /// API phần W3 của doanh nghiệp đang mở (menu ＋, thông báo chờ duyệt); đổi doanh nghiệp thì dựng lại.
+  String? _tenant;
+  ConnectCustomerW3Api? _w3Cached;
+  ConnectCustomerW3Api? get _w3 {
+    final code = AuthProvider.instance?.customerSession?.tenantCode;
+    if (code == null || code.isEmpty) return null;
+    if (code != _tenant || _w3Cached == null) {
+      _tenant = code;
+      _w3Cached = ConnectCustomerW3Api.forTenant(code);
+    }
+    return _w3Cached;
+  }
+
+  String get _meName {
+    final n = AuthProvider.instance?.customerSession?.displayName.trim() ?? '';
+    return n.isEmpty ? 'Bạn' : n;
+  }
+
   @override
   void dispose() {
     _searchCtl.dispose();
@@ -417,6 +438,8 @@ class _MessagesTabState extends State<_MessagesTab> {
               child: Row(
                 children: [
                   Expanded(child: Text('connect.shell.chats'.tr(), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.ink))),
+                  // TẠM (phần M3) cho tới khi vỏ khách mới (M1) gắn `connectCustomerPlusMenuItems` vào menu ＋ của mình: "Tạo nhóm", "Mời đồng nghiệp".
+                  if (_w3 != null) ConnectCustomerPlusButton(api: _w3!, meName: _meName, color: p.ink, onGroupCreated: (_) => c.reload(silent: true)),
                   IconButton(
                     key: const Key('customerAddWorkspace'),
                     tooltip: 'connect.workspaces.add'.tr(),
@@ -440,6 +463,8 @@ class _MessagesTabState extends State<_MessagesTab> {
                 ),
               ),
             const ConnectNotifyBanner(),
+            // Khách vào bằng link mời đồng nghiệp đang chờ duyệt (phần M3).
+            if (_w3 != null) ConnectColleaguePendingNotice(key: ValueKey('colleaguePending_$_tenant'), api: _w3!, onApproved: () => c.reload(silent: true)),
             Expanded(child: content),
           ],
         ),

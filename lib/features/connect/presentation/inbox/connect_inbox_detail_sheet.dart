@@ -16,6 +16,8 @@ import 'connect_staff_actions.dart';
 import 'connect_staff_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../data/api/connect_w3_api.dart';
+import '../w3/connect_staff_w3.dart';
 
 /// Mở màn "Thông tin khách" (CHỈ nhân viên) toàn màn hình như "Thông tin hội thoại" của chat nội bộ. [chat] (kênh khách phía nhân viên)
 /// có thì thêm mục Ảnh/Video, Tệp, Liên kết và (nhóm) Thành viên nhóm.
@@ -72,7 +74,11 @@ class ConnectInboxDetail extends StatefulWidget {
     this.chat,
     this.selfId,
     this.onHidden,
+    this.w3Api,
   });
+
+  /// API phần W3 phía nhân viên (lưu vết người mời, duyệt đồng nghiệp); mặc định phiên ERP.
+  final ConnectStaffW3Api? w3Api;
   final ConnectCustomerDirectoryRepository? directory;
 
   /// Đã ẩn / xoá hội thoại phía mình: màn thông tin đóng, người gọi đóng tiếp khung chat (như chat nội bộ).
@@ -92,6 +98,7 @@ class ConnectInboxDetail extends StatefulWidget {
 }
 
 class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
+  late final ConnectStaffW3Api _w3 = widget.w3Api ?? ConnectStaffW3Api.standard();
   late ConnectInboxItem _item = widget.item;
   List<ConnectStaffMember> _staff = const [];
   List<String> _labels = const [];
@@ -397,6 +404,8 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
               ChatInfoField(label: 'connect.inbox.customer.phone'.tr(), child: _phone(customer)),
               ChatInfoField(label: 'connect.inbox.info.reach'.tr(), child: ConnectReachRow(reach: customer.reach, pending: customer.pending)),
               if (customer.groupTitles.isNotEmpty) ChatInfoField(label: 'connect.inbox.customer.groups'.tr(), child: Text(customer.groupTitles.join(', '))),
+              // Phần W3 "Ai mời ai": người mời khách này, khách đã mời ai, đồng nghiệp của khách chờ duyệt (tự ẩn khi không có gì).
+              ConnectStaffInviteTrace(api: _w3, customerId: customer.id, onChanged: widget.onChanged, frame: (c) => ChatInfoField(label: 'Người mời', child: c)),
             ] else
               ChatInfoField(label: 'connect.inbox.members'.tr(), child: Text(c.participants.map((p) => p.displayName).join(', '))),
             ChatInfoField(

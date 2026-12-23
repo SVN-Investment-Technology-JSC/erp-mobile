@@ -304,7 +304,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
   });
 
   @override
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName}) =>
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName, String? via}) =>
       backend.run('auth.startWithInvite', () {
         final code = tenantCode.trim().toLowerCase();
         if (!backend.tenants.containsKey(code) || displayName.trim().isEmpty) throw const ConnectAuthException(ConnectAuthError.invalidRequest);

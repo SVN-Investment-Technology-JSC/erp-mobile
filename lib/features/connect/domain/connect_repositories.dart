@@ -16,7 +16,8 @@ abstract class ConnectAuthRepository {
 
   /// Bắt đầu bằng lời mời: tạo/nhận tài khoản khách trong doanh nghiệp và trả thẻ THEO DOANH NGHIỆP. Link cá nhân dùng một lần, gắn thiết bị
   /// đầu tiên; link chung của doanh nghiệp tạo hội thoại mới vào hộp thư chung. Lỗi luôn là [ConnectAuthError.invalidRequest] (chống dò).
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName});
+  /// [via]: lối vào để máy chủ lưu vết người mời (`qr` khi link có `?v=qr`, `code` khi gõ mã tay; null = link).
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName, String? via});
 
   /// Số tin chưa đọc của từng doanh nghiệp trong ví (hiện trên danh sách doanh nghiệp). Thẻ hết hạn bị bỏ khỏi kết quả.
   Future<Map<String, int>> unreadCounts(List<CustomerSession> wallet);

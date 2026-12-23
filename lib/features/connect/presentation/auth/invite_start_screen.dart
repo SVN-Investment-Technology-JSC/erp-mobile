@@ -11,15 +11,26 @@ import '../../domain/connect_models.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
 import 'customer_password_screen.dart';
+import '../../data/api/connect_w3_api.dart';
+import '../w3/connect_group_invite_preview.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Mở link / quét QR mời: "Trò chuyện với (Doanh nghiệp)", logo, tên nhân viên mời, tên khách điền sẵn, MỘT nút "Bắt đầu" -> vào chat
 /// ngay, KHÔNG OTP. Thẻ doanh nghiệp vào "ví phiên" của máy; lần sau mở app là vào thẳng danh sách tin nhắn.
 class InviteStartScreen extends StatefulWidget {
-  const InviteStartScreen({super.key, required this.tenantCode, this.inviteCode});
+  const InviteStartScreen({super.key, required this.tenantCode, this.inviteCode, this.via, this.isGroupLink = false, this.w3Api});
 
   final String tenantCode;
   final String? inviteCode;
+
+  /// Lối vào gửi kèm `guest/start` để lưu vết người mời: `qr` (link có `?v=qr`), `code` (gõ mã tay), null = link.
+  final String? via;
+
+  /// Link vào NHÓM (`/<mã-dn>/nhom/<mã>`): hiện màn 21 "Lời mời tham gia nhóm" [Xin tham gia] [Từ chối].
+  final bool isGroupLink;
+
+  /// API xem trước lời mời nhóm (công khai); mặc định theo chế độ chạy.
+  final ConnectCustomerW3Api? w3Api;
 
   @override
   State<InviteStartScreen> createState() => _InviteStartScreenState();
@@ -79,7 +90,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     final navigator = Navigator.of(context);
     setState(() { _busy = true; _failed = false; });
     try {
-      final session = await ConnectWorkspaceActions(auth).startWithInvite(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode, displayName: name);
+      final session = await ConnectWorkspaceActions(auth).startWithInvite(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode, displayName: name, via: widget.via);
       if (!mounted) return;
       // Chưa có mật khẩu: mời đặt (một lần) để lần sau đăng nhập bằng số điện thoại ở màn đăng nhập chung.
       await ConnectPasswordPrompt.maybeShow(context, [session]);
@@ -147,6 +158,29 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                       const SizedBox(height: 6),
                       Text('connect.invite.invalid_hint'.tr(), textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 14, height: 1.4)),
                     ],
+                  )
+                : widget.isGroupLink && (widget.inviteCode ?? '').isNotEmpty && preview?.captchaRequired != true
+                ? ConnectGroupInvitePreviewView(
+                    api: widget.w3Api ?? ConnectCustomerW3Api.public(),
+                    tenantCode: widget.tenantCode,
+                    invitationCode: widget.inviteCode!,
+                    busy: _busy,
+                    joinEnabled: _nameCtl.text.trim().isNotEmpty,
+                    error: _failed ? _failKey.tr() : null,
+                    onJoin: _start,
+                    onDecline: () => Navigator.of(context).maybePop(),
+                    nameField: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TextField(
+                        key: const Key('inviteNameField'),
+                        controller: _nameCtl,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.done,
+                        style: TextStyle(color: p.ink, fontSize: 16),
+                        decoration: p.input('connect.invite.name'.tr(), prefix: Icon(LucideIcons.user, color: p.muted)),
+                        onSubmitted: (_) => _start(),
+                      ),
+                    ),
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

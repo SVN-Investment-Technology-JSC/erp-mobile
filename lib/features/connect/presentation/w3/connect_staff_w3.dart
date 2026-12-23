@@ -10,11 +10,14 @@ const ConnectW3Side _side = ConnectW3Side.staff;
 /// NHÂN VIÊN, thông tin khách (1-1): "Mời bởi X · Qua QR · 02/12", những người khách này đã mời ("Đã mời: …"), yêu cầu đồng nghiệp chờ duyệt [Duyệt] [Từ chối]
 /// ("Ai mời ai"). Ẩn khi không có gì để hiện (hoặc máy chủ chưa có phần W3 / ngoài phạm vi xem).
 class ConnectStaffInviteTrace extends StatefulWidget {
-  const ConnectStaffInviteTrace({super.key, required this.api, required this.customerId, this.onChanged});
+  const ConnectStaffInviteTrace({super.key, required this.api, required this.customerId, this.onChanged, this.frame});
 
   final ConnectStaffW3Api api;
   final String customerId;
   final VoidCallback? onChanged;
+
+  /// Khung bọc ngoài khi có nội dung (vd. dòng "Người mời" của màn thông tin khách); không có gì thì không vẽ khung.
+  final Widget Function(Widget child)? frame;
 
   @override
   State<ConnectStaffInviteTrace> createState() => _ConnectStaffInviteTraceState();
@@ -62,7 +65,7 @@ class _ConnectStaffInviteTraceState extends State<ConnectStaffInviteTrace> {
     final t = _trace;
     if (t == null || (t.isEmpty && _message == null)) return const SizedBox.shrink();
     const muted = TextStyle(fontSize: 12.5, color: WebPalette.neutral500);
-    return Column(
+    final content = Column(
       key: const Key('staffInviteTrace'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -100,6 +103,7 @@ class _ConnectStaffInviteTraceState extends State<ConnectStaffInviteTrace> {
         if (_message != null) W3Message(side: _side, text: _message!.text, error: _message!.error),
       ],
     );
+    return widget.frame?.call(content) ?? content;
   }
 }
 

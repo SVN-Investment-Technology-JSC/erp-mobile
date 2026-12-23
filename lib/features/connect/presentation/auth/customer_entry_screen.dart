@@ -114,7 +114,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
       _navigating = true;
       _cameraActive = false;
     });
-    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode)));
+    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode, via: link.via, isGroupLink: link.isGroupLink)));
     if (mounted) setState(() { _navigating = false; _cameraActive = true; });
   }
 

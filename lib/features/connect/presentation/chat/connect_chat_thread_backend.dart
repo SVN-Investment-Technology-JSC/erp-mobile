@@ -15,6 +15,9 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_chat_sheets.dart';
 import 'connect_group_info_screen.dart';
+import '../../data/api/connect_w3_api.dart';
+import '../../domain/connect_w3_models.dart';
+import '../w3/connect_group_events.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -56,7 +59,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     this.onRead,
     this.onDirectInfo,
     ConnectConversation? initialConversation,
+    ConnectGroupW3Api? w3Api,
   }) : _picker = picker ?? _defaultPicker,
+       _w3Api = w3Api,
        _participants = List.of(participants),
        _state = initialConversation,
        _baseTitle = title,
@@ -92,6 +97,17 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   bool _uiDisposed = false;
 
   ConnectConversation? get state => _state;
+
+  /// API phần W3 (sự kiện nhóm, lịch nhóm) theo đúng phía của [repository]; null khi nguồn không hỗ trợ.
+  ConnectGroupW3Api? _w3Api;
+  bool _w3Resolved = false;
+  ConnectGroupW3Api? get w3Api {
+    if (!_w3Resolved) {
+      _w3Resolved = true;
+      _w3Api ??= ConnectGroupW3Api.forRepository(repository);
+    }
+    return _w3Api;
+  }
 
   /// Cập nhật trạng thái hội thoại (màn thông tin đổi tên gợi nhớ, nhóm giải tán...): đầu khung và ô soạn vẽ lại.
   void applyConversation(ConnectConversation c) {
@@ -459,9 +475,36 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
     initialTitle: (message?.body.trim().isNotEmpty ?? false) ? message!.body.trim() : null,
   );
 
-  /// Nút "Gọi" họp bằng link (chỉ nhân viên, chỉ NHÓM khách: hội thoại 1-1 gọi thoại/video thật qua `ConnectCallButtons`).
+  /// Thẻ sự kiện nhóm trong khung chat (tin hệ thống `{type: 'group.event', eventId}`, mẫu màn 22).
   @override
-  List<Widget> headerActions(BuildContext context) => !repository.capabilities.calls || !isGroup
+  Widget? systemCard(BuildContext context, ChatMessage message) {
+    final eventId = connectGroupEventIdOf(message.systemEvent);
+    final api = w3Api;
+    if (eventId == null || api == null) return null;
+    return ConnectGroupEventCard(key: ValueKey('groupEvent_$eventId'), api: api, conversationId: conversationId, eventId: eventId, fallback: message.body);
+  }
+
+  /// 📅 Lịch nhóm ở đầu khung chat nhóm (hai phía, mẫu màn 22).
+  Widget _calendarButton(BuildContext context, ConnectGroupW3Api api) {
+    final c = _state;
+    final canCreate = c == null || (!c.isDissolved && connectMayPin(c.myRole, c.groupSettings));
+    return IconButton(
+      key: const Key('groupCalendarButton'),
+      tooltip: 'Lịch nhóm & sự kiện',
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: const Icon(LucideIcons.calendarDays, size: 22, color: WebPalette.neutral600),
+      onPressed: () => showConnectGroupCalendar(context, api: api, conversationId: conversationId, groupTitle: _liveTitle ?? _baseTitle, canCreate: canCreate),
+    );
+  }
+
+  /// 📅 lịch nhóm (nhóm, hai phía) + nút "Gọi" họp bằng link (chỉ nhân viên, chỉ NHÓM khách: hội thoại 1-1 gọi thoại/video thật qua `ConnectCallButtons`).
+  @override
+  List<Widget> headerActions(BuildContext context) => [
+    if (isGroup && w3Api != null) _calendarButton(context, w3Api!),
+    ..._callActions(context),
+  ];
+
+  List<Widget> _callActions(BuildContext context) => !repository.capabilities.calls || !isGroup
       ? const []
       : [
           IconButton(
