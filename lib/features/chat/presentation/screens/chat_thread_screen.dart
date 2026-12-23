@@ -2073,10 +2073,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       if (card != null) return Padding(padding: EdgeInsets.only(top: showSenderHeader ? 8 : 4, bottom: 4), child: card);
     }
 
-    // Tin hệ thống có thẻ riêng của nguồn (thẻ sự kiện nhóm của kênh khách...).
+    // Tin hệ thống có thẻ riêng của nguồn (thẻ sự kiện nhóm, thẻ cuộc họp online của kênh khách...).
     if (msg.kind == 'system' && !msg.isDeleted) {
       final card = _backend.systemCard(context, msg);
-      if (card != null) return Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: card);
+      if (card != null) return Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12), child: card);
     }
 
     // Tin nhắn hệ thống (tạo nhóm, đổi tên, đổi/gỡ ảnh, thêm/xóa/rời nhóm) — khớp 1:1 Web `systemText`

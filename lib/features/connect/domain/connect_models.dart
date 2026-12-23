@@ -437,7 +437,8 @@ class ConnectMessage {
   /// Tên người gửi như người xem thấy (tin đã lưu / kết quả tìm); null ở trang tin thường.
   final String? senderName;
 
-  /// `systemEvent` của tin hệ thống (vd. `{type: 'group.event', eventId}` = thẻ sự kiện nhóm, `{type: 'group.archived', orderId}`).
+  /// `systemEvent` của tin hệ thống (vd. `{type: 'group.event', eventId}` = thẻ sự kiện nhóm, thẻ cuộc họp `connect.meeting`:
+  /// mời / nhắc giờ / huỷ / biên bản, `{type: 'group.archived', orderId}`).
   final Map<String, dynamic>? systemEvent;
 
   /// Thẻ nghiệp vụ ERP (tin `kind: erp_card`, `ConnectMessageView.erpCard`): JSON thô của `ConnectErpCard`, đọc bằng `ConnectErpCardData.tryParse`.

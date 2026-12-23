@@ -8,7 +8,11 @@ import '../../../core/config/app_environment.dart';
 /// - `https://<connectHost>/<mã-dn>/moi/<mã>` (host lấy từ `AppEnvironment.connectBaseUrl`, mặc định connect.svndts.com)
 /// - `savinaerp://connect/<mã-dn>/moi/<mã>` và `savinaerp://connect/<mã-dn>/chat/<id>` (không phụ thuộc tên miền)
 class ConnectLink {
-  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode, this.isShared = false, this.isGroupLink = false, this.via});
+  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode, this.isShared = false, this.isGroupLink = false, this.via, this.meetingId});
+
+  /// Phòng họp online của khách (`/<mã-dn>/hop/<id>`, mẫu màn 14): cần phiên khách của doanh nghiệp đó.
+  final String? meetingId;
+  bool get isMeeting => (meetingId ?? '').isNotEmpty;
 
   final String tenantCode;
   final String? inviteCode;
@@ -40,6 +44,9 @@ class ConnectLink {
 
   /// Link vào NHÓM: `/<mã-dn>/nhom/<mã>` (dùng như lời mời, đi qua `guest/start`).
   static const String groupSegment = 'nhom';
+
+  /// Link phòng họp online của khách: `/<mã-dn>/hop/<id>` ("Sao chép link" của cuộc họp, đợt 23/12).
+  static const String meetingSegment = 'hop';
 
   /// `https://<connectHost>/ghep/<mã>`: QR đăng nhập thiết bị mới (khớp web của backend).
   static const String deviceSegment = 'ghep';
@@ -76,6 +83,8 @@ class ConnectLink {
       invite = segments[2];
     } else if (segments.length >= 3 && segments[1] == chatSegment) {
       conversation = segments[2];
+    } else if (segments.length == 3 && segments[1] == meetingSegment) {
+      return ConnectLink(tenantCode: tenant, meetingId: segments[2]);
     } else if (segments.length != 1) {
       return null;
     }
@@ -93,7 +102,9 @@ class ConnectLink {
     final segments = path.split('/').where((s) => s.isNotEmpty).toList();
     final isDevice = segments.length == 2 && segments.first == deviceSegment;
     final isInvite = segments.length == 3 && (segments[1] == inviteSegment || segments[1] == sharedSegment || segments[1] == groupSegment);
-    if (!isDevice && !isInvite) return null;
+    // Phòng họp của khách `/<mã-dn>/hop/<id>` (web ERP không có đường dẫn ba đoạn với đoạn giữa `hop`).
+    final isMeeting = segments.length == 3 && segments[1] == meetingSegment;
+    if (!isDevice && !isInvite && !isMeeting) return null;
     // Giữ `?v=qr` (QR mời) để lưu vết "Qua QR".
     final qr = isInvite && Uri.tryParse(text)?.queryParameters['v'] == 'qr';
     return tryParse('$customScheme://$customHost/${segments.join('/')}${qr ? '?v=qr' : ''}');
@@ -124,6 +135,7 @@ class ConnectLink {
     final base = AppEnvironment.connectBaseUrl;
     if (isDeviceLogin) return '$base/$deviceSegment/$deviceCode';
     if (isInvite) return '$base/$tenantCode/${isGroupLink ? groupSegment : isShared ? sharedSegment : inviteSegment}/$inviteCode';
+    if (isMeeting) return '$base/$tenantCode/$meetingSegment/$meetingId';
     if (conversationId != null) return '$base/$tenantCode/$chatSegment/$conversationId';
     return '$base/$tenantCode';
   }

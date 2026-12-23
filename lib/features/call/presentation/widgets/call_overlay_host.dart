@@ -97,8 +97,14 @@ class _IncomingCallCard extends StatelessWidget {
     final caller = controller.nameOf(call.initiatorId);
     final video = call.media == CallMedia.video;
     final others = call.participants.where((p) => p.userId.toLowerCase() != controller.me.toLowerCase()).length;
+    // Cuộc gọi NHÓM với khách SVN Connect (đợt 23/12): "Mời bạn vào cuộc gọi nhóm thoại · <doanh nghiệp>" như web.
+    final connect = call.connect;
+    final connectGroup = connect?.group == true;
+    final business = connect?.businessName ?? '';
     final subtitle = call.isMeeting
         ? 'meeting.invite.subtitle'.tr(args: {'title': call.meetingTitle ?? ''})
+        : connectGroup
+        ? 'Mời bạn vào cuộc gọi nhóm ${video ? 'video' : 'thoại'}${business.isNotEmpty ? ' · $business' : ''}'
         : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
     final kindLabel = call.isMeeting ? 'Lời mời họp' : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
     // Toàn màn hình như màn cuộc gọi đến của điện thoại (che hết app phía dưới, kể cả khi mở trên màn hình khoá).
@@ -147,7 +153,7 @@ class _IncomingCallCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              !call.isMeeting && others > 1 ? '$subtitle · nhóm $others người' : subtitle,
+                              !call.isMeeting && !connectGroup && others > 1 ? '$subtitle · nhóm $others người' : subtitle,
                               textAlign: TextAlign.center,
                               style: const TextStyle(color: WebPalette.neutral300, fontSize: 15),
                             ),

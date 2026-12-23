@@ -115,7 +115,36 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   Future<CallAck> heartbeat(String callId) => _op(callId, 'heartbeat');
 
   @override
-  Future<CallAck> add(String callId, List<String> userIds) async => const CallAck.fail('not_supported', 'Cuộc gọi với doanh nghiệp không mời thêm người được.');
+  Future<CallAck> add(String callId, List<String> userIds) => addPeople(callId, userIds: userIds);
+
+  /// "👥 Thêm người" của KHÁCH (`POST calls/:callId/add {userIds?, customerIds?}`, chỉ người của chính hội thoại; máy chủ kiểm). Lỗi nghiệp vụ trả
+  /// HTTP 200 `{ok:false}`: `forbidden` (công ty không cho khách thêm người / người ngoài hội thoại), `busy`, `too_many`, `rate_limited`...
+  @override
+  Future<CallAck> addPeople(String callId, {List<String> userIds = const [], List<String> customerIds = const []}) async {
+    if (userIds.isEmpty && customerIds.isEmpty) return const CallAck.fail('invalid', 'Chọn người để mời.');
+    final tenant = callTenants[callId] ?? tenantCode;
+    final r = await _post(tenant, '$_root/${Uri.encodeComponent(callId)}/add', data: {
+      if (userIds.isNotEmpty) 'userIds': userIds,
+      if (customerIds.isNotEmpty) 'customerIds': customerIds,
+    });
+    if (r.status == null) return CallAck.offline;
+    final ack = CallAck.parse(r.body);
+    if (ack.ok) _remember(ack, tenant);
+    return ack;
+  }
+
+  /// KHÁCH vào phòng họp của cuộc họp gắn hội thoại (mẫu màn 14): [code] là id cuộc họp Connect (`ConnectMeetingView.id`).
+  /// `POST calls/meetings/:id/join` → `{ok, call, token}` (thẻ LiveKit giữ lại cho [token]); phòng chưa có nhân viên → `not_started`.
+  @override
+  Future<CallAck> joinMeeting(String code) async {
+    final id = code.trim();
+    if (id.isEmpty) return const CallAck.fail('not_found', 'Không tìm thấy cuộc họp.');
+    final r = await _post(tenantCode, '$_root/meetings/${Uri.encodeComponent(id)}/join');
+    if (r.status == null) return CallAck.offline;
+    final ack = connectInviteAckOf(r.body, _tokens);
+    _remember(ack, tenantCode);
+    return ack;
+  }
 
   @override
   Future<CallAck> moderate(String callId, String userId, String action) async => const CallAck.fail('forbidden', 'Không thực hiện được.');

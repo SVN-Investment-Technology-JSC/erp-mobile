@@ -11,6 +11,8 @@ import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/chat_thread_card_hooks.dart';
 import '../../../chat/presentation/thread/core_chat_thread_backend.dart' show ChatUploadFailure;
 import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart';
+import '../../call/connect_goi_hop_api.dart';
+import '../../call/connect_meeting_chat_card.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../domain/connect_message_actions.dart';
@@ -511,9 +513,14 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     initialTitle: (message?.body.trim().isNotEmpty ?? false) ? message!.body.trim() : null,
   );
 
-  /// Thẻ sự kiện nhóm trong khung chat (tin hệ thống `{type: 'group.event', eventId}`, mẫu màn 22).
+  /// Thẻ sự kiện nhóm (tin hệ thống `{type: 'group.event', eventId}`, mẫu màn 22) hoặc thẻ cuộc họp online
+  /// (lời mời / nhắc giờ / huỷ / biên bản, tin hệ thống `connect.meeting`, mẫu màn 14).
   @override
   Widget? systemCard(BuildContext context, ChatMessage message) {
+    // Thẻ cuộc họp online (m6) trước.
+    final meeting = connectMeetingChatCardFor(message);
+    if (meeting != null) return meeting;
+    // Thẻ sự kiện nhóm (m3).
     final eventId = connectGroupEventIdOf(message.systemEvent);
     final api = w3Api;
     if (eventId == null || api == null) return null;
@@ -540,7 +547,8 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     ..._callActions(context),
   ];
 
-  List<Widget> _callActions(BuildContext context) => !repository.capabilities.calls || !isGroup
+  /// Nút "Gọi" họp bằng link; có máy chủ họp thật (đợt 23/12, `ConnectGoiHop.staff()`) thì ẩn (nhóm gọi thật + "Họp online" thay thế).
+  List<Widget> _callActions(BuildContext context) => !repository.capabilities.calls || !isGroup || ConnectGoiHop.staff() != null
       ? const []
       : [
           IconButton(

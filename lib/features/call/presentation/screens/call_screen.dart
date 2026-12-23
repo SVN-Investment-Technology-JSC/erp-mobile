@@ -6,6 +6,9 @@ import 'package:livekit_client/livekit_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../connect/call/connect_add_people_sheet.dart';
+import '../../../connect/call/connect_customer_call_view.dart';
+import '../../../connect/call/connect_meeting_room_view.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../domain/call_audio_logic.dart';
 import '../../domain/call_connect_logic.dart';
@@ -72,6 +75,11 @@ class _CallScreenState extends State<CallScreen> {
   }
 
   Widget _body(CallController c) {
+    // KHÁCH SVN Connect: màn cuộc gọi theo mẫu màn 13 (khách chỉ có cuộc gọi với doanh nghiệp) và phòng họp theo mẫu màn 14.
+    final customer = CallService.instance.isCustomer;
+    if (customer && (c.phase == CallPhase.joining || c.phase == CallPhase.inCall)) {
+      return c.isMeeting ? ConnectMeetingRoomView(controller: c) : ConnectCustomerCallView(controller: c);
+    }
     switch (c.phase) {
       case CallPhase.preview:
         return _PreviewView(key: ValueKey(c.preview), controller: c);
@@ -470,7 +478,9 @@ class _JoiningView extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              controller.connectAttempt > 1
+              controller.waitingForHost
+                  ? 'Đang chờ nhân viên vào phòng…'
+                  : controller.connectAttempt > 1
                   ? 'Mạng chậm, đang thử kết nối lại…'
                   : controller.isConnectingRemote
                       ? 'Đang kết nối…'
@@ -819,6 +829,14 @@ class _InCallViewState extends State<_InCallView> {
             onTap: () => showCallChatSheet(context, c),
           ),
           CallRecordButton(controller: c),
+          // Cuộc gọi với khách SVN Connect: nhân viên đang trong cuộc mời thêm đồng nghiệp / khách của hội thoại (mẫu màn 13 "👥 Thêm người").
+          if (c.call?.isConnect == true && !c.isMeeting && !c.isHost)
+            _ControlButton(
+              icon: LucideIcons.userPlus,
+              label: 'Thêm người',
+              active: true,
+              onTap: () => unawaited(showConnectAddPeopleSheet(context, c, customerSide: false)),
+            ),
           if (c.isMeeting && c.meetingCode != null)
             _ControlButton(
               icon: LucideIcons.link2,
@@ -851,7 +869,11 @@ class _InCallViewState extends State<_InCallView> {
       tooltip: 'Quyền chủ phòng',
       onSelected: (value) async {
         if (value == 'add') {
-          await showCallAddPeopleSheet(context, c);
+          if (c.call?.isConnect == true && !c.isMeeting) {
+            await showConnectAddPeopleSheet(context, c, customerSide: false);
+          } else {
+            await showCallAddPeopleSheet(context, c);
+          }
         } else if (value == 'people') {
           await showCallParticipantsSheet(context, c);
         } else if (value == 'end-all') {
@@ -874,7 +896,7 @@ class _InCallViewState extends State<_InCallView> {
         }
       },
       itemBuilder: (_) => [
-        PopupMenuItem(value: 'add', child: Text(c.isMeeting ? 'meeting.host.add'.tr() : 'Mời thêm người')),
+        PopupMenuItem(value: 'add', child: Text(c.isMeeting ? 'meeting.host.add'.tr() : (c.call?.isConnect == true ? 'Thêm người' : 'Mời thêm người'))),
         const PopupMenuItem(value: 'people', child: Text('Người tham gia')),
         PopupMenuItem(
             value: 'end-all', child: Text(c.isMeeting ? 'meeting.host.end_all'.tr() : 'Kết thúc cho tất cả')),

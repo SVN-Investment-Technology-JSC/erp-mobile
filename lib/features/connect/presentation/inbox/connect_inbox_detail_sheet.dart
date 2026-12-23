@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
+import '../../call/connect_goi_hop_api.dart';
+import '../../call/connect_staff_goi_hop.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../chat/connect_conversation_info_parts.dart';
@@ -510,6 +512,16 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
               ),
           ],
         ),
+
+        // Lịch sử gọi (mẫu màn 13 "Lịch sử gọi được lưu vào hồ sơ khách hàng ERP"): 1-1 theo khách (mọi hội thoại), nhóm theo hội thoại.
+        if (ConnectGoiHop.staff() != null) ...[
+          const SizedBox(height: 14),
+          ChatInfoCollapsible(
+            toggleKey: const Key('infoCalls-toggle'),
+            title: 'Lịch sử gọi',
+            children: [ConnectCallHistorySection(customerId: c.isGroup ? null : customer?.id, conversationId: c.isGroup || customer == null ? _id : null)],
+          ),
+        ],
 
         // Nhóm: thành viên (màn thông tin nhóm) và khách trong nhóm (nhắn riêng).
         if (c.isGroup && widget.chat != null) ...[

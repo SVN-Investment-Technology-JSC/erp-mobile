@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../call/connect_staff_goi_hop.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
@@ -108,6 +109,8 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
                 _toggle('settingsPreview', 'connect.settings.push_preview', v.customerPushPreview, 'customerPushPreview'),
                 // Phần W3: khách mời đồng nghiệp, tạo nhóm, sự kiện (mọi bật/tắt, hạn, số lượt theo công ty).
                 ConnectInviteGroupSettingsBox(api: _w3),
+                // Cuộc gọi & họp online với khách (đợt 23/12): gọi nhóm, khách thêm người, họp online, nhắc giờ, biên bản, CRM.
+                const ConnectStaffCallSettingsSection(),
               ],
             ),
     );

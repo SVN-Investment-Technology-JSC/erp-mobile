@@ -9,6 +9,7 @@ import '../../../call/presentation/call_service.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../call/connect_call_buttons.dart';
+import '../../call/connect_meetings_screen.dart';
 import '../../data/account/connect_account_gateway.dart';
 import '../../data/account/connect_device_prefs.dart';
 import '../../data/account/connect_media_autosave.dart';
@@ -199,6 +200,11 @@ class _CustomerShellState extends State<CustomerShell> {
         return;
       }
       if (link.tenantCode.isNotEmpty && !inWallet) return;
+      // Link phòng họp `/<mã-dn>/hop/<id>` (Sao chép link của cuộc họp): vào phòng họp luôn (mẫu màn 14).
+      if (link.isMeeting) {
+        await joinConnectCustomerMeeting(context, tenantCode: link.tenantCode, meetingId: link.meetingId!);
+        return;
+      }
       setState(() {
         _tab = CustomerTab.chat;
         _space = 0;

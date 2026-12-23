@@ -10,6 +10,7 @@ import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../chat/presentation/thread/chat_names.dart';
 import '../../../chat/presentation/thread/chat_search_rank.dart';
 import '../../../chat/presentation/widgets/components/chat_search_clear_button.dart';
+import '../../../connect/call/connect_add_people_sheet.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../domain/call_room.dart';
@@ -66,9 +67,11 @@ class _ParticipantsPanel extends StatelessWidget {
               Expanded(
                 child: Text('Người tham gia ($joinedOrInvited)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
-              if (controller.isHost && controller.phase == CallPhase.inCall)
+              if (controller.phase == CallPhase.inCall && (controller.isHost || (controller.call?.isConnect == true && !controller.isMeeting)))
                 TextButton.icon(
-                  onPressed: () => showCallAddPeopleSheet(context, controller),
+                  onPressed: () => controller.call?.isConnect == true && !controller.isMeeting
+                      ? showConnectAddPeopleSheet(context, controller)
+                      : showCallAddPeopleSheet(context, controller),
                   icon: const Icon(LucideIcons.userPlus, size: 18),
                   label: const Text('Mời thêm người'),
                 ),
