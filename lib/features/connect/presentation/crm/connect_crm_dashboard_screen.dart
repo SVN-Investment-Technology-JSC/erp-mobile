@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/connect_crm_services.dart';
 import '../../domain/connect_crm_models.dart';
@@ -603,7 +604,7 @@ class _NoticeSheetState extends State<_NoticeSheet> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Ngày giao mới dự kiến'),
             subtitle: Text(_date == null ? 'Chưa chọn' : formatDate(_date)),
-            trailing: const Icon(Icons.calendar_today, size: 20),
+            trailing: const Icon(LucideIcons.calendar, size: 20),
             onTap: () async {
               final now = DateTime.now();
               final picked = await showDatePicker(context: context, initialDate: DateTime.tryParse(_date ?? '') ?? now, firstDate: DateTime(now.year - 1), lastDate: DateTime(now.year + 3));

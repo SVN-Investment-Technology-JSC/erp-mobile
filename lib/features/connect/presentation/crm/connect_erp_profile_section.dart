@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 import '../../data/connect_crm_services.dart';
@@ -162,7 +163,7 @@ class _CrmCustomerPickerState extends State<CrmCustomerPicker> {
         TextField(
           key: const Key('crmCustomerSearch'),
           controller: _q,
-          decoration: const InputDecoration(hintText: 'Tìm mã, tên, MST khách hàng CRM', isDense: true, prefixIcon: Icon(Icons.search, size: 20)),
+          decoration: const InputDecoration(hintText: 'Tìm mã, tên, MST khách hàng CRM', isDense: true, prefixIcon: Icon(LucideIcons.search, size: 20)),
           onChanged: (_) {
             _timer?.cancel();
             _timer = Timer(const Duration(milliseconds: 250), _search);
@@ -259,7 +260,7 @@ class _CrmLinkSheetState extends State<_CrmLinkSheet> {
                 key: Key('crmSuggestion_${s.crmCustomerId}'),
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.phone_iphone, size: 20, color: WebPalette.info600X1d4ed8),
+                leading: const Icon(LucideIcons.smartphone, size: 20, color: WebPalette.info600X1d4ed8),
                 title: Text('${s.crmCustomerCode} – ${s.crmCustomerName}${s.crmContactName == null ? '' : ' · ${s.crmContactName}'}', style: const TextStyle(color: WebPalette.info600X1d4ed8)),
                 onTap: () => setState(() => _pick = (
                   customer: ConnectCrmCustomerOption(id: s.crmCustomerId, code: s.crmCustomerCode, name: s.crmCustomerName, primaryContactName: s.crmContactName),

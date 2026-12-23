@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../data/api/connect_http.dart';
 
+// web_theme_codemod: bỏ qua tệp — bảng màu CỐ ĐỊNH của phía khách theo mẫu (không đi theo cấu hình giao diện công ty), như web
+// `CONNECT_CUSTOMER_THEME`; khi gộp có thể trỏ sang `ConnectCustomerPalette` của phần vỏ khách.
+
 /// Bảng màu PHÍA KHÁCH của mẫu (`CONNECT_CUSTOMER_THEME` ở contracts-connect, user chốt 23/12 "y hệt cả màu xanh"). Thẻ ERP dùng cùng bảng màu ở
 /// cả hai phía (như web `erp-card.module.css`) để thẻ giống nhau; màn của nhân viên giữ giao diện ERP.
 class ConnectCx {

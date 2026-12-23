@@ -12,6 +12,7 @@ import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_c
 import 'package:power_quality_analysis/features/connect/domain/connect_crm_models.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_chat_thread_backend.dart';
 import 'package:power_quality_analysis/features/connect/presentation/crm/connect_crm_dashboard_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/crm/connect_cx_colors.dart';
 import 'package:power_quality_analysis/features/connect/presentation/crm/connect_erp_card.dart';
 import 'package:power_quality_analysis/features/connect/presentation/crm/connect_erp_chat_binding.dart';
 import 'package:power_quality_analysis/features/connect/presentation/crm/connect_erp_profile_section.dart';
@@ -99,7 +100,7 @@ void main() {
       final promo = buildPromotionPreview(title: 'Giảm 10%', content: 'Ưu đãi cuối năm');
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: promo, side: 'customer', wide: true))));
       final box = tester.widget<Container>(find.byKey(const Key('erpCard_crm.promotion_preview'))).decoration as BoxDecoration;
-      expect(box.color, const Color(0xFFFDF2F8));
+      expect(box.color, ConnectCx.pinkCardBg);
       expect(find.textContaining('🎁 Khuyến mãi · Giảm 10%'), findsOneWidget);
     });
   });
