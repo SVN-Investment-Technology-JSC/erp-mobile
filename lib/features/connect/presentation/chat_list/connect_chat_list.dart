@@ -236,6 +236,24 @@ class ConnectChatListRow extends StatelessWidget {
                 style: TextStyle(fontSize: 14, fontWeight: unread ? FontWeight.w800 : FontWeight.w600, color: WebPalette.neutral900),
               ),
             ),
+            // Dòng NHÓM (web trả `kind:'group'` trong chat-list): nhãn "Nhóm" + biểu tượng nhóm (avatar bên trái đã là nhóm).
+            if (c.isGroup)
+              Padding(
+                key: Key('connectChatGroup_${c.id}'),
+                padding: const EdgeInsets.only(left: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(6)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.users, size: 11, color: WebPalette.neutral500),
+                      const SizedBox(width: 3),
+                      Text('Nhóm', style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
             if (c.pinned)
               Padding(
                 key: Key('connectChatPinned_${c.id}'),
