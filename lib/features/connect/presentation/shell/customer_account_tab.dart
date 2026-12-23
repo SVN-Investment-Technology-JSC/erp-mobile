@@ -6,6 +6,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_models.dart';
+import '../../personal/presentation/personal_entry.dart';
 import '../auth/customer_password_screen.dart';
 import '../auth/otp_input_field.dart';
 import '../connect_style.dart';
@@ -212,6 +213,8 @@ class _CustomerAccountTabState extends State<CustomerAccountTab> {
             ),
           ),
         ),
+        // TẠM (M7): lối vào vùng Cá nhân để tự kiểm thử khi vỏ W1 chưa gộp. NGƯỜI GỘP XOÁ dòng này.
+        const PersonalTempEntryTile(),
         if (_verificationAvailable && profile != null)
           _card([
             Row(children: [Expanded(child: Text('connect.account.phone'.tr(), style: _label)), const ConnectHelpButton('connect.account.phone_hint')]),
