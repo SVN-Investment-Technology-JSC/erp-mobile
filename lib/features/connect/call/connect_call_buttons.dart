@@ -4,6 +4,7 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/presentation/call_service.dart';
+import '../presentation/customer/cx_scope.dart';
 import '../presentation/shell/customer_inbox_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -39,7 +40,8 @@ class ConnectCallButtons extends StatelessWidget {
             final ready = !controller.busy && (expectMe == null || controller.me.toLowerCase() == expectMe!.toLowerCase());
             void start(CallMedia media) =>
                 CallService.instance.startCallTo(staffSide ? '$kConnectCallPrefix$conversationId' : conversationId, media, title);
-            const color = WebPalette.info800X0f766e;
+            // Phía khách theo mẫu (thanh tiêu đề xanh): biểu tượng trắng.
+            final color = CxScope.of(context) ? Colors.white : WebPalette.info800X0f766e;
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -42,6 +42,7 @@ import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../thread/chat_mine_colors.dart';
+import '../thread/chat_thread_look.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
@@ -67,6 +68,9 @@ class ChatThreadScreen extends StatefulWidget {
   /// Dải ngay dưới thanh tiêu đề (vd. trạng thái hội thoại khách + nút Nhận/Xong của nhân viên). Null = không có.
   final Widget? topBanner;
 
+  /// Màu riêng của khung (cổng khách SVN Connect: thanh xanh, tin người khác nền xám nhạt). Null = màu chat nội bộ.
+  final ChatThreadLook? look;
+
   /// ĐIỂM MÓC cho phân hệ khác gắn nút vào thanh tiêu đề MỌI khung chat (vd. nút gọi thoại/video của `lib/features/call`):
   /// gán một lần lúc khởi động, khung chat tự gọi khi dựng thanh tiêu đề. Trả rỗng cho cuộc không cần nút.
   static ChatThreadHeaderActionsBuilder? headerActionsHook;
@@ -81,6 +85,7 @@ class ChatThreadScreen extends StatefulWidget {
     this.trailingActions = const [],
     this.topBanner,
     this.toolsInMenu = false,
+    this.look,
   });
 
   @override
@@ -1446,14 +1451,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       }
     }
 
+    final look = widget.look;
+    final barFg = look?.barForeground;
     return Scaffold(
-      backgroundColor: WebPalette.neutral50,
+      backgroundColor: look?.pageBackground ?? WebPalette.neutral50,
       appBar: AppBar(
         elevation: 0.5,
-        backgroundColor: Colors.white,
+        backgroundColor: look?.barBackground ?? Colors.white,
+        foregroundColor: barFg,
+        systemOverlayStyle: look?.barBackground == null ? null : SystemUiOverlayStyle.light,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
+          icon: Icon(LucideIcons.chevronLeft, size: 18, color: barFg ?? WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -1462,7 +1471,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
           if (_backend.supportsSearch && !widget.toolsInMenu)
             IconButton(
-              icon: const Icon(LucideIcons.search, size: 22, color: WebPalette.neutral600),
+              icon: Icon(LucideIcons.search, size: 22, color: barFg ?? WebPalette.neutral600),
               tooltip: 'Tìm tin nhắn',
               onPressed: () async {
                 final hitId = await _backend.openSearch(context);
@@ -1471,13 +1480,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ),
           if (_backend.supportsReminders && !widget.toolsInMenu)
             IconButton(
-              icon: const Icon(LucideIcons.alarmClock, size: 21, color: WebPalette.neutral600),
+              icon: Icon(LucideIcons.alarmClock, size: 21, color: barFg ?? WebPalette.neutral600),
               tooltip: 'Nhắc hẹn',
               onPressed: () => _backend.openReminders(context),
             ),
           if (_backend.hasInfoScreen)
             IconButton(
-              icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
+              icon: Icon(LucideIcons.info, size: 22, color: barFg ?? WebPalette.neutral600),
               tooltip: _conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại',
               onPressed: () => _openGroupInfo(myUserId),
             ),
@@ -1486,7 +1495,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             PopupMenuButton<String>(
               key: const Key('chatToolsMenu'),
               tooltip: 'Thêm',
-              icon: const Icon(LucideIcons.ellipsis, size: 24, color: WebPalette.neutral600),
+              icon: Icon(LucideIcons.ellipsis, size: 24, color: barFg ?? WebPalette.neutral600),
               onSelected: (v) async {
                 if (v == 'search') {
                   final hitId = await _backend.openSearch(context);
@@ -1536,7 +1545,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                         displayTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: barFg ?? WebPalette.neutral900),
                       ),
                       if (displaySubtitle.isNotEmpty)
                         Text(
@@ -1545,9 +1554,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: isSubtitleOnline
-                                ? WebPalette.success500X10b981
-                                : (headerOpensTarget ? WebPalette.info600X1d4ed8 : WebPalette.neutral500),
+                            color: look?.barSubtle ??
+                                (isSubtitleOnline
+                                    ? WebPalette.success500X10b981
+                                    : (headerOpensTarget ? WebPalette.info600X1d4ed8 : WebPalette.neutral500)),
                             fontWeight: isSubtitleOnline || headerOpensTarget ? FontWeight.w600 : FontWeight.w500,
                           ),
                         ),
@@ -1556,7 +1566,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 ),
                 // Chat công việc: bấm tiêu đề để nhảy sang dự án; mũi tên báo là bấm được.
                 if (headerOpensTarget)
-                  const Icon(LucideIcons.chevronRight, key: Key('chatThreadHeaderChevron'), size: 20, color: WebPalette.neutral500),
+                  Icon(LucideIcons.chevronRight, key: const Key('chatThreadHeaderChevron'), size: 20, color: look?.barSubtle ?? WebPalette.neutral500),
               ],
             ),
           ),
@@ -1852,7 +1862,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 Icon(LucideIcons.ban, size: 13, color: Colors.grey.shade500),
                 const SizedBox(width: 5),
                 Text(
-                  'Tin nhắn đã được thu hồi',
+                  msg.body == kChatAutoDeletedText ? kChatAutoDeletedText : 'Tin nhắn đã được thu hồi',
                   style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey.shade500),
                 ),
               ],
@@ -1958,7 +1968,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                     decoration: BoxDecoration(
-                      color: isMe ? ChatMine.bg(context) : Colors.white,
+                      color: isMe ? ChatMine.bg(context) : (widget.look?.otherBubble ?? Colors.white),
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(16),
                         topRight: const Radius.circular(16),
@@ -1972,7 +1982,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           offset: const Offset(0, 2),
                         ),
                       ],
-                      border: isMe ? null : Border.all(color: WebPalette.neutral200),
+                      border: isMe || widget.look?.otherBubbleBorder == false ? null : Border.all(color: WebPalette.neutral200),
                     ),
                     child: Column(
                       crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -2217,7 +2227,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(24)),
+                    decoration: BoxDecoration(color: widget.look?.composerField ?? WebPalette.neutral100, borderRadius: BorderRadius.circular(24)),
                     child: TextField(
                       controller: _textController,
                       focusNode: _focusNode,

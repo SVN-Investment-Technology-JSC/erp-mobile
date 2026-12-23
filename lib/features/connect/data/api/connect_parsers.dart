@@ -77,6 +77,8 @@ ConnectMessage parseMessage(Object? raw) {
     isEdited: j['isEdited'] == true,
     isDeleted: j['isDeleted'] == true,
     call: j['kind'] == 'call' && j['call'] is Map ? asMap(j['call']) : null,
+    expiresAt: date(j['expiresAt']),
+    autoDeleted: j['autoDeleted'] == true,
   );
 }
 
@@ -149,6 +151,7 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     dissolvedAt: date(j['dissolvedAt']),
     avatarVersion: j['avatarVersion'] is num ? (j['avatarVersion'] as num).toInt() : null,
     groupSettings: ConnectGroupSettings.fromJson(j['groupSettings']),
+    isMainChannel: j['isMainChannel'] == true,
   );
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/presentation/customer/cx_theme.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/connect_qr_scanner.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/customer_entry_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/customer_login_screen.dart';
@@ -218,11 +219,13 @@ void main() {
     expect(clipboardReads, 1, reason: 'chỉ đọc khi khách bấm Dán mã');
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
-    expect(find.byKey(const Key('customerThreads')), findsOneWidget, reason: 'hai doanh nghiệp chung MỘT danh sách tin nhắn');
+    // Hai doanh nghiệp: vùng Công việc là danh sách doanh nghiệp (mẫu sơ đồ POSO / SAVINA).
+    expect(find.byKey(const Key('company_demo')), findsOneWidget);
+    expect(find.byKey(const Key('company_abc')), findsOneWidget);
     expect(backend.calls, contains('auth.confirmLogin'));
   });
 
-  testWidgets('tài khoản: xác minh số là TUỲ CHỌN (ẩn khi OA chưa cấu hình); kênh Zalo cần số đã xác minh; thiết bị thu hồi từ xa', (tester) async {
+  testWidgets('Cài đặt: OTP khoá "Cần Zalo OA"; kênh Zalo cần số đã xác minh; thiết bị thu hồi từ xa', (tester) async {
     final backend = await setUpConnectEnv();
     await setScreen(tester, width: 360, height: 1100);
     backend.verificationAvailable = false;
@@ -230,16 +233,27 @@ void main() {
     await auth.addWalletSession(kTestSession);
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    await tester.tap(find.text('Tôi').last);
+    await tester.tap(find.byKey(const Key('customerTab_settings')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('cxSet_security')));
     await settle(tester);
     expect(find.byKey(const Key('verifyPhoneButton')), findsNothing);
-    expect(find.text('Máy này · thiết bị này'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('revoke_dev-2')));
+    expect(find.text('Cần Zalo OA'), findsOneWidget);
+    expect(tester.widget<CxSwitch>(find.descendant(of: find.byKey(const Key('cxOtpRow')), matching: find.byType(CxSwitch))).onChanged, isNull, reason: 'OTP chưa có (chưa mua Zalo OA)');
+    await tester.tap(find.byKey(const Key('cxDevicesRow')));
+    await settle(tester);
+    expect(find.text('Máy này (máy này)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('revoke_dev-2')));
     await settle(tester);
     expect(find.byKey(const Key('revoke_dev-2')), findsNothing);
     expect(backend.devices.any((d) => d.id == 'dev-2'), isFalse);
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('notifyZalo'))).onChanged, isNull, reason: 'chưa xác minh số thì không bật Zalo');
+    await tester.tap(find.byKey(const Key('cxBack')).last);
+    await settle(tester, frames: 12);
+    await tester.tap(find.byKey(const Key('cxBack')).last);
+    await settle(tester, frames: 12);
+    await tester.tap(find.byKey(const Key('cxSet_notify')));
+    await settle(tester);
+    expect(tester.widget<CxSwitch>(find.byKey(const Key('notifyZalo'))).onChanged, isNull, reason: 'chưa xác minh số thì không bật Zalo');
   });
 }
 

@@ -21,7 +21,11 @@ class ConnectThreadTile extends StatelessWidget {
     this.trailing,
     required this.onTap,
     this.onLongPress,
+    this.titleTag,
   });
+
+  /// Nhãn ngay sau tên (phía khách theo mẫu: "Kênh chính", "Nhóm của tôi").
+  final Widget? titleTag;
 
   final Widget avatar;
   final String title;
@@ -61,11 +65,18 @@ class ConnectThreadTile extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: p.ink),
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: p.ink),
+                                ),
+                              ),
+                              ?titleTag,
+                            ],
                           ),
                         ),
                         if (pinned) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(LucideIcons.pin, size: 14, color: p.muted)),

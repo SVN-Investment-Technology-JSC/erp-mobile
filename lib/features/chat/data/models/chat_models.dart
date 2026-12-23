@@ -452,6 +452,10 @@ class ChatReplyPreview {
   }
 }
 
+/// Chữ của tin đã TỰ XOÁ (khách SVN Connect bật "Tự xoá tin nhắn sau…"): tin mang `isDeleted` với `body` này hiện "Tin đã tự xoá" thay cho
+/// "Tin nhắn đã được thu hồi".
+const String kChatAutoDeletedText = 'Tin đã tự xoá';
+
 class ChatMessage {
   final String id;
   final String conversationId;

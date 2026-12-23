@@ -10,6 +10,7 @@ import 'package:power_quality_analysis/features/connect/data/connect_services.da
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_links.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/presentation/customer/cx_theme.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/invite_start_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_chat_thread_backend.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_info_screen.dart';
@@ -61,20 +62,21 @@ void main() {
     expect(find.byKey(const Key('inviteOpenBrowser')), findsOneWidget);
   });
 
-  testWidgets('Tài khoản: bật "Ẩn nội dung tin trong thông báo"', (tester) async {
+  testWidgets('Cài đặt › Thông báo: bật "Ẩn nội dung tin trong thông báo"', (tester) async {
     await setScreen(tester, width: 360, height: 1200);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    await tester.tap(find.text('Tôi').last);
+    await tester.tap(find.byKey(const Key('customerTab_settings')));
     await settle(tester);
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('hidePreview'))).value, isFalse);
-    await tester.ensureVisible(find.byKey(const Key('hidePreview')));
+    await tester.tap(find.byKey(const Key('cxSet_notify')));
+    await settle(tester);
+    expect(tester.widget<CxSwitch>(find.byKey(const Key('hidePreview'))).value, isFalse);
     await tester.tap(find.byKey(const Key('hidePreview')));
     await settle(tester);
     expect(backend.profile.hidePreview, isTrue);
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('hidePreview'))).value, isTrue);
+    expect(tester.widget<CxSwitch>(find.byKey(const Key('hidePreview'))).value, isTrue);
   });
 
   group('thông báo đẩy khách', () {

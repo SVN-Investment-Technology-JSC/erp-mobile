@@ -60,6 +60,10 @@ class CallService with WidgetsBindingObserver {
 
   static const String _prefsKey = 'ep_call_prefs_v1';
 
+  /// Tuỳ chọn "Đổ chuông khi có cuộc gọi đến" (Cài đặt › Cuộc gọi & họp online của khách SVN Connect): trả false thì cuộc gọi đến lúc
+  /// app đang mở chỉ hiện màn gọi, không phát chuông/rung. Null = luôn đổ chuông.
+  static bool Function()? ringInAppAllowed;
+
   /// Bộ điều khiển của người đang đăng nhập (`null` khi chưa đăng nhập).
   final ValueNotifier<CallController?> controller = ValueNotifier<CallController?>(null);
 
@@ -934,7 +938,7 @@ class CallService with WidgetsBindingObserver {
       unawaited(_coordinator.finishRinging(callId));
       // Màn trong app đã đổ chuông: tắt màn hình CallKit của cùng cuộc (nếu push VoIP đã hiện nó) để khỏi kêu hai nơi.
       unawaited(CallVoipIos.ringingInApp(callId));
-      unawaited(_ringer.start());
+      if (ringInAppAllowed?.call() != false) unawaited(_ringer.start());
     } else if (CallVoipIos.ringsViaCallKit) {
       // iPhone đã đăng ký VoIP: máy chủ đổ chuông bằng CallKit, app ở nền không hiện thêm thông báo (tránh kêu hai lần).
       unawaited(_ringer.stop());
