@@ -71,7 +71,7 @@ class _ConnectGroupMemberTreeScreenState extends State<ConnectGroupMemberTreeScr
     final branch = picked?.branch ?? false;
     final text = picked?.reason ?? '';
     if (!mounted || picked == null) return;
-    if (picked!.remove) {
+    if (picked.remove) {
       await _run(() async {
         final n = await widget.api.remove(widget.conversationId, memberType: m.type, memberId: m.id, includeBranch: branch);
         return 'Đã gỡ $n người khỏi nhóm.';

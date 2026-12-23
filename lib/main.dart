@@ -35,6 +35,7 @@ import 'app_root.dart';
 import 'core/share/incoming_share_service.dart';
 import 'features/connect/domain/connect_links.dart';
 import 'features/connect/call/connect_call_binding.dart';
+import 'features/connect/connect_customer_integration.dart';
 import 'features/auth/data/services/login_theme_service.dart';
 import 'features/connect/presentation/chat_list/connect_chat_list.dart';
 
@@ -81,6 +82,8 @@ Future<void> main() async {
   installCallChatHooks();
   // Gọi thoại/video giữa KHÁCH và nhân viên (SVN Connect): phiên cuộc gọi của khách (nút gọi ở khung chat khách có sẵn trong CustomerShell).
   CallService.customerBindingFactory = ConnectCallBinding.forActive;
+  // SVN Connect phía khách (gộp 23/12): nối các ô cắm vỏ khách (M1) với nội dung M3/M4/M7 và gắn bản thật M0 (tài khoản, sinh trắc học).
+  installConnectCustomerIntegration();
   // Cầu nối Apple Watch cục bộ (chỉ hoạt động ở bản Debug).
   DevWatchBridge.instance.init();
   // Nhận tệp / văn bản chia sẻ từ ứng dụng khác (Android Share Sheet).

@@ -103,7 +103,6 @@ Future<void> openConnectStaffThread(
         backend: backend,
         initialMessageId: initialMessageId,
         toolsInMenu: true,
-        initialMessageId: initialMessageId,
         topBanner: ConnectCaseBanner(
           item: item,
           inbox: repo,
