@@ -1,0 +1,255 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../data/api/api_connect_repositories.dart';
+import '../../data/api/connect_api_client.dart';
+import '../../data/api/connect_http.dart';
+import '../../data/api/connect_parsers.dart';
+import '../../data/api/connect_realtime.dart';
+import '../../data/connect_push_registrar.dart';
+import '../../domain/connect_models.dart';
+import '../../domain/connect_repositories.dart';
+import '../domain/personal_models.dart';
+import 'personal_api.dart';
+
+/// Nối [ConnectApiClient] với thẻ CÁ NHÂN trong [PersonalSpaceController]: trả thẻ hiện tại và làm mới bằng `auth/refresh`.
+class _PersonalAccess implements ConnectSessionAccess {
+  _PersonalAccess(this._controller);
+  final PersonalSpaceController _controller;
+
+  @override
+  CustomerSession? get active => _controller.session;
+
+  @override
+  Future<CustomerSession?> refresh(CustomerSession expired) => _controller._refreshSession(expired);
+}
+
+/// Bộ điều khiển VÙNG CÁ NHÂN: đổi thẻ tài khoản → thẻ cá nhân, giữ thẻ, làm mới, mở socket + đăng ký đẩy, tải trang chính/bạn bè,
+/// và POLL lời mời kết bạn (không có đẩy). Mọi lời gọi `chat/*` của vùng cá nhân đi qua [personalChatRepository].
+class PersonalSpaceController extends ChangeNotifier {
+  PersonalSpaceController({
+    ConnectApiClient? client,
+    Dio? dio,
+    Dio? uploadDio,
+    String? Function()? accountTokenProvider,
+    this.pollInterval = const Duration(seconds: 20),
+  }) : _accountTokenProvider = accountTokenProvider ?? _defaultAccountToken {
+    _client = client ?? ConnectApiClient(access: _PersonalAccess(this), dio: dio, uploadDio: uploadDio);
+    api = PersonalApi(_client);
+  }
+
+  /// Dùng chung để deep link / đẩy định tuyến vào vùng cá nhân mà không truyền controller khắp nơi.
+  static PersonalSpaceController? instance;
+
+  late final ConnectApiClient _client;
+  late final PersonalApi api;
+  final String? Function() _accountTokenProvider;
+  final Duration pollInterval;
+
+  CustomerSession? _session;
+  CustomerSession? get session => _session;
+
+  PersonalSpaceState _state = PersonalSpaceState.idle;
+  PersonalSpaceState get state => _state;
+
+  String? _errorMessage;
+  String? get errorMessage => _errorMessage;
+
+  ConnectPersonalHome? _home;
+  ConnectPersonalHome? get home => _home;
+
+  ConnectPersonalFriends? _friends;
+  ConnectPersonalFriends? get friends => _friends;
+
+  /// Số lời mời kết bạn đang chờ (huy hiệu trên chip "Bạn bè").
+  int get incomingCount => _home?.incomingRequests.length ?? _friends?.incoming.length ?? 0;
+
+  /// Thẻ tài khoản mặc định: thẻ danh tính (cid1) nếu có, không thì thẻ doanh nghiệp đang mở.
+  /// Tích hợp (M0) nên thay bằng thẻ TÀI KHOẢN nền tảng thật.
+  static String? _defaultAccountToken() {
+    final auth = AuthProvider.instance;
+    final id = auth?.customerVerifiedIdentity?.accessToken;
+    if (id != null && id.isNotEmpty) return id;
+    return auth?.customerSession?.accessToken;
+  }
+
+  Future<CustomerSession?>? _refreshing;
+
+  Future<CustomerSession?> _refreshSession(CustomerSession expired) {
+    return _refreshing ??= () async {
+      try {
+        final rt = expired.refreshToken;
+        if (rt == null || rt.isEmpty) return null;
+        final j = await _client.publicCall('POST', '/api/connect/v1/auth/refresh', data: {'refreshToken': rt});
+        final fresh = parseSessionResponse(j);
+        if (fresh.accessToken.isEmpty) return null;
+        _session = fresh;
+        return fresh;
+      } on ConnectApiException catch (e) {
+        if (e.network) rethrow;
+        _session = null;
+        return null;
+      } finally {
+        _refreshing = null;
+      }
+    }();
+  }
+
+  /// Đổi thẻ tài khoản lấy thẻ cá nhân (nếu chưa có). Đặt trạng thái notReady/disabled/error theo lỗi máy chủ.
+  Future<bool> ensureSession({bool force = false}) async {
+    if (!force && _session != null && !_session!.isExpired) {
+      if (_state != PersonalSpaceState.ready) _set(PersonalSpaceState.ready);
+      return true;
+    }
+    final token = _accountTokenProvider();
+    if (token == null || token.isEmpty) {
+      _errorMessage = 'Chưa đăng nhập tài khoản.';
+      _set(PersonalSpaceState.error);
+      return false;
+    }
+    _set(PersonalSpaceState.loading);
+    try {
+      final res = await PersonalApi.createSession(_client, token);
+      _session = res.session;
+      _errorMessage = null;
+      _set(PersonalSpaceState.ready);
+      instance = this;
+      unawaited(_registerPush());
+      return true;
+    } on ConnectApiException catch (e) {
+      if (e.status == 503 || e.code == PersonalErrorCode.notReady) {
+        _set(PersonalSpaceState.notReady);
+      } else if (e.status == 404 || e.code == PersonalErrorCode.disabled) {
+        _set(PersonalSpaceState.disabled);
+      } else {
+        _errorMessage = e.message ?? 'Không mở được vùng Cá nhân.';
+        _set(PersonalSpaceState.error);
+      }
+      return false;
+    }
+  }
+
+  /// Repository chat gắn thẻ CÁ NHÂN: dùng cho chat 1-1 bạn bè, nhóm cá nhân, sự kiện (toàn bộ `chat/*`).
+  ConnectChatRepository? _chatRepo;
+  ConnectChatRepository get personalChatRepository => _chatRepo ??= ApiConnectChatRepository(
+        CustomerChatTransport(
+          _client,
+          realtime: ConnectRealtime(
+            tokenProvider: () => _session?.accessToken,
+            tenantProvider: () => kPersonalTenantCode,
+          ),
+        ),
+      );
+
+  // ---- Trang chính / bạn bè ----
+
+  Future<void> loadHome() async {
+    if (!await ensureSession()) return;
+    try {
+      _home = await api.home();
+      _notify();
+    } on ConnectApiException catch (e) {
+      _handleSpaceError(e);
+    }
+  }
+
+  Future<void> loadFriends() async {
+    if (!await ensureSession()) return;
+    try {
+      _friends = await api.friends();
+      _notify();
+    } on ConnectApiException catch (e) {
+      _handleSpaceError(e);
+    }
+  }
+
+  void _handleSpaceError(ConnectApiException e) {
+    if (e.status == 503) {
+      _set(PersonalSpaceState.notReady);
+    } else if (e.status == 404 && e.code == PersonalErrorCode.disabled) {
+      _set(PersonalSpaceState.disabled);
+    }
+  }
+
+  // ---- POLL lời mời kết bạn (không có đẩy) ----
+
+  Timer? _poll;
+
+  void startPolling() {
+    _poll ??= Timer.periodic(pollInterval, (_) => unawaited(loadHome()));
+  }
+
+  void stopPolling() {
+    _poll?.cancel();
+    _poll = null;
+  }
+
+  // ---- Đẩy ----
+
+  Future<void> _registerPush() async {
+    final token = ConnectPushRegistrar.instance.lastToken;
+    if (token == null || token.isEmpty) return;
+    try {
+      await api.registerDevice(token: token, platform: Platform.isIOS ? 'ios' : 'android');
+    } catch (e) {
+      debugPrint('[Personal] register push failed: $e');
+    }
+  }
+
+  // ---- Lời mời (màn 21) ----
+
+  /// Thẻ tài khoản hiện tại (để nhận lời mời / đăng ký). Null khi chưa đăng nhập tài khoản.
+  String? get accountToken => _accountTokenProvider();
+
+  /// Xem trước lời mời cá nhân (công khai). null = mã sai/hết hạn.
+  Future<ConnectPersonalInvitePreview?> previewInvite(String code) => PersonalApi.invitePreview(_client, code);
+
+  /// Nhận lời mời cá nhân bằng thẻ TÀI KHOẢN.
+  Future<AcceptPersonalInviteResponse> acceptInvite(String code, {String? via}) async {
+    final token = accountToken;
+    if (token == null || token.isEmpty) {
+      throw const ConnectApiException(status: 401, code: 'no-account', message: 'Chưa đăng nhập tài khoản.');
+    }
+    final res = await PersonalApi.acceptInvite(_client, token, code: code, via: via);
+    // Đảm bảo có thẻ cá nhân sau khi nhận lời mời (mở vùng cá nhân).
+    unawaited(ensureSession());
+    return res;
+  }
+
+  // ---- Deep link / đẩy ----
+
+  /// Hội thoại cá nhân cần mở (từ đẩy `/ca-nhan/chat/<id>`); vỏ đọc và xoá.
+  final ValueNotifier<String?> pendingConversationId = ValueNotifier<String?>(null);
+
+  /// Mã lời mời cá nhân cần mở (từ link `/ca-nhan/moi|nhom/<mã>`).
+  final ValueNotifier<String?> pendingInviteCode = ValueNotifier<String?>(null);
+
+  /// Nhận biết một liên kết/đẩy thuộc vùng cá nhân (`tenantCode == 'ca-nhan'`).
+  static bool isPersonalTenant(String? tenantCode) => (tenantCode ?? '').toLowerCase() == kPersonalTenantCode;
+
+  bool _disposed = false;
+
+  void _set(PersonalSpaceState s) {
+    if (_state == s) return;
+    _state = s;
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    stopPolling();
+    pendingConversationId.dispose();
+    pendingInviteCode.dispose();
+    if (identical(instance, this)) instance = null;
+    super.dispose();
+  }
+}
