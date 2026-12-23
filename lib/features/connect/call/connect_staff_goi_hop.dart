@@ -178,6 +178,8 @@ class _ConnectStaffMeetingPanelState extends State<ConnectStaffMeetingPanel> {
         ),
         const SizedBox(height: 10),
         ConnectMeetingForm(
+          // Cài đặt của công ty về sau (thời lượng mặc định): dựng lại biểu mẫu.
+          key: ValueKey('form_${_settings.meetingDefaultMinutes}_${_settings.meetingMaxScheduleDays}'),
           initialSchedule: false,
           maxScheduleDays: _settings.meetingMaxScheduleDays,
           defaultMinutes: _settings.meetingDefaultMinutes,

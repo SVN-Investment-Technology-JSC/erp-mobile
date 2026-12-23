@@ -565,7 +565,12 @@ class CallController extends ChangeNotifier {
   }
 
   /// Đang xem trước / ở trong một cuộc họp bằng link.
-  bool get isMeeting => (_call?.isMeeting ?? false) || (_preview?.isMeeting ?? false) || (_preview?.call?.isMeeting ?? false);
+  bool get isMeeting =>
+      (_call?.isMeeting ?? false) ||
+      (_preview?.isMeeting ?? false) ||
+      (_preview?.call?.isMeeting ?? false) ||
+      // Đang vào phòng họp (chưa có trạng thái phòng, vd. đang chờ nhân viên mở phòng).
+      (_call == null && _phase == CallPhase.joining && _meetingCode != null);
 
   /// Tên cuộc họp (máy chủ gửi hoặc tên đã tra lúc mở link).
   String get meetingTitle {
@@ -889,7 +894,7 @@ class CallController extends ChangeNotifier {
     _connectAttempt = 0;
     _error = null;
     _ended = null;
-    _emit();
+    // Gắn cuộc họp TRƯỚC khi báo thay đổi: màn "đang vào / đang chờ nhân viên" biết đây là cuộc họp ([isMeeting]).
     if (intent.isMeeting) {
       _meetingCode = intent.meetingCode;
       _meetingTitle = intent.title;
@@ -897,6 +902,7 @@ class CallController extends ChangeNotifier {
       _meetingCode = null;
       _meetingTitle = null;
     }
+    _emit();
     CallTokenResponse? token;
     final CallAck ack;
     if (intent.isMeeting) {
