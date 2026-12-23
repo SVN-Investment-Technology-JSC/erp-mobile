@@ -1,6 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+
+import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/api/connect_w3_api.dart';
@@ -111,18 +111,18 @@ class _ConnectGroupEventCardState extends State<ConnectGroupEventCard> {
   ConnectGroupEventView? _event;
   String? _error;
   bool _busy = false;
-  Timer? _timer;
+  PollingController? _timer;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(widget.refreshEvery, (_) => _load());
+    _timer = PollingController(name: 'connect_w3_event_card', interval: widget.refreshEvery, onTick: () => _load())..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.dispose();
     super.dispose();
   }
 

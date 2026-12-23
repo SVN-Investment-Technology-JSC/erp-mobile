@@ -51,17 +51,17 @@ class W3Look {
   bool get customer => side == ConnectW3Side.customer;
 
   // Bảng màu mẫu (CONNECT_CUSTOMER_THEME).
-  static const Color blue = Color(0xFF0B5ED7);
-  static const Color tagGreenBg = Color(0xFFDCFCE7);
-  static const Color tagGreenText = Color(0xFF166534);
-  static const Color tagBlueBg = Color(0xFFDBEAFE);
-  static const Color tagBlueText = Color(0xFF1E40AF);
-  static const Color pinkBg = Color(0xFFFDF2F8);
+  static const Color blue = WebPalette.info600X0b5ed7;
+  static const Color tagGreenBg = WebPalette.success50Xdcfce7;
+  static const Color tagGreenText = WebPalette.success700X166534;
+  static const Color tagBlueBg = WebPalette.info100Xdbeafe;
+  static const Color tagBlueText = WebPalette.info700X1e40af;
+  static const Color pinkBg = WebPalette.neutral100Xfdf2f8;
   static const Color pinkBorder = Color(0xFFF9A8D4);
   static const List<(Color, Color)> avatarTones = [
-    (Color(0xFF93C5FD), Color(0xFF1E3A8A)),
-    (Color(0xFFBBF7D0), Color(0xFF14532D)),
-    (Color(0xFFFED7AA), Color(0xFF7C2D12)),
+    (WebPalette.info300X93c5fd, WebPalette.info800X1e3a8a),
+    (WebPalette.success100Xbbf7d0, WebPalette.success800X14532d),
+    (WebPalette.warning200Xfed7aa, WebPalette.warning800X7c2d12),
   ];
 
   static W3Look of(BuildContext context, ConnectW3Side side) {
@@ -74,19 +74,19 @@ class W3Look {
         onPrimary: Colors.white,
         topBg: blue,
         topFg: Colors.white,
-        bg: dark ? const Color(0xFF0B1220) : Colors.white,
-        surface: dark ? const Color(0xFF111A2B) : Colors.white,
-        text: dark ? const Color(0xFFE5E7EB) : const Color(0xFF1F2937),
-        muted: dark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280),
-        border: dark ? const Color(0xFF1F2937) : const Color(0xFFEEEEEE),
-        inputBorder: dark ? const Color(0xFF374151) : const Color(0xFFD1D5DB),
-        inputBg: dark ? const Color(0xFF1F2937) : const Color(0xFFF1F5F9),
-        cardBg: dark ? const Color(0xFF1E2A4A) : const Color(0xFFEEF2FF),
-        cardBorder: dark ? const Color(0xFF3730A3) : const Color(0xFFC7D2FE),
-        danger: const Color(0xFFDC2626),
-        success: const Color(0xFF22C55E),
-        warningBg: dark ? const Color(0xFF3B2F0B) : const Color(0xFFFEF3C7),
-        warningText: dark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+        bg: dark ? WebPalette.info950X0b1220 : Colors.white,
+        surface: dark ? WebPalette.neutral900X111a2b : Colors.white,
+        text: dark ? WebPalette.neutral200Xe5e7eb : WebPalette.neutral800X1f2937,
+        muted: dark ? WebPalette.neutral400X9ca3af : WebPalette.neutral500X6b7280,
+        border: dark ? WebPalette.neutral800X1f2937 : const Color(0xFFEEEEEE),
+        inputBorder: dark ? WebPalette.neutral700X374151 : WebPalette.neutral300Xd1d5db,
+        inputBg: dark ? WebPalette.neutral800X1f2937 : WebPalette.neutral100,
+        cardBg: dark ? WebPalette.info900X1e2a4a : WebPalette.neutral100Xeef2ff,
+        cardBorder: dark ? WebPalette.info700X3730a3 : WebPalette.info200Xc7d2fe,
+        danger: WebPalette.danger500,
+        success: WebPalette.success400X22c55e,
+        warningBg: dark ? WebPalette.primary950X3b2f0b : WebPalette.primary100Xfef3c7,
+        warningText: dark ? WebPalette.primary300Xfde68a : WebPalette.warning800X92400e,
       );
     }
     final cs = theme.colorScheme;
@@ -107,8 +107,8 @@ class W3Look {
       cardBorder: dark ? cs.outlineVariant : WebPalette.neutral200,
       danger: WebPalette.danger500,
       success: WebPalette.success500,
-      warningBg: dark ? const Color(0xFF3B2F0B) : const Color(0xFFFEF3C7),
-      warningText: dark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+      warningBg: dark ? WebPalette.primary950X3b2f0b : WebPalette.primary100Xfef3c7,
+      warningText: dark ? WebPalette.primary300Xfde68a : WebPalette.warning800X92400e,
     );
   }
 
@@ -435,7 +435,7 @@ class W3Notice extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       margin: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(color: l.warningBg, border: Border.all(color: const Color(0xFFF59E0B)), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: l.warningBg, border: Border.all(color: WebPalette.warning500), borderRadius: BorderRadius.circular(8)),
       child: DefaultTextStyle.merge(style: TextStyle(color: l.warningText, fontSize: 13.5, height: 1.35), child: child),
     );
   }

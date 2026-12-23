@@ -404,8 +404,6 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
               ChatInfoField(label: 'connect.inbox.customer.phone'.tr(), child: _phone(customer)),
               ChatInfoField(label: 'connect.inbox.info.reach'.tr(), child: ConnectReachRow(reach: customer.reach, pending: customer.pending)),
               if (customer.groupTitles.isNotEmpty) ChatInfoField(label: 'connect.inbox.customer.groups'.tr(), child: Text(customer.groupTitles.join(', '))),
-              // Phần W3 "Ai mời ai": người mời khách này, khách đã mời ai, đồng nghiệp của khách chờ duyệt (tự ẩn khi không có gì).
-              ConnectStaffInviteTrace(api: _w3, customerId: customer.id, onChanged: widget.onChanged, frame: (c) => ChatInfoField(label: 'Người mời', child: c)),
             ] else
               ChatInfoField(label: 'connect.inbox.members'.tr(), child: Text(c.participants.map((p) => p.displayName).join(', '))),
             ChatInfoField(
@@ -453,6 +451,9 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                   ],
                 ),
               ),
+            // Phần W3 "Ai mời ai": người mời khách này, khách đã mời ai, đồng nghiệp của khách chờ duyệt (tự ẩn khi không có gì).
+            if (customer != null)
+              ConnectStaffInviteTrace(api: _w3, customerId: customer.id, onChanged: widget.onChanged, frame: (c) => ChatInfoField(label: 'Người mời', child: c)),
           ],
         ),
         const SizedBox(height: 14),

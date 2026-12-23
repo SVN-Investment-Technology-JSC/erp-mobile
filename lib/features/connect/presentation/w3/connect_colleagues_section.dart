@@ -1,6 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+
+import '../../../../core/lifecycle/polling_controller.dart';
 
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
@@ -26,18 +26,18 @@ class ConnectColleaguesSection extends StatefulWidget {
 class ConnectColleaguesSectionState extends State<ConnectColleaguesSection> {
   ConnectColleaguesResponse? _data;
   String? _error;
-  Timer? _timer;
+  PollingController? _timer;
 
   @override
   void initState() {
     super.initState();
     reload();
-    _timer = Timer.periodic(widget.refreshEvery, (_) => reload());
+    _timer = PollingController(name: 'connect_w3_colleagues', interval: widget.refreshEvery, onTick: () => reload())..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.dispose();
     super.dispose();
   }
 
@@ -106,18 +106,18 @@ class ConnectColleaguePendingNotice extends StatefulWidget {
 
 class _ConnectColleaguePendingNoticeState extends State<ConnectColleaguePendingNotice> {
   MyColleagueRequestStatus? _status;
-  Timer? _timer;
+  PollingController? _timer;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(widget.refreshEvery, (_) => _load());
+    _timer = PollingController(name: 'connect_w3_colleague_pending', interval: widget.refreshEvery, onTick: () => _load())..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.dispose();
     super.dispose();
   }
 
