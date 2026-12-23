@@ -84,15 +84,21 @@ ConnectPasswordLoginResult parsePasswordLogin(Object? raw) {
   }
 }
 
+/// Lỗi máy chủ -> lỗi màn hình.
+/// - Đăng nhập (`POST auth/password`): MỌI thất bại là 401 chung (không lộ số nào có tài khoản), 429 khi quá nhanh, 5xx khi chưa sẵn sàng.
+/// - Đặt/đổi (`PUT me/password`): 400 kèm câu (mật khẩu ngắn/dài, số không hợp lệ, thiếu số, THIẾU hoặc SAI mật khẩu hiện tại), 409 số đã
+///   dùng cho tài khoản khác, 429, 503 (DB doanh nghiệp chưa cập nhật). 401 ở đây là PHIÊN hết hạn (đã thử làm mới), không phải sai mật khẩu.
 ConnectPasswordException _mapped(ConnectApiException e, {required bool login}) {
   if (e.network) return const ConnectPasswordException(ConnectPasswordError.network);
   final status = e.status ?? 0;
+  final message = (e.message ?? '').trim().isEmpty ? null : e.message!.trim();
   if (status == 429) return const ConnectPasswordException(ConnectPasswordError.rateLimited);
-  if (status >= 500) return const ConnectPasswordException(ConnectPasswordError.unavailable);
+  if (status >= 500) return ConnectPasswordException(ConnectPasswordError.unavailable, message: login || status != 503 ? null : message);
   if (login) return const ConnectPasswordException(ConnectPasswordError.invalidCredentials);
-  if (status == 409) return const ConnectPasswordException(ConnectPasswordError.phoneTaken);
-  if (status == 401 || status == 403) return const ConnectPasswordException(ConnectPasswordError.wrongCurrent);
-  return ConnectPasswordException(ConnectPasswordError.invalid, message: e.message);
+  if (status == 409) return ConnectPasswordException(ConnectPasswordError.phoneTaken, message: message);
+  if (status == 400 && message == 'Mật khẩu hiện tại không đúng.') return ConnectPasswordException(ConnectPasswordError.wrongCurrent, message: message);
+  if (status == 401) return ConnectPasswordException(ConnectPasswordError.unavailable, message: message);
+  return ConnectPasswordException(ConnectPasswordError.invalid, message: message);
 }
 
 /// Bản thật: `/api/connect/v1/me/password` (Bearer thẻ doanh nghiệp, tự làm mới khi 401) và `/api/connect/v1/auth/password` (công khai).

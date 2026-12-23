@@ -45,8 +45,16 @@ class ConnectConversationActions {
   ConnectConversationActions(this.repository);
   final ConnectChatRepository repository;
 
-  static String errorText(Object e) =>
-      e is ConnectApiException && !e.network && (e.status ?? 500) < 500 && (e.message ?? '').isNotEmpty ? e.message! : 'connect.inbox.error'.tr();
+  /// Câu của máy chủ cho lỗi 4xx; 503 ("tính năng chưa sẵn sàng", vd. DB doanh nghiệp chưa có cột tên gợi nhớ) cũng là câu thân thiện của
+  /// máy chủ. Lỗi khác (500, mạng) hiện câu chung.
+  static String errorText(Object e) {
+    if (e is! ConnectApiException || e.network) return 'connect.inbox.error'.tr();
+    final status = e.status ?? 500;
+    final message = (e.message ?? '').trim();
+    if (message.isNotEmpty && (status < 500 || status == 503)) return message;
+    if (status == 503) return 'connect.chat.feature_unavailable'.tr();
+    return 'connect.inbox.error'.tr();
+  }
 
   void _snack(ScaffoldMessengerState? m, String text, {bool error = false}) => m
     ?..hideCurrentSnackBar()

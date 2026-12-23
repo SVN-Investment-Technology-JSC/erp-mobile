@@ -169,7 +169,8 @@ abstract class ConnectChatRepository {
   /// Danh bạ khách có thể thêm vào nhóm (CHỈ tên hiển thị).
   Future<List<ConnectParticipant>> listAddableContacts(String conversationId);
   Future<void> addGroupMembers(String conversationId, List<String> participantIds);
-  Future<void> removeGroupMember(String conversationId, String participantId);
+  /// [isStaff]: người bị bớt là nhân viên (máy chủ cần đúng loại thành viên).
+  Future<void> removeGroupMember(String conversationId, String participantId, {bool isStaff = false});
   Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role);
   /// Nhường quyền trưởng nhóm (chỉ trưởng nhóm) để rời được nhóm.
   Future<void> transferGroupOwner(String conversationId, String participantId);

@@ -18,6 +18,9 @@ import 'connect_group_info_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// Mã "người gõ" ẩn danh ở dòng "đang nhập" (nhân viên mà khách chưa được biết: máy chủ gửi `actorId: null`, không tên).
+const String connectAnonymousTypingId = 'connect-typing-anonymous';
+
 /// Chọn tệp để đính kèm (thay được khi test). Trả (tên, nội dung).
 typedef ConnectFilePicker = Future<List<({String name, List<int> bytes})>> Function({required bool imagesOnly});
 
@@ -381,7 +384,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
           listener.onChanged(ChatThreadSignal(ChatThreadChange.read, actorUserId: e.participantId));
         case ConnectEventKind.typing:
           final who = e.participantId;
-          if (who != null && who != selfId) listener.onTyping(who, e.typing);
+          // Tín hiệu của chính mình (máy chủ không gửi lại, phòng hờ): bỏ qua.
+          if (who != null && who.toLowerCase() == selfId.toLowerCase()) return;
+          // Nhân viên khách chưa được biết (`actorId: null`): một "người gõ" ẩn danh, hiện "Đang soạn tin...".
+          final key = who ?? connectAnonymousTypingId;
+          _typingNames[key] = who == null ? '' : _typingName(who, e.actorType, e.actorName);
+          listener.onTyping(key, e.typing);
       }
     });
     return () {
@@ -396,6 +404,23 @@ class ConnectChatThreadBackend extends ChatThreadBackend {
   void emitTyping(bool typing) {
     unawaited(repository.sendTyping(conversationId, typing).catchError((_) {}));
   }
+
+  /// Tên người đang gõ theo mã (đã tra lúc nhận tín hiệu); rỗng = ẩn danh.
+  final Map<String, String> _typingNames = {};
+
+  /// Tra người gõ theo LOẠI + mã (`actorType` + `actorId`): thành viên hội thoại đúng loại, không thì tên máy chủ gửi kèm.
+  String _typingName(String id, String? actorType, String? serverName) {
+    final staff = actorType == null ? null : actorType == 'staff';
+    for (final p in _participants) {
+      if (p.id.toLowerCase() == id.toLowerCase() && (staff == null || p.isStaff == staff) && p.displayName.trim().isNotEmpty) return p.displayName;
+    }
+    final n = (serverName ?? '').trim();
+    if (n.isNotEmpty) return n;
+    return staff == true ? 'Nhân viên' : 'Khách';
+  }
+
+  @override
+  String? typingNameOf(String userId) => _typingNames[userId];
 
   @override
   List<ChatMember> applyRead(List<ChatMember> members, List<ChatMessage> messages, ChatThreadSignal signal) {

@@ -917,7 +917,7 @@ class MockConnectChatRepository implements ConnectChatRepository {
   });
 
   @override
-  Future<void> removeGroupMember(String conversationId, String participantId) => backend.run(_n('removeMember'), () {
+  Future<void> removeGroupMember(String conversationId, String participantId, {bool isStaff = false}) => backend.run(_n('removeMember'), () {
     final c = _conv(conversationId);
     _mustManage(c);
     final target = c.participants.firstWhere((p) => p.id == participantId);

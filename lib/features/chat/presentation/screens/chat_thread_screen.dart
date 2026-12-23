@@ -1663,6 +1663,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           // Typing indicator
           ChatTypingIndicatorBar(
             typingNames: _typingTimers.keys.map((uid) {
+              final named = _backend.typingNameOf(uid);
+              if (named != null) return named;
               final p = people.where((x) => x.id.toLowerCase() == uid.toLowerCase()).firstOrNull;
               if (p != null && p.fullName.isNotEmpty) return p.fullName;
               final resolved = UserResolver.resolveName(uid, fallback: '');

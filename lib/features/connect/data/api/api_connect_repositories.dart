@@ -587,6 +587,11 @@ class ApiConnectChatRepository implements ConnectChatRepository {
     final invite = await _activeInvite(conversationId);
     try {
       final g = parseGroupInfo(await t.call('GET', '${_conv(conversationId)}/group-info'));
+      // Vai trò THẬT (danh sách thành viên) khác vai trò hiệu lực: nhân viên có quyền quản lý nhóm được group-info báo `isOwner`/`canManage`
+      // (đổi vai trò, nhường quyền, thiết lập) nhưng chỉ trưởng nhóm thật giải tán được, và chỉ trưởng nhóm thật phải nhường quyền trước khi rời.
+      final self = t.selfId;
+      final realRole = g.roles.containsKey(self) ? g.roles[self] : (c.participants.any((p) => p.id == self) ? c.myRole : null);
+      final actualOwner = realRole == ConnectRole.owner;
       if (g.owner) {
         role = ConnectRole.owner;
       } else if (g.admin && role == ConnectRole.member) {
@@ -605,6 +610,7 @@ class ApiConnectChatRepository implements ConnectChatRepository {
         avatarVersion: c.avatarVersion,
         dissolvedAt: c.dissolvedAt,
         conversation: c.copyWith(myRole: role, groupSettings: g.settings),
+        actualOwner: actualOwner,
       );
     } on ConnectApiException {
       return ConnectGroupInfo(
@@ -651,9 +657,10 @@ class ApiConnectChatRepository implements ConnectChatRepository {
   Future<void> addGroupMembers(String conversationId, List<String> participantIds) async =>
       t.staffSide ? t.call('PATCH', 'groups/${Uri.encodeComponent(conversationId)}', data: {'addCustomerIds': participantIds}) : _na('group.addMembers');
 
+  /// `PATCH groups/:id {removeMembers: [{type, id}]}`: loại phải đúng (`staff` | `customer`), sai loại máy chủ bỏ qua mà không báo lỗi.
   @override
-  Future<void> removeGroupMember(String conversationId, String participantId) async => t.staffSide
-      ? t.call('PATCH', 'groups/${Uri.encodeComponent(conversationId)}', data: {'removeMembers': [{'type': 'customer', 'id': participantId}]})
+  Future<void> removeGroupMember(String conversationId, String participantId, {bool isStaff = false}) async => t.staffSide
+      ? t.call('PATCH', 'groups/${Uri.encodeComponent(conversationId)}', data: {'removeMembers': [{'type': isStaff ? 'staff' : 'customer', 'id': participantId}]})
       : _na('group.removeMember');
 
   @override

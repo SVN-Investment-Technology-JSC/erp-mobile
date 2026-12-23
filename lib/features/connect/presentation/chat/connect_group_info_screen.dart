@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../data/api/connect_http.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
@@ -181,8 +182,11 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
       await widget.repository.leaveGroup(widget.conversationId);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      // Trưởng nhóm phải nhường quyền trước; lỗi khác hiện đúng câu của máy chủ (không còn báo nhầm "nhường quyền").
-      if (mounted) setState(() => _error = _info?.isOwner == true ? 'connect.group.owner_leave'.tr() : ConnectConversationActions.errorText(e));
+      // Máy chủ trả 409 kèm câu rõ ràng (trưởng nhóm phải nhường quyền trước, không phải thành viên, hội thoại 1-1...): hiện đúng câu đó.
+      // Không có câu (máy chủ cũ) mà mình là trưởng nhóm thật thì nhắc nhường quyền.
+      if (!mounted) return;
+      final serverText = e is ConnectApiException && !e.network && (e.message ?? '').trim().isNotEmpty;
+      setState(() => _error = !serverText && _info?.canDissolve == true ? 'connect.group.owner_leave'.tr() : ConnectConversationActions.errorText(e));
     }
   }
 
@@ -266,6 +270,8 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     final isOwner = info.myRole == ConnectRole.owner;
     final caps = widget.repository.capabilities;
     final isOwnerCan = isOwner && caps.groupManage && live;
+    // Giải tán: chỉ trưởng nhóm THẬT (máy chủ 403 với người khác, kể cả nhân viên quản lý nhóm).
+    final canDissolve = info.canDissolve && caps.groupManage && live;
     final canManage = info.canManage && caps.groupManage && live;
     final canEditInfo = caps.groupManage && live && connectMayEditInfo(info.myRole, info.settings);
     final canAvatar = canEditInfo && caps.groupAvatar;
@@ -396,7 +402,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
               showChevron: false,
               onTap: _leave,
             ),
-            if (isOwnerCan)
+            if (canDissolve)
               ChatInfoTile(
                 key: const Key('infoDissolve'),
                 icon: LucideIcons.userX,
@@ -449,7 +455,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
               tooltip: 'connect.group.remove'.tr(),
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               icon: const Icon(LucideIcons.userMinus, size: 20, color: Colors.redAccent),
-              onPressed: () => _run(() => widget.repository.removeGroupMember(widget.conversationId, m.id)),
+              onPressed: () => _run(() => widget.repository.removeGroupMember(widget.conversationId, m.id, isStaff: m.isStaff)),
             ),
         ],
       ),

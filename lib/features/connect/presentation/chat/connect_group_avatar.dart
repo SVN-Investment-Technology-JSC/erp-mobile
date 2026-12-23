@@ -23,13 +23,19 @@ class ConnectConversationAvatar extends StatefulWidget {
   @override
   State<ConnectConversationAvatar> createState() => _ConnectConversationAvatarState();
 
-  /// URL ảnh theo (nhóm, phiên bản) dùng chung giữa các dòng/màn (danh sách vẽ lại không gọi máy chủ lại).
-  static final Map<String, Future<String?>> _urls = {};
+  /// URL ảnh theo (nhóm, phiên bản) dùng chung giữa các dòng/màn (danh sách vẽ lại không gọi máy chủ lại). URL do máy chủ ký chỉ sống
+  /// ~120 giây (`GET group-avatar`), nên chỉ dùng lại trong 90 giây rồi xin URL mới.
+  static final Map<String, ({Future<String?> url, DateTime at})> _urls = {};
+  static const Duration _urlTtl = Duration(seconds: 90);
 
   static Future<String?> _urlOf(ConnectChatRepository repo, String id, int version) {
     final key = '$id:$version';
     if (_urls.length > 300) _urls.clear();
-    return _urls[key] ??= repo.groupAvatarUrl(id).catchError((Object _) => null);
+    final cached = _urls[key];
+    if (cached != null && DateTime.now().difference(cached.at) < _urlTtl) return cached.url;
+    final url = repo.groupAvatarUrl(id).catchError((Object _) => null);
+    _urls[key] = (url: url, at: DateTime.now());
+    return url;
   }
 
   /// Đổi/gỡ ảnh: quên URL cũ của nhóm.

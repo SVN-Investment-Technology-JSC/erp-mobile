@@ -97,7 +97,8 @@ class _CustomerPasswordScreenState extends State<CustomerPasswordScreen> {
       navigator.pop(true);
     } on ConnectPasswordException catch (e) {
       if (!mounted) return;
-      final msg = e.error == ConnectPasswordError.invalid && (e.message ?? '').trim().isNotEmpty ? e.message! : connectPasswordErrorKey(e.error).tr();
+      // Máy chủ trả câu rõ ràng (400: thiếu/sai mật khẩu hiện tại, số không hợp lệ...; 409; 503): hiện đúng câu đó, không câu chung.
+      final msg = (e.message ?? '').trim().isNotEmpty ? e.message!.trim() : connectPasswordErrorKey(e.error).tr();
       setState(() {
         _busy = false;
         _error = msg;

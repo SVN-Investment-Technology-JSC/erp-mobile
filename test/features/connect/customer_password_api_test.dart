@@ -85,17 +85,35 @@ void main() {
       }
 
       expect(await put(409), ConnectPasswordError.phoneTaken);
-      expect(await put(403), ConnectPasswordError.wrongCurrent);
-      expect(await put(401), ConnectPasswordError.wrongCurrent);
+      // Máy chủ trả SAI/THIẾU mật khẩu hiện tại bằng 400 (không phải 401/403); 401 là phiên hết hạn (đã thử làm mới).
+      expect(await put(403), ConnectPasswordError.invalid);
+      expect(await put(401), ConnectPasswordError.unavailable);
       expect(await put(429), ConnectPasswordError.rateLimited);
       expect(await put(503), ConnectPasswordError.unavailable);
-      server.reply('PUT /api/connect/v1/me/password', {'statusCode': 400, 'message': 'Mật khẩu cần ít nhất 8 ký tự.'}, status: 400);
+      Future<ConnectPasswordException> put400(String message) async {
+        server.reply('PUT /api/connect/v1/me/password', {'statusCode': 400, 'message': message}, status: 400);
+        try {
+          await api.setPassword(_session, newPassword: 'matkhau123', currentPassword: 'sai');
+        } on ConnectPasswordException catch (e) {
+          return e;
+        }
+        fail('phải lỗi');
+      }
+
+      var e = await put400('Mật khẩu cần ít nhất 8 ký tự.');
+      expect((e.error, e.message), (ConnectPasswordError.invalid, 'Mật khẩu cần ít nhất 8 ký tự.'));
+      e = await put400('Mật khẩu hiện tại không đúng.');
+      expect((e.error, e.message), (ConnectPasswordError.wrongCurrent, 'Mật khẩu hiện tại không đúng.'));
+      e = await put400('Nhập mật khẩu hiện tại.');
+      expect((e.error, e.message), (ConnectPasswordError.invalid, 'Nhập mật khẩu hiện tại.'));
+      e = await put400('Nhập số điện thoại dùng để đăng nhập.');
+      expect((e.error, e.message), (ConnectPasswordError.invalid, 'Nhập số điện thoại dùng để đăng nhập.'));
+      server.reply('PUT /api/connect/v1/me/password', {'statusCode': 503, 'message': 'Tính năng đăng nhập bằng mật khẩu chưa sẵn sàng.'}, status: 503);
       try {
-        await api.setPassword(_session, newPassword: 'x');
+        await api.setPassword(_session, newPassword: 'matkhau123');
         fail('phải lỗi');
       } on ConnectPasswordException catch (e) {
-        expect(e.error, ConnectPasswordError.invalid);
-        expect(e.message, 'Mật khẩu cần ít nhất 8 ký tự.');
+        expect((e.error, e.message), (ConnectPasswordError.unavailable, 'Tính năng đăng nhập bằng mật khẩu chưa sẵn sàng.'));
       }
       server.offline = true;
       expect(await _errorOf(() => api.setPassword(_session, newPassword: 'matkhau123')), ConnectPasswordError.network);

@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_composer_extras.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/sheets/group_board_screens.dart';
 import 'package:power_quality_analysis/features/connect/data/api/api_connect_repositories.dart';
@@ -22,6 +24,7 @@ import 'package:power_quality_analysis/features/connect/presentation/chat/connec
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_info_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_chat_list.dart';
+import 'package:power_quality_analysis/features/connect/presentation/connect_list_tile.dart';
 
 import 'connect_test_support.dart';
 
@@ -51,6 +54,8 @@ class _FakeTransport implements ConnectChatTransport {
   Stream<ConnectEvent> events() => _events.stream;
   @override
   void emit(String event, Object data) => emitted.add((event, data));
+
+  void push(ConnectEvent e) => _events.add(e);
 }
 
 Map<String, dynamic> _conv({String id = 'c1', String kind = 'direct', Map<String, dynamic> extra = const {}}) => {
@@ -113,6 +118,42 @@ void main() {
         {'event': 'connect.typing', 'data': {'conversationId': 'c1', 'customerId': 'k1', 'typing': true}},
       ])!;
       expect((e.kind, e.conversationId, e.participantId, e.typing), (ConnectEventKind.typing, 'c1', 'k1', true));
+    });
+
+    test('tín hiệu "đang nhập" theo `ConnectTypingSignal` của máy chủ: khách, nhân viên có tên, nhân viên khách chưa biết (actorId null)', () {
+      ConnectEvent of(Map<String, dynamic> data) => connectEventFromSignal(connectTypingEvent, [
+        {'event': 'connect.typing', 'data': data},
+      ])!;
+      var e = of({'conversationId': 'c1', 'actorType': 'customer', 'actorId': 'k1', 'customerId': 'k1', 'name': 'Khách Một', 'typing': true});
+      expect((e.participantId, e.actorType, e.actorName), ('k1', 'customer', 'Khách Một'));
+      e = of({'conversationId': 'c1', 'actorType': 'staff', 'actorId': 's1', 'customerId': null, 'name': 'Chị Lan', 'typing': true});
+      expect((e.participantId, e.actorType, e.actorName), ('s1', 'staff', 'Chị Lan'));
+      e = of({'conversationId': 'c1', 'actorType': 'staff', 'actorId': null, 'customerId': null, 'name': '', 'typing': true});
+      expect((e.participantId, e.actorType, e.actorName), (null, 'staff', null), reason: 'không lộ ai: không lấy mã từ trường khác');
+      e = of({'conversationId': 'c1', 'customerId': 'k2', 'name': '', 'typing': true});
+      expect((e.participantId, e.actorType), ('k2', 'customer'), reason: 'máy chủ cũ: người gõ là khách');
+    });
+
+    test('tin hệ thống giải tán nhóm: xem trước không kèm "Bạn:"; thiếu câu thì dựng theo `systemEvent`', () {
+      final g = parseConversation(
+        _conv(id: 'g1', kind: 'group', extra: {
+          'lastMessage': {'id': 'm9', 'senderId': 'me', 'kind': 'system', 'excerpt': 'Tôi đã giải tán nhóm', 'systemEvent': {'type': 'group.dissolved'}, 'createdAt': '2026-12-23T00:00:00Z'},
+          'dissolvedAt': '2026-12-23T00:00:00Z',
+        }),
+        selfId: 'me',
+      );
+      expect(g.lastMessage?.isSystem, isTrue);
+      expect(connectPreviewText(g, selfId: 'me'), 'Tôi đã giải tán nhóm');
+      final m = parseMessage({'id': 'm9', 'senderId': 'k1', 'kind': 'system', 'body': '', 'systemEvent': {'type': connectGroupDissolvedSystemEvent}, 'createdAt': '2026-12-23T00:00:00Z'});
+      expect((m.isSystem, m.body), (true, 'Nhóm đã được giải tán'));
+      expect(connectMessageToChat(m).kind, 'system');
+    });
+
+    test('lỗi máy chủ: 4xx và 503 (tính năng chưa sẵn sàng) hiện đúng câu máy chủ; 500/mạng hiện câu chung', () {
+      expect(ConnectConversationActions.errorText(const ConnectApiException(status: 409, message: 'Bạn đang là trưởng nhóm: hãy nhường quyền')), 'Bạn đang là trưởng nhóm: hãy nhường quyền');
+      expect(ConnectConversationActions.errorText(const ConnectApiException(status: 503, message: 'Tính năng này chưa sẵn sàng')), 'Tính năng này chưa sẵn sàng');
+      expect(ConnectConversationActions.errorText(const ConnectApiException(status: 500, message: 'lỗi nội bộ')), isNot('lỗi nội bộ'));
+      expect(ConnectConversationActions.errorText(const ConnectApiException(network: true, message: 'x')), isNot('x'));
     });
 
     test('xếp danh sách khách: ghim lên đầu (ghim sau đứng trên), còn lại theo tin mới nhất; tìm theo tên gợi nhớ; chưa đọc bỏ hội thoại đang tắt', () {
@@ -243,6 +284,76 @@ void main() {
       final paths = t.calls.map((c) => '${c.$1} ${c.$2}').toList();
       expect(paths, containsAll(['POST chat/conversations/g1/join-requests/k9/approve', 'POST chat/conversations/g1/join-requests/k8/reject', 'DELETE chat/conversations/g1/group-avatar']));
       expect(t.calls.firstWhere((c) => c.$2 == 'chat/conversations/g1/group-avatar' && c.$1 == 'PUT').$3, {'attachmentId': 'att-1'});
+    });
+
+    test('giải tán chỉ trưởng nhóm THẬT: nhân viên quản lý nhóm (group-info isOwner) vẫn đổi vai trò được nhưng không thấy nút giải tán', () async {
+      final t = _FakeTransport();
+      final repo = ApiConnectChatRepository(t, linkStore: ConnectGroupLinkStore(persist: false));
+      t.replies['GET invitations'] = (_) => [];
+      t.replies['GET chat/conversations/g1'] = (_) => {
+        ..._conv(id: 'g1', kind: 'group'),
+        'myRole': null,
+        'people': [
+          {'id': 'own', 'type': 'staff', 'displayName': 'Trưởng nhóm'},
+          {'id': 'k1', 'type': 'customer', 'displayName': 'Khách Một'},
+        ],
+      };
+      t.replies['GET chat/conversations/g1/group-info'] = (_) => {
+        'settings': {},
+        'members': [
+          {'userId': 'own', 'type': 'staff', 'role': 'owner'},
+          {'userId': 'k1', 'type': 'customer', 'role': 'member'},
+        ],
+        'joinRequests': [],
+        'canManage': true,
+        'isOwner': true,
+      };
+      var info = await repo.getGroup('g1');
+      expect((info.myRole, info.isOwner, info.canManage, info.canDissolve), (ConnectRole.owner, true, true, false));
+      t.replies['GET chat/conversations/g1/group-info'] = (_) => {
+        'settings': {},
+        'members': [
+          {'userId': 'me', 'type': 'staff', 'role': 'owner'},
+        ],
+        'canManage': true,
+        'isOwner': true,
+      };
+      info = await repo.getGroup('g1');
+      expect(info.canDissolve, isTrue);
+    });
+
+    test('bớt thành viên nhóm gửi đúng loại (nhân viên / khách) như `PATCH groups/:id removeMembers`', () async {
+      final t = _FakeTransport();
+      final repo = ApiConnectChatRepository(t, linkStore: ConnectGroupLinkStore(persist: false));
+      await repo.removeGroupMember('g1', 's2', isStaff: true);
+      await repo.removeGroupMember('g1', 'k1');
+      expect(t.calls.map((c) => '${c.$1} ${c.$2}'), ['PATCH groups/g1', 'PATCH groups/g1']);
+      expect(t.calls[0].$3, {'removeMembers': [{'type': 'staff', 'id': 's2'}]});
+      expect(t.calls[1].$3, {'removeMembers': [{'type': 'customer', 'id': 'k1'}]});
+    });
+
+    test('khung chat khách: "đang nhập" của nhân viên hiện tên (thành viên đúng loại hoặc tên máy chủ gửi), ẩn danh -> "Đang soạn tin", bỏ tín hiệu của mình', () async {
+      final t = _FakeTransport(staffSide: false);
+      final repo = ApiConnectChatRepository(t, linkStore: ConnectGroupLinkStore(persist: false));
+      final b = ConnectChatThreadBackend(
+        repository: repo,
+        conversationId: 'c1',
+        title: 'Chị Lan',
+        selfId: 'me',
+        participants: const [ConnectParticipant(id: 's1', displayName: 'Chị Lan', isStaff: true)],
+      );
+      final got = <String>[];
+      final off = b.subscribe(ChatThreadListener(onChanged: (_) {}, onTyping: (uid, typing) => got.add(uid), onReconnected: () {}));
+      t.push(const ConnectEvent(ConnectEventKind.typing, conversationId: 'c1', participantId: 's1', typing: true, actorType: 'staff', actorName: 'Lan'));
+      t.push(const ConnectEvent(ConnectEventKind.typing, conversationId: 'c1', typing: true, actorType: 'staff'));
+      t.push(const ConnectEvent(ConnectEventKind.typing, conversationId: 'c1', participantId: 's2', typing: true, actorType: 'staff', actorName: 'Anh Tuấn'));
+      t.push(const ConnectEvent(ConnectEventKind.typing, conversationId: 'c1', participantId: 'me', typing: true, actorType: 'customer'));
+      t.push(const ConnectEvent(ConnectEventKind.typing, conversationId: 'c2', participantId: 's1', typing: true, actorType: 'staff'));
+      await Future<void>.delayed(Duration.zero);
+      expect(got, ['s1', connectAnonymousTypingId, 's2']);
+      expect((b.typingNameOf('s1'), b.typingNameOf(connectAnonymousTypingId), b.typingNameOf('s2')), ('Chị Lan', '', 'Anh Tuấn'));
+      off();
+      b.dispose();
     });
 
     test('link mời nhóm được nhớ: tạo xong mở lại vẫn thấy (GET invitations + bộ nhớ máy); tạo ở máy khác chỉ biết đuôi; thu hồi mọi link còn hiệu lực', () async {
@@ -461,6 +572,18 @@ void main() {
       await settle(tester, frames: 10);
       expect(backend.tenant('demo').conversations['conv-direct']!.pinned, isTrue);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('dòng "đang nhập": có tên -> "<tên> đang nhập..."; nhân viên ẩn danh -> "Đang soạn tin..."', (tester) async {
+      Future<void> show(List<String> names) => tester.pumpWidget(MaterialApp(home: Scaffold(body: ChatTypingIndicatorBar(typingNames: names))));
+      await show(['Chị Lan']);
+      expect(find.text('Chị Lan đang nhập...'), findsOneWidget);
+      await show(['']);
+      expect(find.text('Đang soạn tin...'), findsOneWidget);
+      await show(['Chị Lan', '']);
+      expect(find.text('Chị Lan và 1 người khác đang nhập...'), findsOneWidget);
+      await show(['Chị Lan', 'Anh Tuấn']);
+      expect(find.text('Chị Lan và Anh Tuấn đang nhập...'), findsOneWidget);
     });
 
     testWidgets('khung chat: nhóm đã giải tán khoá ô soạn; đổi tên gợi nhớ cập nhật đầu khung', (tester) async {

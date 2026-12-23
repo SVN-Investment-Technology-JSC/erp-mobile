@@ -16,8 +16,20 @@ ConnectEvent? connectEventFromSignal(String event, Object? payload, {String? ten
   final conv = str(j['conversationId']);
   if (conv == null) return null;
   if (event == connectTypingEvent) {
-    final who = str(j['actorId']) ?? str(j['participantId']) ?? str(j['customerId']) ?? str(j['staffUserId']) ?? str(j['userId']);
-    return ConnectEvent(ConnectEventKind.typing, conversationId: conv, participantId: who, typing: j['typing'] != false, tenantCode: tenantCode);
+    // `ConnectTypingSignal {conversationId, actorType, actorId, customerId, name, typing}`. `actorId: null` (nhân viên mà khách chưa được biết)
+    // là CỐ Ý không lộ ai: không lấy mã từ trường khác. Máy chủ cũ không có `actorType`/`actorId`: người gõ là khách (`customerId`).
+    final hasActor = j.containsKey('actorId') || j.containsKey('actorType');
+    final who = hasActor ? str(j['actorId']) : (str(j['participantId']) ?? str(j['customerId']) ?? str(j['staffUserId']) ?? str(j['userId']));
+    final type = str(j['actorType']) ?? (hasActor ? null : 'customer');
+    return ConnectEvent(
+      ConnectEventKind.typing,
+      conversationId: conv,
+      participantId: who,
+      typing: j['typing'] != false,
+      tenantCode: tenantCode,
+      actorType: type,
+      actorName: str(j['name']),
+    );
   }
   if (event != 'connect.customer.changed' && event != 'connect.staff.changed') return null;
   final kind = switch (j['change']?.toString()) {

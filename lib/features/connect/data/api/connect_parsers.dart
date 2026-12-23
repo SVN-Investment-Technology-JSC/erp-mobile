@@ -21,6 +21,18 @@ ConnectAttachment parseAttachment(Object? raw) {
   );
 }
 
+/// `systemEvent.type` của tin hệ thống khi trưởng nhóm giải tán nhóm (web `CONNECT_GROUP_DISSOLVED_SYSTEM_EVENT`).
+const String connectGroupDissolvedSystemEvent = 'group.dissolved';
+
+/// Nội dung tin hệ thống: máy chủ ghi sẵn câu (`<tên> đã giải tán nhóm`) vào `body`; thiếu thì dựng câu theo loại sự kiện.
+String _systemBody(Map<String, dynamic> j, String? body) {
+  if (body != null && body.trim().isNotEmpty) return body;
+  if (j['kind'] != 'system') return body ?? '';
+  final type = str(asMap(j['systemEvent'])['type']);
+  if (type == connectGroupDissolvedSystemEvent) return 'Nhóm đã được giải tán';
+  return body ?? '';
+}
+
 ConnectMessage parseMessage(Object? raw) {
   final j = asMap(raw);
   final reply = j['replyTo'] is Map ? asMap(j['replyTo']) : null;
@@ -36,7 +48,7 @@ ConnectMessage parseMessage(Object? raw) {
     id: str(j['id']) ?? '',
     conversationId: str(j['conversationId']) ?? '',
     senderId: str(j['senderId']) ?? '',
-    body: str(j['body']) ?? '',
+    body: _systemBody(j, str(j['body'])),
     createdAt: created,
     updatedAt: date(j['updatedAt']),
     attachments: [for (final a in asList(j['attachments'])) parseAttachment(a)],
@@ -115,9 +127,11 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
             id: str(lm['id']) ?? '',
             conversationId: str(j['id']) ?? '',
             senderId: str(lm['senderId']) ?? '',
-            body: lm['isDeleted'] == true ? '' : (str(lm['excerpt']) ?? ''),
+            body: lm['isDeleted'] == true ? '' : _systemBody(lm, str(lm['excerpt'])),
             createdAt: date(lm['createdAt']) ?? lastAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
             isDeleted: lm['isDeleted'] == true,
+            // Tin hệ thống (vd. "<tên> đã giải tán nhóm"): xem trước không kèm "Bạn:" / tên người gửi.
+            isSystem: lm['kind'] == 'system',
             attachments: (lm['attachmentCount'] is num && (lm['attachmentCount'] as num) > 0)
                 ? [ConnectAttachment(id: '', fileName: '', contentType: lm['hasImage'] == true ? 'image/*' : 'application/octet-stream', isImage: lm['hasImage'] == true)]
                 : const [],

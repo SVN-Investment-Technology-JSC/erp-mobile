@@ -704,11 +704,19 @@ class ConnectGroupInfo {
     this.avatarVersion,
     this.dissolvedAt,
     this.conversation,
+    this.actualOwner,
   });
   final String id;
   final String title;
   final List<ConnectParticipant> members;
+
+  /// Vai trò HIỆU LỰC để vẽ nút: nhân viên có quyền quản lý nhóm (`connect.group.manage`) được máy chủ coi như trưởng nhóm khi
+  /// đổi vai trò/nhường quyền/thiết lập (group-info `isOwner`), dù không phải trưởng nhóm thật.
   final ConnectRole myRole;
+
+  /// Mình có đúng là TRƯỞNG NHÓM trong danh sách thành viên không (vai trò thật, không phải quyền quản lý nhóm của nhân viên);
+  /// null = nguồn không phân biệt được (dùng [myRole]). Giải tán nhóm và luật "trưởng nhóm phải nhường quyền trước khi rời" theo vai trò thật.
+  final bool? actualOwner;
   final String? inviteLink;
 
   /// Link mời đang hiệu lực (kể cả khi không biết chữ link vì tạo ở máy khác).
@@ -724,6 +732,24 @@ class ConnectGroupInfo {
   bool get canManage => myRole == ConnectRole.owner || myRole == ConnectRole.deputy;
   bool get isOwner => myRole == ConnectRole.owner;
   bool get isDissolved => dissolvedAt != null;
+
+  /// Chỉ TRƯỞNG NHÓM THẬT giải tán được (máy chủ trả 403 cho người khác, kể cả nhân viên quản lý nhóm).
+  bool get canDissolve => actualOwner ?? (myRole == ConnectRole.owner);
+
+  ConnectGroupInfo copyWith({ConnectGroupSettings? settings}) => ConnectGroupInfo(
+    id: id,
+    title: title,
+    members: members,
+    myRole: myRole,
+    inviteLink: inviteLink,
+    invite: invite,
+    settings: settings ?? this.settings,
+    joinRequests: joinRequests,
+    avatarVersion: avatarVersion,
+    dissolvedAt: dissolvedAt,
+    conversation: conversation,
+    actualOwner: actualOwner,
+  );
 }
 
 class ConnectReminder {
@@ -738,12 +764,20 @@ class ConnectReminder {
 enum ConnectEventKind { message, read, typing, conversation }
 
 class ConnectEvent {
-  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode});
+  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode, this.actorType, this.actorName});
   final ConnectEventKind kind;
   final String conversationId;
   final String? messageId;
+
+  /// Người gây ra sự kiện (đang nhập: `actorId` của `ConnectTypingSignal`). Null khi nhân viên gõ mà khách chưa được biết nhân viên đó.
   final String? participantId;
   final bool typing;
+
+  /// Đang nhập: `'customer'` | `'staff'` (máy chủ cũ không gửi = khách).
+  final String? actorType;
+
+  /// Đang nhập: tên người gõ máy chủ gửi kèm (rỗng/null khi không được lộ).
+  final String? actorName;
 
   /// Doanh nghiệp phát sinh sự kiện (lọc theo doanh nghiệp đang mở, không lẫn).
   final String? tenantCode;

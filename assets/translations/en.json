@@ -13171,6 +13171,7 @@
   "connect.chat.delete_body": "Hide \"{name}\" and clear its history on your side? Others still see it as usual.",
   "connect.chat.delete_confirm": "Delete conversation",
   "connect.chat.deleted": "Conversation \"{name}\" deleted",
+  "connect.chat.feature_unavailable": "This feature isn't available for your company yet. Please try again later.",
   "connect.chat.hidden": "Conversation \"{name}\" hidden",
   "connect.chat.hide_title": "Hide this conversation?",
   "connect.chat.hide_confirm": "Hide",

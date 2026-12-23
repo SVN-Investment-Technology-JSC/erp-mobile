@@ -167,6 +167,10 @@ abstract class ChatThreadBackend {
   /// Báo "đang nhập".
   void emitTyping(bool typing);
 
+  /// Tên hiện ở dòng "… đang nhập" cho mã người gõ [userId] (nguồn biết tên kèm tín hiệu); null là để khung chat tự tra.
+  /// Chuỗi RỖNG = người gõ không được lộ tên (kênh khách: nhân viên khách chưa biết) — khung chat hiện "Đang soạn tin...".
+  String? typingNameOf(String userId) => null;
+
   /// Cập nhật mốc đọc theo tín hiệu `read`; mặc định không đổi.
   List<ChatMember> applyRead(List<ChatMember> members, List<ChatMessage> messages, ChatThreadSignal signal) => members;
 

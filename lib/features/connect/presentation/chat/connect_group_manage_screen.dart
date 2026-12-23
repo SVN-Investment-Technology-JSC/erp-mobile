@@ -57,7 +57,7 @@ class _ConnectGroupManageScreenState extends State<ConnectGroupManageScreen> {
 
   Future<void> _setting(String key, bool value) => _run(() async {
     final s = await widget.repository.updateGroupSettings(_id, {key: value});
-    if (mounted) setState(() => _info = ConnectGroupInfo(id: _info.id, title: _info.title, members: _info.members, myRole: _info.myRole, inviteLink: _info.inviteLink, invite: _info.invite, settings: s, joinRequests: _info.joinRequests, avatarVersion: _info.avatarVersion, dissolvedAt: _info.dissolvedAt, conversation: _info.conversation));
+    if (mounted) setState(() => _info = _info.copyWith(settings: s));
   });
 
   Future<void> _dissolve() async {
@@ -200,7 +200,7 @@ class _ConnectGroupManageScreenState extends State<ConnectGroupManageScreen> {
                 ),
             ]),
           ],
-          if (_info.isOwner && !_info.isDissolved) ...[
+          if (_info.canDissolve && !_info.isDissolved) ...[
             _label('connect.group.role.owner'.tr()),
             _card([
               ListTile(

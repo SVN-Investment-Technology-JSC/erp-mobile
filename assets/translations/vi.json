@@ -13171,6 +13171,7 @@
   "connect.chat.delete_body": "Ẩn và xóa toàn bộ lịch sử \"{name}\" phía bạn? Người khác vẫn xem được bình thường.",
   "connect.chat.delete_confirm": "Xóa hội thoại",
   "connect.chat.deleted": "Đã xóa hội thoại \"{name}\"",
+  "connect.chat.feature_unavailable": "Tính năng này chưa sẵn sàng cho doanh nghiệp của bạn. Vui lòng thử lại sau.",
   "connect.chat.hidden": "Đã ẩn hội thoại \"{name}\"",
   "connect.chat.hide_title": "Ẩn trò chuyện này?",
   "connect.chat.hide_confirm": "Ẩn",
