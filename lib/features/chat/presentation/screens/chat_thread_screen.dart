@@ -139,10 +139,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   Timer? _stopTypingTimer;
   bool _showEmoji = false;
 
-  // Tin nhắn thoại (nhấn giữ 🎤): máy trạng thái ghi âm, cờ "vuốt để huỷ" và đồng hồ đếm giây.
+  // Tin nhắn thoại (nhấn giữ 🎤): máy trạng thái ghi âm, cờ "vuốt để huỷ" và đồng hồ đếm giây (PollingController, không Timer trần).
   VoiceRecorderController? _voice;
   bool _voiceWillCancel = false;
-  Timer? _voiceTick;
+  PollingController? _voiceTick;
 
   // Nhãn dán: gợi ý khi gõ đúng một emoji / từ khoá ngắn, gõ tắt (`:)`) đổi thành emoji.
   ChatStickerCatalog? _stickerCatalog;
@@ -738,17 +738,21 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (!mounted) return;
     final v = _voice;
     if (v != null && v.isRecording) {
-      _voiceTick ??= Timer.periodic(const Duration(milliseconds: 200), (_) {
-        final c = _voice;
-        if (!mounted || c == null || !c.isRecording) return;
-        if (c.reachedLimit) {
-          unawaited(_endVoice(forceSend: true));
-          return;
-        }
-        setState(() {});
-      });
+      (_voiceTick ??= PollingController(
+        name: 'chat_voice_timer',
+        interval: const Duration(seconds: 1),
+        onTick: () {
+          final c = _voice;
+          if (!mounted || c == null || !c.isRecording) return;
+          if (c.reachedLimit) {
+            unawaited(_endVoice(forceSend: true));
+            return;
+          }
+          setState(() {});
+        },
+      )).start();
     } else {
-      _voiceTick?.cancel();
+      _voiceTick?.dispose();
       _voiceTick = null;
     }
     setState(() {});
@@ -1638,7 +1642,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _reloadTimer?.cancel();
     _stopTypingTimer?.cancel();
     _flashTimer?.cancel();
-    _voiceTick?.cancel();
+    _voiceTick?.dispose();
     _voice?.removeListener(_onVoicePhaseChanged);
     _voice?.dispose();
     for (final t in _typingTimers.values) {
