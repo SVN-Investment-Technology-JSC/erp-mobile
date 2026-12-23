@@ -66,6 +66,14 @@ class PersonalSpaceController extends ChangeNotifier {
   ConnectPersonalFriends? _friends;
   ConnectPersonalFriends? get friends => _friends;
 
+  ConnectPersonalSettings _settings = const ConnectPersonalSettings();
+
+  /// Cài đặt vùng cá nhân từ máy chủ (gọi bật/tắt, trần nhóm). Lấy khi đổi thẻ (`POST personal/session`).
+  ConnectPersonalSettings get settings => _settings;
+
+  /// Vùng cá nhân có bật gọi cá nhân/nhóm không (quyết định hiện nút gọi trong khung chat cá nhân).
+  bool get callsEnabled => _settings.callsEnabled;
+
   /// Số lời mời kết bạn đang chờ (huy hiệu trên chip "Bạn bè").
   int get incomingCount => _home?.incomingRequests.length ?? _friends?.incoming.length ?? 0;
 
@@ -116,6 +124,7 @@ class PersonalSpaceController extends ChangeNotifier {
     try {
       final res = await PersonalApi.createSession(_client, token);
       _session = res.session;
+      _settings = res.settings;
       _errorMessage = null;
       _set(PersonalSpaceState.ready);
       instance = this;
@@ -145,6 +154,15 @@ class PersonalSpaceController extends ChangeNotifier {
           ),
         ),
       );
+
+  // ---- Cuộc gọi vùng cá nhân (dùng chung hạ tầng call với thẻ CÁ NHÂN) ----
+
+  /// Gửi REST cuộc gọi (`/api/connect/v1/calls/...`) bằng thẻ cá nhân. Bỏ qua [tenant] (vùng cá nhân chỉ một thẻ) — giữ đúng
+  /// chữ ký [ConnectCallSend] để [ConnectCustomerCallApi] dùng lại y hệt cuộc gọi khách của doanh nghiệp.
+  Future<dynamic> callApiSend(String tenant, String method, String path, {Object? data}) => _client.call(method, path, data: data);
+
+  /// Gửi REST cổng gọi/họp (`/api/connect/v1/...`, gồm `me/call-prefs`, `.../call-candidates`) bằng thẻ cá nhân. Chữ ký [ConnectGoiHopSend].
+  Future<dynamic> goiHopSend(String method, String path, {Object? data, Map<String, dynamic>? query}) => _client.call(method, path, data: data, query: query);
 
   // ---- Trang chính / bạn bè ----
 

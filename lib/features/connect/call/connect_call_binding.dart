@@ -11,6 +11,7 @@ import '../../call/domain/call_models.dart';
 import '../../call/domain/call_telemetry.dart';
 import '../data/connect_services.dart';
 import '../domain/connect_models.dart';
+import '../personal/data/personal_space_controller.dart';
 import 'connect_call_api.dart';
 import 'connect_call_log.dart';
 
@@ -99,6 +100,25 @@ class ConnectCallBinding extends CallBinding {
         tenants: () => [for (final w in AuthProvider.instance?.customerWallet ?? const <CustomerSession>[]) w.tenantCode],
       ),
       switchTenant: (code) async => AuthProvider.instance?.setActiveWorkspace(code),
+    );
+  }
+
+  /// Dựng phiên cuộc gọi cho VÙNG CÁ NHÂN (thẻ `cx1` cá nhân, tenant `ca-nhan`): cùng hợp đồng `/api/connect/v1/calls` như gọi nhóm
+  /// khách, chỉ khác thẻ + socket dùng thẻ cá nhân. Null khi chưa mở vùng cá nhân / chế độ giả lập / kênh khách tắt.
+  static ConnectCallBinding? forPersonal() {
+    final controller = PersonalSpaceController.instance;
+    final s = controller?.session;
+    if (controller == null || s == null || !AppEnvironment.connectStaffEnabled || AppEnvironment.connectUseMock) return null;
+    return ConnectCallBinding(
+      session: s,
+      wallet: [s],
+      connectApi: ConnectCustomerCallApi(
+        tenantCode: s.tenantCode,
+        send: controller.callApiSend,
+        tenants: () => [s.tenantCode],
+      ),
+      // Vùng cá nhân chỉ một "doanh nghiệp" ẩn: không chuyển doanh nghiệp.
+      switchTenant: (_) async {},
     );
   }
 

@@ -5,6 +5,8 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../data/api/connect_http.dart';
 import '../data/api/staff_connect_api.dart';
 import '../data/connect_services.dart';
+import '../personal/data/personal_space_controller.dart';
+import '../personal/domain/personal_models.dart';
 import 'connect_goi_hop.dart';
 
 /// Gửi một lời gọi REST (thay được khi test): [path] tuyệt đối với khách (`/api/connect/v1/...`), tương đối `.../connect/` với nhân viên.
@@ -165,6 +167,12 @@ class ConnectGoiHop {
     final override = customerOverride;
     if (override != null) return override(code);
     if (!_real) return null;
+    // Vùng CÁ NHÂN (`ca-nhan`): cổng gọi/họp (người mời thêm, "Nhận cuộc gọi đến") gửi bằng thẻ cá nhân, không phải thẻ doanh nghiệp.
+    if (code == kPersonalTenantCode) {
+      final personal = PersonalSpaceController.instance;
+      if (personal == null) return null;
+      return _customers[code] ??= ConnectCustomerGoiHopApi(tenantCode: code, send: personal.goiHopSend);
+    }
     return _customers[code] ??= ConnectCustomerGoiHopApi(
       tenantCode: code,
       send: (method, path, {data, query}) => (ConnectServices.instance..ensureReady()).customerClientFor(code).call(method, path, data: data, query: query),

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../features/notifications/data/services/notification_router.dart';
+import '../../call/connect_call_binding.dart';
+import '../../call/connect_call_buttons.dart';
+import '../../../call/presentation/call_service.dart';
 import '../../data/api/connect_http.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../domain/connect_models.dart';
@@ -49,25 +53,8 @@ class PersonalRelayNotice extends StatelessWidget {
   }
 }
 
-/// Ghi chú "Gọi trong vùng cá nhân sắp có" (vùng cá nhân chưa có gọi khách ↔ khách — xem báo cáo W7 mục 8).
-class PersonalCallsSoonNote extends StatelessWidget {
-  const PersonalCallsSoonNote({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = ConnectPalette.of(context);
-    return Tooltip(
-      message: 'Gọi trong vùng cá nhân sắp có',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Icon(LucideIcons.phoneOff, size: 18, color: p.muted),
-      ),
-    );
-  }
-}
-
 /// Mở khung chat của một hội thoại CÁ NHÂN (nhóm cá nhân hoặc chat bạn bè). Dùng repository gắn thẻ cá nhân.
-/// KHÔNG có nút gọi (vùng cá nhân chưa hỗ trợ gọi khách ↔ khách).
+/// Khi vùng cá nhân bật gọi (`settings.callsEnabled`): hiện nút gọi thoại/video và gắn phiên gọi vùng cá nhân (thẻ cá nhân) suốt lúc mở khung.
 Future<void> openPersonalConversation(
   BuildContext context,
   PersonalSpaceController controller,
@@ -101,6 +88,13 @@ Future<void> openPersonalConversation(
       );
   final navigator = Navigator.of(context);
   final title = c.displayTitle.isEmpty ? (fallbackTitle ?? '') : c.displayTitle;
+  // Gọi vùng cá nhân (W7 đợt mẫu): bật khi máy chủ cho (`settings.callsEnabled`). Gắn phiên gọi dùng thẻ CÁ NHÂN suốt lúc mở khung,
+  // đóng khung thì trả phiên về doanh nghiệp đang mở (không đổi nếu đang dở cuộc gọi).
+  final personalBinding = controller.callsEnabled ? ConnectCallBinding.forPersonal() : null;
+  final callsOn = personalBinding != null;
+  if (callsOn) {
+    CallService.instance.attachCustomer(personalBinding, navigatorKey: NotificationRouter.navigatorKey);
+  }
   final backend = ConnectChatThreadBackend(
     repository: repo,
     conversationId: c.id,
@@ -143,11 +137,17 @@ Future<void> openPersonalConversation(
         toolsInMenu: true,
         // Cam kết "tệp/ảnh chỉ lưu điện thoại" ở đầu mọi khung chat cá nhân.
         topBanner: const PersonalRelayNotice(),
-        // Vùng cá nhân: KHÔNG có nút gọi (xem W7 mục 8).
-        trailingActions: const [],
+        // Gọi thoại/video vùng cá nhân (thẻ cá nhân). 1-1 bạn bè vẫn dùng biểu diễn cuộc gọi nhóm ở máy chủ (chỉ là chữ trên thẻ).
+        trailingActions: callsOn
+            ? personalConnectCallActions(conversationId: c.id, title: title, isGroup: c.isGroup, expectMe: session.accountId)
+            : const [],
       ),
     ),
   );
+  // Đóng khung chat cá nhân: trả phiên gọi về doanh nghiệp đang mở (giữ nguyên nếu đang dở cuộc gọi — attachCustomer tự bỏ qua).
+  if (callsOn) {
+    CallService.instance.attachCustomer(CallService.customerBindingFactory?.call(), navigatorKey: NotificationRouter.navigatorKey);
+  }
 }
 
 /// Mở (hoặc tạo) chat 1-1 với bạn [friendId] rồi vào khung chat.
