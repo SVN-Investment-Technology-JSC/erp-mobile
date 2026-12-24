@@ -9,6 +9,8 @@ import '../../domain/call_models.dart';
 import '../call_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Nút **Gọi thoại / Gọi video** ở đầu hội thoại 1-1 và nhóm (giống `CallButtons` của web). Ẩn ở kênh chung toàn công ty và
 /// khi máy chủ chưa bật gọi; khoá khi đang trong một cuộc gọi khác hoặc nhóm vượt số người tối đa. Bấm chỉ mở màn xem trước.
@@ -54,7 +56,7 @@ class _CallHeaderButtonsState extends State<CallHeaderButtons> {
                 IconButton(
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
                   padding: EdgeInsets.zero,
-                  icon: const Icon(LucideIcons.phone, size: 21),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.callStartVoice, LucideIcons.phone, size: 21),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   tooltip: reason ?? 'Gọi thoại',
@@ -63,7 +65,7 @@ class _CallHeaderButtonsState extends State<CallHeaderButtons> {
                 IconButton(
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
                   padding: EdgeInsets.zero,
-                  icon: const Icon(LucideIcons.video, size: 23),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.callStartVideo, LucideIcons.video, size: 23),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   tooltip: reason ?? 'Gọi video',

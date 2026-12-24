@@ -7,6 +7,8 @@ import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Giờ mặc định khi tạo lịch mới không có giờ gợi ý (khớp `suggestStart` của web: 07:30 đến 17:00).
 const TimeOfDay calendarEventDefaultStart = TimeOfDay(hour: 7, minute: 30);
@@ -600,7 +602,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _pickDate(true),
-                        icon: const Icon(LucideIcons.calendar, size: 16),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.calendarFormDate, LucideIcons.calendar, size: 16),
                         label: Text('Từ: ${dFmt.format(_startDate)}', style: const TextStyle(fontSize: 12.5)),
                       ),
                     ),
@@ -608,7 +610,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: () => _pickTime(true),
-                        icon: const Icon(LucideIcons.clock, size: 16),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.calendarFormTime, LucideIcons.clock, size: 16),
                         label: Text(_startTime.format(context), style: const TextStyle(fontSize: 12.5)),
                       ),
                     ],
@@ -620,7 +622,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _pickDate(false),
-                        icon: const Icon(LucideIcons.calendar, size: 16),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.calendarFormDate, LucideIcons.calendar, size: 16),
                         label: Text('Đến: ${dFmt.format(_endDate)}', style: const TextStyle(fontSize: 12.5)),
                       ),
                     ),
@@ -628,7 +630,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: () => _pickTime(false),
-                        icon: const Icon(LucideIcons.clock, size: 16),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.calendarFormTime, LucideIcons.clock, size: 16),
                         label: Text(_endTime.format(context), style: const TextStyle(fontSize: 12.5)),
                       ),
                     ],
@@ -728,7 +730,7 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
         Tooltip(
           message: hint,
           triggerMode: TooltipTriggerMode.tap,
-          child: const Icon(LucideIcons.circleHelp, size: 16, color: WebPalette.neutral400),
+          child: BrandSlotIcon.lucide(MobileIconSlots.calendarFormHelp, LucideIcons.circleHelp, size: 16, color: WebPalette.neutral400),
         ),
       ],
     );

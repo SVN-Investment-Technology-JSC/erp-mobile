@@ -10,6 +10,7 @@ import '../../../call/presentation/widgets/call_push_guide.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -43,7 +44,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     super.dispose();
   }
 
-  List<({String key, String label, int count, IconData icon, Color color})> _buildGroupOptions(
+  List<({String key, String label, int count, IconData icon, String slot, Color color})> _buildGroupOptions(
     List<NotificationGroup> serverGroups,
     List<NotificationRecord> notifications,
     List<NotificationPreference> prefs,
@@ -70,7 +71,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     final modules = catsByModule.keys.toList()
       ..sort((a, b) => a.displayName.compareTo(b.displayName));
 
-    final result = <({String key, String label, int count, IconData icon, Color color})>[];
+    final result = <({String key, String label, int count, IconData icon, String slot, Color color})>[];
     for (final mod in modules) {
       final cats = catsByModule[mod]!.toList()
         ..sort((a, b) => NotificationRecord.formatCategoryLabel(a).compareTo(NotificationRecord.formatCategoryLabel(b)));
@@ -81,6 +82,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           label: '${mod.displayName} (tất cả)',
           count: countByKey[modKey] ?? 0,
           icon: mod.icon,
+          slot: mod.slot,
           color: mod.color,
         ));
       }
@@ -90,6 +92,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           label: mod.displayName,
           count: countByKey[modKey] ?? 0,
           icon: mod.icon,
+          slot: mod.slot,
           color: mod.color,
         ));
       } else {
@@ -100,6 +103,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             label: '${mod.displayName} · ${NotificationRecord.formatCategoryLabel(cat)}',
             count: countByKey[catKey] ?? 0,
             icon: mod.icon,
+            slot: mod.slot,
             color: mod.color,
           ));
         }
@@ -382,7 +386,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             padding: const EdgeInsets.all(6),
             constraints: const BoxConstraints(),
             onPressed: () => _showPreferencesDialog(context),
-            icon: const Icon(LucideIcons.slidersHorizontal, color: WebPalette.neutral600, size: 20),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.notificationCenterSettings, LucideIcons.slidersHorizontal, color: WebPalette.neutral600, size: 20),
           ),
           if (notiProvider.unreadCount > 0)
             TextButton(
@@ -421,7 +425,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 decoration: InputDecoration(
                   hintText: 'notif.search_hint'.tr(),
                   hintStyle: const TextStyle(fontSize: 12.5, color: WebPalette.neutral400),
-                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: BrandSlotIcon.lucide(MobileIconSlots.notificationCenterSearch, LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _searchKeyword.isNotEmpty
                       ? IconButton(
                           icon: const Icon(LucideIcons.x, size: 16, color: WebPalette.neutral400),
@@ -493,7 +497,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(
+                            BrandSlotIcon.lucide(MobileIconSlots.notificationCenterGroupFilter,
                               LucideIcons.search,
                               size: 15,
                               color: _selectedGroupKey != null ? WebPalette.info500 : WebPalette.neutral400,
@@ -760,7 +764,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
 
 /// BottomSheet chọn nhóm thông báo có ô tìm kiếm tức thì (1:1 Web `Tìm nhóm...`).
 class _NotificationGroupPickerSheet extends StatefulWidget {
-  final List<({String key, String label, int count, IconData icon, Color color})> options;
+  final List<({String key, String label, int count, IconData icon, String slot, Color color})> options;
   final String? selectedKey;
 
   const _NotificationGroupPickerSheet({
@@ -833,7 +837,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                 decoration: InputDecoration(
                   hintText: 'Tìm nhóm...',
                   hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
-                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: BrandSlotIcon.lucide(MobileIconSlots.notificationCenterGroupFilter, LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _query.isNotEmpty
                       ? IconButton(
                           icon: const Icon(LucideIcons.x, size: 16),
@@ -862,7 +866,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                   children: [
                     ListTile(
                       dense: true,
-                      leading: const Icon(LucideIcons.inbox, size: 18, color: WebPalette.neutral600),
+                      leading: BrandSlotIcon.lucide(MobileIconSlots.notificationCenterAllGroups, LucideIcons.inbox, size: 18, color: WebPalette.neutral600),
                       title: const Text('Tất cả nhóm', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
                       trailing: widget.selectedKey == null
                           ? const Icon(LucideIcons.check, size: 18, color: WebPalette.info500)
@@ -882,7 +886,7 @@ class _NotificationGroupPickerSheetState extends State<_NotificationGroupPickerS
                         final selected = widget.selectedKey == opt.key;
                         return ListTile(
                           dense: true,
-                          leading: Icon(opt.icon, size: 18, color: opt.color),
+                          leading: BrandSlotIcon.lucide(opt.slot, opt.icon, size: 18, color: opt.color),
                           title: Text(
                             opt.label,
                             style: TextStyle(
