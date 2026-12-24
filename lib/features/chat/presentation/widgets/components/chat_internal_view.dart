@@ -371,8 +371,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
               child: IconButton(
                 key: const Key('chatInviteCustomerButton'),
-                // Vị trí icon cũ của ô "Mời khách" ở màn hình chính (đã bỏ), dùng lại cho nút Mời khách.
-                icon: BrandSlotIcon.lucide(MobileIconSlots.connectInvite, LucideIcons.userPlus, color: WebPalette.neutral900, size: 20),
+                // Mã vị trí chung web / mobile / trợ lý của nút Mời khách.
+                icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionInvite, LucideIcons.userPlus, color: WebPalette.neutral900, size: 20),
                 tooltip: 'connect.chat.list_invite'.tr(),
                 onPressed: _inviteCustomer,
               ),

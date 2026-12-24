@@ -15,6 +15,8 @@ abstract final class MobileIconSlots {
   static const chatWork = 'mobile.chat.work';
   static const connectCustomers = 'mobile.connect.customers';
   static const connectInbox = 'mobile.connect.inbox';
+  /// Mã cũ của ô "Mời khách" ở màn hình chính (đã bỏ). Giữ để cấu hình icon đã lưu không lỗi, KHÔNG vẽ nữa: nút Mời khách dùng
+  /// [connectActionInvite] (thống nhất web / mobile / trợ lý). Nằm trong [retired].
   static const connectInvite = 'mobile.connect.invite';
   static const connectSettings = 'mobile.connect.settings';
   static const correspondenceOverview = 'mobile.correspondence.overview';
@@ -57,6 +59,7 @@ abstract final class MobileIconSlots {
   static const connectInboxWaiting = 'connect.inbox.waiting';
   static const connectInboxAll = 'connect.inbox.all';
   static const connectInboxDone = 'connect.inbox.done';
+  static const connectActionInvite = 'connect.action.invite';
   static const connectActionDone = 'connect.action.done';
   static const connectActionHandover = 'connect.action.handover';
   static const connectActionTransfer = 'connect.action.transfer';
@@ -229,6 +232,7 @@ abstract final class MobileIconSlots {
 
   /// Vị trí web dùng chung với mobile.
   static const Set<String> shared = {
+    connectActionInvite,
     connectPortalSettingsProfile,
     connectPortalSettingsSecurity,
     connectPortalSettingsPrivacy,
@@ -357,6 +361,9 @@ abstract final class MobileIconSlots {
   };
 
   static const Set<String> all = {...mobileOnly, ...shared};
+
+  /// Mã còn khai (cấu hình cũ có thể đã lưu) nhưng app không vẽ nữa.
+  static const Set<String> retired = {connectInvite};
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.
   static String? forModuleKey(String key) => _moduleSlots[key.toLowerCase().replaceAll('_', '-').trim()];

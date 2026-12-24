@@ -71,10 +71,15 @@ void main() {
       final moduleBlock = definition.substring(definition.indexOf('_moduleSlots = {'));
       final unused = [
         for (final e in constants.entries)
-          if (!code.values.any((src) => src.contains('MobileIconSlots.${e.key}')) && !moduleBlock.contains(': ${e.key},'))
+          if (!MobileIconSlots.retired.contains(e.value) && !code.values.any((src) => src.contains('MobileIconSlots.${e.key}')) && !moduleBlock.contains(': ${e.key},'))
             e.value,
       ];
       expect(unused, isEmpty);
+      // Mã đã nghỉ: còn khai (cấu hình cũ) nhưng không chỗ nào vẽ.
+      for (final id in MobileIconSlots.retired) {
+        final name = constants.entries.firstWhere((e) => e.value == id).key;
+        expect(code.values.any((src) => src.contains('MobileIconSlots.$name')), isFalse, reason: id);
+      }
     });
 
     test('code chỉ dùng mã vị trí qua MobileIconSlots, không viết tay chuỗi mã vị trí', () {
@@ -156,7 +161,7 @@ void main() {
 
     Finder svgIn(Finder f) => find.descendant(of: f, matching: find.byType(SvgPicture));
 
-    testWidgets('"Danh bạ khách" (nút ⋯) và nút Mời khách giữ icon Lucide; web gán vị trí cũ mobile.connect.* thì đổi sang icon web', (tester) async {
+    testWidgets('"Danh bạ khách" (nút ⋯) và nút Mời khách giữ icon Lucide; web gán mobile.connect.customers / connect.action.invite thì đổi sang icon web', (tester) async {
       _assign(const []);
       await setScreen(tester, width: 400, height: 900);
       await pumpStaffCustomers(tester, TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.invite.manage'}));
@@ -170,6 +175,9 @@ void main() {
       expect(svgIn(directory), findsNothing);
 
       _assign(const [MobileIconSlots.connectCustomers, MobileIconSlots.connectInvite]);
+      await tester.pump();
+      expect(svgIn(invite), findsNothing, reason: 'mã cũ mobile.connect.invite không còn vẽ');
+      _assign(const [MobileIconSlots.connectCustomers, MobileIconSlots.connectActionInvite]);
       await tester.pump();
       expect(svgIn(directory), findsOneWidget);
       expect(find.descendant(of: directory, matching: find.byIcon(LucideIcons.bookUser)), findsNothing);
