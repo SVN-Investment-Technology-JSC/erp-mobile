@@ -15,6 +15,8 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 enum ConnectCaseState { waiting, handling, done }
 
 ConnectCaseState connectCaseStateOf(ConnectInboxItem i) {
+  // Nhóm không có người phụ trách (máy chủ chỉ phân công hội thoại riêng với khách) → không bao giờ "Chờ nhận", không hiện nhãn trạng thái.
+  if (i.conversation.isGroup) return ConnectCaseState.handling;
   if (i.status == ConnectInboxStatus.resolved) return ConnectCaseState.done;
   return (i.assigneeId ?? '').isEmpty ? ConnectCaseState.waiting : ConnectCaseState.handling;
 }

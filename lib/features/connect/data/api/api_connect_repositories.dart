@@ -957,6 +957,8 @@ class ApiConnectInboxRepository implements ConnectInboxRepository {
     final j = asMap(await api.call('GET', 'chat/conversations', query: {
       if (filter.status != null) 'status': filter.status!.name,
       if (filter.onlyMine) 'assignee': 'me' else if (filter.onlyUnassigned) 'assignee': 'unassigned',
+      // "Chờ nhận" như web: chỉ hội thoại riêng với khách chưa ai nhận, chưa xong (nhóm không bao giờ "chờ nhận").
+      if (!filter.onlyMine && filter.onlyUnassigned) 'tab': 'waiting',
       if (filter.label != null && _labelIds[filter.label] != null) 'label': _labelIds[filter.label],
       if (filter.query.trim().isNotEmpty) 'q': filter.query.trim(),
     }));

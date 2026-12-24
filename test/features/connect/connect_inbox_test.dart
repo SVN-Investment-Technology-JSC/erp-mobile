@@ -91,14 +91,16 @@ void main() {
   testWidgets('Customer Inbox: danh sách, lọc trạng thái, thông tin khách + phân công + trạng thái + nhãn + ghi chú nội bộ (chỉ nhân viên)', (tester) async {
     await setScreen(tester, width: 400, height: 1000);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
+    addWaitingDirect(backend);
     await pumpStaffCustomers(tester, auth);
     expect(find.text('Nguyễn Văn An'), findsWidgets);
     expect(find.text('Nhóm dự án ABC'), findsNothing, reason: 'Của tôi: chỉ khách mình phụ trách');
 
-    // Chờ nhận: chỉ còn nhóm chưa ai phụ trách.
+    // Chờ nhận: chỉ khách 1-1 chưa ai nhận (nhóm không bao giờ chờ nhận).
     await tester.tap(find.byKey(const Key('customerScope_waiting')));
     await settle(tester);
-    expect(find.text('Nhóm dự án ABC'), findsOneWidget);
+    expect(find.text('Trần Minh'), findsOneWidget);
+    expect(find.text('Nhóm dự án ABC'), findsNothing);
     expect(find.text('Nguyễn Văn An'), findsNothing);
     await tester.ensureVisible(find.byKey(const Key('customerScope_all')));
     await tester.tap(find.byKey(const Key('customerScope_all')));
@@ -343,4 +345,13 @@ void main() {
       expect(find.text('Đã đổi mã'), findsOneWidget);
     });
   });
+}
+
+/// Hội thoại riêng với khách CHƯA ai nhận (nhóm không bao giờ "Chờ nhận" — như máy chủ/web).
+void addWaitingDirect(MockConnectBackend backend) {
+  final t = backend.tenant('demo');
+  const c = ConnectConversation(id: 'conv-wait', kind: ConnectConversationKind.direct, title: 'Trần Minh', participants: [MockConnectBackend.customerB]);
+  t.conversations[c.id] = c;
+  t.messages[c.id] = [];
+  t.inbox[c.id] = const ConnectInboxItem(conversation: c, status: ConnectInboxStatus.pending);
 }
