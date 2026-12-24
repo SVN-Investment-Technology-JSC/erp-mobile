@@ -9,7 +9,6 @@ import '../connect_style.dart';
 import 'connect_staff_widgets.dart';
 import '../../data/api/connect_w3_api.dart';
 import '../w3/connect_staff_w3.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cài đặt Khách hàng của công ty (`GET|PUT settings`, chỉ quản trị): mức chia sẻ mặc định của khách mới và vài công tắc.
 /// Mặc định đã chạy được; mỗi lần đổi lưu ngay, lỗi thì trả về giá trị cũ.
@@ -58,13 +57,6 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
     }
   }
 
-  void _help() => showModalBottomSheet<void>(
-    context: context,
-    useSafeArea: true,
-    backgroundColor: Colors.white,
-    builder: (_) => Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), child: Text('connect.settings.help'.tr(), key: const Key('settingsHelpText'), style: const TextStyle(fontSize: 15, height: 1.45))),
-  );
-
   @override
   Widget build(BuildContext context) {
     final v = _value;
@@ -75,7 +67,6 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
         foregroundColor: ConnectStyle.ink,
         elevation: 0.5,
         title: Text('connect.settings.title'.tr(), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
-        actions: [IconButton(key: const Key('settingsHelp'), tooltip: '?', constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.circleHelp), onPressed: _help)],
       ),
       body: v == null
           ? Center(
@@ -107,6 +98,28 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
                 _toggle('settingsGroupDm', 'connect.settings.group_dm', v.allowGroupDm, 'allowGroupDm'),
                 _toggle('settingsNotifyOwner', 'connect.settings.notify_owner', v.notifyOwnerOnDm, 'notifyOwnerOnDm'),
                 _toggle('settingsPreview', 'connect.settings.push_preview', v.customerPushPreview, 'customerPushPreview'),
+                // Hạn link mời riêng + link vào lại của công ty (máy chủ chưa có field thì ẩn).
+                if (v.inviteExpirySupported) ...[
+                  const SizedBox(height: 12),
+                  Text('connect.settings.invite_expiry'.tr(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    key: const Key('settingsInviteExpiry'),
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final h in ConnectCompanySettings.inviteExpiryOptions)
+                        ChoiceChip(
+                          key: Key('settingsInviteExpiry_${h ?? 'never'}'),
+                          label: Text(_expiryLabel(h)),
+                          selected: v.inviteExpiryHours == h,
+                          showCheckmark: false,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onSelected: _saving || v.inviteExpiryHours == h ? null : (_) => _save({ConnectCompanySettings.inviteExpiryField: h}),
+                        ),
+                    ],
+                  ),
+                ],
                 // Phần W3: khách mời đồng nghiệp, tạo nhóm, sự kiện (mọi bật/tắt, hạn, số lượt theo công ty).
                 ConnectInviteGroupSettingsBox(api: _w3),
                 // Cuộc gọi & họp online với khách (đợt 23/12): gọi nhóm, khách thêm người, họp online, nhắc giờ, biên bản, CRM.
@@ -115,6 +128,12 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
             ),
     );
   }
+
+  static String _expiryLabel(int? hours) => switch (hours) {
+    null => 'connect.settings.invite_expiry_never'.tr(),
+    final h when h <= 48 => 'connect.settings.invite_expiry_hours'.tr(args: {'h': h}),
+    final h => 'connect.settings.invite_expiry_days'.tr(args: {'d': (h / 24).round()}),
+  };
 
   Widget _toggle(String key, String label, bool value, String field) => SwitchListTile(
     key: Key(key),

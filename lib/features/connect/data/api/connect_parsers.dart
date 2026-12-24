@@ -369,6 +369,8 @@ ConnectQuickInvite parseQuickInvite(Object? raw, {required String selfId, requir
     link: path == null || path.isEmpty ? null : linkOf(path),
     zalo: zaloSendOf(j['zalo']),
     phone: item?.customer?.phone,
+    expiresAt: date(j['expiresAt']),
+    shortCode: (str(j['shortCode']) ?? '').isEmpty ? null : str(j['shortCode']),
   );
 }
 

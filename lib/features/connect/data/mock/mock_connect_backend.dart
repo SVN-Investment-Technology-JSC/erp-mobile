@@ -117,6 +117,9 @@ class MockConnectBackend {
   ConnectProfile profile = const ConnectProfile(displayName: 'Phạm Quốc Khách');
   bool orgInviteEnabled = true;
 
+  /// "Hạn link mời" của công ty (giờ; null = không hết hạn) cho link vào lại giả.
+  int? inviteExpiryHours;
+
   /// QR công ty cố định: mã trong link, mã gõ tay, người đang dùng có được "Đổi mã" không.
   String orgInviteCode = 'ORG1';
   String? orgInviteShortCode = 'QRC-7K2Q';
@@ -1300,7 +1303,7 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
     return i;
   });
 
-  ConnectCompanySettings _settings = const ConnectCompanySettings();
+  ConnectCompanySettings _settings = const ConnectCompanySettings(inviteExpirySupported: true);
 
   @override
   Future<int> unreadTotal() => backend.run('inbox.unread', () => _t.inbox.values.where((i) => i.conversation.unreadCount > 0).length);
@@ -1317,6 +1320,7 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
       'notifyOwnerOnDm': _settings.notifyOwnerOnDm,
       'customerPushPreview': _settings.customerPushPreview,
       'zaloNoticeDailyMax': _settings.zaloNoticeDailyMax,
+      ConnectCompanySettings.inviteExpiryField: _settings.inviteExpiryHours,
       ...patch,
     });
     return _settings;
@@ -1690,7 +1694,8 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
     if (sendZalo && backend.zaloAutoAvailable) backend.zaloSent.add(customerId);
     return ConnectReentryLink(
       link: '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code',
-      expiresAt: DateTime.now().add(const Duration(days: 7)),
+      // Mặc định công ty: không hết hạn (vẫn dùng 1 lần); công ty chọn hạn thì máy chủ trả expiresAt.
+      expiresAt: backend.inviteExpiryHours == null ? null : DateTime.now().add(Duration(hours: backend.inviteExpiryHours!)),
       zalo: !sendZalo ? ConnectZaloSend.off : (backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.failed),
     );
   });

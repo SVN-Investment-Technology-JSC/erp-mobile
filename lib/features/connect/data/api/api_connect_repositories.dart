@@ -1047,7 +1047,7 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
       'kind': 'tenant',
       'inviteeName': name.trim(),
       if ((phone ?? '').trim().isNotEmpty) 'inviteePhone': phone!.trim(),
-      'expiresInHours': 168,
+      // Không gửi hạn cố định: máy chủ dùng "Hạn link mời" của công ty (mặc định không hết hạn).
     }));
     final inv = asMap(j['invitation']);
     return ConnectInvite(

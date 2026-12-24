@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/communication_hub_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/api/api_connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/data/api/staff_connect_api.dart';
@@ -137,11 +138,10 @@ void main() {
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('settingsGroupDm'))).value, isFalse);
     });
 
-    testWidgets('dấu ? mở trợ giúp ngắn', (tester) async {
+    testWidgets('không có nút (?) / câu giải thích', (tester) async {
       await pumpSettings(tester);
-      await tester.tap(find.byKey(const Key('settingsHelp')));
-      await settle(tester);
-      expect(find.byKey(const Key('settingsHelpText')), findsOneWidget);
+      expect(find.byKey(const Key('settingsHelp')), findsNothing);
+      expect(find.byIcon(LucideIcons.circleHelp), findsNothing);
     });
 
     for (final w in [320.0, 360.0, 600.0]) {
