@@ -163,7 +163,10 @@ int connectChatListUnread(List<ConnectInboxItem> items, {DateTime? now}) {
 }
 
 /// Mốc xếp thứ tự của hội thoại khách: tin cuối, chưa có tin thì lúc mời (tạo khách).
-DateTime? connectChatActivityAt(ConnectInboxItem item) => (item.conversation.lastMessageAt ?? item.customer?.joinedAt)?.toUtc();
+/// Mốc "mới nhất" của một dòng khách: tin cuối; chưa có tin thì lúc khách vào; khách chưa mở link mời thì lúc mời (lúc tạo hội thoại),
+/// để khách vừa mời không bị dồn xuống cuối danh sách.
+DateTime? connectChatActivityAt(ConnectInboxItem item) =>
+    (item.conversation.lastMessageAt ?? item.customer?.joinedAt ?? item.conversation.createdAt)?.toUtc();
 
 /// Ô tìm chung khi đang ở tab "Khách hàng": khớp tên hội thoại/tên khách/nhóm của khách (bỏ dấu), hoặc số điện thoại
 /// (gõ 0912..., 912..., 84912... đều ra; cần ít nhất 3 chữ số).

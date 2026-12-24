@@ -607,6 +607,7 @@ class ConnectConversation {
     required this.participants,
     this.lastMessage,
     this.lastMessageAt,
+    this.createdAt,
     this.unreadCount = 0,
     this.canLeave = false,
     this.pinned = false,
@@ -628,6 +629,9 @@ class ConnectConversation {
   final List<ConnectParticipant> participants;
   final ConnectMessage? lastMessage;
   final DateTime? lastMessageAt;
+
+  /// Lúc tạo hội thoại (lúc nhân viên mời khách). Dùng làm mốc xếp "mới nhất" khi chưa có tin, vd khách chưa mở link mời.
+  final DateTime? createdAt;
   final int unreadCount;
 
   /// Nhóm: khách được rời nhóm.
@@ -693,6 +697,7 @@ class ConnectConversation {
     participants: participants ?? this.participants,
     lastMessage: lastMessage ?? this.lastMessage,
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+    createdAt: createdAt,
     unreadCount: unreadCount ?? this.unreadCount,
     canLeave: canLeave,
     pinned: pinned ?? this.pinned,
