@@ -101,6 +101,10 @@ abstract final class MobileIconSlots {
   static const connectCardTask = 'connect.card.task';
   static const connectCardIncident = 'connect.card.incident';
 
+  // ---- Email khôi phục + quên mật khẩu (dùng chung web / mobile / trợ lý) ----
+  static const authForgotPassword = 'auth.forgot-password';
+  static const profileRecoveryEmail = 'profile.recovery-email';
+
   // ---- Vị trí web có sẵn, mobile dùng lại cho cùng chức năng (web: nhãn Web + Mobile) ----
   static const brandLogo = 'brand.logo';
   static const dashboardApprovals = 'dashboard.approvals';
@@ -233,6 +237,8 @@ abstract final class MobileIconSlots {
 
   /// Vị trí web dùng chung với mobile.
   static const Set<String> shared = {
+    authForgotPassword,
+    profileRecoveryEmail,
     connectGroupCompany,
     connectActionInvite,
     connectPortalSettingsProfile,

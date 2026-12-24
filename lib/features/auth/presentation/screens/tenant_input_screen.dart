@@ -105,7 +105,8 @@ class _TenantInputScreenState extends State<TenantInputScreen> {
             label: 'tenant.form.continue'.tr(),
             onPressed: _handleSubmit,
           ),
-          LoginCardFooter(theme: t, text: loginThemeText(t.texts.footer, d.footer, 'login.theme.footer')),
+          // Như màn đăng nhập: bỏ dòng cuối mặc định ("Liên hệ quản trị viên…"), chỉ hiện chữ Super admin đặt riêng.
+          if (t.texts.footer.trim().isNotEmpty && t.texts.footer != d.footer) LoginCardFooter(theme: t, text: t.texts.footer),
         ],
       ),
     );

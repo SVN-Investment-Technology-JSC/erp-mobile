@@ -2,6 +2,10 @@
   "version": 1,
   "slots": [
     {
+      "id": "auth.forgot-password",
+      "kind": "shared"
+    },
+    {
       "id": "brand.logo",
       "kind": "shared"
     },
@@ -487,6 +491,10 @@
     },
     {
       "id": "notification.workspace",
+      "kind": "shared"
+    },
+    {
+      "id": "profile.recovery-email",
       "kind": "shared"
     },
     {
