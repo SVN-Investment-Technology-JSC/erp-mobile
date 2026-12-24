@@ -116,6 +116,7 @@ Future<List<ChatThreadMenuAction>> customerThreadMenuActions(CustomerThread thre
     ChatThreadMenuAction(
       id: 'meeting',
       label: 'Họp online',
+      slot: MobileIconSlots.connectMeetingOpen,
       icon: LucideIcons.monitorPlay,
       run: (ctx) async {
         await openConnectCustomerMeetings(ctx, tenantCode: thread.tenantCode, conversationId: thread.conversation.id, conversationTitle: thread.title);
@@ -151,6 +152,7 @@ List<ChatThreadMenuAction> staffConnectMenuActions({required String conversation
     ChatThreadMenuAction(
       id: 'meeting',
       label: 'Họp online',
+      slot: MobileIconSlots.connectMeetingOpen,
       icon: LucideIcons.monitorPlay,
       run: (ctx) async {
         await showConnectStaffMeetingSheet(ctx, conversationId: conversationId, customerName: customerName);

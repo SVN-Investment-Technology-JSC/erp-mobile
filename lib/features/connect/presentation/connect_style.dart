@@ -5,6 +5,8 @@ import '../../../core/theme/web_theme/connect_customer_palette.dart';
 import 'customer/cx_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Màu và kích thước dùng chung của giao diện kênh khách (gọn, tối thiểu, vùng chạm >= 44).
 class ConnectStyle {
@@ -340,7 +342,7 @@ class ConnectHelpButton extends StatelessWidget {
       key: const Key('helpButton'),
       tooltip: '?',
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: const Icon(LucideIcons.circleHelp, size: 22, color: ConnectStyle.muted),
+      icon: BrandSlotIcon.lucide(MobileIconSlots.connectEntryHelp, LucideIcons.circleHelp, size: 22, color: ConnectStyle.muted),
       onPressed: () => showModalBottomSheet<void>(
         context: context,
         useSafeArea: true,

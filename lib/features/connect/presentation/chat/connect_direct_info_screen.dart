@@ -9,6 +9,7 @@ import 'connect_conversation_info_parts.dart';
 import 'connect_conversation_menu.dart';
 import 'connect_shared_media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// "Thông tin hội thoại" 1-1 của kênh khách (bấm tên ở đầu khung chat), như màn của chat nội bộ: ảnh + tên (bấm tên để đặt tên gợi nhớ,
 /// chỉ mình thấy), nút nhanh tắt thông báo (có hạn) / ghim, Ảnh/Video - Tệp - Liên kết, ẩn, xoá lịch sử, xoá hội thoại phía mình.
@@ -91,6 +92,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
           titleTextKey: const Key('directTitle'),
           titleKey: const Key('directAlias'),
           titleEditable: true,
+          titleEditSlot: MobileIconSlots.connectConversationAlias,
           onTitleTap: _busy ? null : _alias,
           subtitle: c.hasAlias ? widget.personName : widget.subtitle,
         ),
@@ -111,6 +113,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
           children: [
             ChatInfoTile(
               key: const Key('infoAlias'),
+              slot: MobileIconSlots.connectConversationAlias,
               icon: LucideIcons.idCard,
               title: c.hasAlias ? 'connect.chat.alias_edit'.tr() : 'connect.chat.alias_set'.tr(),
               onTap: _busy ? null : _alias,

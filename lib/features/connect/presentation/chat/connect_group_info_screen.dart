@@ -306,8 +306,8 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         ChatInfoQuickActions(
           children: [
             ...connectPrefsQuickActions(conv, onMute: _busy ? null : () => _pref((c) => _actions.toggleMute(context, c)), onPin: _busy ? null : () => _pref((c) => _actions.togglePin(context, c))),
-            if (canMembers) ChatInfoQuickAction(key: const Key('addMembersButton'), icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
-            if (canManage) ChatInfoQuickAction(key: const Key('quickManage'), icon: LucideIcons.settings, label: 'connect.group.manage'.tr(), onTap: _openManage),
+            if (canMembers) ChatInfoQuickAction(key: const Key('addMembersButton'), slot: MobileIconSlots.connectGroupAddMember, icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
+            if (canManage) ChatInfoQuickAction(key: const Key('quickManage'), slot: MobileIconSlots.connectGroupManage, icon: LucideIcons.settings, label: 'connect.group.manage'.tr(), onTap: _openManage),
           ],
         ),
         ?muteNote,
@@ -318,6 +318,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
             children: [
               ChatInfoTile(
                 key: const Key('infoJoinRequests'),
+                slot: MobileIconSlots.connectGroupJoinRequests,
                 icon: LucideIcons.userCheck,
                 title: 'connect.group.requests'.tr(args: {'n': info.joinRequests.length}),
                 onTap: _openManage,
@@ -366,6 +367,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
               if (link == null)
                 ChatInfoTile(
                   key: const Key('createLink'),
+                  slot: MobileIconSlots.connectGroupInviteLink,
                   icon: LucideIcons.link2,
                   title: info.invite == null ? 'connect.group.invite_create'.tr() : 'connect.group.link_new'.tr(),
                   onTap: () => _run(() => widget.repository.createGroupInviteLink(widget.conversationId)),
@@ -373,6 +375,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
               if (link != null || info.invite != null)
                 ChatInfoTile(
                   key: const Key('revokeLink'),
+                  slot: MobileIconSlots.connectGroupInviteRevoke,
                   icon: LucideIcons.unlink,
                   title: 'connect.group.revoke'.tr(),
                   isDanger: true,
@@ -390,8 +393,8 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
             toggleKey: const Key('infoBoard-toggle'),
             title: 'connect.group.board'.tr(),
             children: [
-              ChatInfoTile(key: const Key('infoNotes'), icon: LucideIcons.stickyNote, title: 'connect.group.notes'.tr(), onTap: () => _openNotes(info)),
-              ChatInfoTile(key: const Key('infoPolls'), icon: LucideIcons.chartColumn, title: 'connect.group.polls'.tr(), onTap: () => _openPolls(info)),
+              ChatInfoTile(key: const Key('infoNotes'), slot: MobileIconSlots.connectGroupNotes, icon: LucideIcons.stickyNote, title: 'connect.group.notes'.tr(), onTap: () => _openNotes(info)),
+              ChatInfoTile(key: const Key('infoPolls'), slot: MobileIconSlots.connectGroupPolls, icon: LucideIcons.chartColumn, title: 'connect.group.polls'.tr(), onTap: () => _openPolls(info)),
             ],
           ),
         ],
@@ -417,9 +420,10 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
               onDelete: _busy ? null : () => _pref((c) async => await _actions.delete(context, c) && _close()),
             ),
             if (canAvatar && (info.avatarVersion ?? conv.avatarVersion) != null)
-              ChatInfoTile(key: const Key('removeGroupAvatar'), icon: LucideIcons.imageOff, title: 'connect.group.avatar_remove'.tr(), onTap: _busy ? null : _removeAvatar),
+              ChatInfoTile(key: const Key('removeGroupAvatar'), slot: MobileIconSlots.connectGroupAvatarRemove, icon: LucideIcons.imageOff, title: 'connect.group.avatar_remove'.tr(), onTap: _busy ? null : _removeAvatar),
             ChatInfoTile(
               key: const Key('leaveGroupButton'),
+              slot: MobileIconSlots.connectGroupLeave,
               icon: LucideIcons.logOut,
               title: 'connect.chat.leave'.tr(),
               isDanger: true,
@@ -429,6 +433,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
             if (canDissolve)
               ChatInfoTile(
                 key: const Key('infoDissolve'),
+                slot: MobileIconSlots.connectGroupDissolve,
                 icon: LucideIcons.userX,
                 title: 'connect.group.dissolve'.tr(),
                 isDanger: true,
@@ -474,14 +479,14 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
   Widget _memberMenu(ConnectParticipant m, {required bool canRole, required bool canRemove}) {
     final id = widget.conversationId;
     final deputy = m.role == ConnectRole.deputy;
-    PopupMenuItem<VoidCallback> item(String key, IconData icon, String label, VoidCallback run, {bool danger = false}) {
+    PopupMenuItem<VoidCallback> item(String key, IconData icon, String label, VoidCallback run, {bool danger = false, String? slot}) {
       final color = danger ? Colors.redAccent : WebPalette.neutral900;
       return PopupMenuItem<VoidCallback>(
         key: Key(key),
         value: run,
         child: Row(
           children: [
-            Icon(icon, size: 19, color: danger ? Colors.redAccent : WebPalette.neutral700),
+            BrandSlotIcon.lucide(slot, icon, size: 19, color: danger ? Colors.redAccent : WebPalette.neutral700),
             const SizedBox(width: 12),
             Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, color: color))),
           ],
@@ -505,10 +510,11 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
             deputy ? LucideIcons.userMinus : LucideIcons.userCog,
             deputy ? 'connect.group.demote'.tr() : 'connect.group.promote'.tr(),
             () => _run(() => widget.repository.setGroupMemberRole(id, m.id, deputy ? ConnectRole.member : ConnectRole.deputy)),
+            slot: MobileIconSlots.connectMemberDeputy,
           ),
-        if (canRole) item('transfer_${m.id}', LucideIcons.award, 'connect.group.transfer'.tr(), () => _run(() => widget.repository.transferGroupOwner(id, m.id))),
+        if (canRole) item('transfer_${m.id}', LucideIcons.award, 'connect.group.transfer'.tr(), () => _run(() => widget.repository.transferGroupOwner(id, m.id)), slot: MobileIconSlots.connectMemberTransferOwner),
         if (canRemove)
-          item('remove_${m.id}', LucideIcons.userX, 'connect.group.remove'.tr(), () => _run(() => widget.repository.removeGroupMember(id, m.id, isStaff: m.isStaff)), danger: true),
+          item('remove_${m.id}', LucideIcons.userX, 'connect.group.remove'.tr(), () => _run(() => widget.repository.removeGroupMember(id, m.id, isStaff: m.isStaff)), danger: true, slot: MobileIconSlots.connectMemberRemove),
       ],
     );
   }
@@ -519,12 +525,12 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
       padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
       child: Row(
         children: [
-          const Icon(LucideIcons.link2, size: 22, color: WebPalette.neutral700),
+          BrandSlotIcon.lucide(MobileIconSlots.connectGroupInviteLink, LucideIcons.link2, size: 22, color: WebPalette.neutral700),
           const SizedBox(width: 14),
           Expanded(child: SelectableText(link, key: const Key('groupInviteLink'), maxLines: 2, style: const TextStyle(fontSize: 12.5, color: WebPalette.info500))),
           IconButton(
             key: const Key('copyInviteLink'),
-            icon: const Icon(LucideIcons.copy, size: 19),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.copy, size: 19),
             tooltip: 'connect.invite.sheet.copy'.tr(),
             onPressed: () => Clipboard.setData(ClipboardData(text: link)),
           ),

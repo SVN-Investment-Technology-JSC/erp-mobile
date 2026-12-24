@@ -410,7 +410,7 @@ class ConnectChatListRow extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.users, size: 11, color: WebPalette.neutral500),
+                      BrandSlotIcon.lucide(MobileIconSlots.connectInboxGroupBadge, LucideIcons.users, size: 11, color: WebPalette.neutral500),
                       const SizedBox(width: 3),
                       Text('Nhóm', style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                     ],
@@ -421,13 +421,13 @@ class ConnectChatListRow extends StatelessWidget {
               Padding(
                 key: Key('connectChatPinned_${c.id}'),
                 padding: const EdgeInsets.only(left: 4),
-                child: const Icon(LucideIcons.pin, size: 13.5, color: AppColors.emerald),
+                child: BrandSlotIcon.lucide(MobileIconSlots.connectConversationPin, LucideIcons.pin, size: 13.5, color: AppColors.emerald),
               ),
             if (c.isMutedNow)
               Padding(
                 key: Key('connectChatMuted_${c.id}'),
                 padding: const EdgeInsets.only(left: 4),
-                child: const Icon(LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
+                child: BrandSlotIcon.lucide(MobileIconSlots.connectConversationMute, LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
               ),
           ],
         ),

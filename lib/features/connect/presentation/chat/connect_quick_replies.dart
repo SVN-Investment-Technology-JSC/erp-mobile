@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
@@ -274,7 +276,7 @@ class _ConnectQuickRepliesScreenState extends State<ConnectQuickRepliesScreen> {
           ? FloatingActionButton.extended(
               key: const Key('quickReplyAdd'),
               onPressed: () => _edit(),
-              icon: const Icon(LucideIcons.plus),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectToolsQuickReplyAdd, LucideIcons.plus),
               label: Text(_shared ? 'Thêm mẫu dùng chung' : 'Thêm mẫu'),
             )
           : null,
@@ -324,8 +326,8 @@ class _ConnectQuickRepliesScreenState extends State<ConnectQuickRepliesScreen> {
                     ),
                   ),
                   if (it.canEdit) ...[
-                    IconButton(key: Key('quickReplyEdit-${it.id}'), tooltip: 'Sửa mẫu ${it.title}', icon: const Icon(LucideIcons.pencil, size: 18), onPressed: () => _edit(it)),
-                    IconButton(key: Key('quickReplyDelete-${it.id}'), tooltip: 'Xoá mẫu ${it.title}', icon: const Icon(LucideIcons.trash2, size: 18), onPressed: () => _delete(it)),
+                    IconButton(key: Key('quickReplyEdit-${it.id}'), tooltip: 'Sửa mẫu ${it.title}', icon: BrandSlotIcon.lucide(MobileIconSlots.connectToolsQuickReplyEdit, LucideIcons.pencil, size: 18), onPressed: () => _edit(it)),
+                    IconButton(key: Key('quickReplyDelete-${it.id}'), tooltip: 'Xoá mẫu ${it.title}', icon: BrandSlotIcon.lucide(MobileIconSlots.connectToolsQuickReplyDelete, LucideIcons.trash2, size: 18), onPressed: () => _delete(it)),
                   ],
                 ],
               ),

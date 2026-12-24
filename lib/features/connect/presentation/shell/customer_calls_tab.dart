@@ -6,6 +6,8 @@ import '../../domain/connect_links.dart';
 import '../connect_list_tile.dart';
 import '../connect_style.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Tab "Cuộc gọi" của khách: nhật ký cuộc gọi với nhân viên (đến / đi / nhỡ, thoại / video, thời lượng). Bấm một dòng để mở lại
 /// hội thoại (gọi lại bằng nút ở đầu khung chat). Nhật ký lưu trên máy.
@@ -72,6 +74,7 @@ class _CustomerCallsTabState extends State<CustomerCallsTab> {
                       final e = list[i];
                       final color = e.missed ? p.danger : p.muted;
                       final icon = e.missed ? LucideIcons.phoneMissed : (e.outgoing ? LucideIcons.phoneOutgoing : LucideIcons.phoneIncoming);
+                      final slot = e.missed ? MobileIconSlots.callHistoryMissed : (e.outgoing ? MobileIconSlots.callHistoryOutgoing : MobileIconSlots.callHistoryIncoming);
                       final kind = (e.video ? 'connect.calls.video' : 'connect.calls.audio').tr();
                       final status = e.missed
                           ? 'connect.calls.missed'.tr()
@@ -84,7 +87,7 @@ class _CustomerCallsTabState extends State<CustomerCallsTab> {
                         title: e.businessName.isNotEmpty && e.name != e.businessName ? '${e.name} · ${e.businessName}' : e.name,
                         preview: '$kind · $status',
                         time: e.at,
-                        trailing: Icon(icon, size: 18, color: color),
+                        trailing: BrandSlotIcon.lucide(slot, icon, size: 18, color: color),
                         onTap: () => _open(e),
                       );
                     },

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../presentation/connect_style.dart';
 import '../data/personal_space_controller.dart';
@@ -103,7 +105,7 @@ class _PersonalSpaceState extends State<PersonalSpace> {
               key: const Key('personalCreateOrInvite'),
               style: p.primary(),
               onPressed: _createOrInvite,
-              icon: const Icon(LucideIcons.plus),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalCreate, LucideIcons.plus),
               label: const Text('Tạo nhóm / Mời bạn bè'),
             ),
           ),
@@ -115,7 +117,7 @@ class _PersonalSpaceState extends State<PersonalSpace> {
   }
 
   Widget _chips(ConnectPalette p) {
-    Widget chip(Key key, IconData icon, String label, VoidCallback onTap, {int badge = 0}) => Expanded(
+    Widget chip(Key key, IconData icon, String label, VoidCallback onTap, {int badge = 0, String? slot}) => Expanded(
           child: InkWell(
             key: key,
             onTap: onTap,
@@ -129,7 +131,7 @@ class _PersonalSpaceState extends State<PersonalSpace> {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Icon(icon, size: 20, color: p.brand),
+                      BrandSlotIcon.lucide(slot, icon, size: 20, color: p.brand),
                       if (badge > 0) Positioned(right: -10, top: -6, child: ConnectCountBadge(badge)),
                     ],
                   ),
@@ -142,9 +144,9 @@ class _PersonalSpaceState extends State<PersonalSpace> {
         );
     return Row(
       children: [
-        chip(const Key('chipFriends'), LucideIcons.users, 'Bạn bè', () => _openChips(FriendsSection(controller: _c)), badge: _c.incomingCount),
-        chip(const Key('chipCalendar'), LucideIcons.calendar, 'Lịch', () => _openChips(PersonalCalendar(controller: _c))),
-        chip(const Key('chipDiary'), LucideIcons.notebook, 'Nhật ký', () => _openChips(PersonalDiary(controller: _c))),
+        chip(const Key('chipFriends'), LucideIcons.users, 'Bạn bè', () => _openChips(FriendsSection(controller: _c)), badge: _c.incomingCount, slot: MobileIconSlots.connectPortalPersonalFriends),
+        chip(const Key('chipCalendar'), LucideIcons.calendar, 'Lịch', () => _openChips(PersonalCalendar(controller: _c)), slot: MobileIconSlots.connectPortalPersonalCalendar),
+        chip(const Key('chipDiary'), LucideIcons.notebook, 'Nhật ký', () => _openChips(PersonalDiary(controller: _c)), slot: MobileIconSlots.connectPortalPersonalDiary),
       ],
     );
   }
@@ -214,7 +216,7 @@ class _PersonalSpaceState extends State<PersonalSpace> {
           children: [
             ListTile(
               key: const Key('actionCreateGroup'),
-              leading: Icon(LucideIcons.usersRound, color: p.brand),
+              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalCreateGroup, LucideIcons.usersRound, color: p.brand),
               title: const Text('Tạo nhóm'),
               onTap: () {
                 Navigator.of(ctx).pop();
@@ -226,7 +228,7 @@ class _PersonalSpaceState extends State<PersonalSpace> {
             ),
             ListTile(
               key: const Key('actionInviteFriend'),
-              leading: Icon(LucideIcons.userPlus, color: p.brand),
+              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalAddFriend, LucideIcons.userPlus, color: p.brand),
               title: const Text('Mời bạn bè'),
               onTap: () {
                 Navigator.of(ctx).pop();

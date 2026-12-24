@@ -199,13 +199,13 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
               key: const Key('selectGroupMode'),
               tooltip: 'connect.customers.new_group'.tr(),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: Icon(_selecting ? LucideIcons.x : LucideIcons.userPlus),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCreateGroup, _selecting ? LucideIcons.x : LucideIcons.userPlus),
               onPressed: () => setState(() { _selecting = !_selecting; _picked.clear(); }),
             ),
         ],
       ),
       floatingActionButton: _caps.create && !_selecting
-          ? FloatingActionButton.extended(key: const Key('addCustomer'), backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, onPressed: _create, icon: const Icon(LucideIcons.userPlus), label: Text('connect.customers.add'.tr()))
+          ? FloatingActionButton.extended(key: const Key('addCustomer'), backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, onPressed: _create, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionInvite, LucideIcons.userPlus), label: Text('connect.customers.add'.tr()))
           : null,
       bottomNavigationBar: _selecting && _picked.isNotEmpty
           ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(key: const Key('createGroupButton'), style: ConnectStyle.primaryButton(), onPressed: _createGroup, child: Text('connect.customers.create_group'.tr(args: {'n': _picked.length})))))
@@ -272,7 +272,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
                     key: Key('message_${c.id}'),
                     style: FilledButton.styleFrom(minimumSize: const Size(48, 44)),
                     onPressed: () => _message(c),
-                    icon: const Icon(LucideIcons.messageCircle, size: 18),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionMessage, LucideIcons.messageCircle, size: 18),
                     label: Text('connect.customers.message'.tr()),
                   ),
                 ],
@@ -283,7 +283,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
             PopupMenuButton<String>(
               key: Key('more_${c.id}'),
               tooltip: '',
-              icon: const Icon(LucideIcons.ellipsisVertical),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionMenu, LucideIcons.ellipsisVertical),
               onSelected: (v) {
                 switch (v) {
                   case 'group':
@@ -396,7 +396,7 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
                   OutlinedButton.icon(
                     key: const Key('newZalo'),
                     style: _btn,
-                    icon: const Icon(LucideIcons.send, size: 18),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionSendZalo, LucideIcons.send, size: 18),
                     label: Text('connect.invite.sheet.zalo'.tr()),
                     onPressed: () async {
                       final ok = await widget.directory.sendZaloInvite(c.customer.id).catchError((_) => false);

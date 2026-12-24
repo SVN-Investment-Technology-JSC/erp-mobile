@@ -29,6 +29,8 @@ import '../../domain/connect_w3_models.dart';
 import '../w3/connect_group_events.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Mã "người gõ" ẩn danh ở dòng "đang nhập" (nhân viên mà khách chưa được biết: máy chủ gửi `actorId: null`, không tên).
 const String connectAnonymousTypingId = 'connect-typing-anonymous';
@@ -546,6 +548,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   ChatThreadMenuAction _calendarAction(ConnectGroupW3Api api) => ChatThreadMenuAction(
     id: 'calendar',
     label: 'Lịch nhóm & sự kiện',
+    slot: MobileIconSlots.connectGroupCalendar,
     icon: LucideIcons.calendarDays,
     run: (ctx) async {
       final c = _state;
@@ -567,7 +570,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
             key: const Key('callButton'),
             tooltip: 'connect.chat.call'.tr(),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(LucideIcons.video, size: 22, color: WebPalette.neutral600),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCallLink, LucideIcons.video, size: 22, color: WebPalette.neutral600),
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               try {
@@ -739,6 +742,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       ChatThreadMenuAction(
         id: 'saved',
         label: 'Tin nhắn đã lưu',
+        slot: MobileIconSlots.connectToolsSavedMessages,
         icon: LucideIcons.star,
         run: (ctx) async {
           final pick = await Navigator.of(ctx).push<ConnectSavedPick>(
@@ -762,6 +766,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
         ChatThreadMenuAction(
           id: 'quickReplies',
           label: 'Mẫu trả lời nhanh',
+          slot: MobileIconSlots.connectToolsQuickReplies,
           icon: LucideIcons.messageSquareText,
           run: (ctx) async {
             await openConnectQuickRepliesManager(ctx, a);

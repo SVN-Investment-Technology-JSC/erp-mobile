@@ -11,6 +11,7 @@ import 'connect_crm_dashboard_screen.dart';
 import 'connect_cx_colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 
 /// Ô chọn quyền của khách trong cổng (mẫu màn 5 "Quyền người được mời"): luôn có "Chỉ xem & chat"; "Phê duyệt chứng từ" kéo theo "Xem đơn hàng / hóa đơn".
 class PortalPermissionChecks extends StatelessWidget {
@@ -261,7 +262,7 @@ class _CrmLinkSheetState extends State<_CrmLinkSheet> {
                 key: Key('crmSuggestion_${s.crmCustomerId}'),
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(LucideIcons.smartphone, size: 20, color: WebPalette.info600X1d4ed8),
+                leading: BrandSlotIcon.lucide(MobileIconSlots.connectProfileCrmSuggestion, LucideIcons.smartphone, size: 20, color: WebPalette.info600X1d4ed8),
                 title: Text('${s.crmCustomerCode} – ${s.crmCustomerName}${s.crmContactName == null ? '' : ' · ${s.crmContactName}'}', style: const TextStyle(color: WebPalette.info600X1d4ed8)),
                 onTap: () => setState(() => _pick = (
                   customer: ConnectCrmCustomerOption(id: s.crmCustomerId, code: s.crmCustomerCode, name: s.crmCustomerName, primaryContactName: s.crmContactName),

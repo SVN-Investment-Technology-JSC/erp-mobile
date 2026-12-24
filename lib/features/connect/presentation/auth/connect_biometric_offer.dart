@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -60,7 +62,7 @@ class ConnectBiometricOffer {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(color: ConnectCustomerTheme.avatarBg, borderRadius: BorderRadius.circular(16)),
-                  child: Icon(face ? LucideIcons.scanFace : LucideIcons.fingerprint, color: ConnectCustomerTheme.avatarText, size: 30),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.connectBiometric, face ? LucideIcons.scanFace : LucideIcons.fingerprint, color: ConnectCustomerTheme.avatarText, size: 30),
                 ),
               ),
               const SizedBox(height: 12),

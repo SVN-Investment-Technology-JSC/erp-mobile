@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../core/config/app_environment.dart';
 import '../../data/api/connect_http.dart';
@@ -98,7 +100,7 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
                     await Clipboard.setData(ClipboardData(text: url));
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã sao chép link')));
                   },
-                  icon: const Icon(LucideIcons.link),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.link),
                   label: const Text('Sao chép link'),
                 ),
               ),
@@ -109,7 +111,7 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
                   key: const Key('friendInviteShare'),
                   style: p.secondary(),
                   onPressed: () => SharePlus.instance.share(ShareParams(text: url, subject: 'Kết bạn trên ERP Connect')),
-                  icon: const Icon(LucideIcons.share2),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalShareLink, LucideIcons.share2),
                   label: const Text('Chia sẻ Zalo / Messenger / SMS'),
                 ),
               ),
@@ -263,7 +265,7 @@ class _AddFriendSheetState extends State<AddFriendSheet> {
                               Navigator.of(context).pop();
                               FriendInviteLinkSheet.show(context, widget.controller);
                             },
-                            icon: const Icon(LucideIcons.qrCode),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalFriendQr, LucideIcons.qrCode),
                             label: const Text('QR / link kết bạn'),
                           ),
                         ),

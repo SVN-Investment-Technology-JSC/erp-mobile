@@ -13,6 +13,8 @@ import 'device_login_screen.dart';
 import 'invite_code_sheet.dart';
 import 'invite_start_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Màn "Kết nối doanh nghiệp" của KHÁCH: quét QR bằng camera ngay trên màn (quyền camera chỉ xin khi màn này mở) hoặc dán link mời,
 /// rồi "Tiếp tục". Có link trong bộ nhớ tạm thì HỎI trước ("Dán link đã sao chép?"), chỉ đọc khi khách bấm.
@@ -201,7 +203,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               child: Row(
                                 children: [
-                                  Icon(LucideIcons.clipboardPaste, color: p.brand, size: 22),
+                                  BrandSlotIcon.lucide(MobileIconSlots.connectEntryPasteLink, LucideIcons.clipboardPaste, color: p.brand, size: 22),
                                   const SizedBox(width: 10),
                                   Expanded(child: Text('connect.entry.clipboard'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.ink))),
                                   Text('connect.scan.paste'.tr(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.brand)),
@@ -227,7 +229,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                           key: const Key('entryPaste'),
                           tooltip: 'connect.scan.paste'.tr(),
                           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                          icon: Icon(LucideIcons.clipboardPaste, color: p.brand),
+                          icon: BrandSlotIcon.lucide(MobileIconSlots.connectEntryPasteLink, LucideIcons.clipboardPaste, color: p.brand),
                           onPressed: _pasteFromClipboard,
                         ),
                       ),
@@ -251,7 +253,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                       key: const Key('entryInviteCode'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand, side: BorderSide(color: p.brand)),
                       onPressed: _navigating ? null : _enterCode,
-                      icon: const Icon(LucideIcons.ticket, size: 18),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalEntryInviteCode, LucideIcons.ticket, size: 18),
                       label: Text('connect.entry.code'.tr()),
                     ),
                     if (!widget.returnLink && CustomerEntryScreen.phoneOtpEntry && _phoneLogin) ...[
@@ -260,7 +262,7 @@ class _CustomerEntryScreenState extends State<CustomerEntryScreen> {
                         key: const Key('entryPhone'),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand, side: BorderSide(color: p.line)),
                         onPressed: () => _push(const CustomerLoginScreen()),
-                        icon: const Icon(LucideIcons.phone, size: 18),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalEntryPhone, LucideIcons.phone, size: 18),
                         label: Text('connect.entry.phone'.tr()),
                       ),
                     ],
