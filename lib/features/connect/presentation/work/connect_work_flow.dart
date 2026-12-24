@@ -100,7 +100,7 @@ Future<ConnectWorkKind?> showConnectWorkChooser(BuildContext context, {required 
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                 decoration: BoxDecoration(border: k == allowed.last ? null : const Border(bottom: BorderSide(color: ConnectWorkStyle.line))),
                 child: Row(children: [
-                  SizedBox(width: 26, child: Icon(connectIconByName(workKindInfo(k).icon), size: 18)),
+                  SizedBox(width: 26, child: connectNamedIcon(workKindInfo(k).icon, size: 18)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

@@ -144,12 +144,19 @@ void main() {
       expect(find.byKey(const Key('renameButton')), findsOneWidget, reason: 'phó nhóm đổi tên được');
       expect(find.byKey(const Key('addMembersButton')), findsNothing, reason: 'khách không tự thêm người');
       expect(find.byKey(const Key('remove_cust-2')), findsNothing);
+      expect(find.byKey(const Key('memberMenu_cust-2')), findsNothing, reason: 'không có thao tác thì không có nút ⋯');
 
       // Trưởng nhóm (nhân viên) thấy nút nhường quyền.
       final staff = ConnectServices.instance.staffChat;
       await tester.pumpWidget(wrapApp(auth: TestAuth(staff: true), home: ConnectGroupInfoScreen(repository: staff, conversationId: 'conv-group', selfId: MockConnectBackend.staffId)));
       await settle(tester);
       expect(find.byKey(const Key('addMembersButton')), findsOneWidget);
+      // Mỗi thành viên một nút "⋯" gom các thao tác (không còn 3 nút chữ cạnh tên).
+      expect(find.byKey(const Key('transfer_cust-1')), findsNothing);
+      await tester.tap(find.byKey(const Key('memberMenu_cust-1')));
+      await settle(tester, frames: 8);
+      expect(find.byKey(const Key('role_cust-1')), findsOneWidget);
+      expect(find.byKey(const Key('remove_cust-1')), findsOneWidget);
       await tester.tap(find.byKey(const Key('transfer_cust-1')));
       await settle(tester);
       expect(backend.tenant('demo').conversations['conv-group']!.participants.firstWhere((p) => p.id == 'cust-1').role, ConnectRole.owner);

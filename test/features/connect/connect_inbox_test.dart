@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/communication_hub_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
@@ -8,7 +9,7 @@ import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_b
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_entry.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart';
-import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_staff_area_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_customers_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_invite_sheet.dart';
 
 import 'connect_test_support.dart';
@@ -43,8 +44,7 @@ void main() {
       // Thứ tự tab: Nội bộ, Khách hàng, Công việc.
       final x = [for (final k in ['internal', 'customers', 'work']) tester.getCenter(find.byKey(Key('chatListTab_$k'))).dx];
       expect(x[0] < x[1] && x[1] < x[2], isTrue);
-      expect(find.byType(ConnectInboxView), findsNothing, reason: 'hộp thư quản lý (Của tôi / Chờ nhận / Tất cả) vẫn là màn Khách hàng riêng');
-      expect(backend.calls.where((c) => c.startsWith('inbox.') && c != 'inbox.chatEnabled' && c != 'inbox.chatList'), isEmpty);
+      expect(backend.calls.where((c) => c.startsWith('inbox.') && c != 'inbox.chatEnabled' && c != 'inbox.chatList' && c != 'inbox.list'), isEmpty);
       await tester.tap(find.byKey(const Key('chatListTab_customers')));
       await settle(tester);
       expect(find.text('KHACH-HANG'), findsOneWidget);
@@ -62,23 +62,19 @@ void main() {
     expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty);
   });
 
-  testWidgets('mục Khách hàng (màn hình chính / liên kết /customers) mở màn Khách hàng riêng có hộp thư quản lý', (tester) async {
+  testWidgets('liên kết /customers?view=customers: mở khung Chat ở tab Khách hàng rồi danh bạ khách đè lên (không còn màn Khách hàng riêng)', (tester) async {
     await setScreen(tester, width: 360, height: 800);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
     await tester.pumpWidget(wrapApp(
       auth: auth,
-      home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('go'), onPressed: () => openConnectStaffArea(ctx), child: const Text('go')))),
+      home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('go'), onPressed: () => openConnectCustomersList(ctx, view: ConnectStaffView.customers), child: const Text('go')))),
     ));
     await tester.tap(find.byKey(const Key('go')));
     await settle(tester, frames: 12);
-    expect(find.byType(ConnectStaffAreaScreen), findsOneWidget);
-    expect(find.byType(ConnectInboxView), findsOneWidget);
-    expect(find.byKey(const Key('scopeWaiting')), findsOneWidget, reason: 'có nhóm Chờ nhận của hộp thư quản lý');
-    expect(find.widgetWithText(AppBar, 'Khách hàng'), findsOneWidget);
+    expect(ChatListTabMemory.selected.value, ChatListTab.customers);
+    expect(find.byType(CommunicationHubScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(ConnectCustomersScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton)).first);
-    await settle(tester, frames: 15);
-    expect(find.byType(ConnectStaffAreaScreen), findsNothing);
   });
 
   test('ConnectInboxAccess: quyền + cờ máy chủ; lỗi mạng thì ẩn', () async {
@@ -94,18 +90,17 @@ void main() {
   testWidgets('Customer Inbox: danh sách, lọc trạng thái, thông tin khách + phân công + trạng thái + nhãn + ghi chú nội bộ (chỉ nhân viên)', (tester) async {
     await setScreen(tester, width: 400, height: 1000);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
-    await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ConnectInboxView())));
-    await settle(tester);
+    await pumpStaffCustomers(tester, auth);
     expect(find.text('Nguyễn Văn An'), findsWidgets);
     expect(find.text('Nhóm dự án ABC'), findsNothing, reason: 'Của tôi: chỉ khách mình phụ trách');
 
     // Chờ nhận: chỉ còn nhóm chưa ai phụ trách.
-    await tester.tap(find.byKey(const Key('scopeWaiting')));
+    await tester.tap(find.byKey(const Key('customerScope_waiting')));
     await settle(tester);
     expect(find.text('Nhóm dự án ABC'), findsOneWidget);
     expect(find.text('Nguyễn Văn An'), findsNothing);
-    await tester.ensureVisible(find.byKey(const Key('scopeAll')));
-    await tester.tap(find.byKey(const Key('scopeAll')));
+    await tester.ensureVisible(find.byKey(const Key('customerScope_all')));
+    await tester.tap(find.byKey(const Key('customerScope_all')));
     await settle(tester);
     expect(find.text('Nhóm dự án ABC'), findsOneWidget);
 
@@ -141,8 +136,9 @@ void main() {
   testWidgets('không có quyền manage: thông tin khách chỉ xem, không sửa được', (tester) async {
     await setScreen(tester, width: 400, height: 1000);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view'});
-    await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ConnectInboxView())));
-    await settle(tester);
+    await pumpStaffCustomers(tester, auth);
+    expect(find.byKey(const Key('customerScope_waiting')), findsNothing, reason: 'Chờ nhận / Tất cả chỉ khi có quyền quản lý');
+    expect(find.byKey(const Key('customerScope_done')), findsOneWidget);
     await tester.tap(find.text('Nguyễn Văn An').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('inboxDetailButton')));
@@ -154,9 +150,9 @@ void main() {
 
   group('Mời khách (nhân viên): ngăn trượt SĐT (tên không bắt buộc) -> Mời -> màn QR', () {
     final opened = <String>[];
-    Future<List<String>> pumpHost(WidgetTester tester) async {
+    Future<List<Uint8List>> pumpHost(WidgetTester tester) async {
       await setScreen(tester, width: 400, height: 1000);
-      final shared = <String>[];
+      final saved = <Uint8List>[];
       opened.clear();
       await tester.pumpWidget(wrapApp(
         auth: TestAuth(staff: true, grants: {'connect.invite.manage'}),
@@ -168,7 +164,10 @@ void main() {
                 onPressed: () => showConnectInviteSheet(
                   ctx,
                   repository: ConnectServices.instance.invite,
-                  share: (text, subject) async => shared.add(text),
+                  saveQr: (png, name) async {
+                    saved.add(png);
+                    return true;
+                  },
                   tenantName: 'savina',
                   onOpenConversation: (id) async => opened.add(id),
                 ),
@@ -180,10 +179,10 @@ void main() {
       ));
       await tester.tap(find.byKey(const Key('openInvite')));
       await settle(tester);
-      return shared;
+      return saved;
     }
 
-    testWidgets('SĐT sai hoặc trống cả hai thì báo; Zalo OA tự gửi thì màn QR báo "Đã gửi qua Zalo"; "Mở trò chuyện" mở đúng khách vừa mời', (tester) async {
+    testWidgets('SĐT sai hoặc trống cả hai thì báo; máy chủ tự gửi thì màn QR báo "Đã gửi lời mời tới …"; "Mở trò chuyện" mở đúng khách vừa mời', (tester) async {
       backend.zaloAutoAvailable = true;
       await pumpHost(tester);
       await tester.tap(find.byKey(const Key('inviteCreate')));
@@ -200,7 +199,7 @@ void main() {
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
       expect(find.text('Mời 0912 345 678'), findsOneWidget, reason: 'mời chỉ bằng SĐT: tên tạm là số');
-      expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời qua Zalo tới 0912 345 678');
+      expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0912 345 678');
       final created = backend.tenant('demo').inbox.values.last;
       expect(created.assigneeId, 'staff-1', reason: 'người mời là người phụ trách');
       await tester.ensureVisible(find.byKey(const Key('inviteOpenChat')));
@@ -226,7 +225,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('invitePhone')), '+84987000111');
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester, frames: 10);
-      expect(find.textContaining('Link mới, link cũ hết hiệu lực'), findsOneWidget);
+      expect(find.textContaining('Link mới · dùng 1 lần'), findsOneWidget);
       expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, isNot(first));
       await tester.tap(find.byKey(const Key('inviteQrClose')));
       await settle(tester);
@@ -243,14 +242,14 @@ void main() {
       expect(opened, [item.conversation.id]);
     });
 
-    testWidgets('chỉ cần tên (SĐT không bắt buộc) -> QR lớn, "Gửi qua Zalo" soạn sẵn câu mời, "Sao chép link"; không có email', (tester) async {
+    testWidgets('chỉ cần tên (SĐT không bắt buộc) -> QR lớn, "Sao chép link", "Tải mã QR" lưu ảnh PNG; không nhắc Zalo, không email', (tester) async {
       var copied = '';
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
         return null;
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-      final shared = await pumpHost(tester);
+      final saved = await pumpHost(tester);
 
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester);
@@ -270,11 +269,19 @@ void main() {
       await settle(tester);
       expect(copied, link);
       expect(find.text('Đã sao chép'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('inviteShare')));
+      // "Tải mã QR": vẽ PNG (cần vòng lặp thật) rồi lưu vào máy, báo một dòng.
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('inviteQrDownload')));
+        for (var i = 0; i < 50 && saved.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
       await settle(tester);
-      expect(shared.single, allOf(contains(link), contains('SAVINA mời bạn trò chuyện'), contains('apps.apple.com/vn/app/svn-erp/id6833822060'), contains('play.google.com/store/apps/details?id=com.savina.enterprise.platform')));
-      expect(find.text('Gửi qua Zalo'), findsOneWidget);
-      expect(find.text('Đưa khách quét bằng camera hoặc Zalo'), findsOneWidget);
+      expect(saved, hasLength(1));
+      expect(saved.single.sublist(1, 4), [0x50, 0x4E, 0x47], reason: 'ảnh PNG');
+      expect(find.text('Đã lưu mã QR vào máy'), findsOneWidget);
+      expect(find.textContaining('Zalo'), findsNothing);
+      expect(find.byKey(const Key('inviteQrCaption')), findsNothing);
       expect(find.textContaining('mail'), findsNothing);
       expect(find.textContaining('Email'), findsNothing);
     });

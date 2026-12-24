@@ -41,6 +41,8 @@ import 'customer_chat_tab.dart';
 import 'customer_contacts_tab.dart';
 import 'customer_inbox_controller.dart';
 import 'customer_shell_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Nút gọi thoại/video trên đầu khung chat của KHÁCH (nối ở `features/connect/call`); null = chưa có gọi.
 typedef CustomerCallActions = List<Widget> Function(BuildContext context, CustomerThread thread);
@@ -507,6 +509,13 @@ class _CustomerShellState extends State<CustomerShell> {
   String? _chatTenant(List<CustomerCompanyRow> rows) => _openTenant ?? (rows.length == 1 ? rows.single.tenantCode : null);
 }
 
+/// Vị trí icon web gán được của từng tab (cổng khách, nhóm ERP Connect).
+const Map<CustomerTab, String> _tabSlot = {
+  CustomerTab.chat: MobileIconSlots.connectPortalTabChat,
+  CustomerTab.orders: MobileIconSlots.connectPortalTabOrders,
+  CustomerTab.contacts: MobileIconSlots.connectPortalTabContacts,
+  CustomerTab.settings: MobileIconSlots.connectPortalTabSettings,
+};
 const Map<CustomerTab, IconData> _tabIcon = {
   CustomerTab.chat: LucideIcons.messageCircle,
   CustomerTab.orders: LucideIcons.package,
@@ -554,7 +563,7 @@ class _CxNavButton extends StatelessWidget {
                     height: 28,
                     decoration: BoxDecoration(color: selected ? Cx.accent : null, borderRadius: BorderRadius.circular(14)),
                     alignment: Alignment.center,
-                    child: Icon(_tabIcon[tab], size: 19, color: selected ? Cx.onAccent : Cx.textSub),
+                    child: BrandSlotIcon.lucide(_tabSlot[tab], _tabIcon[tab]!, size: 19, color: selected ? Cx.onAccent : Cx.textSub),
                   ),
                   if (tab == CustomerTab.chat && unread > 0) Positioned(right: -8, top: -5, child: CxBadge(unread)),
                 ],

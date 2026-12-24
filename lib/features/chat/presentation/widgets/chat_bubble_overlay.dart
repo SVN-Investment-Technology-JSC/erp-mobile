@@ -170,7 +170,7 @@ class ChatBubbleView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: unread > 0 ? 'Tin nhắn, $unread chưa đọc' : 'Tin nhắn',
+      label: unread > 0 ? 'Chat, $unread chưa đọc' : 'Chat',
       child: AnimatedScale(
         scale: scaled ? 1.08 : 1,
         duration: const Duration(milliseconds: 120),

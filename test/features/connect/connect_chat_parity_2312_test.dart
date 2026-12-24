@@ -7,6 +7,7 @@ import 'package:power_quality_analysis/features/chat/presentation/screens/chat_t
 import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_composer_extras.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/sheets/group_board_screens.dart';
 import 'package:power_quality_analysis/features/connect/data/api/api_connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
@@ -157,13 +158,14 @@ void main() {
     });
 
     test('xếp danh sách khách: ghim lên đầu (ghim sau đứng trên), còn lại theo tin mới nhất; tìm theo tên gợi nhớ; chưa đọc bỏ hội thoại đang tắt', () {
-      ConnectInboxItem item(String id, {DateTime? at, DateTime? pinnedAt, String? alias, bool muted = false, DateTime? mutedUntil, int unread = 0}) => ConnectInboxItem(
+      ConnectInboxItem item(String id, {DateTime? at, DateTime? createdAt, DateTime? pinnedAt, String? alias, bool muted = false, DateTime? mutedUntil, int unread = 0}) => ConnectInboxItem(
         conversation: ConnectConversation(
           id: id,
           kind: ConnectConversationKind.direct,
           title: 'Khách $id',
           participants: const [],
           lastMessageAt: at,
+          createdAt: createdAt,
           pinned: pinnedAt != null,
           pinnedAt: pinnedAt,
           alias: alias,
@@ -180,6 +182,14 @@ void main() {
         item('d', at: DateTime.utc(2026, 11, 1), pinnedAt: DateTime.utc(2026, 12, 5)),
       ];
       expect([for (final i in sortConnectChatItemsByLatest(list)) i.conversation.id], ['d', 'b', 'c', 'a']);
+      // Khách chưa mở link mời (chưa có tin, chưa vào): lấy lúc mời làm mốc, xếp đúng chỗ theo thời gian chứ không dồn xuống cuối.
+      final moi = [
+        item('tho', at: DateTime.utc(2026, 12, 20, 5)),
+        item('moi-1619', createdAt: DateTime.utc(2026, 12, 24, 9, 19)),
+        item('demo', at: DateTime.utc(2026, 12, 24, 9, 40)),
+        item('moi-cu', createdAt: DateTime.utc(2026, 12, 22, 3)),
+      ];
+      expect([for (final i in sortConnectChatItemsByLatest(moi)) i.conversation.id], ['demo', 'moi-1619', 'moi-cu', 'tho']);
       expect(connectChatListMatches(item('x', alias: 'Chị Lan kế toán'), 'lan ke toan'), isTrue);
       final now = DateTime.utc(2026, 12, 23, 12);
       expect(
@@ -460,10 +470,8 @@ void main() {
     testWidgets('nhân viên nhấn giữ dòng khách: menu như chat nội bộ + nhóm "Phụ trách & chia sẻ" trong cùng bảng; ghim -> có biểu tượng ghim, lên đầu', (tester) async {
       await setScreen(tester, width: 400, height: 900);
       final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
-      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView(tab: ChatListTab.customers))));
       await settle(tester, frames: 10);
-      await tester.tap(find.byKey(const Key('chatListTab_customers')));
-      await settle(tester);
       expect(find.byKey(const Key('connectChatPinned_conv-direct')), findsNothing);
       await tester.longPress(find.byKey(const Key('connectChatRow_conv-direct')));
       await settle(tester, frames: 10);
@@ -482,10 +490,8 @@ void main() {
     testWidgets('tắt thông báo có hạn từ menu nhấn giữ: chọn "Trong 1 giờ" -> gửi hạn; dòng có biểu tượng chuông tắt', (tester) async {
       await setScreen(tester, width: 400, height: 900);
       final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
-      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView(tab: ChatListTab.customers))));
       await settle(tester, frames: 10);
-      await tester.tap(find.byKey(const Key('chatListTab_customers')));
-      await settle(tester);
       await tester.longPress(find.byKey(const Key('connectChatRow_conv-direct')));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('convMenu_toggleMute')));
