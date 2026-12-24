@@ -6,6 +6,10 @@
       "kind": "shared"
     },
     {
+      "id": "connect.group.company",
+      "kind": "shared"
+    },
+    {
       "id": "dashboard.approvals",
       "kind": "shared"
     },

@@ -18,6 +18,8 @@ export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../thread/chat_mine_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
@@ -439,7 +441,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
           borderRadius: BorderRadius.circular(widget.size * 0.28),
         ),
         alignment: Alignment.center,
-        child: Icon(LucideIcons.building2, color: Colors.white, size: widget.size * 0.52),
+        child: BrandSlotIcon.lucide(MobileIconSlots.connectGroupCompany, LucideIcons.building2, color: Colors.white, size: widget.size * 0.52),
       );
     }
 

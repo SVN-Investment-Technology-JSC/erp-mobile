@@ -8,6 +8,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
+import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/auth/data/models/platform_models.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
 import 'package:power_quality_analysis/features/home/presentation/widgets/components/home_mobile_modules_view.dart';
@@ -192,5 +194,33 @@ void main() {
       expect(find.byIcon(LucideIcons.bookUser), findsNothing);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('nhóm chung công ty (connect.group.company)', () {
+    connectTestSetUpAll();
+    setUp(() async {
+      await setUpConnectEnv();
+      ConnectInboxAccess.resetCache();
+    });
+    tearDown(() => _assign(const []));
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('thẻ nhóm chung đầu danh sách: icon toà nhà mặc định, web gán thì đổi; không tràn 320px chữ ${scale}x', (tester) async {
+        _assign(const []);
+        await setScreen(tester, width: 320, height: 800);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final company = ChatConversation(id: 'g-all', kind: 'group', title: 'Nhóm chung toàn công ty SAVINA', createdAt: '2026-11-01T00:00:00Z', companyWide: true, memberCount: 42);
+        await tester.pumpWidget(wrapApp(auth: TestAuth(staff: true), chat: SeededChatProvider(seededConversations: [company]), home: const Scaffold(body: ChatInternalView())));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byIcon(LucideIcons.building2), findsOneWidget);
+        _assign(const [MobileIconSlots.connectGroupCompany]);
+        await tester.pump();
+        expect(find.byIcon(LucideIcons.building2), findsNothing);
+        expect(find.byType(SvgPicture), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

@@ -279,7 +279,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Tin nhắn & Trợ lý',
+          'Chat',
           style: TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.bold,
