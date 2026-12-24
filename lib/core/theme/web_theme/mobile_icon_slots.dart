@@ -67,6 +67,7 @@ abstract final class MobileIconSlots {
   static const connectActionCreateGroup = 'connect.action.create-group';
   static const connectActionRelink = 'connect.action.relink';
   static const connectActionQrDownload = 'connect.action.qr-download';
+  static const connectActionCompanyQr = 'connect.action.company-qr';
   static const connectActionCopyLink = 'connect.action.copy-link';
   static const connectProfileErp = 'connect.profile.erp';
   static const connectProfileCallHistory = 'connect.profile.call-history';
@@ -257,6 +258,7 @@ abstract final class MobileIconSlots {
     connectActionCreateGroup,
     connectActionRelink,
     connectActionQrDownload,
+    connectActionCompanyQr,
     connectActionCopyLink,
     connectProfileErp,
     connectProfileCallHistory,

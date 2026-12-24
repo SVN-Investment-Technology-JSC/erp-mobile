@@ -277,8 +277,11 @@ abstract class ConnectInviteRepository {
   /// Thu hồi lời mời.
   Future<void> revokeInvite(String inviteId);
 
-  /// QR/link chung của doanh nghiệp (null hoặc `enabled=false` nếu tenant chưa bật).
+  /// QR CÔNG TY cố định của doanh nghiệp (`enabled=false` khi không có quyền / máy chủ chưa hỗ trợ). KHÔNG tạo lời mời mới.
   Future<ConnectOrgInvite> orgInvite();
+
+  /// "Đổi mã" QR công ty (chỉ quản trị): link cũ (QR đã in) hết dùng được, trả link mới.
+  Future<ConnectOrgInvite> rotateOrgInvite();
 }
 
 /// Danh bạ khách của NHÂN VIÊN (tab Khách hàng): tìm khách, nhắn chủ động, tạo khách trước, nhóm, giao/mời đồng nghiệp, chuyển phụ trách.

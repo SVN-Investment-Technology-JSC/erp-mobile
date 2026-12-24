@@ -6,6 +6,10 @@
       "kind": "shared"
     },
     {
+      "id": "connect.action.company-qr",
+      "kind": "shared"
+    },
+    {
       "id": "connect.action.copy-link",
       "kind": "shared"
     },

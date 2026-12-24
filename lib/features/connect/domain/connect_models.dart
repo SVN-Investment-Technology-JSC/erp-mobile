@@ -1078,10 +1078,18 @@ class ConnectQuickInvite {
 }
 
 /// Link/QR chung của doanh nghiệp (tenant bật): mỗi người quét tạo một hội thoại mới vào hộp thư chung.
+/// QR CÔNG TY cố định (`GET company-link`, cùng link với web — in danh thiếp/website): mọi máy, mọi lần mở đều cùng một link cho tới khi
+/// quản trị "Đổi mã" (`POST company-link/rotate`). `enabled=false`: không có quyền / máy chủ cũ chưa có route → ẩn mục QR công ty.
 class ConnectOrgInvite {
-  const ConnectOrgInvite({required this.enabled, this.link});
+  const ConnectOrgInvite({required this.enabled, this.link, this.shortCode, this.canRotate = false});
   final bool enabled;
   final String? link;
+
+  /// Mã mời gõ tay (ABC-7K2Q) mở cùng lời mời; null khi máy chủ chưa cấp.
+  final String? shortCode;
+
+  /// Được "Đổi mã" (quản trị công ty).
+  final bool canRotate;
 }
 
 // ---------------------------------------------------------------- Khả năng của nguồn chat
