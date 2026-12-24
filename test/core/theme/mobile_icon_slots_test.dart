@@ -5,13 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:power_quality_analysis/core/permissions/hrm_permissions.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
-import 'package:power_quality_analysis/features/auth/data/models/platform_models.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
-import 'package:power_quality_analysis/features/home/presentation/widgets/components/home_mobile_modules_view.dart';
-import 'package:provider/provider.dart';
 
 import '../../features/connect/connect_test_support.dart';
 
@@ -147,7 +143,7 @@ void main() {
     });
   });
 
-  group('Menu phân hệ', () {
+  group('tab Khách hàng của khung Chat (mục Khách hàng ở màn hình chính đã bỏ)', () {
     connectTestSetUpAll();
 
     setUp(() async {
@@ -156,40 +152,26 @@ void main() {
     });
     tearDown(() => _assign(const []));
 
-    Future<void> pumpHome(WidgetTester tester) async {
-      await setScreen(tester, width: 400, height: 1400);
-      await tester.pumpWidget(wrapApp(
-        auth: TestAuth(staff: true, grants: {'connect.inbox.view'}),
-        home: ChangeNotifierProvider<HrmCapabilities>.value(
-          value: HrmCapabilities.instance,
-          child: Scaffold(
-            body: HomeMobileModulesView(
-              modules: [ModuleCatalogItem(key: 'calendar', name: 'Lịch', description: '', launchUrl: '', version: '1', entitlementStatus: 'active')],
-              onSelectOrgChart: () {},
-              onOpenModule: (_) {},
-            ),
-          ),
-        ),
-      ));
-      await settle(tester, frames: 15);
-    }
+    Finder svgIn(Finder f) => find.descendant(of: f, matching: find.byType(SvgPicture));
 
-    Finder tileSvg(String label) => find.descendant(
-          of: find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first,
-          matching: find.byType(SvgPicture),
-        );
-
-    testWidgets('ô "Danh bạ khách" giữ icon Lucide; web gán vị trí mobile.connect.customers thì ô đổi sang icon web', (tester) async {
+    testWidgets('"Danh bạ khách" (nút ⋯) và nút Mời khách giữ icon Lucide; web gán vị trí cũ mobile.connect.* thì đổi sang icon web', (tester) async {
       _assign(const []);
-      await pumpHome(tester);
-      expect(find.text('Danh bạ khách'), findsOneWidget);
-      expect(tileSvg('Danh bạ khách'), findsNothing);
-      expect(find.byIcon(LucideIcons.bookUser), findsOneWidget);
+      await setScreen(tester, width: 400, height: 900);
+      await pumpStaffCustomers(tester, TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.invite.manage'}));
+      final invite = find.byKey(const Key('chatInviteCustomerButton'));
+      expect(svgIn(invite), findsNothing);
+      expect(find.descendant(of: invite, matching: find.byIcon(LucideIcons.userPlus)), findsOneWidget);
+      await tester.tap(find.byKey(const Key('customerToolsButton')));
+      await settle(tester);
+      final directory = find.byKey(const Key('customerTool_directory'));
+      expect(find.descendant(of: directory, matching: find.byIcon(LucideIcons.bookUser)), findsOneWidget);
+      expect(svgIn(directory), findsNothing);
 
-      _assign(const [MobileIconSlots.connectCustomers]);
+      _assign(const [MobileIconSlots.connectCustomers, MobileIconSlots.connectInvite]);
       await tester.pump();
-      expect(tileSvg('Danh bạ khách'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.bookUser), findsNothing);
+      expect(svgIn(directory), findsOneWidget);
+      expect(find.descendant(of: directory, matching: find.byIcon(LucideIcons.bookUser)), findsNothing);
+      expect(svgIn(invite), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

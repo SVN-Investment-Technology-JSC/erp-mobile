@@ -29,6 +29,8 @@ import '../../../../connect/data/connect_services.dart';
 import '../../../../connect/domain/connect_models.dart';
 import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
 import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
+import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
+import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
 import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
 import '../../../../connect/presentation/inbox/connect_staff_conversation_menu.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
@@ -36,6 +38,8 @@ import '../../../data/services/chat_list_tab_memory.dart';
 import 'chat_list_tabs_bar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class ChatInternalView extends StatefulWidget {
   const ChatInternalView({super.key});
@@ -293,7 +297,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final onCustomers = showTabs && ChatListTabMemory.selected.value == ChatListTab.customers;
     // Tab Khách hàng: ô tìm chung chỉ lọc khách (tên, nhóm, số điện thoại).
     final customerItems = sortConnectChatItemsByLatest([
-      for (final i in _customers.items)
+      for (final i in _customers.visibleItems)
         if (connectChatListMatches(i, q)) i,
     ]);
 
@@ -367,10 +371,20 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
               child: IconButton(
                 key: const Key('chatInviteCustomerButton'),
-                icon: const Icon(LucideIcons.userPlus, color: WebPalette.neutral900, size: 20),
+                // Vị trí icon cũ của ô "Mời khách" ở màn hình chính (đã bỏ), dùng lại cho nút Mời khách.
+                icon: BrandSlotIcon.lucide(MobileIconSlots.connectInvite, LucideIcons.userPlus, color: WebPalette.neutral900, size: 20),
                 tooltip: 'connect.chat.list_invite'.tr(),
                 onPressed: _inviteCustomer,
               ),
+            ),
+          ],
+          // Công cụ của màn Khách hàng cũ (danh bạ, tin đã lưu, mẫu trả lời, cài đặt…).
+          if (onCustomers) ...[
+            const SizedBox(width: 8),
+            Container(
+              height: 40,
+              decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
+              child: ConnectCustomerToolsButton(onChanged: () => unawaited(_customers.reload())),
             ),
           ],
           const SizedBox(width: 8),
@@ -558,7 +572,18 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   /// Tab con "Khách hàng": hội thoại với khách của mình (mới nhất lên đầu); bấm mở khung chat khách, nhấn giữ là menu thao tác
   /// (phụ trách, giao trao đổi, tạo nhóm...) như trước.
   Widget _buildCustomersList(List<ConnectInboxItem> items, String myUserId) {
+    // Bộ lọc Của tôi | Chờ nhận | Tất cả | Đã xong nằm ngay đầu danh sách (ô tìm lọc tiếp trong bộ lọc đang chọn).
+    return Column(
+      children: [
+        ConnectCustomerScopeBar(controller: _customers),
+        Expanded(child: _buildCustomersRows(items, myUserId)),
+      ],
+    );
+  }
+
+  Widget _buildCustomersRows(List<ConnectInboxItem> items, String myUserId) {
     final searching = _searchQuery.isNotEmpty;
+    if (_customers.scopeLoading) return const Center(child: CircularProgressIndicator(color: AppColors.emerald));
     return RefreshIndicator(
       onRefresh: _customers.reload,
       color: AppColors.emerald,
@@ -572,10 +597,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   padding: const EdgeInsets.fromLTRB(32, 48, 32, 24),
                   child: Column(
                     children: [
-                      Icon(searching ? LucideIcons.searchX : LucideIcons.headset, size: 30, color: WebPalette.neutral400),
+                      searching
+                          ? const Icon(LucideIcons.searchX, size: 30, color: WebPalette.neutral400)
+                          : BrandSlotIcon.lucide(MobileIconSlots.connectInbox, LucideIcons.headset, size: 30, color: WebPalette.neutral400),
                       const SizedBox(height: 10),
                       Text(
-                        (searching ? 'connect.chat.list_no_match' : 'connect.chat.list_empty').tr(),
+                        searching ? 'connect.chat.list_no_match'.tr() : connectInboxScopeEmpty(_customers.scope),
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: WebPalette.neutral500, fontSize: 13),
                       ),
@@ -603,6 +630,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   child: ConnectChatListRow(
                     item: item,
                     selfId: myUserId,
+                    showCase: _customers.scope == ConnectInboxScope.all,
                     repository: _customers.chat,
                     timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
                     onTap: () {
@@ -654,9 +682,13 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 children: [
                   Row(
                     children: [
-                      const Text(
-                        'Trợ lý AI',
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                      const Flexible(
+                        child: Text(
+                          'Trợ lý AI',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                        ),
                       ),
                       const SizedBox(width: 6),
                       Container(

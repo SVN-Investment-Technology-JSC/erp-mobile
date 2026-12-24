@@ -8,7 +8,6 @@ import 'package:power_quality_analysis/features/connect/presentation/auth/invite
 import 'package:power_quality_analysis/features/connect/presentation/auth/login_choice_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_customers_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_detail_sheet.dart';
-import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 
 import 'connect_test_support.dart';
@@ -108,10 +107,17 @@ void main() {
         final backend = ConnectServices.instance.mockBackend!;
         backend.orgInviteEnabled = true;
         final staff = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
-        await tester.pumpWidget(wrapApp(auth: staff, home: const Scaffold(body: ConnectInboxView())));
+        await pumpStaffCustomers(tester, staff);
+        await check(tester, 'StaffCustomers $tag');
+        // Bộ lọc + "⋯" công cụ mở được, không tràn.
+        await tester.tap(find.byKey(const Key('customerScope_all')));
         await settle(tester);
-        await check(tester, 'StaffInbox $tag');
-        await tester.tap(find.byKey(const Key('inboxInvite')));
+        await tester.tap(find.byKey(const Key('customerToolsButton')));
+        await settle(tester);
+        await check(tester, 'CustomerTools $tag');
+        await tester.tapAt(const Offset(4, 4));
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('chatInviteCustomerButton')));
         await settle(tester);
         await tester.enterText(find.byKey(const Key('inviteName')), 'Nguyễn Văn Khách Hàng Rất Dài Tên');
         await tester.enterText(find.byKey(const Key('invitePhone')), '0912345678');
@@ -184,10 +190,17 @@ void main() {
         await settle(tester, frames: 12);
       }
       final staff = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
-      await tester.pumpWidget(wrapApp(auth: staff, home: const Scaffold(body: ConnectInboxView())));
+      await pumpStaffCustomers(tester, staff);
+      await check(tester, 'StaffCustomers ${scale}x');
+      // Bộ lọc + "⋯" công cụ mở được, không tràn.
+      await tester.tap(find.byKey(const Key('customerScope_all')));
       await settle(tester);
-      await check(tester, 'StaffInbox ${scale}x');
-      await tester.tap(find.byKey(const Key('inboxInvite')));
+      await tester.tap(find.byKey(const Key('customerToolsButton')));
+      await settle(tester);
+      await check(tester, 'CustomerTools ${scale}x');
+      await tester.tapAt(const Offset(4, 4));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('chatInviteCustomerButton')));
       await settle(tester);
       await tester.enterText(find.byKey(const Key('inviteName')), 'Chị Lan');
       await tester.tap(find.byKey(const Key('inviteCreate')));

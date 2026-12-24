@@ -14,9 +14,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
-/// Khung Tin nhắn: hai tab lớn Nội bộ | Công việc. Chat với khách nằm ở tab con "Khách hàng" bên trong tab Nội bộ; hộp thư quản lý khách
-/// đầy đủ (Của tôi / Chờ nhận / Tất cả, danh bạ, cài đặt) là màn Khách hàng riêng ([ConnectStaffAreaScreen], mục Khách hàng ở màn hình
-/// chính), như web bỏ tab lớn "Khách hàng" khỏi khung chat (`/customers` riêng).
+/// Khung Tin nhắn: hai tab lớn Nội bộ | Công việc. Chat với khách nằm ở tab con "Khách hàng" bên trong tab Nội bộ, có bộ lọc Của tôi /
+/// Chờ nhận / Tất cả / Đã xong và nút "⋯" công cụ (danh bạ, cài đặt…). Không còn màn Khách hàng riêng (đã bỏ 24/12, như web).
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
   final String? initialWorkChatId;

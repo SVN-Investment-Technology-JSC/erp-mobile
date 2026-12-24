@@ -15,7 +15,8 @@ import 'package:power_quality_analysis/features/connect/call/connect_call_log.da
 import 'package:power_quality_analysis/features/connect/presentation/auth/customer_entry_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/invite_start_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/login_choice_screen.dart';
-import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_invite_sheet.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:provider/provider.dart';
@@ -103,22 +104,23 @@ void main() {
 
         // NHÂN VIÊN A: tab Khách hàng (phiên cuộc gọi của nhân viên).
         CallService.instance.debugUseController(calls, customer: false);
+        await ChatListTabMemory.select(ChatListTab.customers);
         final staff = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
-        await tester.pumpWidget(_app(auth: staff, home: const Scaffold(body: ConnectInboxView()), dark: dark));
+        await tester.pumpWidget(_app(auth: staff, home: const Scaffold(body: ChatInternalView()), dark: dark));
         await shot('nA_khach_hang');
-        await tester.tap(find.byKey(const Key('scopeWaiting')));
+        await tester.tap(find.byKey(const Key('customerScope_waiting')));
         await settle(tester);
-        await tester.tap(find.byKey(const Key('inbox_conv-group')));
+        await tester.tap(find.byKey(const Key('connectChatRow_conv-group')));
         await shot('nA2_chat_cho_nhan');
         // Chat khách 1-1 của nhân viên: nút gọi + dải trạng thái.
-        await tester.pumpWidget(_app(auth: staff, home: const Scaffold(body: ConnectInboxView()), dark: dark));
+        await tester.pumpWidget(_app(auth: staff, home: const Scaffold(body: ChatInternalView()), dark: dark));
         await settle(tester);
-        await tester.tap(find.byKey(const Key('inbox_conv-direct')));
+        await tester.tap(find.byKey(const Key('connectChatRow_conv-direct')));
         await shot('nA3_chat_dang_xu_ly');
         // NHÂN VIÊN B: Mời khách.
-        await tester.pumpWidget(_app(auth: staff, home: const Scaffold(body: ConnectInboxView()), dark: dark));
+        await tester.pumpWidget(_app(auth: staff, home: const Scaffold(body: ChatInternalView()), dark: dark));
         await settle(tester);
-        await tester.tap(find.byKey(const Key('inboxInvite')));
+        await tester.tap(find.byKey(const Key('chatInviteCustomerButton')));
         await settle(tester);
         await tester.enterText(find.byKey(const Key('inviteName')), 'Anh Trần Hùng');
         await shot('nB_moi_khach');
