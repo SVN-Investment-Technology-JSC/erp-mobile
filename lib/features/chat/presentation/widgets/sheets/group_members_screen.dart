@@ -27,6 +27,10 @@ class GroupMembersScreen extends StatefulWidget {
   final void Function(ChatGroupInfo info) onInfoChanged;
   final Future<void> Function(String userId, String name) onOpenDirect;
 
+  /// Nhóm chung toàn công ty: vai trò hiệu lực của mình do máy chủ báo ở `myRole` của cuộc (người có quyền quản lý cuộc chung = phó nhóm).
+  final bool companyWide;
+  final String? conversationRole;
+
   const GroupMembersScreen({
     super.key,
     required this.conversationId,
@@ -36,6 +40,8 @@ class GroupMembersScreen extends StatefulWidget {
     required this.onAdd,
     required this.onInfoChanged,
     required this.onOpenDirect,
+    this.companyWide = false,
+    this.conversationRole,
   });
 
   @override
@@ -50,7 +56,9 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
   String _query = '';
   bool _busy = false;
 
-  String get _myRole => _info.roleOf(widget.myUserId);
+  String get _myRole =>
+      chatEffectiveRole(listedRole: _info.roleOf(widget.myUserId), conversationRole: widget.conversationRole, companyWide: widget.companyWide) ??
+      'member';
 
   @override
   void dispose() {

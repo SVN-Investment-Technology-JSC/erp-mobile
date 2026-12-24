@@ -11,6 +11,19 @@ bool chatMayPin(String? role, ChatGroupSettings settings) => chatIsGroupAdmin(ro
 
 bool chatMayPost(String? role, ChatGroupSettings settings) => chatIsGroupAdmin(role) || settings.membersPost;
 
+/// Vai trò của mình ở thông tin nhóm. Danh sách thành viên trả vai trò lưu trong DB; ở NHÓM CHUNG toàn công ty (`companyWide`) máy chủ
+/// coi người có quyền quản lý cuộc chung như phó nhóm và báo qua `myRole` của cuộc: lấy vai trò cao hơn giữa hai nguồn.
+String? chatEffectiveRole({required String? listedRole, required String? conversationRole, required bool companyWide}) {
+  if (listedRole == null) return conversationRole;
+  if (companyWide && listedRole == 'member' && conversationRole == 'deputy') return 'deputy';
+  return listedRole;
+}
+
+/// Đổi tên/ảnh: nhóm chung toàn công ty chỉ khi máy chủ báo `canManage` (người có quyền quản lý cuộc chung hoặc trưởng nhóm), bất kể
+/// thiết lập nhóm; nhóm thường theo `chatMayEditInfo`.
+bool chatMayEditGroupMeta({required String? role, required ChatGroupSettings settings, required bool companyWide, required bool canManage}) =>
+    companyWide ? canManage : chatMayEditInfo(role, settings);
+
 /// Trưởng nhóm mời được mọi người (trừ chính mình); phó nhóm chỉ mời được thành viên thường.
 bool chatMayRemove(String? actor, String target) {
   if (actor == 'owner') return target != 'owner';

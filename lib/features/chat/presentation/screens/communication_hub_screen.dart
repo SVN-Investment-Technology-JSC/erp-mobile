@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import '../widgets/chat_bubble_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,15 +11,19 @@ import '../providers/chat_provider.dart';
 import '../widgets/components/chat_internal_view.dart';
 import '../widgets/components/workspace_chat_inbox_view.dart';
 import '../../../../core/theme/text_scale.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../connect/data/connect_inbox_access.dart';
+import '../../data/services/chat_list_tab_memory.dart';
 import '../../../connect/presentation/chat_list/connect_chat_list.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
-/// Khung Tin nhắn: hai tab lớn Nội bộ | Công việc. Chat với khách nằm ở tab con "Khách hàng" bên trong tab Nội bộ; hộp thư quản lý khách
-/// đầy đủ (Của tôi / Chờ nhận / Tất cả, danh bạ, cài đặt) là màn Khách hàng riêng ([ConnectStaffAreaScreen], mục Khách hàng ở màn hình
-/// chính), như web bỏ tab lớn "Khách hàng" khỏi khung chat (`/customers` riêng).
+/// Khung Tin nhắn: MỘT hàng tab "Nội bộ | Khách hàng | Công việc", mỗi tab một huy hiệu chưa đọc riêng. Tab Khách hàng (hội thoại với
+/// khách CỦA MÌNH, SVN Connect) chỉ có khi đủ quyền và công ty bật tính năng; không thì chỉ "Nội bộ | Công việc". Hộp thư quản lý khách
+/// đầy đủ (Của tôi / Chờ nhận / Tất cả, danh bạ, cài đặt) vẫn là màn Khách hàng riêng ([ConnectStaffAreaScreen]).
+/// `initialIndex`: 0 = Nội bộ (hoặc Khách hàng nếu lần trước chọn Khách hàng / vừa bấm thông báo tin khách), 1 = Công việc.
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
   final String? initialWorkChatId;
@@ -24,6 +31,8 @@ class CommunicationHubScreen extends StatefulWidget {
   /// Chỉ dùng trong test: thay các tab nặng (cần mạng/provider) bằng widget giả.
   @visibleForTesting
   final Widget? debugInternalView;
+  @visibleForTesting
+  final Widget? debugCustomersView;
   @visibleForTesting
   final Widget? debugWorkView;
   @visibleForTesting
@@ -34,6 +43,7 @@ class CommunicationHubScreen extends StatefulWidget {
     this.initialIndex = 0,
     this.initialWorkChatId,
     this.debugInternalView,
+    this.debugCustomersView,
     this.debugWorkView,
     this.debugSkipWorkUnread = false,
   });
@@ -42,22 +52,131 @@ class CommunicationHubScreen extends StatefulWidget {
   State<CommunicationHubScreen> createState() => _CommunicationHubScreenState();
 }
 
+/// Các tab của khung Tin nhắn, đúng thứ tự hiển thị.
+enum CommunicationHubTab { internal, customers, work }
+
 class _CommunicationHubScreenState extends State<CommunicationHubScreen> with TickerProviderStateMixin {
   late TabController _tabController;
+  late List<CommunicationHubTab> _tabs;
+  late CommunicationHubTab _current;
   int _workspaceInboxUnread = 0;
+
+  /// Danh sách khách của mình, dùng chung cho tab Khách hàng (và biết có hiện tab đó không).
+  final ConnectChatListController _customers = ConnectChatListController();
+
+  /// Doanh nghiệp đã biết là bật chat với khách (bộ nhớ đệm của lần trước): hiện tab ngay, không đợi máy chủ.
+  bool _cachedCustomers = false;
+
+  /// Người dùng đã tự chọn tab (bấm hoặc vuốt): không tự nhảy sang Khách hàng khi danh sách khách tải xong muộn.
+  bool _userPicked = false;
+
+  /// Đang tự chuyển tab (nhớ tab, thông báo tin khách): lần đổi tab này không tính là người dùng chọn.
+  bool _autoMove = false;
+
+  bool get _customersAvailable => _customers.enabled || _cachedCustomers;
+
+  List<CommunicationHubTab> _computeTabs() => [
+    CommunicationHubTab.internal,
+    if (_customersAvailable) CommunicationHubTab.customers,
+    CommunicationHubTab.work,
+  ];
+
+  /// Tab muốn mở khi chưa ai chọn: Công việc nếu `initialIndex` = 1; không thì Khách hàng khi nhớ/thông báo chọn Khách hàng và có tab đó.
+  CommunicationHubTab _wanted() {
+    if (widget.initialIndex >= 1) return CommunicationHubTab.work;
+    return ChatListTabMemory.selected.value == ChatListTab.customers && _customersAvailable
+        ? CommunicationHubTab.customers
+        : CommunicationHubTab.internal;
+  }
+
+  void _bindController(CommunicationHubTab tab) {
+    final index = _tabs.indexOf(tab);
+    _tabController = TabController(length: _tabs.length, vsync: this, initialIndex: index < 0 ? 0 : index);
+    _current = _tabs[_tabController.index];
+    _tabController.addListener(_onTabChanged);
+  }
 
   void _onTabChanged() {
     if (_tabController.indexIsChanging) {
       setState(() {});
+      return;
     }
+    final tab = _tabs[_tabController.index];
+    final auto = _autoMove;
+    _autoMove = false;
+    if (tab == _current) return;
+    if (!auto) _userPicked = true;
+    setState(() => _current = tab);
+    // Nhớ Nội bộ / Khách hàng cho lần mở sau (như tab con trước đây); Công việc mở bằng `initialIndex`.
+    if (tab == CommunicationHubTab.internal && ChatListTabMemory.selected.value != ChatListTab.internal) {
+      unawaited(ChatListTabMemory.select(ChatListTab.internal));
+    } else if (tab == CommunicationHubTab.customers && ChatListTabMemory.selected.value != ChatListTab.customers) {
+      unawaited(ChatListTabMemory.select(ChatListTab.customers));
+    }
+  }
+
+  void _go(CommunicationHubTab tab) {
+    final index = _tabs.indexOf(tab);
+    if (index < 0 || index == _tabController.index) return;
+    _autoMove = true;
+    _tabController.animateTo(index);
+  }
+
+  /// Số tab đổi (danh sách khách vừa bật/tắt): dựng lại bộ điều khiển, giữ tab đang xem.
+  void _syncTabs() {
+    if (!mounted) return;
+    final next = _computeTabs();
+    if (listEquals(next, _tabs)) {
+      if (!_userPicked && _current == CommunicationHubTab.internal && _wanted() == CommunicationHubTab.customers) _go(CommunicationHubTab.customers);
+      return;
+    }
+    final keep = _userPicked ? _current : _wanted();
+    final old = _tabController..removeListener(_onTabChanged);
+    // TabBar còn gỡ lắng nghe khỏi bộ điều khiển cũ khi dựng lại: huỷ sau khung này.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    setState(() {
+      _tabs = next;
+      _bindController(next.contains(keep) ? keep : (keep == CommunicationHubTab.customers ? CommunicationHubTab.internal : _current));
+    });
+  }
+
+  void _onCustomers() => _syncTabs();
+
+  /// Bấm thông báo tin khách (khung đang mở): sang tab Khách hàng; chọn lại Nội bộ ở nơi khác thì về Nội bộ.
+  void _onTabMemory() {
+    if (!mounted) return;
+    final tab = ChatListTabMemory.selected.value == ChatListTab.customers ? CommunicationHubTab.customers : CommunicationHubTab.internal;
+    if (tab == _current) return;
+    if (tab == CommunicationHubTab.internal && _current != CommunicationHubTab.customers) return;
+    _go(tab);
   }
 
   @override
   void initState() {
     super.initState();
     ChatBubbleVisibility.enterChatScreen();
-    _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialIndex.clamp(0, 1));
-    _tabController.addListener(_onTabChanged);
+    AuthProvider? auth;
+    try {
+      auth = context.read<AuthProvider>();
+    } catch (_) {
+      auth = null;
+    }
+    _cachedCustomers = auth != null && ConnectInboxAccess.canChat(auth) && ConnectInboxAccess.cachedChat(auth) == true;
+    _tabs = _computeTabs();
+    _bindController(_wanted());
+    _customers.addListener(_onCustomers);
+    ChatListTabMemory.selected.addListener(_onTabMemory);
+    unawaited(ChatListTabMemory.load().then((_) => _syncTabs()));
+    if (auth != null) {
+      final started = auth;
+      unawaited(_customers.start(started).then((_) {
+        // Máy chủ báo không bật: bỏ tab đã hiện tạm theo bộ nhớ đệm.
+        if (!_customers.enabled && _cachedCustomers) {
+          _cachedCustomers = false;
+          _syncTabs();
+        }
+      }));
+    }
     if (!widget.debugSkipWorkUnread) {
       WorkspaceChatInboxApi().loadUnread().then((res) {
         if (mounted && res.data != null) {
@@ -70,13 +189,84 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
   @override
   void dispose() {
     ChatBubbleVisibility.leaveChatScreen();
+    ChatListTabMemory.selected.removeListener(_onTabMemory);
+    _customers.removeListener(_onCustomers);
+    _customers.dispose();
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     super.dispose();
+  }
+
+  Widget _tabLabel(CommunicationHubTab tab, {required String? slot, required IconData icon, required String label, required int unread}) {
+    return FittedBox(
+      key: Key('chatListTab_${tab.name}'),
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BrandSlotIcon.lucide(slot, icon, size: 16),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 12.5)),
+          if (unread > 0) ...[
+            const SizedBox(width: 5),
+            Container(
+              key: Key('chatListTabBadge_${tab.name}'),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
+              child: Text(
+                unread > 99 ? '99+' : '$unread',
+                style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold, height: 1.1),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(CommunicationHubTab tab, int internalUnread) {
+    switch (tab) {
+      case CommunicationHubTab.internal:
+        // Chỉ chưa đọc chat nội bộ (khách có huy hiệu riêng ở tab Khách hàng).
+        return Tab(child: _tabLabel(tab, slot: MobileIconSlots.chatInternal, icon: LucideIcons.messageCircle, label: 'connect.chat.tab_internal'.tr(), unread: internalUnread));
+      case CommunicationHubTab.customers:
+        return Tab(
+          child: ValueListenableBuilder<int>(
+            valueListenable: ConnectChatListController.unread,
+            // Vị trí icon "Khách hàng" của chat (web cấu hình được), trước đây ở tab con Khách hàng.
+            builder: (_, customers, _) =>
+                _tabLabel(tab, slot: MobileIconSlots.chatCustomers, icon: LucideIcons.headset, label: 'connect.chat.tab_customers'.tr(), unread: customers),
+          ),
+        );
+      case CommunicationHubTab.work:
+        return Tab(child: _tabLabel(tab, slot: MobileIconSlots.chatWork, icon: LucideIcons.briefcase, label: 'Công việc', unread: _workspaceInboxUnread));
+    }
+  }
+
+  Widget _view(CommunicationHubTab tab) {
+    switch (tab) {
+      case CommunicationHubTab.internal:
+        return widget.debugInternalView ?? ChatInternalView(key: const Key('hubInternalView'), customers: _customers);
+      case CommunicationHubTab.customers:
+        return widget.debugCustomersView ?? ChatInternalView(key: const Key('hubCustomersView'), tab: ChatListTab.customers, customers: _customers);
+      case CommunicationHubTab.work:
+        return widget.debugWorkView ??
+            WorkspaceChatInboxView(
+              initialWorkChatId: widget.initialWorkChatId,
+              onUnreadChanged: (n) {
+                if (mounted && _workspaceInboxUnread != n) {
+                  setState(() => _workspaceInboxUnread = n);
+                }
+              },
+            );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final unreadTotal = context.select<ChatProvider, int>((p) => p.unreadTotal);
+    final showOnline = _tabs[_tabController.index] != CommunicationHubTab.work;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -102,7 +292,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
             icon: const Icon(LucideIcons.video, color: WebPalette.neutral900),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MeetingHubScreen())),
           ),
-          if (_tabController.index == 0)
+          if (showOnline)
             Container(
               margin: const EdgeInsets.only(right: 14),
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -131,6 +321,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(50),
           child: Container(
+            key: const Key('chatHubTabs'),
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             height: scaledExtent(context, 42),
             decoration: BoxDecoration(
@@ -157,93 +348,15 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
               labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
               padding: const EdgeInsets.all(3),
-              tabs: [
-                Tab(
-                  // Chưa đọc của tab Nội bộ = tab con Nội bộ + tab con Khách hàng (khách của mình) bên trong.
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: ConnectChatListController.unread,
-                    builder: (_, customers, _) {
-                      final total = unreadTotal + customers;
-                      return FittedBox(fit: BoxFit.scaleDown, child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BrandSlotIcon.lucide(MobileIconSlots.chatInternal, LucideIcons.messageCircle, size: 16),
-                      const SizedBox(width: 6),
-                      const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
-                      if (total > 0) ...[
-                        const SizedBox(width: 5),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: Colors.redAccent,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            total > 99 ? '99+' : '$total',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ));
-                    },
-                  ),
-                ),
-                Tab(
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BrandSlotIcon.lucide(MobileIconSlots.chatWork, LucideIcons.briefcase, size: 16),
-                      const SizedBox(width: 6),
-                      const Text('Công việc', style: TextStyle(fontSize: 13)),
-                      if (_workspaceInboxUnread > 0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                          decoration: BoxDecoration(
-                            color: Colors.redAccent,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            _workspaceInboxUnread > 99 ? '99+' : '$_workspaceInboxUnread',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  )),
-                ),
-              ],
+              labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+              tabs: [for (final tab in _tabs) _tab(tab, unreadTotal)],
             ),
           ),
         ),
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          widget.debugInternalView ?? const ChatInternalView(),
-          widget.debugWorkView ??
-              WorkspaceChatInboxView(
-                initialWorkChatId: widget.initialWorkChatId,
-                onUnreadChanged: (n) {
-                  if (mounted && _workspaceInboxUnread != n) {
-                    setState(() => _workspaceInboxUnread = n);
-                  }
-                },
-              ),
-        ],
+        children: [for (final tab in _tabs) _view(tab)],
       ),
     );
   }

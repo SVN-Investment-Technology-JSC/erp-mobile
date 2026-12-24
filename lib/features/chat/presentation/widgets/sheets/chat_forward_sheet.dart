@@ -184,7 +184,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                           ),
                           subtitle: Text(
                             conv.kind == 'group'
-                                ? 'Nhóm · ${conv.memberCount} thành viên'
+                                ? '${conv.companyWide ? ChatConversation.companyGroupLabel : 'Nhóm'} · ${conv.memberCount} thành viên'
                                 : (conv.kind == 'company' ? 'Kênh toàn công ty' : 'Trò chuyện 1-1'),
                             style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                           ),

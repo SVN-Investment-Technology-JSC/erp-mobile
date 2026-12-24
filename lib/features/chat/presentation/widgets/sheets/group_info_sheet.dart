@@ -100,13 +100,21 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
   bool get _isDirect => _conv?.kind == 'direct';
 
   /// Vai của mình trong nhóm: ưu tiên danh sách thành viên đã tải, rồi tới thông tin cuộc trò chuyện.
-  String? get _role => _info == null ? _conv?.myRole : _info!.roleOf(widget.myUserId);
+  /// Nhóm chung công ty: người có quyền quản lý cuộc chung được máy chủ coi như phó nhóm (`myRole` của cuộc), dù danh sách ghi thành viên.
+  String? get _role => chatEffectiveRole(
+    listedRole: _info?.roleOf(widget.myUserId),
+    conversationRole: _conv?.myRole,
+    companyWide: _isCompanyGroup,
+  );
+  bool get _isCompanyGroup => _conv?.companyWide ?? false;
   ChatGroupSettings get _settings => _info?.settings ?? _conv?.groupSettings ?? const ChatGroupSettings();
   bool get _isAdmin => _isGroup && chatIsGroupAdmin(_role);
   bool get _isOwner => _isGroup && _role == 'owner';
 
   /// Đổi tên/ảnh: nhóm theo quyền trong nhóm; kênh chung theo quyền quản lý; chat 1-1 không có ảnh/tên chung.
-  bool get _canEditMeta => (_isGroup && chatMayEditInfo(_role, _settings)) || (_isCompany && (_conv?.canManage ?? false));
+  bool get _canEditMeta =>
+      (_isGroup && chatMayEditGroupMeta(role: _role, settings: _settings, companyWide: _isCompanyGroup, canManage: _conv?.canManage ?? false)) ||
+      (_isCompany && (_conv?.canManage ?? false));
 
   /// Ghim tin nhắn / ghi chú / bình chọn.
   bool get _canPin => _isGroup && chatMayPin(_role, _settings);
@@ -363,6 +371,8 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
           onAdd: () => _openAddMembersDialog(chatProvider),
           onInfoChanged: _onInfoChanged,
           onOpenDirect: (userId, name) async => widget.onOpenDirect?.call(userId, name),
+          companyWide: _isCompanyGroup,
+          conversationRole: _conv?.myRole,
         ),
       ),
     );
@@ -385,6 +395,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
           myUserId: widget.myUserId,
           info: info!,
           onInfoChanged: _onInfoChanged,
+          companyWide: _isCompanyGroup,
           onDissolved: () {
             widget.onLeftGroup();
             if (mounted) Navigator.of(context).pop();
@@ -500,7 +511,7 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
     final chatProvider = context.watch<ChatProvider>();
     final memberCount = _isGroup ? (_info?.members.isNotEmpty == true ? _info!.members.length : _memberIds.length) : 0;
     final subtitle = _isGroup
-        ? '$memberCount thành viên'
+        ? (_isCompanyGroup ? '${ChatConversation.companyGroupLabel} · $memberCount thành viên' : '$memberCount thành viên')
         : (_isCompany ? 'Kênh toàn công ty' : (chatProvider.personById(_conv?.peerUserId)?.email ?? ''));
     final canRename = _canEditMeta || _isDirect;
 
@@ -541,7 +552,8 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
               isActive: _muted,
               onTap: _isMutating ? null : () => _toggleMute(chatProvider),
             ),
-            if (!_isCompany)
+            // Cuộc chung (cũ hoặc nhóm chung công ty) luôn đứng đầu danh sách nên không có nút ghim.
+            if (!_isCompany && !_isCompanyGroup)
               ChatInfoQuickAction(
                 key: const Key('quickPin'),
                 icon: LucideIcons.pin,
@@ -682,7 +694,8 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 showChevron: false,
                 onTap: _isMutating ? null : _leaveGroup,
               ),
-            if (_isOwner)
+            // Nhóm chung công ty không giải tán được (máy chủ cũng chặn).
+            if (_isOwner && !_isCompanyGroup)
               ChatInfoTile(
                 key: const Key('infoDissolve'),
                 icon: LucideIcons.userX,

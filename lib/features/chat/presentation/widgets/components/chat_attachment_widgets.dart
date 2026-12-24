@@ -430,7 +430,8 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       );
     }
 
-    if (conv.kind == 'company') {
+    // Cuộc chung cũ hoặc nhóm chung công ty chưa có ảnh: biểu tượng toà nhà.
+    if (conv.isCompanyWide) {
       return Container(
         width: widget.size,
         height: widget.size,
