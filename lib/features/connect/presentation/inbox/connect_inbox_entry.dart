@@ -25,7 +25,7 @@ void openConnectInboxConversation(BuildContext context, String conversationId) {
   openConnectStaffThreadById(context, conversationId);
 }
 
-/// Liên kết cũ `/customers?view=` (thông báo, tìm nhanh): mở khung Tin nhắn ở tab Khách hàng (danh sách có bộ lọc), rồi mở đúng công cụ
+/// Liên kết cũ `/customers?view=` (thông báo, tìm nhanh): mở khung Chat ở tab Khách hàng (danh sách có bộ lọc), rồi mở đúng công cụ
 /// ([ConnectStaffView.customers] danh bạ, `invite` mời khách, `settings`, `promotions`, `links`) đè lên; quay lại là về danh sách khách.
 void openConnectCustomersList(BuildContext context, {ConnectStaffView view = ConnectStaffView.inbox}) {
   unawaited(ChatListTabMemory.select(ChatListTab.customers));

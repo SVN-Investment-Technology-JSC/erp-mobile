@@ -866,7 +866,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
             ),
 
             // (Mục KHÁCH HÀNG — ERP Connect — đã bỏ 24/12: chat với khách, bộ lọc Của tôi / Chờ nhận / Tất cả / Đã xong và công cụ (danh bạ,
-            // cài đặt…) nằm ở tab Khách hàng của khung Tin nhắn. Định nghĩa ô biểu tượng `MobileIconSlots.connect*` vẫn giữ vì cấu hình
+            // cài đặt…) nằm ở tab Khách hàng của khung Chat. Định nghĩa ô biểu tượng `MobileIconSlots.connect*` vẫn giữ vì cấu hình
             // biểu tượng của công ty có thể đã lưu theo mã ô.)
 
             // 9. TIỆN ÍCH (Gồm các mục của Tiện ích & Tính năng khác và Quản trị danh tính & truy cập)

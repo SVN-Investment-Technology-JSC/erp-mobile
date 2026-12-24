@@ -33,19 +33,20 @@ void main() {
   });
 
   for (final grants in [<String>{'connect.invite.manage'}, <String>{'connect.inbox.view', 'connect.inbox.manage'}]) {
-    testWidgets('(5) khung Tin nhắn chỉ còn Nội bộ / Công việc, không còn tab lớn "Khách hàng" (quyền: ${grants.join(', ')})', (tester) async {
+    testWidgets('(5) khung Chat chỉ còn Nội bộ / Công việc, không còn tab lớn "Khách hàng" (quyền: ${grants.join(', ')})', (tester) async {
       await setScreen(tester, width: 320, height: 800);
       await tester.pumpWidget(_hub(TestAuth(staff: true, grants: grants)));
       await settle(tester);
-      expect(find.text('Nội bộ'), findsOneWidget);
+      expect(find.text('Chat'), findsWidgets, reason: 'tab lớn "Chat" (trong có tab con Nội bộ | Khách hàng)');
+      expect(find.text('Nội bộ'), findsNothing, reason: 'không còn hai chữ Nội bộ (tab lớn và tab con)');
       expect(find.text('Công việc'), findsOneWidget);
       expect(find.text('Khách hàng'), findsNothing, reason: 'chat với khách ở tab con trong Nội bộ; hộp thư quản lý là màn riêng');
-      expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty, reason: 'khung Tin nhắn không tự hỏi máy chủ về hộp thư khách');
+      expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty, reason: 'khung Chat không tự hỏi máy chủ về hộp thư khách');
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('liên kết /customers?view=customers: mở khung Tin nhắn ở tab Khách hàng rồi danh bạ khách đè lên (không còn màn Khách hàng riêng)', (tester) async {
+  testWidgets('liên kết /customers?view=customers: mở khung Chat ở tab Khách hàng rồi danh bạ khách đè lên (không còn màn Khách hàng riêng)', (tester) async {
     await setScreen(tester, width: 360, height: 800);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
     await tester.pumpWidget(wrapApp(

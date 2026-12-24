@@ -14,7 +14,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
-/// Khung Tin nhắn: hai tab lớn Nội bộ | Công việc. Chat với khách nằm ở tab con "Khách hàng" bên trong tab Nội bộ, có bộ lọc Của tôi /
+/// Khung Chat: hai tab lớn Chat | Công việc. Tab Chat có tab con "Nội bộ | Khách hàng" (chat với khách ở tab con Khách hàng), có bộ lọc Của tôi /
 /// Chờ nhận / Tất cả / Đã xong và nút "⋯" công cụ (danh bạ, cài đặt…). Không còn màn Khách hàng riêng (đã bỏ 24/12, như web).
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
@@ -88,7 +88,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Tin nhắn & Trợ lý',
+          'Chat',
           style: TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.bold,
@@ -158,7 +158,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
               padding: const EdgeInsets.all(3),
               tabs: [
                 Tab(
-                  // Chưa đọc của tab Nội bộ = tab con Nội bộ + tab con Khách hàng (khách của mình) bên trong.
+                  // Tab lớn "Chat" (trong có tab con Nội bộ | Khách hàng, như web): chưa đọc = tab con Nội bộ + tab con Khách hàng.
                   child: ValueListenableBuilder<int>(
                     valueListenable: ConnectChatListController.unread,
                     builder: (_, customers, _) {
@@ -169,7 +169,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                     children: [
                       BrandSlotIcon.lucide(MobileIconSlots.chatInternal, LucideIcons.messageCircle, size: 16),
                       const SizedBox(width: 6),
-                      const Text('Nội bộ', style: TextStyle(fontSize: 12.5)),
+                      const Text('Chat', style: TextStyle(fontSize: 12.5)),
                       if (total > 0) ...[
                         const SizedBox(width: 5),
                         Container(

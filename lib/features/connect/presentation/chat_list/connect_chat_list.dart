@@ -18,7 +18,7 @@ import '../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Khách CỦA MÌNH ở tab con "Khách hàng" của danh sách chat nội bộ (web: tab Khách hàng của khung Tin nhắn): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
+/// Khách CỦA MÌNH ở tab con "Khách hàng" của danh sách chat nội bộ (web: tab Khách hàng của khung Chat): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
 /// (`GET chat-list`). Chỉ chạy khi đủ quyền (`connect.inbox.view` hoặc `connect.invite.manage`) VÀ máy chủ bật tính năng. Tải lại khi có sự kiện
 /// realtime của kênh khách (gom nhịp) và theo chu kỳ dự phòng; lỗi mạng giữ danh sách cũ.
 class ConnectChatListController extends ChangeNotifier {

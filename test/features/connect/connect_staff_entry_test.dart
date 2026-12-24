@@ -199,7 +199,7 @@ void main() {
     });
   });
 
-  testWidgets('liên kết /customers?view=customers mở khung Tin nhắn ở tab Khách hàng, danh bạ khách đè lên (không còn màn Khách hàng riêng)', (tester) async {
+  testWidgets('liên kết /customers?view=customers mở khung Chat ở tab Khách hàng, danh bạ khách đè lên (không còn màn Khách hàng riêng)', (tester) async {
     ConnectServices.instance.directory = _ConfigDirectory(backend, false);
     await setScreen(tester, width: 360, height: 800);
     await tester.pumpWidget(wrapApp(
@@ -208,7 +208,7 @@ void main() {
     ));
     await tester.tap(find.byKey(const Key('go')));
     await settle(tester, frames: 12);
-    expect(find.byType(ConnectCustomersScreen), findsOneWidget, reason: 'danh bạ mở đè lên khung Tin nhắn');
+    expect(find.byType(ConnectCustomersScreen), findsOneWidget, reason: 'danh bạ mở đè lên khung Chat');
     expect(find.byType(CommunicationHubScreen, skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

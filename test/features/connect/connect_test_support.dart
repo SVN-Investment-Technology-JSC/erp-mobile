@@ -269,7 +269,7 @@ CallController attachFakeCalls({required String me, bool customer = true, bool e
   return c;
 }
 
-/// Danh sách khách của nhân viên (tab Khách hàng của khung Tin nhắn, có bộ lọc Của tôi / Chờ nhận / Tất cả / Đã xong) — thay cho màn
+/// Danh sách khách của nhân viên (tab Khách hàng của khung Chat, có bộ lọc Của tôi / Chờ nhận / Tất cả / Đã xong) — thay cho màn
 /// Khách hàng riêng đã bỏ. Dòng khách có khoá `connectChatRow_<mã hội thoại>`.
 Future<void> pumpStaffCustomers(WidgetTester tester, AuthProvider auth, {FakeChatProvider? chat, int frames = 10}) async {
   await ChatListTabMemory.select(ChatListTab.customers);
