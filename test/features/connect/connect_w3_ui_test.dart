@@ -415,7 +415,10 @@ void main() {
     )));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('frame')), findsOneWidget);
-    expect(find.textContaining('Mời bởi Nguyễn Hùng', findRichText: true), findsOneWidget);
+    // Một dòng, không lặp chữ "Mời bởi" (nhãn "Người mời" đã ở cột trái).
+    final invitedBy = tester.widget<Text>(find.byKey(const Key('staffInvitedBy')));
+    expect(invitedBy.textSpan!.toPlainText(), startsWith('Nguyễn Hùng · Qua QR · '));
+    expect(invitedBy.maxLines, 1);
     expect(find.textContaining('Qua QR', findRichText: true), findsWidgets);
     expect(find.text('Đã mời: Vũ Mai'), findsOneWidget);
     await tester.tap(find.byKey(const Key('staffColleagueApprove_creq-1')));

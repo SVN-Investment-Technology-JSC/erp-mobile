@@ -210,7 +210,7 @@ class _ConnectWorkHubScreenState extends State<ConnectWorkHubScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral100Xeef0f3))),
         child: Row(children: [
-          SizedBox(width: 26, child: Icon(connectIconByName(link.icon), size: 18)),
+          SizedBox(width: 26, child: connectNamedIcon(link.icon, size: 18)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

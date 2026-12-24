@@ -45,40 +45,18 @@ void main() {
     await settle(tester, frames: 15);
   }
 
-  testWidgets('có quyền + công ty đã bật: mục Khách hàng, Danh bạ khách, chấm chưa đọc; Mời khách theo quyền', (tester) async {
-    await pumpHome(tester, TestAuth(staff: true, grants: {'connect.inbox.view'}));
-    expect(find.text('Danh bạ khách'), findsOneWidget);
-    expect(find.byKey(const Key('moduleDot')), findsOneWidget, reason: 'còn hội thoại chưa đọc');
-    expect(find.text('Mời khách'), findsNothing, reason: 'thiếu connect.invite.manage');
-    expect(find.text('Cài đặt Khách hàng'), findsNothing, reason: 'không phải quản trị');
-  });
-
-  testWidgets('quyền mời + quản trị: có thêm Mời khách và Cài đặt Khách hàng', (tester) async {
-    ConnectServices.instance.directory = _ConfigDirectory(backend);
-    await pumpHome(tester, TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.invite.manage'}));
-    expect(find.text('Mời khách'), findsOneWidget);
-    expect(find.text('Cài đặt Khách hàng'), findsOneWidget);
-  });
-
-  testWidgets('thiếu connect.inbox.view: không hiện gì và không hỏi máy chủ', (tester) async {
-    await pumpHome(tester, TestAuth(staff: true, grants: {'connect.invite.manage'}));
-    expect(find.text('Danh bạ khách'), findsNothing);
-    expect(find.text('Mời khách'), findsNothing);
-    expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty);
-  });
-
-  testWidgets('công ty chưa bật tính năng: ẩn', (tester) async {
-    backend.featureEnabled = false;
-    await pumpHome(tester, TestAuth(staff: true, grants: {'connect.inbox.view'}));
-    expect(find.text('Danh bạ khách'), findsNothing);
-  });
-
-  testWidgets('bấm Danh bạ khách mở danh bạ', (tester) async {
-    await pumpHome(tester, TestAuth(staff: true, grants: {'connect.inbox.view'}));
-    await tester.tap(find.text('Danh bạ khách'));
-    await settle(tester, frames: 15);
-    expect(find.text('Phạm Quốc Khách'), findsWidgets);
-  });
+  // Màn Khách hàng riêng đã bỏ (24/12, như web): màn hình chính không còn mục Khách hàng / Danh bạ khách / Mời khách / Cài đặt Khách
+  // hàng; tất cả nằm ở tab Khách hàng của khung Chat (bộ lọc + nút "⋯"). Màn chính cũng không hỏi máy chủ về hộp thư khách.
+  for (final grants in [<String>{'connect.inbox.view'}, <String>{'connect.inbox.view', 'connect.invite.manage', 'connect.inbox.manage'}]) {
+    testWidgets('màn hình chính không còn mục Khách hàng (quyền: ${grants.join(', ')})', (tester) async {
+      ConnectServices.instance.directory = _ConfigDirectory(backend);
+      await pumpHome(tester, TestAuth(staff: true, grants: grants));
+      for (final t in ['Danh bạ khách', 'Mời khách', 'Cài đặt Khách hàng']) {
+        expect(find.text(t), findsNothing, reason: t);
+      }
+      expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty);
+    });
+  }
 
   for (final w in [320.0, 600.0]) {
     testWidgets('không tràn ở ${w.toInt()}px', (tester) async {

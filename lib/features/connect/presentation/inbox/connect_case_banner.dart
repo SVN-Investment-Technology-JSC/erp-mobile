@@ -6,6 +6,9 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Trạng thái một cuộc trò chuyện với khách theo cách nhân viên làm việc: Chờ nhận -> Đang xử lý -> Đã xong.
 /// Suy từ dữ liệu hộp thư hiện có: chưa có người phụ trách = Chờ nhận; `resolved` = Đã xong; còn lại = Đang xử lý.
@@ -154,9 +157,18 @@ class _ConnectCaseBannerState extends State<ConnectCaseBanner> {
               else
                 OutlinedButton(
                   key: key,
-                  style: p.secondary(height: 40).copyWith(minimumSize: const WidgetStatePropertyAll(Size(76, 40)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18))),
+                  style: p.secondary(height: 40).copyWith(minimumSize: const WidgetStatePropertyAll(Size(76, 40)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16))),
                   onPressed: _busy ? null : action,
-                  child: Text(label),
+                  child: state == ConnectCaseState.handling
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            BrandSlotIcon.lucide(MobileIconSlots.connectActionDone, LucideIcons.check, size: 17),
+                            const SizedBox(width: 6),
+                            Text(label),
+                          ],
+                        )
+                      : Text(label),
                 ),
             ],
             ?widget.trailing,

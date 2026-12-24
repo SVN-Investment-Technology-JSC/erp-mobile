@@ -17,7 +17,6 @@ import 'package:power_quality_analysis/features/connect/presentation/auth/custom
 import 'package:power_quality_analysis/features/connect/presentation/auth/invite_start_screen.dart';
 import 'package:power_quality_analysis/features/call/presentation/call_service.dart';
 import 'package:power_quality_analysis/features/connect/presentation/connect_list_tile.dart';
-import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_calls_tab.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:power_quality_analysis/services/deep_link_service.dart';
@@ -412,9 +411,8 @@ void main() {
       await setScreen(tester, width: 320, height: 760);
       attachFakeCalls(me: 'staff-1', customer: false);
       final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
-      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ConnectInboxView())));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('inbox_conv-direct')));
+      await pumpStaffCustomers(tester, auth);
+      await tester.tap(find.byKey(customerRow('conv-direct')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsOneWidget);
       expect(find.byKey(const Key('connectCallVideo')), findsOneWidget);

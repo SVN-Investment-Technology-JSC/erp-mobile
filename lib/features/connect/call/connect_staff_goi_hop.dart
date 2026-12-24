@@ -12,6 +12,8 @@ import 'connect_goi_hop_api.dart';
 import 'connect_meeting_form.dart';
 import 'connect_meetings_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /* ------------------------------------------------------------------ mời họp (nhân viên) */
 
@@ -289,10 +291,18 @@ class _ConnectCallHistorySectionState extends State<ConnectCallHistorySection> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-          child: Text(
-            _summary == null ? (_error ?? 'Đang tải…') : connectCallLogSummaryText(_summary!),
-            key: const Key('connectCallHistorySummary'),
-            style: TextStyle(color: _error != null && _summary == null ? WebPalette.danger500 : WebPalette.neutral500, fontSize: 12.5),
+          child: Row(
+            children: [
+              BrandSlotIcon.lucide(MobileIconSlots.connectProfileCallHistory, LucideIcons.phone, size: 15, color: WebPalette.neutral500),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _summary == null ? (_error ?? 'Đang tải…') : connectCallLogSummaryText(_summary!),
+                  key: const Key('connectCallHistorySummary'),
+                  style: TextStyle(color: _error != null && _summary == null ? WebPalette.danger500 : WebPalette.neutral500, fontSize: 12.5),
+                ),
+              ),
+            ],
           ),
         ),
         for (final item in items ?? const <ConnectCallLogItem>[])

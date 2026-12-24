@@ -15,6 +15,8 @@ abstract final class MobileIconSlots {
   static const chatWork = 'mobile.chat.work';
   static const connectCustomers = 'mobile.connect.customers';
   static const connectInbox = 'mobile.connect.inbox';
+  /// Mã cũ của ô "Mời khách" ở màn hình chính (đã bỏ). Giữ để cấu hình icon đã lưu không lỗi, KHÔNG vẽ nữa: nút Mời khách dùng
+  /// [connectActionInvite] (thống nhất web / mobile / trợ lý). Nằm trong [retired].
   static const connectInvite = 'mobile.connect.invite';
   static const connectSettings = 'mobile.connect.settings';
   static const correspondenceOverview = 'mobile.correspondence.overview';
@@ -54,6 +56,50 @@ abstract final class MobileIconSlots {
 
   // ---- ERP Connect (web: nhóm "ERP Connect", dùng chung web + mobile; danh sách chung với web/trợ lý) ----
   static const connectGroupCompany = 'connect.group.company';
+  static const connectInboxMine = 'connect.inbox.mine';
+  static const connectInboxWaiting = 'connect.inbox.waiting';
+  static const connectInboxAll = 'connect.inbox.all';
+  static const connectInboxDone = 'connect.inbox.done';
+  static const connectActionInvite = 'connect.action.invite';
+  static const connectActionDone = 'connect.action.done';
+  static const connectActionHandover = 'connect.action.handover';
+  static const connectActionTransfer = 'connect.action.transfer';
+  static const connectActionCreateGroup = 'connect.action.create-group';
+  static const connectActionRelink = 'connect.action.relink';
+  static const connectActionQrDownload = 'connect.action.qr-download';
+  static const connectActionCopyLink = 'connect.action.copy-link';
+  static const connectProfileErp = 'connect.profile.erp';
+  static const connectProfileCallHistory = 'connect.profile.call-history';
+  static const connectMemberMenu = 'connect.member.menu';
+  static const connectPortalTabChat = 'connect.portal.tab.chat';
+  static const connectPortalTabOrders = 'connect.portal.tab.orders';
+  static const connectPortalTabContacts = 'connect.portal.tab.contacts';
+  static const connectPortalTabSettings = 'connect.portal.tab.settings';
+  static const connectPortalSpaceWork = 'connect.portal.space.work';
+  static const connectPortalSpacePersonal = 'connect.portal.space.personal';
+  static const connectPortalCall = 'connect.portal.call';
+  static const connectPortalVideo = 'connect.portal.video';
+  static const connectPortalSettingsProfile = 'connect.portal.settings.profile';
+  static const connectPortalSettingsSecurity = 'connect.portal.settings.security';
+  static const connectPortalSettingsPrivacy = 'connect.portal.settings.privacy';
+  static const connectPortalSettingsCalls = 'connect.portal.settings.calls';
+  static const connectPortalSettingsNotify = 'connect.portal.settings.notify';
+  static const connectPortalSettingsStorage = 'connect.portal.settings.storage';
+  static const connectPortalSettingsLanguage = 'connect.portal.settings.language';
+  static const connectPortalSettingsTerms = 'connect.portal.settings.terms';
+  static const connectPortalSettingsMethods = 'connect.portal.settings.methods';
+  static const connectPortalSettingsDelete = 'connect.portal.settings.delete';
+  static const connectPortalSettingsClaim = 'connect.portal.settings.claim';
+  static const connectPortalSettingsCompanies = 'connect.portal.settings.companies';
+  static const connectCardOrder = 'connect.card.order';
+  static const connectCardContract = 'connect.card.contract';
+  static const connectCardPaymentTerm = 'connect.card.payment-term';
+  static const connectCardWarranty = 'connect.card.warranty';
+  static const connectCardPromotion = 'connect.card.promotion';
+  static const connectCardReceivable = 'connect.card.receivable';
+  static const connectCardProject = 'connect.card.project';
+  static const connectCardTask = 'connect.card.task';
+  static const connectCardIncident = 'connect.card.incident';
 
   // ---- Vị trí web có sẵn, mobile dùng lại cho cùng chức năng (web: nhãn Web + Mobile) ----
   static const brandLogo = 'brand.logo';
@@ -188,6 +234,50 @@ abstract final class MobileIconSlots {
   /// Vị trí web dùng chung với mobile.
   static const Set<String> shared = {
     connectGroupCompany,
+    connectActionInvite,
+    connectPortalSettingsProfile,
+    connectPortalSettingsSecurity,
+    connectPortalSettingsPrivacy,
+    connectPortalSettingsCalls,
+    connectPortalSettingsNotify,
+    connectPortalSettingsStorage,
+    connectPortalSettingsLanguage,
+    connectPortalSettingsTerms,
+    connectPortalSettingsMethods,
+    connectPortalSettingsDelete,
+    connectPortalSettingsClaim,
+    connectPortalSettingsCompanies,
+    connectInboxMine,
+    connectInboxWaiting,
+    connectInboxAll,
+    connectInboxDone,
+    connectActionDone,
+    connectActionHandover,
+    connectActionTransfer,
+    connectActionCreateGroup,
+    connectActionRelink,
+    connectActionQrDownload,
+    connectActionCopyLink,
+    connectProfileErp,
+    connectProfileCallHistory,
+    connectMemberMenu,
+    connectPortalTabChat,
+    connectPortalTabOrders,
+    connectPortalTabContacts,
+    connectPortalTabSettings,
+    connectPortalSpaceWork,
+    connectPortalSpacePersonal,
+    connectPortalCall,
+    connectPortalVideo,
+    connectCardOrder,
+    connectCardContract,
+    connectCardPaymentTerm,
+    connectCardWarranty,
+    connectCardPromotion,
+    connectCardReceivable,
+    connectCardProject,
+    connectCardTask,
+    connectCardIncident,
     brandLogo,
     dashboardApprovals,
     dashboardMaintenanceIncidents,
@@ -273,6 +363,9 @@ abstract final class MobileIconSlots {
   };
 
   static const Set<String> all = {...mobileOnly, ...shared};
+
+  /// Mã còn khai (cấu hình cũ có thể đã lưu) nhưng app không vẽ nữa.
+  static const Set<String> retired = {connectInvite};
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.
   static String? forModuleKey(String key) => _moduleSlots[key.toLowerCase().replaceAll('_', '-').trim()];

@@ -5,13 +5,14 @@ import 'package:provider/provider.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/data/services/chat_list_tab_memory.dart';
+import '../../../chat/presentation/screens/communication_hub_screen.dart';
 import '../../data/connect_inbox_access.dart';
+import '../chat_list/connect_customer_tools.dart';
 import 'connect_inbox_view.dart';
-import 'connect_staff_area_screen.dart';
 import 'connect_staff_thread.dart';
 
-/// Mở đúng hội thoại với khách (bấm thông báo đẩy `connect.*` của nhân viên): người chat được với khách mở thẳng khung chat (danh sách
-/// chat chuyển sang tab con Khách hàng); không xác định được người dùng thì mở màn Khách hàng riêng đúng hội thoại.
+/// Mở đúng hội thoại với khách (bấm thông báo đẩy `connect.*` của nhân viên, liên kết `/customers?conversation=`): danh sách chat chuyển
+/// sang tab Khách hàng rồi mở thẳng khung chat (máy chủ kiểm phạm vi; không mở được thì báo ngắn). Không còn màn Khách hàng riêng.
 void openConnectInboxConversation(BuildContext context, String conversationId) {
   AuthProvider? auth;
   try {
@@ -19,21 +20,15 @@ void openConnectInboxConversation(BuildContext context, String conversationId) {
   } catch (_) {
     auth = null;
   }
-  // Danh sách chat chuyển sang tab con "Khách hàng" (đang mở thì đổi ngay, chưa mở thì lần mở tới vào đúng tab đó).
+  // Danh sách chat chuyển sang tab "Khách hàng" (đang mở thì đổi ngay, chưa mở thì lần mở tới vào đúng tab đó).
   if (auth == null || ConnectInboxAccess.canChat(auth)) unawaited(ChatListTabMemory.select(ChatListTab.customers));
-  // Mở thẳng cuộc trò chuyện như bấm từ tab con Khách hàng của danh sách chat.
-  if (auth != null && ConnectInboxAccess.canChat(auth)) {
-    openConnectStaffThreadById(context, conversationId);
-    return;
-  }
-  Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => ConnectStaffAreaScreen(initialConversationId: conversationId)),
-  );
+  openConnectStaffThreadById(context, conversationId);
 }
 
-/// Mở màn Khách hàng riêng của nhân viên (mục Khách hàng ở màn hình chính/menu/tìm nhanh, liên kết `/customers?view=`) ở màn [view].
-void openConnectStaffArea(BuildContext context, {ConnectStaffView view = ConnectStaffView.inbox}) {
-  Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => ConnectStaffAreaScreen(initialView: view)),
-  );
+/// Liên kết cũ `/customers?view=` (thông báo, tìm nhanh): mở khung Chat ở tab Khách hàng (danh sách có bộ lọc), rồi mở đúng công cụ
+/// ([ConnectStaffView.customers] danh bạ, `invite` mời khách, `settings`, `promotions`, `links`) đè lên; quay lại là về danh sách khách.
+void openConnectCustomersList(BuildContext context, {ConnectStaffView view = ConnectStaffView.inbox}) {
+  unawaited(ChatListTabMemory.select(ChatListTab.customers));
+  unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const CommunicationHubScreen())));
+  if (view != ConnectStaffView.inbox) unawaited(ConnectCustomerTools.openView(context, view));
 }

@@ -13,6 +13,8 @@ import 'connect_meetings_screen.dart';
 import 'connect_staff_goi_hop.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Nút gọi thoại / gọi video ở đầu khung chat ERP Connect: hội thoại riêng 1-1, và (đợt 23/12) hội thoại NHÓM khi công ty bật gọi nhóm — gọi nhóm
 /// đổ chuông mọi khách đang hoạt động + nhân viên thành viên (máy chủ quyết, trong trần `groupCallMax`).
@@ -58,7 +60,7 @@ class ConnectCallButtons extends StatelessWidget {
                   key: const Key('connectCallAudio'),
                   tooltip: 'connect.chat.call_audio'.tr(),
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-                  icon: const Icon(LucideIcons.phone, size: 23),
+                  icon: BrandSlotIcon.lucide(staffSide ? null : MobileIconSlots.connectPortalCall, LucideIcons.phone, size: 23),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.audio) : null,
@@ -67,7 +69,7 @@ class ConnectCallButtons extends StatelessWidget {
                   key: const Key('connectCallVideo'),
                   tooltip: 'connect.chat.call_video'.tr(),
                   constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-                  icon: const Icon(LucideIcons.video, size: 24),
+                  icon: BrandSlotIcon.lucide(staffSide ? null : MobileIconSlots.connectPortalVideo, LucideIcons.video, size: 24),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.video) : null,

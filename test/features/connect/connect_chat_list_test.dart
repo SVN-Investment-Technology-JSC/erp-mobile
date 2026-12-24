@@ -152,7 +152,7 @@ void main() {
     expect(find.byKey(const Key('connectChatRow_k-lan')), findsNothing);
 
     await tapTab(tester, CommunicationHubTab.customers);
-    expect(hintOfSearch(tester), 'Tìm khách theo tên, SĐT...');
+    expect(hintOfSearch(tester), 'Tìm khách, SĐT');
     await tester.enterText(searchField(), 'lan');
     await settle(tester);
     expect(find.byKey(const Key('connectChatRow_k-lan')), findsOneWidget);
@@ -209,7 +209,7 @@ void main() {
     await pumpList(tester, {'connect.invite.manage'});
     await tapTab(tester, CommunicationHubTab.customers);
     expect(find.byKey(const Key('chatCustomersEmpty')), findsOneWidget);
-    expect(find.textContaining('Mời khách'), findsWidgets);
+    expect(find.text('Chưa có khách nào của bạn.'), findsOneWidget, reason: 'trạng thái trống một dòng ngắn');
     expect(find.byKey(const Key('chatListTabBadge_customers')), findsNothing);
   });
 

@@ -19,6 +19,7 @@ import 'customer_inbox_controller.dart';
 import 'customer_shell.dart';
 import 'customer_shell_slots.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Một dòng vùng "Công việc" khi tài khoản làm việc với ≥ 2 doanh nghiệp (sơ đồ: POSO "Hệ thống điện mặt trời mái nhà…", SAVINA "Thí nghiệm…").
 /// Gộp từ ví phiên trên máy (số chưa đọc / tin cuối lấy trực tiếp từ danh sách hội thoại) và `account/companies` (doanh nghiệp đã nối với
@@ -298,6 +299,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
                   key: const Key('cxSpaces'),
                   labels: ['connect.shell.work'.tr(), 'connect.shell.personal'.tr()],
                   icons: const [LucideIcons.briefcase, LucideIcons.users],
+                  slots: const [MobileIconSlots.connectPortalSpaceWork, MobileIconSlots.connectPortalSpacePersonal],
                   index: widget.space,
                   onChanged: widget.onSpace,
                   badges: [widget.inbox.unreadTotal],

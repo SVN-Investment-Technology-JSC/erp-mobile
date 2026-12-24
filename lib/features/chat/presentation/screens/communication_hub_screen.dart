@@ -21,8 +21,8 @@ import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dar
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Khung Tin nhắn: MỘT hàng tab "Nội bộ | Khách hàng | Công việc", mỗi tab một huy hiệu chưa đọc riêng. Tab Khách hàng (hội thoại với
-/// khách CỦA MÌNH, ERP Connect) chỉ có khi đủ quyền và công ty bật tính năng; không thì chỉ "Nội bộ | Công việc". Hộp thư quản lý khách
-/// đầy đủ (Của tôi / Chờ nhận / Tất cả, danh bạ, cài đặt) vẫn là màn Khách hàng riêng ([ConnectStaffAreaScreen]).
+/// khách CỦA MÌNH, ERP Connect) chỉ có khi đủ quyền và công ty bật tính năng; không thì chỉ "Nội bộ | Công việc". Danh sách khách có bộ
+/// lọc Của tôi / Chờ nhận / Tất cả / Đã xong và nút "⋯" công cụ (danh bạ, cài đặt…); không còn màn Khách hàng riêng.
 /// `initialIndex`: 0 = Nội bộ (hoặc Khách hàng nếu lần trước chọn Khách hàng / vừa bấm thông báo tin khách), 1 = Công việc.
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;

@@ -64,7 +64,7 @@ class ConnectReachRow extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 13, color: on ? ConnectStyle.brandDark : ConnectStyle.muted),
         const SizedBox(width: 4),
-        Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: on ? ConnectStyle.brandDark : ConnectStyle.muted)),
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: on ? ConnectStyle.brandDark : ConnectStyle.muted))),
       ]),
     );
     final warn = !reach.canNotify;

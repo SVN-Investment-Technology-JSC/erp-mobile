@@ -130,7 +130,7 @@ class _CustomerContactsTabState extends State<CustomerContactsTab> {
                   ),
                 ),
             ] else if (widget.companies.isNotEmpty) ...[
-              _head('connect.shell.companies'.tr(), hint: 'connect.shell.pick_company'.tr()),
+              _head('connect.shell.companies'.tr()),
               for (final r in widget.companies)
                 if (q.isEmpty || r.name.toLowerCase().contains(q))
                   ListTile(
