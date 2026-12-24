@@ -5,27 +5,38 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/web_theme/connect_customer_palette.dart';
 import '../../../chat/presentation/thread/chat_thread_look.dart';
 import '../connect_style.dart';
+import 'cx_brand.dart';
 import 'cx_scope.dart';
 
+export '../../../../core/theme/web_theme/connect_customer_palette.dart';
+export 'cx_brand.dart';
 export 'cx_scope.dart';
 
-/// Giao diện phía KHÁCH đúng mẫu `erp_chat_mockup.html` (màn 3, 4, 8–11): thanh xanh `#0b5ed7` chữ trắng, huy hiệu đỏ, nhãn xanh lá /
-/// xanh dương, ảnh tròn nền xanh / xanh lá / cam, tin của mình xanh chữ trắng, tin người khác `#f1f5f9`, dòng có gạch mảnh `#eee`.
-/// Chỉ dùng TRONG vỏ khách / khung chat khách / cài đặt khách (bọc bằng [cxThemed]); phía nhân viên giữ màu ERP.
+/// Giao diện phía KHÁCH kiểu ERP, THEO MÀU CỦA DOANH NGHIỆP đang mở (mẫu `erp-connect-khung-chat.html`): thanh trắng chữ tối, màu nhấn
+/// `--ept-accent` cho nút / tab đang chọn / tin của mình (chữ tối), ô logo `primary-100`/`primary-900`, viền `neutral-200`, huy hiệu đỏ.
+/// Màu đọc từ [CxPaletteRuntime] (vùng [CxBrand] trên cùng); vùng Cá nhân / màn mời / danh sách doanh nghiệp = mặc định ERP.
+/// Chỉ dùng TRONG vỏ khách / khung chat khách / cài đặt khách (bọc bằng [cxThemed]); phía nhân viên giữ theme nhân viên.
 typedef Cx = ConnectCustomerPalette;
 
-/// Theme của phía khách: màu chủ đạo xanh mẫu (tin của mình trong khung chat dùng chung đọc `colorScheme.primary`), luôn nền sáng.
+/// Bóng nhẹ của mục đang chọn (segmented) như mẫu: `0 1px 2px rgba(15,23,42,.12)`.
+const List<BoxShadow> kCxSelectedShadow = [BoxShadow(color: Cx.selectedShadow, blurRadius: 2, offset: Offset(0, 1))];
+
+/// Theme của phía khách: màu chủ đạo = màu nhấn của công ty (tin của mình, nút gửi trong khung chat dùng chung đọc `colorScheme.primary`),
+/// luôn nền sáng như ERP.
 ThemeData cxTheme(ThemeData base) {
   final scheme = base.colorScheme.copyWith(
     brightness: Brightness.light,
-    primary: Cx.primary,
-    onPrimary: Cx.primaryText,
-    primaryContainer: Cx.tagBlueBg,
-    onPrimaryContainer: Cx.tagBlueText,
-    secondary: Cx.primary,
-    onSecondary: Cx.primaryText,
+    primary: Cx.accent,
+    onPrimary: Cx.onAccent,
+    primaryContainer: Cx.tileBg,
+    onPrimaryContainer: Cx.tileInk,
+    secondary: Cx.accent,
+    onSecondary: Cx.onAccent,
     surface: Cx.surface,
     onSurface: Cx.text,
+    onSurfaceVariant: Cx.textSub,
+    outline: Cx.n200,
+    outlineVariant: Cx.borderStrong,
     error: Cx.danger,
   );
   return base.copyWith(
@@ -35,37 +46,59 @@ ThemeData cxTheme(ThemeData base) {
     canvasColor: Cx.surface,
     dividerColor: Cx.border,
     appBarTheme: base.appBarTheme.copyWith(
-      backgroundColor: Cx.primary,
-      foregroundColor: Cx.primaryText,
+      backgroundColor: Cx.surface,
+      foregroundColor: Cx.text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      scrolledUnderElevation: 0,
+      shape: const Border(bottom: BorderSide(color: Cx.borderStrong)),
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: Cx.primary),
-    textSelectionTheme: const TextSelectionThemeData(cursorColor: Cx.primary),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: Cx.accentStrong),
+    textSelectionTheme: const TextSelectionThemeData(cursorColor: Cx.text, selectionColor: Cx.tileBg, selectionHandleColor: Cx.accentStrong),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Cx.onAccent : null),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Cx.accent : null),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Cx.accent : Cx.surface),
+      checkColor: const WidgetStatePropertyAll(Cx.onAccent),
+    ),
   );
 }
 
 /// Bọc [child] bằng theme + dấu [CxScope] của phía khách. Mỗi màn đẩy bằng `Navigator` phải tự bọc (route mới không thừa kế theme của vỏ).
 Widget cxThemed(BuildContext context, Widget child) => Theme(data: cxTheme(Theme.of(context)), child: CxScope(child: child));
 
-/// `MaterialPageRoute` của phía khách (đã bọc [cxThemed]).
-Route<T> cxRoute<T>(WidgetBuilder builder) => MaterialPageRoute<T>(builder: (ctx) => cxThemed(ctx, builder(ctx)));
-
-/// Màu khung chat khách (mẫu màn 4): thanh xanh chữ trắng, tin người khác `#f1f5f9` không viền, ô soạn dạng viên xám.
-const ChatThreadLook kCxThreadLook = ChatThreadLook(
-  pageBackground: Cx.surface,
-  barBackground: Cx.primary,
-  barForeground: Cx.primaryText,
-  barSubtle: Cx.onPrimaryMuted,
-  otherBubble: Cx.bubbleOther,
-  otherBubbleBorder: false,
-  composerField: Cx.inputBg,
+/// `MaterialPageRoute` của phía khách (đã bọc [cxThemed]). [tenantCode] khác null: màn vẽ theo màu của doanh nghiệp đó ([CxBrand]).
+Route<T> cxRoute<T>(WidgetBuilder builder, {String? tenantCode, bool brand = false}) => MaterialPageRoute<T>(
+  builder: (ctx) {
+    final page = cxThemed(ctx, builder(ctx));
+    return brand || tenantCode != null ? CxBrand(tenantCode: tenantCode, child: page) : page;
+  },
 );
 
-/// Thanh tiêu đề xanh (`.top` của mẫu): "‹ Tiêu đề" bên trái, nút bên phải.
+/// Màu khung chat khách kiểu ERP (mẫu "Điện thoại: chat"): thanh trắng chữ tối, tin người khác `neutral-100` không viền, bong bóng bo 16,
+/// ô soạn viền `#d6dbe2` bo 14, nút gửi vuông bo 12 nền màu nhấn.
+const ChatThreadLook kCxThreadLook = ChatThreadLook(
+  pageBackground: Cx.surface,
+  barBackground: Cx.surface,
+  barForeground: Cx.text,
+  barSubtle: Cx.muted,
+  barBorder: Cx.borderStrong,
+  barOverlayStyle: SystemUiOverlayStyle.dark,
+  otherBubble: Cx.bubbleOther,
+  otherBubbleBorder: false,
+  bubbleRadius: 16,
+  composerField: Cx.surface,
+  composerBorder: Cx.composerBorder,
+  composerRadius: 14,
+  sendRadius: 12,
+);
+
+/// Thanh tiêu đề trắng kiểu ERP (`.bar` của mẫu): "‹" + (ô logo) + tiêu đề / dòng phụ bên trái, nút bên phải, gạch dưới mảnh.
 class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
-  const CxTopBar({super.key, required this.title, this.subtitle, this.onBack, this.actions = const [], this.showBack});
+  const CxTopBar({super.key, required this.title, this.subtitle, this.onBack, this.actions = const [], this.showBack, this.leading});
   final String title;
   final String? subtitle;
 
@@ -74,6 +107,9 @@ class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
   final bool? showBack;
   final List<Widget> actions;
 
+  /// Ô logo doanh nghiệp trước tiêu đề (mẫu: ô "SV" trong khung chat).
+  final Widget? leading;
+
   @override
   Size get preferredSize => const Size.fromHeight(56);
 
@@ -81,33 +117,81 @@ class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
     final back = showBack ?? (onBack != null || canPop);
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Cx.text, fontWeight: FontWeight.w700, fontSize: 16.5)),
+        if ((subtitle ?? '').isNotEmpty)
+          Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Cx.muted, fontSize: 12.5, fontWeight: FontWeight.w500)),
+      ],
+    );
     return AppBar(
-      backgroundColor: Cx.primary,
-      foregroundColor: Cx.primaryText,
+      backgroundColor: Cx.surface,
+      foregroundColor: Cx.text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      scrolledUnderElevation: 0,
+      shape: const Border(bottom: BorderSide(color: Cx.borderStrong)),
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
       automaticallyImplyLeading: false,
       titleSpacing: back ? 0 : 16,
+      iconTheme: const IconThemeData(color: Cx.n600),
+      actionsIconTheme: const IconThemeData(color: Cx.n600),
       leading: back
           ? IconButton(
               key: const Key('cxBack'),
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              icon: const Icon(LucideIcons.chevronLeft, color: Cx.primaryText),
+              icon: const Icon(LucideIcons.chevronLeft, color: Cx.text),
               onPressed: onBack ?? () => Navigator.of(context).maybePop(),
             )
           : null,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Cx.primaryText, fontWeight: FontWeight.w600, fontSize: 17)),
-          if ((subtitle ?? '').isNotEmpty)
-            Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Cx.onPrimaryMuted, fontSize: 12)),
-        ],
-      ),
-      actions: actions,
+      title: leading == null ? titleBlock : Row(children: [leading!, const SizedBox(width: 10), Expanded(child: titleBlock)]),
+      actions: [...actions, const SizedBox(width: 4)],
     );
+  }
+}
+
+/// Nút biểu tượng trên thanh trắng (mẫu `.icbtn`: xám `neutral-600`, vùng chạm 48).
+class CxIconButton extends StatelessWidget {
+  const CxIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) =>
+      IconButton(tooltip: tooltip, constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: Icon(icon, size: 21, color: Cx.n600), onPressed: onPressed);
+}
+
+/// Ô logo doanh nghiệp (mẫu `.tile` / `.av.co`): vuông bo góc, nền `primary-100` chữ `primary-900` của công ty. [colors] tô theo màu riêng của
+/// một doanh nghiệp (danh sách doanh nghiệp: mỗi dòng một màu); null = bảng màu đang hiện.
+class CxBrandTile extends StatelessWidget {
+  const CxBrandTile({super.key, required this.name, this.size = 38, this.colors, this.imageUrl, this.icon});
+  final String name;
+  final double size;
+  final (Color, Color)? colors;
+  final String? imageUrl;
+
+  /// Biểu tượng thay chữ viết tắt (đầu thẻ ERP).
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = colors ?? (Cx.tileBg, Cx.tileInk);
+    final radius = BorderRadius.circular(size * 0.27);
+    final fallback = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: bg, borderRadius: radius),
+      alignment: Alignment.center,
+      child: icon != null
+          ? Icon(icon, size: size * 0.52, color: fg)
+          : Text(cxBrandInitials(name), style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: size * 0.34)),
+    );
+    final url = (imageUrl ?? '').trim();
+    if (!url.startsWith('https://')) return fallback;
+    return ClipRRect(borderRadius: radius, child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback));
   }
 }
 
@@ -133,9 +217,10 @@ String cxBrandInitials(String name) {
   return (words.length > 1 ? '$first${words[1][0]}' : first).toUpperCase();
 }
 
-/// Ảnh tròn kiểu mẫu: ảnh thật nếu có [imageUrl] (https), không thì chữ viết tắt trên nền nhạt theo [seed].
+/// Ảnh tròn kiểu mẫu: ảnh thật nếu có [imageUrl] (https), không thì chữ viết tắt trên nền nhạt theo [seed]. [brand]: doanh nghiệp → ô logo
+/// vuông bo góc theo màu công ty ([CxBrandTile]; [brandColors] = màu riêng của doanh nghiệp đó).
 class CxAvatar extends StatelessWidget {
-  const CxAvatar({super.key, required this.seed, required this.name, this.imageUrl, this.size = 40, this.brand = false, this.image});
+  const CxAvatar({super.key, required this.seed, required this.name, this.imageUrl, this.size = 40, this.brand = false, this.image, this.brandColors});
   final String seed;
   final String name;
   final String? imageUrl;
@@ -147,8 +232,12 @@ class CxAvatar extends StatelessWidget {
   /// Ảnh dựng sẵn (ảnh nhóm, ảnh tài khoản tải về) thay chữ viết tắt.
   final Widget? image;
 
+  /// Màu ô logo (nền, chữ) của riêng doanh nghiệp này; null = màu công ty đang mở.
+  final (Color, Color)? brandColors;
+
   @override
   Widget build(BuildContext context) {
+    if (brand && image == null) return CxBrandTile(name: name, size: size, colors: brandColors, imageUrl: imageUrl);
     final (bg, fg) = cxAvatarTint(seed.isEmpty ? name : seed);
     final fallback = Container(
       width: size,
@@ -164,7 +253,7 @@ class CxAvatar extends StatelessWidget {
   }
 }
 
-/// Nhãn nhỏ sau tên (mẫu `.tag`: xanh lá "Kênh chính", `.tag.e` xanh dương "Nhóm của tôi").
+/// Nhãn nhỏ sau tên (mẫu `.tag`: nền `info-50` chữ `info-700` "Nhóm của tôi"; xanh lá "Kênh chính").
 class CxTag extends StatelessWidget {
   const CxTag(this.text, {super.key, this.blue = false});
   final String text;
@@ -172,10 +261,10 @@ class CxTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(left: 4),
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-    decoration: BoxDecoration(color: blue ? Cx.tagBlueBg : Cx.tagGreenBg, borderRadius: BorderRadius.circular(4)),
-    child: Text(text, style: TextStyle(fontSize: 10.5, color: blue ? Cx.tagBlueText : Cx.tagGreenText, fontWeight: FontWeight.w600)),
+    margin: const EdgeInsets.only(left: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(color: blue ? Cx.tagBlueBg : Cx.tagGreenBg, borderRadius: BorderRadius.circular(6)),
+    child: Text(text, style: TextStyle(fontSize: 10.5, color: blue ? Cx.tagBlueText : Cx.tagGreenText, fontWeight: FontWeight.w700)),
   );
 }
 
@@ -188,11 +277,11 @@ class CxBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     if (count <= 0) return const SizedBox.shrink();
     return Container(
-      constraints: const BoxConstraints(minWidth: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(color: Cx.badge, borderRadius: BorderRadius.circular(10)),
       alignment: Alignment.center,
-      child: Text(count > 99 ? '99+' : '$count', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+      child: Text(count > 99 ? '99+' : '$count', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, height: 1.2)),
     );
   }
 }
@@ -311,7 +400,7 @@ class CxNote extends StatelessWidget {
   );
 }
 
-/// Nút kiểu mẫu: `.btn` (xanh đặc), `.btn.o` (viền xanh), viền đỏ (Đăng xuất / xoá).
+/// Nút kiểu ERP: chính = nền màu nhấn chữ tối (`.btn.pri`), phụ = viền `neutral-200` chữ tối (`.btn`), viền đỏ (Đăng xuất / xoá).
 class CxButton extends StatelessWidget {
   const CxButton(this.label, {super.key, required this.onPressed, this.outline = false, this.danger = false, this.icon, this.busy = false});
   final String label;
@@ -328,9 +417,15 @@ class CxButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
     const minSize = Size.fromHeight(46);
     if (outline || danger) {
-      final c = danger ? Cx.danger : Cx.primary;
       return OutlinedButton(
-        style: OutlinedButton.styleFrom(foregroundColor: c, side: BorderSide(color: c), backgroundColor: Cx.surface, minimumSize: minSize, shape: shape, textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: danger ? Cx.danger : Cx.text,
+          side: BorderSide(color: danger ? Cx.danger : Cx.n200),
+          backgroundColor: Cx.surface,
+          minimumSize: minSize,
+          shape: shape,
+          textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+        ),
         onPressed: busy ? null : onPressed,
         child: child,
       );
@@ -339,8 +434,8 @@ class CxButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: Cx.primary,
         foregroundColor: Cx.primaryText,
-        disabledBackgroundColor: Cx.primary.withValues(alpha: 0.4),
-        disabledForegroundColor: Cx.primaryText,
+        disabledBackgroundColor: Cx.primary.withValues(alpha: 0.45),
+        disabledForegroundColor: Cx.primaryText.withValues(alpha: 0.7),
         minimumSize: minSize,
         shape: shape,
         textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
@@ -351,24 +446,25 @@ class CxButton extends StatelessWidget {
   }
 }
 
-/// Ô nhập kiểu mẫu (`input`: viền `#d1d5db`, bo 8).
-InputDecoration cxInput({String? label, String? hint, Widget? suffix, String? errorText}) => InputDecoration(
+/// Ô nhập kiểu ERP (viền `neutral-200`, bo 8, nền trắng).
+InputDecoration cxInput({String? label, String? hint, Widget? suffix, Widget? prefix, String? errorText}) => InputDecoration(
   labelText: label,
   hintText: hint,
   errorText: errorText,
   suffixIcon: suffix,
+  prefixIcon: prefix,
   isDense: true,
   filled: true,
   fillColor: Cx.surface,
   labelStyle: const TextStyle(color: Cx.muted),
-  hintStyle: const TextStyle(color: Cx.muted),
+  hintStyle: const TextStyle(color: Cx.n500, fontSize: 14),
   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Cx.inputBorder)),
   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Cx.inputBorder)),
-  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Cx.primary, width: 1.4)),
+  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Cx.accentStrong, width: 1.4)),
 );
 
-/// Ô tìm "🔍 Tìm kiếm hội thoại, đơn hàng..." (mẫu màn 3).
+/// Ô tìm (mẫu `.search`: kính lúp xám, viền `neutral-200` bo 8, nền trắng).
 class CxSearchField extends StatelessWidget {
   const CxSearchField({super.key, required this.hint, required this.onChanged, this.controller});
   final String hint;
@@ -380,15 +476,21 @@ class CxSearchField extends StatelessWidget {
     controller: controller,
     textInputAction: TextInputAction.search,
     style: const TextStyle(color: Cx.text, fontSize: 14.5),
-    decoration: cxInput(hint: '🔍 $hint'),
+    decoration: cxInput(
+      hint: hint,
+      prefix: const Padding(padding: EdgeInsets.only(left: 10, right: 6), child: Icon(LucideIcons.search, size: 17, color: Cx.n500)),
+    ).copyWith(prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0), contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11)),
     onChanged: onChanged,
   );
 }
 
-/// Hai lựa chọn dạng viên (mẫu màn 19: "💼 Công việc | 👨‍👩‍👧 Cá nhân"): nền `#f1f5f9`, mục đang chọn nền trắng chữ xanh đậm.
+/// Hai lựa chọn (mẫu `.seg`: "Công việc | Cá nhân"): nền `neutral-100` bo 10, mục đang chọn nền trắng có bóng, chữ tối.
 class CxSegmented extends StatelessWidget {
-  const CxSegmented({super.key, required this.labels, required this.index, required this.onChanged, this.badges = const []});
+  const CxSegmented({super.key, required this.labels, required this.index, required this.onChanged, this.badges = const [], this.icons = const []});
   final List<String> labels;
+
+  /// Biểu tượng trước nhãn (mẫu: cặp công văn / hai người).
+  final List<IconData> icons;
   final int index;
   final ValueChanged<int> onChanged;
   final List<int> badges;
@@ -396,7 +498,7 @@ class CxSegmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(color: Cx.inputBg, borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(color: Cx.n100, borderRadius: BorderRadius.circular(10)),
     child: Row(
       children: [
         for (var i = 0; i < labels.length; i++)
@@ -409,18 +511,19 @@ class CxSegmented extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => onChanged(i),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 40),
+                  constraints: const BoxConstraints(minHeight: 38),
                   alignment: Alignment.center,
-                  decoration: i == index ? BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(8)) : null,
+                  decoration: i == index ? BoxDecoration(color: Cx.surface, borderRadius: BorderRadius.circular(8), boxShadow: kCxSelectedShadow) : null,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      if (i < icons.length) ...[Icon(icons[i], size: 16, color: i == index ? Cx.text : Cx.textSub), const SizedBox(width: 6)],
                       Flexible(
                         child: Text(
                           labels[i],
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14, color: i == index ? Cx.primary : Cx.muted, fontWeight: i == index ? FontWeight.w700 : FontWeight.w500),
+                          style: TextStyle(fontSize: 14, color: i == index ? Cx.text : Cx.textSub, fontWeight: i == index ? FontWeight.w700 : FontWeight.w600),
                         ),
                       ),
                       if (i < badges.length && badges[i] > 0) ...[const SizedBox(width: 6), CxBadge(badges[i])],

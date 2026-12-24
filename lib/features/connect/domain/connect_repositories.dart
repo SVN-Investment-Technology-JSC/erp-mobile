@@ -12,6 +12,10 @@ abstract class ConnectAuthRepository {
   /// Tuỳ chọn (OA Zalo đã cấu hình chưa -> hiện/ẩn "Xác minh số điện thoại").
   Future<ConnectLoginOptions> loginOptions({String? tenantCode});
 
+  /// Cấu hình giao diện (màu ERP) của doanh nghiệp cho màn khách: `theme.vars` của `GET portal/:mã` (`{"--ept-accent": "#8eceff", ...}`).
+  /// `{}` = công ty chưa chỉnh / máy chủ cũ chưa có `theme` (dùng mặc định ERP); `null` = không hỏi được (giữ bản đã lưu).
+  Future<Map<String, Object?>?> portalTheme(String tenantCode);
+
   /// Xem trước lời mời theo mã doanh nghiệp + mã mời (tên doanh nghiệp, tên khách điền sẵn). KHÔNG tạo gì.
   Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode});
 

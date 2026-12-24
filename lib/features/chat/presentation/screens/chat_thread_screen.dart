@@ -1798,10 +1798,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     return Scaffold(
       backgroundColor: look?.pageBackground ?? WebPalette.neutral50,
       appBar: AppBar(
-        elevation: 0.5,
+        elevation: look?.barBorder == null ? 0.5 : 0,
+        scrolledUnderElevation: look?.barBorder == null ? null : 0,
+        shape: look?.barBorder == null ? null : Border(bottom: BorderSide(color: look!.barBorder!)),
         backgroundColor: look?.barBackground ?? Colors.white,
         foregroundColor: barFg,
-        systemOverlayStyle: look?.barBackground == null ? null : SystemUiOverlayStyle.light,
+        systemOverlayStyle: look?.barOverlayStyle ?? (look?.barBackground == null ? null : SystemUiOverlayStyle.light),
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: Icon(LucideIcons.chevronLeft, size: 18, color: barFg ?? WebPalette.neutral900),
@@ -2354,12 +2356,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                     decoration: BoxDecoration(
                       color: isMe ? ChatMine.bg(context) : (widget.look?.otherBubble ?? Colors.white),
-                      borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(16),
-                        topRight: const Radius.circular(16),
-                        bottomLeft: Radius.circular(isMe ? 16 : 4),
-                        bottomRight: Radius.circular(isMe ? 4 : 16),
-                      ),
+                      borderRadius: widget.look?.bubbleRadius != null
+                          ? BorderRadius.circular(widget.look!.bubbleRadius!)
+                          : BorderRadius.only(
+                              topLeft: const Radius.circular(16),
+                              topRight: const Radius.circular(16),
+                              bottomLeft: Radius.circular(isMe ? 16 : 4),
+                              bottomRight: Radius.circular(isMe ? 4 : 16),
+                            ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.04),
@@ -2706,7 +2710,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   Expanded(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(color: widget.look?.composerField ?? WebPalette.neutral100, borderRadius: BorderRadius.circular(24)),
+                      decoration: BoxDecoration(
+                        color: widget.look?.composerField ?? WebPalette.neutral100,
+                        borderRadius: BorderRadius.circular(widget.look?.composerRadius ?? 24),
+                        border: widget.look?.composerBorder == null ? null : Border.all(color: widget.look!.composerBorder!),
+                      ),
                       child: TextField(
                         controller: _textController,
                         focusNode: _focusNode,
@@ -2752,7 +2760,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   if (voice != null && !hasEdit) const SizedBox(width: 8),
                   Container(
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+                      shape: widget.look?.sendRadius == null ? BoxShape.circle : BoxShape.rectangle,
+                      borderRadius: widget.look?.sendRadius == null ? null : BorderRadius.circular(widget.look!.sendRadius!),
                       // Nút gửi như web: nền màu chủ đạo của công ty, icon màu tương phản.
                       color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
                     ),

@@ -9,6 +9,8 @@ import 'package:power_quality_analysis/features/auth/presentation/providers/auth
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/connect_customer_palette.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_brand_themes.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
 import 'package:power_quality_analysis/features/call/domain/call_api.dart';
@@ -210,6 +212,11 @@ Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}
   ConnectBiometricOffer.cancelPending();
   ConnectCallLog.instance.resetForTest();
   ChatListTabMemory.resetForTest();
+  // Màu ERP theo doanh nghiệp (màn khách): bắt đầu mỗi test từ mặc định ERP, không mang bảng màu của test trước.
+  ConnectBrandThemes.instance
+    ..clear()
+    ..fetcher = null;
+  CxPaletteRuntime.reset();
   return backend;
 }
 

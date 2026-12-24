@@ -312,7 +312,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       return const ConnectAccountScaffold(
         title: 'ERP Connect',
         center: true,
-        child: Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator(color: ConnectCustomerTheme.primary))),
+        child: Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator(color: ConnectCustomerTheme.accentStrong))),
       );
     }
     if (_invalid || preview == null) return _invalidView();
@@ -352,7 +352,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       : Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, key: const Key('inviteError'), style: ConnectCustomerTheme.error));
 
   Widget _busyChild(String label) => _busy
-      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: ConnectCustomerTheme.primaryText))
       : Text(label);
 
   // ------------------------------------------------------------------ màn 1

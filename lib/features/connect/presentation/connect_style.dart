@@ -112,21 +112,22 @@ class ConnectPalette {
     field: WebPalette.neutral800,
   );
 
-  /// Phía KHÁCH theo mẫu (trong [CxScope]): nền trắng, xanh #0b5ed7, luôn sáng như mẫu (`ConnectCustomerPalette`).
+  /// Phía KHÁCH (trong [CxScope]): kiểu ERP theo màu của doanh nghiệp đang mở (`ConnectCustomerPalette`), luôn sáng.
+  /// [brand] = màu nhấn (nền nút, chữ tối [onBrand]); chữ nhấn trên nền trắng dùng [ink].
   static const ConnectPalette customer = ConnectPalette._(
     dark: false,
     bg: ConnectCustomerPalette.surface,
     card: ConnectCustomerPalette.surface,
     ink: ConnectCustomerPalette.text,
     muted: ConnectCustomerPalette.muted,
-    line: ConnectCustomerPalette.border,
-    brand: ConnectCustomerPalette.primary,
-    brandSoft: ConnectCustomerPalette.tagBlueBg,
-    onBrand: ConnectCustomerPalette.primaryText,
+    line: ConnectCustomerPalette.borderStrong,
+    brand: ConnectCustomerPalette.accent,
+    brandSoft: ConnectCustomerPalette.tileBg,
+    onBrand: ConnectCustomerPalette.onAccent,
     danger: ConnectCustomerPalette.danger,
     ok: ConnectCustomerPalette.success,
     warn: ConnectCustomerPalette.warningBorder,
-    field: ConnectCustomerPalette.inputBg,
+    field: ConnectCustomerPalette.n100,
   );
 
   static ConnectPalette of(BuildContext context) {
@@ -224,13 +225,15 @@ class ConnectTenantLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
+    final cx = CxScope.of(context);
     final radius = BorderRadius.circular(size * 0.26);
+    // Phía khách: ô logo kiểu ERP (nền primary-100, chữ primary-900 của công ty).
     final fallback = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: p.brand, borderRadius: radius),
+      decoration: BoxDecoration(color: cx ? ConnectCustomerPalette.tileBg : p.brand, borderRadius: radius),
       alignment: Alignment.center,
-      child: Text(connectInitials(name), style: TextStyle(color: p.onBrand, fontWeight: FontWeight.w800, fontSize: size * 0.34)),
+      child: Text(connectInitials(name), style: TextStyle(color: cx ? ConnectCustomerPalette.tileInk : p.onBrand, fontWeight: FontWeight.w800, fontSize: size * 0.34)),
     );
     final url = (logoUrl ?? '').trim();
     if (!url.startsWith('https://')) return fallback;

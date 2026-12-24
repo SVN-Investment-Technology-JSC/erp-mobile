@@ -128,7 +128,7 @@ class _CustomerNotifyPageState extends State<CustomerNotifyPage> {
       listKey: const Key('cxNotify'),
       children: [
         if (session == null) CxNote('connect.account.privacy.pick_company'.tr()),
-        if (session != null && p == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.primary))),
+        if (session != null && p == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         if (p != null) ...[
           CxSectionTitle('connect.account.notify'.tr()),
           CxRow(
@@ -241,7 +241,7 @@ class _CustomerStoragePageState extends State<CustomerStoragePage> {
         ),
         if (s.session == null) CxNote('connect.account.privacy.pick_company'.tr()),
         if (s.session != null) CxSectionTitle(s.session!.tenantName),
-        if (s.session != null && sum == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.primary))),
+        if (s.session != null && sum == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         if (sum != null) ...[
           CxRow(key: const Key('cxStorageSent'), icon: '⬆', label: 'connect.account.storage.sent'.tr(), value: files(sum.sentCount, sum.sentBytes)),
           CxRow(key: const Key('cxStorageReceived'), icon: '⬇', label: 'connect.account.storage.received'.tr(), value: files(sum.receivedCount, sum.receivedBytes)),
@@ -288,7 +288,7 @@ class CustomerLanguagePage extends StatelessWidget {
           CxRow(
             key: Key('cxLang_$code'),
             label: name,
-            trailing: Icon(current == code ? LucideIcons.circleDot : LucideIcons.circle, color: current == code ? Cx.primary : Cx.muted),
+            trailing: Icon(current == code ? LucideIcons.circleDot : LucideIcons.circle, color: current == code ? Cx.text : Cx.muted),
             onTap: () => _set(context, code),
           ),
       ],
@@ -342,7 +342,7 @@ class _CustomerTermsPageState extends State<CustomerTermsPage> {
       title: 'connect.account.terms.title'.tr(),
       listKey: const Key('cxTerms'),
       children: [
-        if (t == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.primary))),
+        if (t == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         if (t != null) ...[
           Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(t.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Cx.text))),
           MarkdownBody(data: t.body, selectable: true, styleSheet: MarkdownStyleSheet(p: const TextStyle(color: Cx.text, height: 1.45, fontSize: 14))),
@@ -375,7 +375,7 @@ class CustomerCompaniesPage extends StatelessWidget {
         for (final c in s.companies)
           CxRow(
             key: Key('workspace_${c.tenantCode}'),
-            leading: CxAvatar(seed: c.tenantCode, name: c.name, imageUrl: c.logoUrl, size: 36, brand: true),
+            leading: CxAvatar(seed: c.tenantCode, name: c.name, imageUrl: c.logoUrl, size: 36, brand: true, brandColors: CxPalette.tileFor(c.accent)),
             label: c.name,
             trailing: c.inWallet
                 ? TextButton(

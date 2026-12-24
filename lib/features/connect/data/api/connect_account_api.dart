@@ -73,6 +73,7 @@ ConnectAccountCompany parseAccountCompany(Object? raw) {
     portalPermissions: [for (final p in asList(j['portalPermissions'])) p.toString()],
     myCompanyName: str(j['myCompanyName']),
     invitedByName: str(asMap(j['inviteTrace'])['invitedByName']),
+    accent: str(j['accent']),
   );
 }
 

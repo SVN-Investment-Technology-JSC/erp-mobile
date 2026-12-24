@@ -194,7 +194,7 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                 child: Text(
                                   'connect.account.settings.edit_profile'.tr(),
-                                  style: const TextStyle(color: Cx.primary, decoration: TextDecoration.underline, decorationColor: Cx.primary, fontSize: 13.5),
+                                  style: const TextStyle(color: Cx.link, decoration: TextDecoration.underline, decorationColor: Cx.link, fontSize: 13.5),
                                 ),
                               ),
                             ),

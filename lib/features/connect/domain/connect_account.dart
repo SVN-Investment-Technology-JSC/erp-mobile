@@ -106,6 +106,7 @@ class ConnectAccountCompany {
     this.portalPermissions = const [],
     this.myCompanyName,
     this.invitedByName,
+    this.accent,
   });
 
   final String tenantCode;
@@ -122,6 +123,9 @@ class ConnectAccountCompany {
 
   /// Vết người mời (`inviteTrace.invitedByName`).
   final String? invitedByName;
+
+  /// Màu nhấn `--ept-accent` của doanh nghiệp (`#rrggbb`); null = mặc định ERP.
+  final String? accent;
 
   bool get isActive => status == ConnectAccountCompanyStatus.active;
 }

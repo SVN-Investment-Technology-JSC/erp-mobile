@@ -1,35 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_i18n.dart';
+import '../../../core/theme/web_theme/connect_customer_palette.dart';
 import '../domain/connect_account.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-/// Bảng màu XANH của phía khách theo mẫu (`CONNECT_CUSTOMER_THEME` ở `connect-portal.ts`, một bảng màu cho web và app). Các màn tài khoản
-/// (mời, đăng ký, đăng nhập để liên kết, nhận tài khoản, mở khoá) dùng đúng các màu này, sáng/tối như nhau như bản web.
+import 'customer/cx_brand.dart';
+
+/// Màu của các màn TÀI KHOẢN khách (mời, đăng ký, đăng nhập để liên kết, nhận tài khoản, mở khoá) kiểu ERP. Trỏ sang bảng màu phía khách
+/// ([ConnectCustomerPalette]): màn mời / đăng nhập luôn là mặc định ERP ([ConnectAccountScaffold] bọc [CxBrand] không doanh nghiệp); phần
+/// nằm trong doanh nghiệp (ô "Đặt mật khẩu để tiếp tục") theo màu của doanh nghiệp đó. Luôn sáng như web.
 class ConnectCustomerTheme {
   ConnectCustomerTheme._();
 
-  static const Color primary = WebPalette.info600X0b5ed7;
-  static const Color primaryText = Color(0xFFFFFFFF);
-  static const Color navy = WebPalette.info900X0f2a5c;
-  static const Color pageBg = Color(0xFFE9EDF3);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color text = WebPalette.neutral800X1f2937;
-  static const Color muted = WebPalette.neutral500X6b7280;
-  static const Color border = Color(0xFFEEEEEE);
-  static const Color inputBorder = WebPalette.neutral300Xd1d5db;
-  static const Color inputBg = WebPalette.neutral100;
-  static const Color cardBg = WebPalette.neutral100Xeef2ff;
-  static const Color cardBorder = WebPalette.info200Xc7d2fe;
-  static const Color badge = WebPalette.danger400Xef4444;
+  static const Color primary = ConnectCustomerPalette.accent;
+  static const Color primaryText = ConnectCustomerPalette.onAccent;
+  static const Color accentStrong = ConnectCustomerPalette.accentStrong;
+  static const Color link = ConnectCustomerPalette.link;
+  static const Color navy = ConnectCustomerPalette.tileInk;
+  static const Color pageBg = ConnectCustomerPalette.pageBg;
+  static const Color surface = ConnectCustomerPalette.surface;
+  static const Color text = ConnectCustomerPalette.text;
+  static const Color muted = ConnectCustomerPalette.muted;
+  static const Color border = ConnectCustomerPalette.borderStrong;
+  static const Color inputBorder = ConnectCustomerPalette.n200;
+  static const Color inputBg = ConnectCustomerPalette.n100;
+  static const Color cardBg = ConnectCustomerPalette.n50;
+  static const Color cardBorder = ConnectCustomerPalette.borderStrong;
+  static const Color badge = ConnectCustomerPalette.badge;
   static const Color success = WebPalette.success400X22c55e;
-  static const Color danger = WebPalette.danger500;
-  static const Color warningBg = WebPalette.primary100Xfef3c7;
-  static const Color warningBorder = WebPalette.warning500;
-  static const Color warningText = WebPalette.warning800X92400e;
-  static const Color avatarBg = WebPalette.info300X93c5fd;
-  static const Color avatarText = WebPalette.info800X1e3a8a;
+  static const Color danger = ConnectCustomerPalette.danger;
+  static const Color warningBg = ConnectCustomerPalette.warningBg;
+  static const Color warningBorder = ConnectCustomerPalette.warningBorder;
+  static const Color warningText = ConnectCustomerPalette.warningText;
+  static const Color avatarBg = ConnectCustomerPalette.tileBg;
+  static const Color avatarText = ConnectCustomerPalette.tileInk;
 
   static const double radius = 8;
 
@@ -37,24 +44,24 @@ class ConnectCustomerTheme {
     backgroundColor: primary,
     foregroundColor: primaryText,
     disabledBackgroundColor: primary.withValues(alpha: 0.45),
-    disabledForegroundColor: primaryText,
+    disabledForegroundColor: primaryText.withValues(alpha: 0.7),
     minimumSize: Size.fromHeight(height),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
     textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
   );
 
-  /// Nút viền xanh của mẫu (`.btn.o`).
+  /// Nút phụ kiểu ERP (`.btn`): viền `neutral-200`, chữ tối.
   static ButtonStyle outlineButton({double height = 48}) => OutlinedButton.styleFrom(
     backgroundColor: surface,
-    foregroundColor: primary,
+    foregroundColor: text,
     minimumSize: Size.fromHeight(height),
-    side: const BorderSide(color: primary),
+    side: const BorderSide(color: inputBorder),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
     textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
   );
 
   static ButtonStyle linkButton() => TextButton.styleFrom(
-    foregroundColor: primary,
+    foregroundColor: link,
     minimumSize: const Size(48, 48),
     textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
   );
@@ -72,7 +79,7 @@ class ConnectCustomerTheme {
       suffixIcon: suffix,
       border: b(inputBorder),
       enabledBorder: b(inputBorder),
-      focusedBorder: b(primary, 1.6),
+      focusedBorder: b(accentStrong, 1.6),
       errorBorder: b(danger),
       focusedErrorBorder: b(danger, 1.6),
     );
@@ -83,7 +90,7 @@ class ConnectCustomerTheme {
   static const TextStyle error = TextStyle(color: danger, fontSize: 14, height: 1.35);
 }
 
-/// Màn kiểu điện thoại của mẫu: thanh xanh trên cùng (tiêu đề, nút quay lại) + thân trắng.
+/// Màn tài khoản kiểu ERP: thanh trắng chữ tối (tiêu đề, nút quay lại, gạch dưới mảnh) + thân trắng; luôn màu ERP mặc định.
 class ConnectAccountScaffold extends StatelessWidget {
   const ConnectAccountScaffold({super.key, required this.title, required this.child, this.onBack, this.actions = const [], this.center = false});
 
@@ -97,52 +104,65 @@ class ConnectAccountScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: Theme.of(context).copyWith(
-        brightness: Brightness.light,
-        colorScheme: Theme.of(context).colorScheme.copyWith(brightness: Brightness.light, primary: ConnectCustomerTheme.primary, onPrimary: Colors.white, surface: Colors.white, onSurface: ConnectCustomerTheme.text),
-        textSelectionTheme: const TextSelectionThemeData(cursorColor: ConnectCustomerTheme.primary),
-        checkboxTheme: CheckboxThemeData(
-          fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ConnectCustomerTheme.primary : Colors.white),
-          side: const BorderSide(color: ConnectCustomerTheme.primary, width: 2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+    return CxBrand(
+      tenantCode: null,
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          brightness: Brightness.light,
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            brightness: Brightness.light,
+            primary: ConnectCustomerTheme.primary,
+            onPrimary: ConnectCustomerTheme.primaryText,
+            surface: ConnectCustomerTheme.surface,
+            onSurface: ConnectCustomerTheme.text,
+          ),
+          textSelectionTheme: const TextSelectionThemeData(cursorColor: ConnectCustomerTheme.text, selectionHandleColor: ConnectCustomerTheme.accentStrong),
+          checkboxTheme: CheckboxThemeData(
+            fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ConnectCustomerTheme.primary : ConnectCustomerTheme.surface),
+            checkColor: const WidgetStatePropertyAll(ConnectCustomerTheme.primaryText),
+            side: const BorderSide(color: ConnectCustomerPalette.n400, width: 1.6),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          ),
         ),
-      ),
-      child: Scaffold(
-        backgroundColor: ConnectCustomerTheme.surface,
-        appBar: AppBar(
-          backgroundColor: ConnectCustomerTheme.primary,
-          foregroundColor: ConnectCustomerTheme.primaryText,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          automaticallyImplyLeading: false,
-          titleSpacing: onBack == null ? 16 : 0,
-          leading: onBack == null
-              ? null
-              : IconButton(
-                  key: const Key('accountBack'),
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                  icon: const Icon(LucideIcons.arrowLeft, size: 20),
-                  onPressed: onBack,
-                ),
-          title: Text(title, key: const Key('accountTitle'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
-          actions: actions,
-        ),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, c) => SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: (c.maxHeight - 40).clamp(0, double.infinity)),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: DefaultTextStyle.merge(
-                      style: ConnectCustomerTheme.body,
-                      textAlign: center ? TextAlign.center : TextAlign.start,
-                      child: child,
+        child: Scaffold(
+          backgroundColor: ConnectCustomerTheme.surface,
+          appBar: AppBar(
+            backgroundColor: ConnectCustomerTheme.surface,
+            foregroundColor: ConnectCustomerTheme.text,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            surfaceTintColor: Colors.transparent,
+            shape: const Border(bottom: BorderSide(color: ConnectCustomerTheme.border)),
+            systemOverlayStyle: SystemUiOverlayStyle.dark,
+            automaticallyImplyLeading: false,
+            titleSpacing: onBack == null ? 16 : 0,
+            leading: onBack == null
+                ? null
+                : IconButton(
+                    key: const Key('accountBack'),
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    icon: const Icon(LucideIcons.arrowLeft, size: 20),
+                    onPressed: onBack,
+                  ),
+            title: Text(title, key: const Key('accountTitle'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ConnectCustomerTheme.text)),
+            actions: actions,
+          ),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: (c.maxHeight - 40).clamp(0, double.infinity)),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: DefaultTextStyle.merge(
+                        style: ConnectCustomerTheme.body,
+                        textAlign: center ? TextAlign.center : TextAlign.start,
+                        child: child,
+                      ),
                     ),
                   ),
                 ),
@@ -208,7 +228,7 @@ class ConnectTermsCheck extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
                     'connect.account.auth.terms_link'.tr(),
-                    style: TextStyle(color: t == null ? ConnectCustomerTheme.muted : ConnectCustomerTheme.primary, fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+                    style: TextStyle(color: t == null ? ConnectCustomerTheme.muted : ConnectCustomerTheme.link, fontSize: 15, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
                   ),
                 ),
               ),

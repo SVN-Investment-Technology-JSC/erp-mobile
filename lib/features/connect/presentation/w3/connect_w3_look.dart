@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/connect_customer_palette.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
 
-/// Màu và khối giao diện phần W3 (mẫu màn 5, 6, 20–24). Phía KHÁCH: đúng bảng màu xanh của mẫu (`CONNECT_CUSTOMER_THEME` của web);
+/// Màu và khối giao diện phần W3 (mẫu màn 5, 6, 20–24). Phía KHÁCH: kiểu ERP theo màu của doanh nghiệp đang mở (`ConnectCustomerPalette`);
 /// phía NHÂN VIÊN: giữ màu ERP (màu chủ đạo theo theme của app). Màn tối: nền/chữ theo theme, giữ màu nhấn.
 class W3Look {
   const W3Look._({
@@ -68,25 +69,26 @@ class W3Look {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     if (side == ConnectW3Side.customer) {
-      return W3Look._(
-        side: side,
-        primary: blue,
-        onPrimary: Colors.white,
-        topBg: blue,
-        topFg: Colors.white,
-        bg: dark ? WebPalette.info950X0b1220 : Colors.white,
-        surface: dark ? WebPalette.neutral900X111a2b : Colors.white,
-        text: dark ? WebPalette.neutral200Xe5e7eb : WebPalette.neutral800X1f2937,
-        muted: dark ? WebPalette.neutral400X9ca3af : WebPalette.neutral500X6b7280,
-        border: dark ? WebPalette.neutral800X1f2937 : const Color(0xFFEEEEEE),
-        inputBorder: dark ? WebPalette.neutral700X374151 : WebPalette.neutral300Xd1d5db,
-        inputBg: dark ? WebPalette.neutral800X1f2937 : WebPalette.neutral100,
-        cardBg: dark ? WebPalette.info900X1e2a4a : WebPalette.neutral100Xeef2ff,
-        cardBorder: dark ? WebPalette.info700X3730a3 : WebPalette.info200Xc7d2fe,
-        danger: WebPalette.danger500,
-        success: WebPalette.success400X22c55e,
-        warningBg: dark ? WebPalette.primary950X3b2f0b : WebPalette.primary100Xfef3c7,
-        warningText: dark ? WebPalette.primary300Xfde68a : WebPalette.warning800X92400e,
+      // Phía khách kiểu ERP theo màu của doanh nghiệp đang mở (luôn sáng như web): thanh trắng, màu nhấn của công ty.
+      return const W3Look._(
+        side: ConnectW3Side.customer,
+        primary: ConnectCustomerPalette.accent,
+        onPrimary: ConnectCustomerPalette.onAccent,
+        topBg: ConnectCustomerPalette.surface,
+        topFg: ConnectCustomerPalette.text,
+        bg: ConnectCustomerPalette.surface,
+        surface: ConnectCustomerPalette.surface,
+        text: ConnectCustomerPalette.text,
+        muted: ConnectCustomerPalette.muted,
+        border: ConnectCustomerPalette.border,
+        inputBorder: ConnectCustomerPalette.n200,
+        inputBg: ConnectCustomerPalette.n100,
+        cardBg: ConnectCustomerPalette.n50,
+        cardBorder: ConnectCustomerPalette.borderStrong,
+        danger: ConnectCustomerPalette.danger,
+        success: ConnectCustomerPalette.success,
+        warningBg: ConnectCustomerPalette.warningBg,
+        warningText: ConnectCustomerPalette.warningText,
       );
     }
     final cs = theme.colorScheme;
@@ -131,7 +133,7 @@ class W3Look {
 }
 
 /// Màn dạng điện thoại của mẫu: thanh trên "‹ Tiêu đề" + nút bên phải ("Tạo", "Đăng"), nội dung cuộn.
-/// Khách: thanh xanh chữ trắng như mẫu; nhân viên: thanh trắng của ERP.
+/// Khách: thanh trắng kiểu ERP theo màu doanh nghiệp đang mở; nhân viên: thanh trắng của ERP.
 class W3Scaffold extends StatelessWidget {
   const W3Scaffold({super.key, required this.side, required this.title, required this.children, this.action, this.actionKey, this.onAction, this.center = false, this.padding});
 
@@ -156,6 +158,8 @@ class W3Scaffold extends StatelessWidget {
         foregroundColor: l.topFg,
         elevation: l.customer ? 0 : 0.5,
         scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: l.customer ? Border(bottom: BorderSide(color: l.cardBorder)) : null,
         titleSpacing: 0,
         leading: IconButton(
           key: const Key('w3Back'),
@@ -169,7 +173,7 @@ class W3Scaffold extends StatelessWidget {
           if (action != null)
             TextButton(
               key: actionKey,
-              style: TextButton.styleFrom(foregroundColor: l.topFg, disabledForegroundColor: l.topFg.withValues(alpha: 0.5), minimumSize: const Size(56, 48)),
+              style: TextButton.styleFrom(foregroundColor: l.customer ? ConnectCustomerPalette.link : l.topFg, disabledForegroundColor: l.topFg.withValues(alpha: 0.5), minimumSize: const Size(56, 48)),
               onPressed: onAction,
               child: Text(action!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ),
@@ -214,12 +218,19 @@ class W3Button extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: small ? 2 : 4),
       child: outline
           ? OutlinedButton(
-              style: OutlinedButton.styleFrom(foregroundColor: color, backgroundColor: l.surface, side: BorderSide(color: color), minimumSize: size, shape: shape),
+              // Khách (ERP): nút phụ viền `neutral-200` chữ tối; nhân viên giữ viền màu chủ đạo.
+              style: OutlinedButton.styleFrom(
+                foregroundColor: danger || !l.customer ? color : l.text,
+                backgroundColor: l.surface,
+                side: BorderSide(color: danger || !l.customer ? color : l.inputBorder),
+                minimumSize: size,
+                shape: shape,
+              ),
               onPressed: onTap,
               child: text,
             )
           : FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: l.onPrimary, minimumSize: size, shape: shape),
+              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: danger ? Colors.white : l.onPrimary, minimumSize: size, shape: shape),
               onPressed: onTap,
               child: text,
             ),
@@ -240,7 +251,8 @@ class W3TextButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = W3Look.of(context, side);
-    final color = danger ? l.danger : l.primary;
+    // Khách: chữ màu liên kết (màu nhấn của công ty chỉ làm nền, không làm chữ trên nền trắng).
+    final color = danger ? l.danger : (l.customer ? ConnectCustomerPalette.link : l.primary);
     return TextButton(
       style: TextButton.styleFrom(
         foregroundColor: color,
@@ -301,7 +313,7 @@ class W3Check extends StatelessWidget {
       height: 18,
       decoration: BoxDecoration(
         color: checked ? l.primary.withValues(alpha: enabled ? 1 : 0.55) : Colors.transparent,
-        border: Border.all(color: l.primary.withValues(alpha: enabled ? 1 : 0.55), width: 2),
+        border: Border.all(color: (checked || !l.customer ? l.primary : ConnectCustomerPalette.n400).withValues(alpha: enabled ? 1 : 0.55), width: 2),
         borderRadius: BorderRadius.circular(4),
       ),
       child: checked ? Icon(LucideIcons.check, size: 12, color: l.onPrimary) : null,

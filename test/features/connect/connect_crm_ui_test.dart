@@ -54,7 +54,8 @@ void main() {
       expect(find.byIcon(LucideIcons.package), findsOneWidget);
       expect(find.text('12 mặt hàng · 45.600.000đ'), findsOneWidget);
       expect(find.text('Trạng thái: Đang giao'), findsOneWidget);
-      expect(find.textContaining('◉ Giao hàng'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Giao hàng')).style?.fontWeight, FontWeight.w700, reason: 'bước hiện tại đậm');
+      expect(find.bySemanticsLabel('◉ Giao hàng'), findsOneWidget, reason: 'trình đọc màn hình vẫn đọc dấu bước');
       await tester.tap(find.text('Xem chi tiết · Theo dõi'));
       expect(opened, '/demo/don-hang/o-1042');
     });
@@ -66,10 +67,10 @@ void main() {
       expect(find.textContaining('INV-2210 · 45.600.000đ'), findsOneWidget, reason: 'số tiền nằm trên dòng tên như mẫu');
       expect(find.byIcon(LucideIcons.receipt), findsOneWidget);
       expect(find.text('Chờ xác nhận'), findsOneWidget);
-      await tester.tap(find.text('[Xác nhận]'));
+      await tester.tap(find.text('Xác nhận'));
       await tester.pumpAndSettle();
       expect(calls, ['confirm:']);
-      await tester.tap(find.text('[Yêu cầu chỉnh sửa]'));
+      await tester.tap(find.text('Yêu cầu chỉnh sửa'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('erpNoteInput')), findsOneWidget);
       expect(tester.widget<FilledButton>(find.byKey(const Key('erpNoteSend'))).onPressed, isNull, reason: 'chưa nhập ghi chú');
@@ -80,21 +81,21 @@ void main() {
       expect(calls.last, 'request_change:Sai mã số thuế');
 
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: _termCard(), side: 'staff', onAction: act))));
-      expect(find.text('[Xác nhận]'), findsNothing, reason: 'nút dành cho khách');
+      expect(find.text('Xác nhận'), findsNothing, reason: 'nút dành cho khách');
 
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: _termCard(), side: 'customer', portalPermissions: const ['chat', 'orders.view'], onAction: act))));
-      await tester.tap(find.text('[Xác nhận]'));
+      await tester.tap(find.text('Xác nhận'));
       await tester.pumpAndSettle();
       expect(calls.length, 2, reason: 'thiếu quyền phê duyệt: nút không bấm được');
     });
 
     testWidgets('thẻ đã chốt không còn nút, hiện "✔ Xác nhận · người"; lỗi máy chủ hiện trên thẻ', (tester) async {
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: _termCard(resolved: true), side: 'customer', onAction: (_, _) async {}))));
-      expect(find.text('[Xác nhận]'), findsNothing);
+      expect(find.text('Xác nhận'), findsNothing);
       expect(find.textContaining('✔ Xác nhận · Nguyễn Hùng'), findsOneWidget);
 
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: _termCard(), side: 'customer', onAction: (_, _) async => throw StateError('x')))));
-      await tester.tap(find.text('[Xác nhận]'));
+      await tester.tap(find.text('Xác nhận'));
       await tester.pumpAndSettle();
       expect(find.text('Thao tác không thành công.'), findsOneWidget);
     });
@@ -167,15 +168,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('erpCard_crm.payment_term_t-o-1042-2')), findsOneWidget);
-      expect(find.text('[Xác nhận]'), findsNothing, reason: 'nhân viên không thấy nút của khách');
+      expect(find.text('Xác nhận'), findsNothing, reason: 'nhân viên không thấy nút của khách');
 
       await openThread(tester, staff: false);
-      await tester.tap(find.text('[Xác nhận]'));
+      await tester.tap(find.text('Xác nhận'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(backend.tenant('demo').messages['conv-direct']!.last.erpCard!['resolved'], isNotNull);
-      expect(find.text('[Xác nhận]'), findsNothing);
+      expect(find.text('Xác nhận'), findsNothing);
       expect(find.byKey(const Key('erpCardResolved')), findsOneWidget);
     });
   });

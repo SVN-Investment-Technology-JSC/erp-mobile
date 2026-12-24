@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -42,7 +44,7 @@ List<CustomerSession> _walletOf(BuildContext context) {
   }
 }
 
-/// Thanh trên xanh của mẫu (#0b5ed7, chữ trắng đậm).
+/// Thanh trên trắng kiểu ERP (chữ tối, gạch dưới mảnh), như các màn khách khác.
 class _CxTopBar extends StatelessWidget implements PreferredSizeWidget {
   const _CxTopBar({required this.title, this.onBack, this.actions = const []});
   final String title;
@@ -55,15 +57,22 @@ class _CxTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: ConnectCx.primary,
-      foregroundColor: ConnectCx.primaryText,
+      backgroundColor: ConnectCx.surface,
+      foregroundColor: ConnectCx.text,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      shape: const Border(bottom: BorderSide(color: ConnectCx.cardBorder)),
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
       toolbarHeight: 52,
       automaticallyImplyLeading: false,
-      leading: onBack == null ? null : IconButton(key: const Key('ordersBack'), tooltip: 'Quay lại danh sách đơn', icon: const Text('‹', style: TextStyle(fontSize: 26, color: Colors.white)), onPressed: onBack),
+      iconTheme: const IconThemeData(color: ConnectCx.text),
+      actionsIconTheme: const IconThemeData(color: ConnectCx.text),
+      leading: onBack == null
+          ? null
+          : IconButton(key: const Key('ordersBack'), tooltip: 'Quay lại danh sách đơn', icon: const Icon(LucideIcons.chevronLeft, color: ConnectCx.text), onPressed: onBack),
       titleSpacing: onBack == null ? 14 : 0,
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ConnectCx.text)),
       actions: actions,
     );
   }
@@ -90,7 +99,7 @@ class CustomerOrdersTab extends StatefulWidget {
   /// Mở thẳng một đơn (từ thẻ chat "Xem chi tiết · Theo dõi").
   final String? initialOrderId;
 
-  /// Vẽ thanh xanh "Đơn hàng của tôi" (tắt khi nơi gắn đã có thanh riêng).
+  /// Vẽ thanh trắng "Đơn hàng của tôi" (tắt khi nơi gắn đã có thanh riêng).
   final bool showTopBar;
 
   @override
@@ -186,7 +195,7 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
           onTap: () => setState(() => _filter = on ? 'all' : key),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8), border: on ? Border.all(color: ConnectCx.primary, width: 2) : null),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8), border: on ? Border.all(color: ConnectCx.accentStrong, width: 2) : null),
             child: Column(
               children: [
                 Text('$value', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ConnectCx.text)),
@@ -327,7 +336,7 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
       }
     }
     final body = RefreshIndicator(
-      color: ConnectCx.primary,
+      color: ConnectCx.accentStrong,
       onRefresh: _load,
       child: ListView(key: const Key('ordersList'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), children: children),
     );
@@ -350,7 +359,7 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
               ],
             )
           : null,
-      body: _loading && d == null ? const Center(child: CircularProgressIndicator(color: ConnectCx.primary)) : body,
+      body: _loading && d == null ? const Center(child: CircularProgressIndicator(color: ConnectCx.accentStrong)) : body,
     );
   }
 }
@@ -446,7 +455,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> w
       ),
       body: o == null
           ? Center(child: Text(_error ?? 'Đang tải…', key: _error == null ? null : const Key('orderError'), style: TextStyle(color: _error == null ? ConnectCx.muted : ConnectCx.danger)))
-          : DefaultTextStyle(
+          : DefaultTextStyle.merge(
               style: const TextStyle(fontSize: 13, color: ConnectCx.text, height: 1.4),
               child: ListView(
                 key: const Key('orderDetail'),
@@ -457,9 +466,9 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> w
                   TabBar(
                     key: const Key('orderTabs'),
                     controller: _tabs,
-                    labelColor: ConnectCx.primary,
+                    labelColor: ConnectCx.text,
                     unselectedLabelColor: ConnectCx.text,
-                    indicatorColor: ConnectCx.primary,
+                    indicatorColor: ConnectCx.accentStrong,
                     indicatorWeight: 3,
                     labelPadding: EdgeInsets.zero,
                     labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
@@ -583,7 +592,7 @@ class _CustomerOrderDetailScreenState extends State<CustomerOrderDetailScreen> w
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-      child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: onTap == null ? ConnectCx.muted : ConnectCx.primary)),
+      child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: onTap == null ? ConnectCx.muted : ConnectCx.link)),
     ),
   );
 
@@ -706,7 +715,7 @@ class _TermRowState extends State<_TermRow> {
     Widget action(String id, String label) => InkWell(
       key: Key('termAction_$id'),
       onTap: _busy ? null : () => _run(id),
-      child: Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), child: Text('[$label]', style: TextStyle(fontWeight: FontWeight.w700, color: _busy ? ConnectCx.muted : ConnectCx.primary))),
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2), child: Text('[$label]', style: TextStyle(fontWeight: FontWeight.w700, color: _busy ? ConnectCx.muted : ConnectCx.link))),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

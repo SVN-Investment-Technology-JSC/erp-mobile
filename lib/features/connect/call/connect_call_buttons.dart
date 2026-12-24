@@ -1,3 +1,4 @@
+import '../../../core/theme/web_theme/connect_customer_palette.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
@@ -48,8 +49,8 @@ class ConnectCallButtons extends StatelessWidget {
             final ready = !controller.busy && (expectMe == null || controller.me.toLowerCase() == expectMe!.toLowerCase());
             void start(CallMedia media) =>
                 CallService.instance.startCallTo(staffSide ? '$kConnectCallPrefix$conversationId' : conversationId, media, title, group: group);
-            // Phía khách theo mẫu (thanh tiêu đề xanh): biểu tượng trắng.
-            final color = CxScope.of(context) ? Colors.white : WebPalette.info800X0f766e;
+            // Phía khách kiểu ERP (thanh tiêu đề trắng): biểu tượng xám `neutral-600` như `.icbtn` của mẫu.
+            final color = CxScope.of(context) ? ConnectCustomerPalette.n600 : WebPalette.info800X0f766e;
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [

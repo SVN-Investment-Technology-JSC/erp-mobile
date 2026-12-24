@@ -20,7 +20,7 @@ abstract final class WebThemeRefresh {
     });
   }
 
-  @visibleForTesting
+  /// Vẽ lại ngay (gọi ngoài lúc đang dựng, vd. sau khung hình). Cũng dùng cho bảng màu phía khách ERP Connect.
   static void repaintAll() {
     final binding = WidgetsBinding.instance;
     // 1. Dựng lại mọi widget (kể cả widget hằng) để nơi tính màu lúc dựng đọc giá trị mới.

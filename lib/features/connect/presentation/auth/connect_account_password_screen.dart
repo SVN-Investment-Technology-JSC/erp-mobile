@@ -134,7 +134,7 @@ class _ConnectAccountPasswordScreenState extends State<ConnectAccountPasswordScr
                 OutlinedButton(style: ConnectCustomerTheme.outlineButton(), onPressed: _load, child: Text('connect.common.retry'.tr())),
               ],
             )
-          : const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator(color: ConnectCustomerTheme.primary)));
+          : const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator(color: ConnectCustomerTheme.accentStrong)));
     } else {
       body = AutofillGroup(
         child: Column(
@@ -175,7 +175,7 @@ class _ConnectAccountPasswordScreenState extends State<ConnectAccountPasswordScr
               style: ConnectCustomerTheme.primaryButton(),
               onPressed: _busy ? null : _save,
               child: _busy
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: ConnectCustomerTheme.primaryText))
                   : Text('connect.account.password.save'.tr()),
             ),
           ],

@@ -38,6 +38,7 @@ import 'features/connect/call/connect_call_binding.dart';
 import 'features/connect/connect_customer_integration.dart';
 import 'features/auth/data/services/login_theme_service.dart';
 import 'features/connect/presentation/chat_list/connect_chat_list.dart';
+import 'features/connect/data/connect_brand_themes.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -50,6 +51,8 @@ Future<void> main() async {
   // Giao diện công ty (màu, font, cỡ chữ) đã lưu lần trước: áp trước màn đầu tiên, rồi hỏi máy chủ khi đăng nhập.
   await WebThemeController.instance.init();
   await BrandSlotService.instance.init();
+  // Màu ERP của từng doanh nghiệp cho màn khách ERP Connect (đã lưu lần trước): vào doanh nghiệp không nháy màu mặc định.
+  await ConnectBrandThemes.instance.init();
   await LoginThemeService.instance.init();
 
   // 1. Initialize Firebase Core safely

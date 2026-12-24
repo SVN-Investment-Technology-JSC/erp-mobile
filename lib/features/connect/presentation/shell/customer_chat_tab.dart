@@ -24,7 +24,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// Gộp từ ví phiên trên máy (số chưa đọc / tin cuối lấy trực tiếp từ danh sách hội thoại) và `account/companies` (doanh nghiệp đã nối với
 /// tài khoản nhưng chưa mở trên máy này: số liệu của máy chủ).
 class CustomerCompanyRow {
-  const CustomerCompanyRow({required this.tenantCode, required this.name, this.logoUrl, this.unread = 0, this.preview = '', this.at, this.inWallet = true});
+  const CustomerCompanyRow({
+    required this.tenantCode,
+    required this.name,
+    this.logoUrl,
+    this.unread = 0,
+    this.preview = '',
+    this.at,
+    this.inWallet = true,
+    this.accent,
+  });
   final String tenantCode;
   final String name;
   final String? logoUrl;
@@ -34,6 +43,9 @@ class CustomerCompanyRow {
 
   /// Máy đã có thẻ doanh nghiệp (false: phải đổi thẻ tài khoản lấy thẻ doanh nghiệp khi mở).
   final bool inWallet;
+
+  /// Màu nhấn của doanh nghiệp (ô logo theo màu riêng từng công ty); null = mặc định ERP.
+  final Color? accent;
 }
 
 /// Tên hiện ở danh sách kênh (mẫu màn 3): tên gợi nhớ (1-1) → "Kênh chính" mang tên DOANH NGHIỆP → tên nhóm / tên nhân viên.
@@ -213,7 +225,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     return PopupMenuButton<String>(
       key: const Key('customerListMore'),
       tooltip: 'Thêm',
-      icon: const Icon(LucideIcons.ellipsisVertical, color: Cx.primaryText),
+      icon: const Icon(LucideIcons.ellipsisVertical, size: 21, color: Cx.n600),
       onSelected: (v) {
         if (v == 'saved') unawaited(openCustomerSavedMessages(context));
       },
@@ -241,7 +253,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     return PopupMenuButton<String>(
       key: const Key('cxNewMenu'),
       tooltip: 'connect.shell.new'.tr(),
-      icon: const Text('＋', style: TextStyle(color: Cx.primaryText, fontSize: 22, fontWeight: FontWeight.w600)),
+      icon: const Icon(LucideIcons.squarePen, size: 20, color: Cx.n600),
       onSelected: (v) => _newMenu(v),
       itemBuilder: (_) => [
         if (inCompany) PopupMenuItem(key: const Key('cxNewMenu_staff'), value: 'staff', child: Text('💬  ${'connect.shell.message_staff'.tr()}')),
@@ -254,7 +266,8 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
   @override
   Widget build(BuildContext context) {
     final inCompany = _multi && widget.openTenant != null && widget.space == 0;
-    final title = inCompany ? (_company?.name ?? 'connect.shell.messages'.tr()) : 'connect.shell.messages'.tr();
+    final company = _company;
+    final title = inCompany ? (company?.name ?? 'connect.shell.messages'.tr()) : 'connect.shell.messages'.tr();
     return PopScope(
       canPop: !inCompany,
       onPopInvokedWithResult: (didPop, _) {
@@ -265,8 +278,10 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         appBar: CxTopBar(
           key: const Key('cxChatBar'),
           title: title,
+          subtitle: inCompany ? null : 'ERP Connect',
           showBack: inCompany,
           onBack: inCompany ? widget.onBackToCompanies : null,
+          leading: inCompany && company != null ? CxBrandTile(key: const Key('cxBarTile'), name: company.name, imageUrl: company.logoUrl, size: 32) : null,
           actions: [_moreButton(), _plusButton()],
         ),
         body: ConnectMaxWidth(
@@ -274,14 +289,15 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: CxSearchField(key: const Key('convSearch'), controller: _searchCtl, hint: 'connect.shell.search'.tr(), onChanged: _search),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                 child: CxSegmented(
                   key: const Key('cxSpaces'),
-                  labels: ['💼 ${'connect.shell.work'.tr()}', '👨‍👩‍👧 ${'connect.shell.personal'.tr()}'],
+                  labels: ['connect.shell.work'.tr(), 'connect.shell.personal'.tr()],
+                  icons: const [LucideIcons.briefcase, LucideIcons.users],
                   index: widget.space,
                   onChanged: widget.onSpace,
                   badges: [widget.inbox.unreadTotal],
@@ -308,7 +324,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
   Widget _work() {
     final c = widget.inbox;
     if (widget.companies.isEmpty) {
-      if (c.loading) return const Center(child: CircularProgressIndicator(color: Cx.primary));
+      if (c.loading) return const Center(child: CircularProgressIndicator(color: Cx.accentStrong));
       return CxEmpty(
         icon: '💬',
         text: 'connect.shell.no_companies'.tr(),
@@ -328,17 +344,19 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     // Tìm: thêm các hội thoại khớp ở MỌI doanh nghiệp (mỗi dòng ghi doanh nghiệp).
     final threads = q.isEmpty ? const <CustomerThread>[] : c0.visible;
     return RefreshIndicator(
-      color: Cx.primary,
+      color: Cx.accentStrong,
       onRefresh: () => c0.reload(silent: true),
       child: ListView(
         key: const Key('cxCompanies'),
         physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 8),
         children: [
+          if (rows.isNotEmpty) _sectionTitle('connect.shell.your_companies'.tr()),
           for (final r in rows) _companyTile(r),
           if (q.isNotEmpty && rows.isEmpty && threads.isEmpty && _query.length < kConnectSearchMinLength)
             Padding(padding: const EdgeInsets.all(28), child: CxNote('connect.shell.no_match'.tr(args: {'q': _query}), center: true)),
           if (threads.isNotEmpty) ...[
-            Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text('connect.shell.conversations'.tr(), style: const TextStyle(fontWeight: FontWeight.w800, color: Cx.text))),
+            _sectionTitle('connect.shell.conversations'.tr()),
             for (final t in threads) _threadTile(t, showCompany: true),
           ],
           if (_query.length >= kConnectSearchMinLength) _searchResults(),
@@ -349,34 +367,58 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
 
   CustomerInboxController get c0 => widget.inbox;
 
+  /// Tiêu đề nhóm (mẫu `.section`: chữ hoa nhỏ xám đậm).
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+    child: Text(text.toUpperCase(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Cx.n500, letterSpacing: 0.5)),
+  );
+
+  /// Một doanh nghiệp (mẫu `.item`): ô logo theo màu RIÊNG của doanh nghiệp đó, tên + giờ, tin cuối (đậm khi chưa đọc), huy hiệu đỏ.
   Widget _companyTile(CustomerCompanyRow r) {
     final opening = widget.openingTenant == r.tenantCode;
-    return Material(
-      color: Cx.surface,
-      child: InkWell(
-        key: Key('company_${r.tenantCode}'),
-        onTap: opening ? null : () => widget.onOpenCompany(r.tenantCode),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 68),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Cx.border))),
-          child: Row(
-            children: [
-              CxAvatar(seed: r.tenantCode, name: r.name, imageUrl: r.logoUrl, size: 44, brand: true),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: r.unread > 0 ? FontWeight.w800 : FontWeight.w700, color: Cx.text)),
-                    if (r.preview.isNotEmpty)
-                      Text(r.preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Cx.muted, fontStyle: FontStyle.italic)),
-                  ],
+    final unread = r.unread > 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('company_${r.tenantCode}'),
+          onTap: opening ? null : () => widget.onOpenCompany(r.tenantCode),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(
+              children: [
+                CxBrandTile(key: Key('companyTile_${r.tenantCode}'), name: r.name, imageUrl: r.logoUrl, size: 42, colors: CxPalette.tileFor(r.accent)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Cx.text)),
+                          ),
+                          if (r.at != null) ...[const SizedBox(width: 8), Text(connectListTime(r.at), style: const TextStyle(fontSize: 12, color: Cx.n500))],
+                        ],
+                      ),
+                      if (r.preview.isNotEmpty)
+                        Text(
+                          r.preview,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13.5, color: unread ? Cx.text : Cx.n500, fontWeight: unread ? FontWeight.w700 : FontWeight.w400),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              if (opening) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) else CxBadge(r.unread),
-            ],
+                const SizedBox(width: 8),
+                if (opening) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) else CxBadge(r.unread),
+              ],
+            ),
           ),
         ),
       ),
@@ -412,14 +454,14 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     final c = widget.inbox;
     final all = [for (final t in c.items) if (t.tenantCode == tenant) t];
     final list = [for (final t in c.visible) if (t.tenantCode == tenant) t];
-    if (c.loading && all.isEmpty) return const Center(child: CircularProgressIndicator(color: Cx.primary));
+    if (c.loading && all.isEmpty) return const Center(child: CircularProgressIndicator(color: Cx.accentStrong));
     if (c.failed && c.items.isEmpty) {
       return CxEmpty(icon: '📶', text: 'connect.chat.load_failed'.tr(), action: SizedBox(width: 200, child: CxButton('connect.common.retry'.tr(), onPressed: () => c.reload())));
     }
     final name = _company?.name ?? '';
     final searching = _query.length >= kConnectSearchMinLength;
     return RefreshIndicator(
-      color: Cx.primary,
+      color: Cx.accentStrong,
       onRefresh: () => c.reload(silent: true),
       child: all.isEmpty && !searching
           ? ListView(

@@ -140,7 +140,8 @@ void main() {
       expect(find.text('Nhập mã mời: ABC-7K2Q'), findsOneWidget);
       expect(find.text('Mã mời gắn sẵn với khách hàng trong ERP (KH0123 – Cty Minh Phát)'), findsOneWidget);
       final bar = tester.widget<AppBar>(find.byType(AppBar));
-      expect(bar.backgroundColor, ConnectCustomerTheme.primary, reason: 'màu xanh của mẫu');
+      expect(bar.backgroundColor, ConnectCustomerTheme.surface, reason: 'thanh trắng kiểu ERP (màn mời: màu ERP mặc định)');
+      expect(bar.backgroundColor!.toARGB32(), 0xFFFFFFFF);
 
       // Xác nhận số.
       await _tap(tester, 'inviteContinue');

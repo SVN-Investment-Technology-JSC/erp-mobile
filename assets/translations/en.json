@@ -12838,6 +12838,7 @@
   "connect.shell.work": "Work",
   "connect.shell.personal": "Personal",
   "connect.shell.companies": "Companies",
+  "connect.shell.your_companies": "Your businesses",
   "connect.shell.conversations": "Conversations",
   "connect.shell.no_companies": "No companies yet. Open an invitation link or scan a company QR code to start.",
   "connect.shell.pick_company": "Pick a company to view.",

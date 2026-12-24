@@ -279,7 +279,7 @@ class _ClaimSheetState extends State<_ClaimSheet> {
               style: ConnectCustomerTheme.primaryButton(),
               onPressed: _busy ? null : _submit,
               child: _busy
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: ConnectCustomerTheme.primaryText))
                   : Text((_existing ? 'connect.account.claim.login_submit' : 'connect.account.claim.create').tr()),
             ),
             if (_existing)

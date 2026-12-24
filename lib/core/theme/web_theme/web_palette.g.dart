@@ -75,10 +75,8 @@ abstract final class WebPalette {
   static const info800X1e3a8a = EpColor(0xFF1E3A8A, EpFamily.info, 800);
   static const info900X021e73 = EpColor(0xFF021E73, EpFamily.info, 900);
   static const info900X0c4a6e = EpColor(0xFF0C4A6E, EpFamily.info, 900);
-  static const info900X0f2a5c = EpColor(0xFF0F2A5C, EpFamily.info, 900);
   static const info900X134e4a = EpColor(0xFF134E4A, EpFamily.info, 900);
   static const info900X1e1b4b = EpColor(0xFF1E1B4B, EpFamily.info, 900);
-  static const info900X1e2a4a = EpColor(0xFF1E2A4A, EpFamily.info, 900);
   static const info950X042f2e = EpColor(0xFF042F2E, EpFamily.info, 950);
   static const info950X0b1220 = EpColor(0xFF0B1220, EpFamily.info, 950);
   static const info950X0f1f3d = EpColor(0xFF0F1F3D, EpFamily.info, 950);

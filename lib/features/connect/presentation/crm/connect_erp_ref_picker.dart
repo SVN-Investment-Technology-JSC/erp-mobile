@@ -141,7 +141,7 @@ class _ConnectErpRefPanelState extends State<ConnectErpRefPanel> {
             autofocus: true,
             onChanged: _onChanged,
             decoration: InputDecoration(
-              prefixIcon: const Padding(padding: EdgeInsets.only(left: 12, right: 6), child: Text('#', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ConnectCx.primary))),
+              prefixIcon: const Padding(padding: EdgeInsets.only(left: 12, right: 6), child: Text('#', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ConnectCx.text))),
               prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
               hintText: customer ? 'Tìm mã đơn, hợp đồng…' : 'Tìm mã đơn, hợp đồng, hoá đơn, công nợ…',
               isDense: true,

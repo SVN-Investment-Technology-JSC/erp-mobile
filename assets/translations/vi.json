@@ -12838,6 +12838,7 @@
   "connect.shell.work": "Công việc",
   "connect.shell.personal": "Cá nhân",
   "connect.shell.companies": "Doanh nghiệp",
+  "connect.shell.your_companies": "Doanh nghiệp của bạn",
   "connect.shell.conversations": "Cuộc trò chuyện",
   "connect.shell.no_companies": "Chưa có doanh nghiệp nào. Mở link hoặc quét QR mời của doanh nghiệp để bắt đầu.",
   "connect.shell.pick_company": "Chọn một doanh nghiệp để xem.",

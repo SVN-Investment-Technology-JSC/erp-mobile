@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../../core/theme/web_theme/connect_customer_palette.dart';
 
 import '../../domain/connect_crm_models.dart';
 import '../connect_icon_names.dart';
@@ -78,21 +81,59 @@ class _ConnectErpCardState extends State<ConnectErpCard> {
     }
   }
 
-  Widget _actionButton(ConnectErpCardAction a) {
+  Widget _actionButton(ConnectErpCardAction a, {required bool primary}) {
     final allowed = _canPress(a);
-    final button = _TextAction(
+    final button = _CardButton(
       key: Key('erpCardAction_${a.id}'),
-      label: '[${a.label}]',
-      bold: true,
-      color: a.style == 'danger' ? ConnectCx.danger : ConnectCx.primary,
+      label: a.label,
+      primary: primary && a.style != 'danger',
+      danger: a.style == 'danger',
       onTap: _busy || !allowed ? null : () => _press(a),
     );
     return allowed ? button : Tooltip(message: 'Bạn chưa được cấp quyền phê duyệt chứng từ.', child: button);
   }
 
+  /// Nhãn trạng thái (mẫu `.chip`): xanh lá xong / vàng chờ / đỏ lỗi / xanh dương còn lại.
+  (Color, Color) _chip(String? tone) => switch (tone) {
+    'success' => (ConnectCx.tagGreenBg, ConnectCx.tagGreenText),
+    'warning' => (ConnectCx.warningBg, ConnectCx.warningText),
+    'danger' => (ConnectCx.tagRedBg, ConnectCx.tagRedText),
+    'neutral' => (ConnectCx.inputBg, ConnectCx.muted),
+    _ => (ConnectCx.tagBlueBg, ConnectCx.tagBlueText),
+  };
+
+  /// Dòng "Nhãn: giá trị" → hai cột (mẫu `dl`), dòng khác giữ nguyên.
+  Widget _line(String line, {required bool first}) {
+    final i = line.indexOf(': ');
+    if (i > 0 && i < 28) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(line.substring(0, i), style: const TextStyle(fontSize: 12.5, color: ConnectCx.n500)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                line.substring(i + 2),
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ConnectCx.text, fontFeatures: [FontFeature.tabularFigures()]),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Text(line, style: TextStyle(fontSize: first ? 13 : 12.5, height: 1.4, color: first ? ConnectCx.text : ConnectCx.n500)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = _c;
+    // Thẻ kiểu ERP: nền trắng viền mảnh; biến thể ngữ nghĩa giữ nền nhạt riêng (sự cố vàng, hợp đồng đã ký xanh lá, khuyến mãi hồng).
     final (bg, border) = switch (c.accent) {
       'warning' => (ConnectCx.warningBg, ConnectCx.warningBorder),
       'success' => (ConnectCx.successCardBg, ConnectCx.successCardBorder),
@@ -104,93 +145,125 @@ class _ConnectErpCardState extends State<ConnectErpCard> {
     final showTitle = _withTitle.contains(c.source) && c.title.isNotEmpty && c.title != c.code;
     final actions = c.resolved != null ? const <ConnectErpCardAction>[] : c.actions.where((a) => a.audience == 'both' || a.audience == widget.side).toList();
     final path = widget.side == 'customer' ? c.customerPath : c.staffPath;
-    const base = TextStyle(fontSize: 13, height: 1.45, color: ConnectCx.text);
-    const muted = TextStyle(fontSize: 12, height: 1.4, color: ConnectCx.muted);
-    final statusStyle = switch (c.statusTone) {
-      'danger' => muted.copyWith(color: ConnectCx.danger, fontWeight: FontWeight.w700),
-      'success' => muted.copyWith(color: ConnectCx.tagGreenText),
-      'warning' => muted.copyWith(color: ConnectCx.warnText, fontWeight: FontWeight.w700),
-      _ => muted,
-    };
+    const muted = TextStyle(fontSize: 12, height: 1.4, color: ConnectCx.n500);
     final image = c.imageUrl;
+    final icon = connectIconByName(c.icon);
+    final (chipBg, chipFg) = _chip(c.statusTone);
+    final hasActions = actions.isNotEmpty && widget.onAction != null;
     final card = Container(
       key: Key('erpCard_${c.source}_${c.recordId}'),
-      padding: const EdgeInsets.all(8),
       margin: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(color: bg, border: Border.all(color: border), borderRadius: BorderRadius.circular(10)),
-      child: DefaultTextStyle(
-        style: base,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [BoxShadow(color: ConnectCustomerPalette.cardShadow, blurRadius: 2, offset: Offset(0, 1))],
+      ),
+      // merge: giữ font của theme (Be Vietnam Pro), chỉ đặt cỡ / màu chữ của thẻ.
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(fontSize: 13, height: 1.45, color: ConnectCx.text),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text.rich(
-              TextSpan(
+            // Đầu thẻ (mẫu `.ch`): ô biểu tượng màu công ty + mã/tên + nhãn trạng thái.
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: ConnectCx.divider))),
+              child: Row(
                 children: [
-                  TextSpan(
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                    children: [
-                      ...connectIconPrefixSpans(c.icon, size: 15),
-                      TextSpan(text: c.code),
-                    ],
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(color: ConnectCx.tileBg, borderRadius: BorderRadius.circular(8)),
+                    alignment: Alignment.center,
+                    child: Icon(icon ?? LucideIcons.fileText, size: 16, color: ConnectCx.tileInk),
                   ),
-                  if (showTitle) TextSpan(text: ' · ${c.title}'),
-                  if (inline) TextSpan(text: ' · ${c.lines.first}'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: c.code, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          if (showTitle) TextSpan(text: ' · ${c.title}'),
+                          if (inline) TextSpan(text: ' · ${c.lines.first}'),
+                        ],
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5, height: 1.3, color: ConnectCx.text),
+                    ),
+                  ),
+                  if (c.statusLabel != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(999)),
+                      child: Text(
+                        c.statusLabel!,
+                        key: const Key('erpCardStatus'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: chipFg),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            if (image != null && RegExp(r'^https://', caseSensitive: false).hasMatch(image))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 180),
-                    child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-                  ),
-                ),
-              ),
-            for (var i = 0; i < lines.length; i++) Text(lines[i], style: i == 0 && !inline ? base : muted),
-            if (c.stages.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      for (var i = 0; i < c.stages.length; i++)
-                        TextSpan(
-                          text: '${i > 0 ? ' ─ ' : ''}${_stageMark(c.stages[i].state)} ${c.stages[i].label}',
-                          style: TextStyle(fontWeight: c.stages[i].state == 'current' ? FontWeight.w700 : FontWeight.w400),
-                        ),
-                    ],
-                  ),
-                  style: const TextStyle(fontSize: 12, color: ConnectCx.text),
-                ),
-              ),
-            if (c.progressPercent != null) ConnectCxBar(percent: c.progressPercent!, tone: c.statusTone),
-            if (c.statusLabel != null) Text(c.statusLabel!, key: const Key('erpCardStatus'), style: statusStyle),
-            if (c.resolved != null)
-              Text(
-                '✔ ${c.resolved!.label} · ${c.resolved!.byName}${_resolvedTime(c.resolved!.at).isEmpty ? '' : ' · ${_resolvedTime(c.resolved!.at)}'}'
-                '${(c.resolved!.note ?? '').isEmpty ? '' : ' · “${c.resolved!.note}”'}',
-                key: const Key('erpCardResolved'),
-                style: muted.copyWith(color: ConnectCx.tagGreenText),
-              ),
-            if (path != null && widget.onOpen != null)
-              _TextAction(
-                key: const Key('erpCardOpen'),
-                label: c.source == 'crm.order' ? 'Xem chi tiết · Theo dõi' : 'Xem chi tiết',
-                underline: true,
-                onTap: () => widget.onOpen!(path),
-              ),
-            if (actions.isNotEmpty && widget.onAction != null)
-              Wrap(
-                spacing: 6,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final a in actions) _actionButton(a),
+                  if (image != null && RegExp(r'^https://', caseSensitive: false).hasMatch(image))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 180),
+                          child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                        ),
+                      ),
+                    ),
+                  for (var i = 0; i < lines.length; i++) _line(lines[i], first: i == 0 && !inline),
+                  if (c.stages.isNotEmpty) _Stages(stages: c.stages),
+                  if (c.progressPercent != null) ConnectCxBar(percent: c.progressPercent!, tone: c.statusTone),
+                  if (c.resolved != null)
+                    Text(
+                      '✔ ${c.resolved!.label} · ${c.resolved!.byName}${_resolvedTime(c.resolved!.at).isEmpty ? '' : ' · ${_resolvedTime(c.resolved!.at)}'}'
+                      '${(c.resolved!.note ?? '').isEmpty ? '' : ' · “${c.resolved!.note}”'}',
+                      key: const Key('erpCardResolved'),
+                      style: muted.copyWith(color: ConnectCx.tagGreenText),
+                    ),
+                  if (path != null && widget.onOpen != null)
+                    _TextAction(
+                      key: const Key('erpCardOpen'),
+                      label: c.source == 'crm.order' ? 'Xem chi tiết · Theo dõi' : 'Xem chi tiết',
+                      underline: true,
+                      onTap: () => widget.onOpen!(path),
+                    ),
+                  if (_error != null) Text(_error!, key: const Key('erpCardError'), style: const TextStyle(fontSize: 12, color: ConnectCx.danger)),
                 ],
               ),
-            if (_error != null) Text(_error!, key: const Key('erpCardError'), style: const TextStyle(fontSize: 12, color: ConnectCx.danger)),
+            ),
+            // Nút (mẫu `.ca`): nút đầu nền màu nhấn chữ tối, nút sau viền mảnh.
+            if (hasActions)
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: ConnectCx.divider))),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (var i = 0; i < actions.length; i++) _actionButton(actions[i], primary: i == 0),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -205,16 +278,106 @@ class _ConnectErpCardState extends State<ConnectErpCard> {
   }
 }
 
-class _TextAction extends StatelessWidget {
-  const _TextAction({super.key, required this.label, this.onTap, this.bold = false, this.underline = false, this.color = ConnectCx.primary});
+/// Các bước (mẫu `.steps`): thanh 4px, bước đã xong / đang làm tô màu nhấn đậm; nhãn bước dưới, bước hiện tại đậm.
+class _Stages extends StatelessWidget {
+  const _Stages({required this.stages});
+  final List<ConnectErpCardStage> stages;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6, bottom: 2),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < stages.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(color: stages[i].state == 'todo' ? ConnectCx.barTrack : ConnectCx.accentStrong, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            for (var i = 0; i < stages.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  stages[i].label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: i == 0 ? TextAlign.left : (i == stages.length - 1 ? TextAlign.right : TextAlign.center),
+                  semanticsLabel: '${_stageMark(stages[i].state)} ${stages[i].label}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: stages[i].state == 'current' ? ConnectCx.text : ConnectCx.n500,
+                    fontWeight: stages[i].state == 'current' ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Nút trên thẻ (mẫu `.btn`): cao 32 bo 8; chính = nền màu nhấn chữ tối, phụ = viền `neutral-200` nền trắng, nguy hiểm = chữ đỏ.
+class _CardButton extends StatelessWidget {
+  const _CardButton({super.key, required this.label, required this.onTap, this.primary = false, this.danger = false});
   final String label;
   final VoidCallback? onTap;
-  final bool bold;
-  final bool underline;
-  final Color color;
+  final bool primary;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final bg = primary ? ConnectCx.primary : ConnectCx.surface;
+    final fg = primary ? ConnectCx.primaryText : (danger ? ConnectCx.danger : ConnectCx.text);
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: primary ? ConnectCx.primary : ConnectCx.inputBorder)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36, minWidth: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (primary) ...[Icon(LucideIcons.check, size: 15, color: fg), const SizedBox(width: 6)],
+                  Flexible(child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TextAction extends StatelessWidget {
+  const _TextAction({super.key, required this.label, this.onTap, this.underline = false});
+  final String label;
+  final VoidCallback? onTap;
+  final bool underline;
+
+  @override
+  Widget build(BuildContext context) {
+    const color = ConnectCx.link;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(4),
@@ -226,8 +389,8 @@ class _TextAction extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 13,
+              fontWeight: FontWeight.w600,
               color: onTap == null ? ConnectCx.muted : color,
-              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
               decoration: underline ? TextDecoration.underline : null,
               decorationColor: color,
             ),
@@ -282,7 +445,7 @@ class _NoteDialogState extends State<_NoteDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Huỷ')),
         FilledButton(
           key: const Key('erpNoteSend'),
-          style: FilledButton.styleFrom(backgroundColor: ConnectCx.primary),
+          style: FilledButton.styleFrom(backgroundColor: ConnectCx.primary, foregroundColor: ConnectCx.primaryText),
           onPressed: _ctl.text.trim().isEmpty ? null : () => Navigator.pop(context, _ctl.text.trim()),
           child: const Text('Gửi'),
         ),

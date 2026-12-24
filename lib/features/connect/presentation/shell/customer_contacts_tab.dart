@@ -136,7 +136,7 @@ class _CustomerContactsTabState extends State<CustomerContactsTab> {
                   ListTile(
                     key: Key('cxContactsCompany_${r.tenantCode}'),
                     minTileHeight: 58,
-                    leading: CxAvatar(seed: r.tenantCode, name: r.name, imageUrl: r.logoUrl, size: 40, brand: true),
+                    leading: CxAvatar(seed: r.tenantCode, name: r.name, imageUrl: r.logoUrl, size: 40, brand: true, brandColors: CxPalette.tileFor(r.accent)),
                     title: Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700, color: Cx.text)),
                     trailing: const Text('›', style: TextStyle(fontSize: 20, color: Cx.muted)),
                     onTap: () => widget.onPickCompany(r.tenantCode),

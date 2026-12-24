@@ -72,6 +72,18 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
   }
 
   @override
+  Future<Map<String, Object?>?> portalTheme(String tenantCode) async {
+    try {
+      final j = asMap(await client.publicCall('GET', '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}'));
+      final vars = asMap(asMap(j['theme'])['vars']);
+      return Map<String, Object?>.from(vars);
+    } catch (e) {
+      debugPrint('[Connect] portal theme $tenantCode failed: $e');
+      return null;
+    }
+  }
+
+  @override
   Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode}) => _auth(() async {
     final j = asMap(await client.publicCall('GET', '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}', query: {if (inviteCode != null) 'invitation': inviteCode}));
     final inv = j['invitation'] is Map ? asMap(j['invitation']) : null;

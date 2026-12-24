@@ -77,6 +77,9 @@ class MockConnectBackend {
   /// Doanh nghiệp mà số điện thoại ĐÃ XÁC MINH (mock) đang là khách; ví trên máy chỉ có doanh nghiệp đã mở lời mời.
   final Set<String> memberships = {'demo', 'abc'};
 
+  /// `theme.vars` của portal theo doanh nghiệp (màu ERP công ty đã chỉnh); vắng = mặc định ERP.
+  final Map<String, Map<String, String>> brandThemes = {};
+
   /// Doanh nghiệp phía KHÁCH đang mở (gắn với phiên; mặc định `demo`). ConnectServices nối với AuthProvider.
   String Function() activeTenant = () => 'demo';
 
@@ -311,6 +314,9 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
   @override
   Future<ConnectLoginOptions> loginOptions({String? tenantCode}) =>
       backend.run('auth.options', () => ConnectLoginOptions(phoneVerificationAvailable: backend.verificationAvailable));
+
+  @override
+  Future<Map<String, Object?>?> portalTheme(String tenantCode) async => <String, Object?>{...?backend.brandThemes[tenantCode.trim().toLowerCase()]};
 
   @override
   Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode}) => backend.run('auth.resolveInvite', () {

@@ -193,11 +193,15 @@ class ConnectAccountCompany {
     this.lastMessageAt,
     this.status = 'active',
     this.myCompanyName,
+    this.accent,
   });
 
   final String tenantCode;
   final String tenantName;
   final String? logoUrl;
+
+  /// Màu nhấn `--ept-accent` của doanh nghiệp (`#rrggbb`) để tô ô logo; null = mặc định ERP (công ty chưa chỉnh / máy chủ cũ).
+  final String? accent;
   final int unread;
   final String? lastMessagePreview;
   final DateTime? lastMessageAt;
@@ -219,6 +223,7 @@ class ConnectAccountCompany {
       lastMessageAt: date(j['lastMessageAt']),
       status: str(j['status']) ?? 'active',
       myCompanyName: str(j['myCompanyName']),
+      accent: str(j['accent']),
     );
   }
 

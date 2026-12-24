@@ -283,7 +283,7 @@ class _CustomerDevicesPageState extends State<CustomerDevicesPage> {
       title: 'connect.account.security.devices_title'.tr(),
       listKey: const Key('cxDevices'),
       children: [
-        if (rows == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.primary))),
+        if (rows == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         for (final r in rows ?? const <ConnectAccountSessionView>[])
           CxRow(
             key: Key('device_${r.id}'),
@@ -346,7 +346,7 @@ class _CustomerLoginMethodsPageState extends State<CustomerLoginMethodsPage> {
       title: 'connect.account.methods.title'.tr(),
       listKey: const Key('cxMethods'),
       children: [
-        if (m == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.primary))),
+        if (m == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         CxStatus(error: _error),
         if (m != null) ...[
           CxRow(icon: '🔑', label: 'connect.account.methods.password'.tr(), value: state(m.password)),

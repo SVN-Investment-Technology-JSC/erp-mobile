@@ -98,7 +98,7 @@ class _InviteCodeSheetState extends State<_InviteCodeSheet> {
             style: ConnectCustomerTheme.primaryButton(),
             onPressed: _busy || _ctl.text.trim().isEmpty ? null : _submit,
             child: _busy
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: ConnectCustomerTheme.primaryText))
                 : Text('connect.entry.code_open'.tr()),
           ),
         ],

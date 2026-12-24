@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:power_quality_analysis/core/theme/web_theme/connect_customer_palette.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/account/biometric_unlock_service.dart';
@@ -203,15 +202,15 @@ void main() {
       await settle(tester, frames: 10);
 
       final bar = tester.widget<AppBar>(find.descendant(of: find.byKey(const Key('cxChatBar')), matching: find.byType(AppBar)));
-      expect(bar.backgroundColor, ConnectCustomerPalette.primary, reason: 'thanh xanh #0b5ed7 như mẫu');
-      expect(find.text('🔍 Tìm kiếm hội thoại, đơn hàng...'), findsOneWidget);
+      expect(bar.backgroundColor, ConnectCustomerPalette.surface, reason: 'thanh trắng kiểu ERP');
+      expect(find.text('Tìm kiếm hội thoại, đơn hàng...'), findsOneWidget);
       final main = find.byKey(const Key('thread_demo/conv-direct'));
       expect(find.descendant(of: main, matching: find.text('Công ty Demo')), findsOneWidget, reason: 'kênh chính mang tên doanh nghiệp');
       expect(find.descendant(of: main, matching: find.text('Kênh chính')), findsOneWidget);
       expect(find.descendant(of: main, matching: find.textContaining('Nguyễn Văn An: ')), findsOneWidget, reason: '"Chị Lan: …" dưới tên');
       expect(find.descendant(of: find.byKey(const Key('thread_demo/conv-group')), matching: find.text('Nhóm của tôi')), findsOneWidget);
       final badge = tester.widget<Container>(find.descendant(of: main, matching: find.byType(Container)).last);
-      expect((badge.decoration as BoxDecoration?)?.color, ConnectCustomerPalette.badge, reason: 'huy hiệu đỏ #ef4444');
+      expect((badge.decoration as BoxDecoration?)?.color, ConnectCustomerPalette.badge, reason: 'huy hiệu đỏ (danger)');
 
       await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
@@ -223,8 +222,8 @@ void main() {
       await settle(tester, frames: 10);
       expect(find.byType(ChatThreadScreen), findsOneWidget, reason: '"Nhắn nhân viên…" mở hội thoại có người đó');
       final threadBar = tester.widget<AppBar>(find.descendant(of: find.byType(ChatThreadScreen), matching: find.byType(AppBar)));
-      expect(threadBar.backgroundColor, ConnectCustomerPalette.primary, reason: 'màn 4: thanh xanh chữ trắng');
-      expect(Theme.of(tester.element(find.byType(ChatThreadScreen))).colorScheme.primary, ConnectCustomerPalette.primary, reason: 'tin của mình xanh');
+      expect(threadBar.backgroundColor, ConnectCustomerPalette.surface, reason: 'khung chat: thanh trắng chữ tối kiểu ERP');
+      expect(Theme.of(tester.element(find.byType(ChatThreadScreen))).colorScheme.primary, ConnectCustomerPalette.accent, reason: 'tin của mình nền màu nhấn của công ty');
       Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
       await settle(tester);
 

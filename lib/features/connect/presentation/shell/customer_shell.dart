@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
@@ -13,6 +14,7 @@ import '../../call/connect_meetings_screen.dart';
 import '../../data/account/connect_account_gateway.dart';
 import '../../data/account/connect_device_prefs.dart';
 import '../../data/account/connect_media_autosave.dart';
+import '../../data/connect_brand_themes.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../data/connect_crm_services.dart';
 import '../../data/connect_push_registrar.dart';
@@ -43,7 +45,7 @@ import 'customer_shell_slots.dart';
 /// Nút gọi thoại/video trên đầu khung chat của KHÁCH (nối ở `features/connect/call`); null = chưa có gọi.
 typedef CustomerCallActions = List<Widget> Function(BuildContext context, CustomerThread thread);
 
-/// Vỏ app cho phiên KHÁCH theo mẫu (màn 3): thanh tab dưới 💬 Chat / 📦 Đơn hàng / 👥 Danh bạ / ⚙ Cài đặt, màu xanh của mẫu.
+/// Vỏ app cho phiên KHÁCH kiểu ERP (màn 3): thanh tab dưới Chat / Đơn hàng / Danh bạ / Cài đặt, màu theo doanh nghiệp đang mở ([CxBrand]).
 /// Phiên khách luôn vào đây, KHÔNG BAO GIỜ dựng `HomeScreen` ERP. Không dùng provider/dịch vụ ERP nào.
 ///
 /// Chat: "Công việc | Cá nhân". Công việc: tài khoản ≥ 2 doanh nghiệp → mỗi dòng một doanh nghiệp (số chưa đọc), bấm để vào danh sách kênh
@@ -96,6 +98,8 @@ class _CustomerShellState extends State<CustomerShell> {
     _inbox.addListener(_onInbox);
     _autoSave = ConnectMediaAutoSave(wallet: () => _auth.customerWallet, repositoryFor: services.customerChatFor)..sync();
     _auth.addListener(_onAuth);
+    ConnectBrandThemes.instance.addListener(_onBrand);
+    _prefetchBrands();
     ConnectLinkInbox.pending.addListener(_onLink);
     // "Đổ chuông khi có cuộc gọi đến" (Cài đặt › Cuộc gọi & họp online) chỉ áp cho phiên khách.
     CallService.ringInAppAllowed = () => !CallService.instance.isCustomer || ConnectDevicePrefs.ringtone;
@@ -115,11 +119,23 @@ class _CustomerShellState extends State<CustomerShell> {
   void dispose() {
     CustomerShell.mounted--;
     _auth.removeListener(_onAuth);
+    ConnectBrandThemes.instance.removeListener(_onBrand);
     ConnectLinkInbox.pending.removeListener(_onLink);
     _inbox.removeListener(_onInbox);
     _inbox.dispose();
     _autoSave.dispose();
     super.dispose();
+  }
+
+  void _onBrand() {
+    if (mounted) setState(() {});
+  }
+
+  /// Màu của các doanh nghiệp trong ví (ô logo ở danh sách doanh nghiệp; mở doanh nghiệp không phải chờ).
+  void _prefetchBrands() {
+    for (final s in _auth.customerWallet) {
+      unawaited(ConnectBrandThemes.instance.ensure(s.tenantCode));
+    }
   }
 
   static String _keyOf(List<CustomerSession> wallet) => (wallet.map((s) => s.tenantCode).toList()..sort()).join(',');
@@ -128,6 +144,7 @@ class _CustomerShellState extends State<CustomerShell> {
     final key = _keyOf(_auth.customerWallet);
     if (key == _walletKey) return;
     _walletKey = key;
+    _prefetchBrands();
     _inbox.walletChanged();
     _autoSave.sync();
     if (_openTenant != null && !_auth.customerWallet.any((s) => s.tenantCode == _openTenant)) _openTenant = null;
@@ -345,10 +362,20 @@ class _CustomerShellState extends State<CustomerShell> {
               ? (byCode[s.tenantCode]?.lastMessagePreview ?? '')
               : connectPreviewText(latest[s.tenantCode]!.conversation, selfId: s.accountId, alwaysSender: true),
           at: latest[s.tenantCode]?.conversation.lastMessageAt ?? byCode[s.tenantCode]?.lastMessageAt,
+          accent: _accentOf(s.tenantCode, byCode[s.tenantCode]?.accent),
         ),
       for (final c in _accountCompanies)
         if (c.status == 'active' && !_auth.customerWallet.any((s) => s.tenantCode == c.tenantCode))
-          CustomerCompanyRow(tenantCode: c.tenantCode, name: c.tenantName, logoUrl: c.logoUrl, unread: c.unread, preview: c.lastMessagePreview ?? '', at: c.lastMessageAt, inWallet: false),
+          CustomerCompanyRow(
+            tenantCode: c.tenantCode,
+            name: c.tenantName,
+            logoUrl: c.logoUrl,
+            unread: c.unread,
+            preview: c.lastMessagePreview ?? '',
+            at: c.lastMessageAt,
+            inWallet: false,
+            accent: _accentOf(c.tenantCode, c.accent),
+          ),
     ];
     rows.sort((a, b) {
       final x = a.at;
@@ -359,6 +386,14 @@ class _CustomerShellState extends State<CustomerShell> {
       return y.compareTo(x);
     });
     return rows;
+  }
+
+  /// Màu nhấn của doanh nghiệp cho ô logo: `accent` của máy chủ, không có thì bảng màu đã lưu của doanh nghiệp đó; null = mặc định ERP.
+  static Color? _accentOf(String tenantCode, String? accent) {
+    final fromServer = CxPalette.parseCssHex(accent);
+    if (fromServer != null) return fromServer;
+    final cached = ConnectBrandThemes.instance.cached(tenantCode);
+    return cached == null || cached.isDefault ? null : cached.accent;
   }
 
   /// Doanh nghiệp "đang làm việc" cho Danh bạ / Đơn hàng / Cài đặt: đang mở ở tab Chat, hoặc doanh nghiệp duy nhất.
@@ -444,26 +479,40 @@ class _CustomerShellState extends State<CustomerShell> {
       CustomerSettingsTab(settings: settings),
     ];
     final unread = _inbox.unreadTotal;
-    return cxThemed(
-      context,
-      LayoutBuilder(
-        builder: (context, c) {
-          final wide = c.maxWidth >= 720;
-          final body = IndexedStack(index: _tab.index, children: tabs);
-          if (wide) {
-            return Scaffold(
-              backgroundColor: Cx.surface,
-              body: Row(children: [_CxRail(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
-            );
-          }
-          return Scaffold(backgroundColor: Cx.surface, body: body, bottomNavigationBar: _CxTabBar(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)));
-        },
+    // Màu theo doanh nghiệp đang hiện: tab Chat đang ở trong một doanh nghiệp (vùng Công việc), hoặc doanh nghiệp đang làm việc của
+    // Đơn hàng / Danh bạ / Cài đặt. Danh sách doanh nghiệp, vùng Cá nhân, chưa chọn doanh nghiệp = mặc định ERP.
+    final brandTenant = _tab == CustomerTab.chat ? (_space == 1 ? null : _chatTenant(rows)) : tenant;
+    return CxBrand(
+      tenantCode: brandTenant,
+      child: cxThemed(
+        context,
+        LayoutBuilder(
+          builder: (context, c) {
+            final wide = c.maxWidth >= 720;
+            final body = IndexedStack(index: _tab.index, children: tabs);
+            if (wide) {
+              return Scaffold(
+                backgroundColor: Cx.surface,
+                body: Row(children: [_CxRail(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
+              );
+            }
+            return Scaffold(backgroundColor: Cx.surface, body: body, bottomNavigationBar: _CxTabBar(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)));
+          },
+        ),
       ),
     );
   }
+
+  /// Doanh nghiệp có danh sách kênh đang hiện ở tab Chat (null = danh sách doanh nghiệp).
+  String? _chatTenant(List<CustomerCompanyRow> rows) => _openTenant ?? (rows.length == 1 ? rows.single.tenantCode : null);
 }
 
-const Map<CustomerTab, String> _tabEmoji = {CustomerTab.chat: '💬', CustomerTab.orders: '📦', CustomerTab.contacts: '👥', CustomerTab.settings: '⚙'};
+const Map<CustomerTab, IconData> _tabIcon = {
+  CustomerTab.chat: LucideIcons.messageCircle,
+  CustomerTab.orders: LucideIcons.package,
+  CustomerTab.contacts: LucideIcons.users,
+  CustomerTab.settings: LucideIcons.settings,
+};
 const Map<CustomerTab, String> _tabLabel = {
   CustomerTab.chat: 'connect.shell.tab_chat',
   CustomerTab.orders: 'connect.shell.tab_orders',
@@ -471,7 +520,61 @@ const Map<CustomerTab, String> _tabLabel = {
   CustomerTab.settings: 'connect.shell.tab_settings',
 };
 
-/// Thanh tab dưới (mẫu `.tabs`): biểu tượng trên, chữ dưới, mục đang chọn xanh đậm; số chưa đọc đỏ trên 💬.
+/// Một nút tab kiểu ERP (mẫu `.navbtn`): biểu tượng trong "viên" 44×28, đang chọn nền màu nhấn chữ tối; nhãn dưới; số chưa đọc đỏ trên Chat.
+class _CxNavButton extends StatelessWidget {
+  const _CxNavButton({required this.tab, required this.selected, required this.unread, required this.onTap, this.fontSize = 11.5});
+  final CustomerTab tab;
+  final bool selected;
+  final int unread;
+  final VoidCallback onTap;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: InkWell(
+      key: Key('customerTab_${tab.name}'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    key: selected ? Key('customerTabPill_${tab.name}') : null,
+                    width: 44,
+                    height: 28,
+                    decoration: BoxDecoration(color: selected ? Cx.accent : null, borderRadius: BorderRadius.circular(14)),
+                    alignment: Alignment.center,
+                    child: Icon(_tabIcon[tab], size: 19, color: selected ? Cx.onAccent : Cx.textSub),
+                  ),
+                  if (tab == CustomerTab.chat && unread > 0) Positioned(right: -8, top: -5, child: CxBadge(unread)),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _tabLabel[tab]!.tr(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: fontSize, color: selected ? Cx.text : Cx.textSub, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Thanh tab dưới kiểu ERP (mẫu `.tabbar`): nền trắng, gạch trên mảnh, tab đang chọn có "viên" màu nhấn của công ty.
 class _CxTabBar extends StatelessWidget {
   const _CxTabBar({required this.tab, required this.unread, required this.onTab});
   final CustomerTab tab;
@@ -481,55 +584,22 @@ class _CxTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     key: const Key('customerNav'),
-    decoration: const BoxDecoration(color: Cx.surface, border: Border(top: BorderSide(color: Cx.border))),
+    decoration: const BoxDecoration(color: Cx.surface, border: Border(top: BorderSide(color: Cx.borderStrong))),
     child: SafeArea(
       top: false,
-      child: Row(
-        children: [
-          for (final t in CustomerTab.values)
-            Expanded(
-              child: Semantics(
-                selected: t == tab,
-                button: true,
-                child: InkWell(
-                  key: Key('customerTab_${t.name}'),
-                  onTap: () => onTab(t),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 56),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Text(_tabEmoji[t]!, style: const TextStyle(fontSize: 19)),
-                              if (t == CustomerTab.chat && unread > 0) Positioned(right: -16, top: -4, child: CxBadge(unread)),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _tabLabel[t]!.tr(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11.5, color: t == tab ? Cx.primary : Cx.muted, fontWeight: t == tab ? FontWeight.w700 : FontWeight.w500),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
+        child: Row(
+          children: [
+            for (final t in CustomerTab.values) Expanded(child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t))),
+          ],
+        ),
       ),
     ),
   );
 }
 
-/// Máy tính bảng / màn rộng (web: thanh dọc 60px nền `#0f2a5c`).
+/// Máy tính bảng / màn rộng (mẫu `.rail`): cột trắng 72px gạch phải mảnh, nút tab như thanh dưới.
 class _CxRail extends StatelessWidget {
   const _CxRail({required this.tab, required this.unread, required this.onTab});
   final CustomerTab tab;
@@ -540,7 +610,7 @@ class _CxRail extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     key: const Key('customerNav'),
     width: 72,
-    color: Cx.navy,
+    decoration: const BoxDecoration(color: Cx.surface, border: Border(right: BorderSide(color: Cx.borderStrong))),
     child: SafeArea(
       right: false,
       child: Column(
@@ -549,27 +619,9 @@ class _CxRail extends StatelessWidget {
           for (final t in CustomerTab.values)
             Tooltip(
               message: _tabLabel[t]!.tr(),
-              child: InkWell(
-                key: Key('customerTab_${t.name}'),
-                onTap: () => onTab(t),
-                child: Container(
-                  width: 72,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  color: t == tab ? Cx.primary : null,
-                  child: Column(
-                    children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Text(_tabEmoji[t]!, style: const TextStyle(fontSize: 22)),
-                          if (t == CustomerTab.chat && unread > 0) Positioned(right: -14, top: -4, child: CxBadge(unread)),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(_tabLabel[t]!.tr(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Cx.primaryText)),
-                    ],
-                  ),
-                ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t), fontSize: 10.5),
               ),
             ),
         ],
@@ -633,6 +685,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
   );
   await navigator.push<void>(
     cxRoute(
+      tenantCode: t.tenantCode,
       (ctx) => ChatThreadScreen(
         conversation: connectConversationToChat(c.copyWith(title: title)),
         title: title,

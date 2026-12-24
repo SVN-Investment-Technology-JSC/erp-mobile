@@ -5,7 +5,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/api/connect_http.dart';
 import '../customer/cx_theme.dart';
 
-/// Trang cài đặt kiểu mẫu (màn 8–11): thanh xanh "‹ Tiêu đề" (+ nút phải, vd. "Lưu") và nội dung cuộn, lề 12 như `.body`.
+/// Trang cài đặt kiểu ERP (màn 8–11): thanh trắng "‹ Tiêu đề" (+ nút phải, vd. "Lưu") và nội dung cuộn, lề 12 như `.body`.
 class CxPage extends StatelessWidget {
   const CxPage({super.key, required this.title, required this.children, this.actions = const [], this.listKey, this.onBack});
   final String title;
@@ -31,7 +31,7 @@ class CxPage extends StatelessWidget {
   );
 }
 
-/// Nút chữ trên thanh xanh (mẫu màn 9: "Lưu").
+/// Nút chữ trên thanh tiêu đề (mẫu màn 9: "Lưu"), chữ màu liên kết.
 class CxBarButton extends StatelessWidget {
   const CxBarButton(this.label, {super.key, required this.onPressed});
   final String label;
@@ -39,7 +39,7 @@ class CxBarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(foregroundColor: Cx.primaryText, disabledForegroundColor: Cx.onPrimaryMuted, minimumSize: const Size(56, 48), textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+    style: TextButton.styleFrom(foregroundColor: Cx.link, disabledForegroundColor: Cx.n400, minimumSize: const Size(56, 48), textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
     onPressed: onPressed,
     child: Text(label),
   );
@@ -70,7 +70,7 @@ Future<bool> cxConfirm(BuildContext context, {required String title, String? bod
           TextButton(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Cx.muted), onPressed: () => Navigator.pop(ctx, false), child: Text('connect.common.cancel'.tr())),
           TextButton(
             key: confirmKey,
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: danger ? Cx.danger : Cx.primary),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: danger ? Cx.danger : Cx.link),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(confirm, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
@@ -102,7 +102,7 @@ Future<T?> cxPick<T>(BuildContext context, {required String title, required List
                 minTileHeight: 50,
                 enabled: !disabled.contains(value),
                 title: Text(label, style: TextStyle(color: disabled.contains(value) ? Cx.muted : Cx.text, fontWeight: value == selected ? FontWeight.w700 : FontWeight.w500)),
-                trailing: value == selected ? const Icon(LucideIcons.check, color: Cx.primary) : null,
+                trailing: value == selected ? const Icon(LucideIcons.check, color: Cx.text) : null,
                 onTap: () => Navigator.pop(ctx, value),
               ),
           ],

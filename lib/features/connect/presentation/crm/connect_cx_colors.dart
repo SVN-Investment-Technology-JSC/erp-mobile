@@ -1,37 +1,45 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/web_theme/connect_customer_palette.dart';
 import '../../data/api/connect_http.dart';
 
-// web_theme_codemod: bỏ qua tệp — bảng màu CỐ ĐỊNH của phía khách theo mẫu (không đi theo cấu hình giao diện công ty), như web
-// `CONNECT_CUSTOMER_THEME`; khi gộp có thể trỏ sang `ConnectCustomerPalette` của phần vỏ khách.
+// web_theme_codemod: bỏ qua tệp — màu ngữ nghĩa cố định của thẻ (vàng sự cố, xanh lá đã ký, hồng khuyến mãi) như web `erp-card.module.css`;
+// màu thương hiệu trỏ sang [ConnectSharedPalette] (khách: màu công ty đang mở; nhân viên: theme nhân viên).
 
-/// Bảng màu PHÍA KHÁCH của mẫu (`CONNECT_CUSTOMER_THEME` ở contracts-connect, user chốt 23/12 "y hệt cả màu xanh"). Thẻ ERP dùng cùng bảng màu ở
-/// cả hai phía (như web `erp-card.module.css`) để thẻ giống nhau; màn của nhân viên giữ giao diện ERP.
+/// Bảng màu của THẺ NGHIỆP VỤ ERP và màn CRM, dùng chung hai phía như web: màu nhấn / chữ / viền / nền đi theo màu ERP — phía khách theo cấu
+/// hình giao diện của DOANH NGHIỆP đang mở, phía nhân viên theo theme nhân viên ([ConnectSharedPalette]). Màu ngữ nghĩa (cảnh báo, đã ký,
+/// khuyến mãi, trễ hạn) giữ cố định.
 class ConnectCx {
   ConnectCx._();
 
-  static const Color primary = Color(0xFF0B5ED7);
-  static const Color primaryText = Color(0xFFFFFFFF);
-  static const Color navy = Color(0xFF0F2A5C);
-  static const Color pageBg = Color(0xFFE9EDF3);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color text = Color(0xFF1F2937);
-  static const Color muted = Color(0xFF6B7280);
-  static const Color border = Color(0xFFEEEEEE);
-  static const Color inputBorder = Color(0xFFD1D5DB);
-  static const Color inputBg = Color(0xFFF1F5F9);
-  static const Color cardBg = Color(0xFFEEF2FF);
-  static const Color cardBorder = Color(0xFFC7D2FE);
-  static const Color badge = Color(0xFFEF4444);
+  static const Color primary = ConnectSharedPalette.accent;
+  static const Color primaryText = ConnectSharedPalette.onAccent;
+  static const Color accentStrong = ConnectSharedPalette.accentStrong;
+  static const Color tileBg = ConnectSharedPalette.tileBg;
+  static const Color tileInk = ConnectSharedPalette.tileInk;
+  static const Color navy = ConnectSharedPalette.tileInk;
+  static const Color link = ConnectSharedPalette.link;
+  static const Color pageBg = ConnectSharedPalette.pageBg;
+  static const Color surface = ConnectSharedPalette.surface;
+  static const Color text = ConnectSharedPalette.text;
+  static const Color muted = ConnectSharedPalette.muted;
+  static const Color n500 = ConnectSharedPalette.n500;
+  static const Color border = ConnectSharedPalette.border;
+  static const Color divider = ConnectSharedPalette.n100;
+  static const Color inputBorder = ConnectSharedPalette.n200;
+  static const Color inputBg = ConnectSharedPalette.n100;
+  static const Color cardBg = ConnectSharedPalette.surface;
+  static const Color cardBorder = ConnectSharedPalette.borderStrong;
+  static const Color badge = ConnectSharedPalette.danger;
   static const Color success = Color(0xFF22C55E);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color danger = ConnectSharedPalette.danger;
   static const Color warningBg = Color(0xFFFEF3C7);
   static const Color warningBorder = Color(0xFFF59E0B);
   static const Color warningText = Color(0xFF92400E);
   static const Color tagGreenBg = Color(0xFFDCFCE7);
   static const Color tagGreenText = Color(0xFF166534);
-  static const Color tagBlueBg = Color(0xFFDBEAFE);
-  static const Color tagBlueText = Color(0xFF1E40AF);
+  static const Color tagBlueBg = ConnectSharedPalette.info50;
+  static const Color tagBlueText = ConnectSharedPalette.info700;
   static const Color tagRedBg = Color(0xFFFEE2E2);
   static const Color tagRedText = Color(0xFF991B1B);
   static const Color tagNeutralBg = Color(0xFFF3F4F6);
@@ -43,11 +51,11 @@ class ConnectCx {
   static const Color pinkCardBg = Color(0xFFFDF2F8);
   static const Color pinkCardBorder = Color(0xFFF9A8D4);
   static const Color warnText = Color(0xFFB45309);
-  static const Color barTrack = Color(0xFFE5E7EB);
+  static const Color barTrack = ConnectSharedPalette.n200;
   static const Color barDanger = Color(0xFFEF4444);
   static const Color barWarning = Color(0xFFF59E0B);
   static const Color barNeutral = Color(0xFF9CA3AF);
-  static const Color orderBorder = Color(0xFFE5E7EB);
+  static const Color orderBorder = ConnectSharedPalette.borderStrong;
 
   // Bốn ô số liệu màn 25.
   static const Color kpiTotal = Color(0xFFEFF6FF);
@@ -61,7 +69,7 @@ class ConnectCx {
     'success' => success,
     'warning' => barWarning,
     'neutral' => barNeutral,
-    _ => primary,
+    _ => accentStrong,
   };
 
   /// Nhãn giai đoạn (web `tag_<tone>`): (nền, chữ).

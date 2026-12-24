@@ -59,8 +59,8 @@ class ConnectBiometricOffer {
                 child: Container(
                   width: 56,
                   height: 56,
-                  decoration: BoxDecoration(color: ConnectCustomerTheme.cardBg, borderRadius: BorderRadius.circular(16)),
-                  child: Icon(face ? LucideIcons.scanFace : LucideIcons.fingerprint, color: ConnectCustomerTheme.primary, size: 30),
+                  decoration: BoxDecoration(color: ConnectCustomerTheme.avatarBg, borderRadius: BorderRadius.circular(16)),
+                  child: Icon(face ? LucideIcons.scanFace : LucideIcons.fingerprint, color: ConnectCustomerTheme.avatarText, size: 30),
                 ),
               ),
               const SizedBox(height: 12),
