@@ -226,7 +226,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('invitePhone')), '+84987000111');
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester, frames: 10);
-      expect(find.textContaining('Link mới · dùng 1 lần'), findsOneWidget);
+      expect(find.text('Link mới'), findsOneWidget, reason: 'không hết hạn: không có dòng hạn');
       expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, isNot(first));
       await tester.tap(find.byKey(const Key('inviteQrClose')));
       await settle(tester);
@@ -262,7 +262,8 @@ void main() {
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
       expect(find.text('Mời Chị Lan'), findsOneWidget);
-      expect(find.textContaining('Dùng 1 lần'), findsOneWidget);
+      expect(find.textContaining('Hết hạn'), findsNothing, reason: 'mặc định không hết hạn: bỏ dòng hạn dùng');
+      expect(find.byKey(const Key('inviteQrSub')), findsNothing);
       final link = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
       expect(link, startsWith('https://connect.svndts.com/demo/moi/'));
 

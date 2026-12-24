@@ -78,7 +78,8 @@ Future<void> showConnectInviteSheet(
         crmLabel: result.crmLabel,
         tenantName: connectTenantLabel(tenantName),
         saveQr: saveQr,
-        inviteCode: result.org?.shortCode,
+        expiresAt: quick?.expiresAt,
+        inviteCode: result.org?.shortCode ?? quick?.shortCode,
         onRotate: result.org?.canRotate == true
             ? () async {
                 final next = await repo.rotateOrgInvite();
@@ -430,11 +431,12 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
     }
   }
 
-  int get _hours {
-    final e = widget.expiresAt;
-    if (e == null) return 48;
-    final h = (e.difference(DateTime.now()).inMinutes / 60).ceil();
-    return h <= 0 ? 1 : h;
+  /// "Hết hạn sau 7 ngày" / "… 5 giờ"; null khi không hết hạn (không có hạn hoặc hạn ≥ 10 năm, như web `inviteExpiryText`).
+  String? get _expiryText {
+    final parts = inviteExpiryParts(widget.expiresAt, null);
+    if (parts.days != null) return 'connect.invite.qr.expires_days'.tr(args: {'d': parts.days!});
+    if (parts.hours != null) return 'connect.invite.qr.expires_hours'.tr(args: {'h': parts.hours!});
+    return null;
   }
 
   Future<void> _copy() async {
@@ -470,16 +472,10 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
     final p = ConnectPalette.of(context);
     final name = (widget.inviteeName ?? '').trim();
     final title = widget.shared ? 'connect.invite.qr.shared_title'.tr() : (name.isEmpty ? 'connect.invite.sheet.title'.tr() : 'connect.invite.qr.title'.tr(args: {'name': name}));
-    final hours = _hours;
-    final String? sub = widget.shared
-        ? null
-        : widget.reentry
-        ? 'connect.invite.qr.reentry'.tr(args: {'d': (hours / 24).round().clamp(1, 365)})
-        : widget.relinked
-        ? 'connect.invite.qr.relinked'.tr(args: {'h': hours})
-        : hours > 48
-        ? 'connect.invite.qr.once_days'.tr(args: {'d': (hours / 24).round()})
-        : 'connect.invite.qr.once'.tr(args: {'h': hours});
+    // Phụ đề ngắn: link vào lại "dùng 1 lần", link mới; hạn chỉ khi có (mặc định không hết hạn thì bỏ dòng hạn).
+    final expiry = widget.shared ? null : _expiryText;
+    final lead = widget.reentry ? 'connect.invite.qr.reentry'.tr() : widget.relinked ? 'connect.invite.qr.relinked'.tr() : null;
+    final String? sub = lead == null ? expiry : (expiry == null ? lead : '$lead · ${expiry.substring(0, 1).toLowerCase()}${expiry.substring(1)}');
     final sentText = switch (_zalo) {
       ConnectZaloSend.sent => 'connect.invite.qr.zalo_sent'.tr(args: {'phone': connectPhoneLabel(widget.phone ?? '')}),
       ConnectZaloSend.failed => 'connect.invite.qr.zalo_failed'.tr(),

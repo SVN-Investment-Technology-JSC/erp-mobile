@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/connect/data/api/api_connect_repositories.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_parsers.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_api_client.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_realtime.dart';
@@ -429,7 +430,10 @@ void main() {
       final invite = ApiConnectInviteRepository(api);
       erp.reply('POST /api/platform/v1/connect/invitations', {'invitation': {'id': 'i1', 'inviteeName': 'Anh Bình', 'inviteePhone': '0987654321', 'expiresAt': '2026-12-23T00:00:00Z'}, 'code': 'KH123', 'path': '/abc/moi/KH123'});
       final inv = await invite.createInvite(name: ' Anh Bình ', phone: '0987654321');
-      expect(erp.requests.last.body, {'kind': 'tenant', 'inviteeName': 'Anh Bình', 'inviteePhone': '0987654321', 'expiresInHours': 168});
+      expect(erp.requests.last.body, {'kind': 'tenant', 'inviteeName': 'Anh Bình', 'inviteePhone': '0987654321'}, reason: 'không gửi hạn cố định: máy chủ dùng Hạn link mời của công ty');
+      final q = parseQuickInvite({'outcome': 'created', 'conversationId': 'k9', 'path': '/abc/moi/K9', 'expiresAt': '2026-12-31T00:00:00Z', 'shortCode': 'ABC-7K2Q'}, selfId: 's', linkOf: ApiConnectInviteRepository.linkOf);
+      expect((q.expiresAt, q.shortCode), (DateTime.utc(2026, 12, 31), 'ABC-7K2Q'));
+      expect(parseQuickInvite({'outcome': 'created', 'path': '/abc/moi/K9'}, selfId: 's', linkOf: ApiConnectInviteRepository.linkOf).expiresAt, isNull, reason: 'không hết hạn');
       expect(inv.link, 'https://connect.svndts.com/abc/moi/KH123');
       expect(await invite.isZaloAutoAvailable(), isFalse);
       await expectLater(invite.sendInviteViaZalo('i1'), throwsA(isA<ConnectApiNotReady>()));

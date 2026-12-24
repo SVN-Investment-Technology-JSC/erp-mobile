@@ -10,6 +10,7 @@ import 'package:power_quality_analysis/features/connect/domain/connect_models.da
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_info_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_invite_sheet.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_settings_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'connect_test_support.dart';
@@ -103,7 +104,7 @@ void main() {
     expect(find.byKey(const Key('inviteQr')), findsOneWidget);
     final first = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
     expect(first, contains('/moi/'));
-    expect(find.text('Link vào lại · dùng 1 lần · 7 ngày'), findsOneWidget, reason: 'phụ đề chỉ còn hạn dùng');
+    expect(find.text('Link vào lại · dùng 1 lần'), findsOneWidget, reason: 'mặc định không hết hạn: chỉ còn "dùng 1 lần"');
     expect(find.descendant(of: find.byType(ConnectInviteQrScreen), matching: find.textContaining('Zalo')), findsNothing);
     expect(find.byKey(const Key('inviteQrDownload')), findsOneWidget);
     await tapKey(tester, 'inviteCopy');
@@ -339,5 +340,48 @@ void main() {
     await settle(tester);
     expect(copied.last, 'ABC-7K2Q');
     expect(connectInviteCodeOf('https://connect.svndts.com/demo/moi/VL-12'), isNull, reason: 'mã trong link không phải mã gõ tay: không hiện');
+  });
+
+  testWidgets('hạn trên màn link: có hạn thì "Hết hạn sau …", không hạn / ≥ 10 năm thì bỏ dòng hạn; link vào lại giữ "dùng 1 lần"', (tester) async {
+    await setScreen(tester, width: 360, height: 900);
+    Future<String?> sub({DateTime? expiresAt, bool reentry = false, bool shared = false}) async {
+      await tester.pumpWidget(wrapApp(
+        auth: TestAuth(staff: true),
+        home: ConnectInviteQrScreen(key: UniqueKey(), link: 'https://connect.svndts.com/demo/moi/X1', expiresAt: expiresAt, reentry: reentry, shared: shared, saveQr: (_, _) async => true),
+      ));
+      await settle(tester);
+      final f = find.byKey(const Key('inviteQrSub'));
+      return f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
+    }
+
+    expect(await sub(), isNull);
+    expect(await sub(expiresAt: DateTime.now().add(const Duration(days: 7, minutes: 1))), 'Hết hạn sau 7 ngày');
+    expect(await sub(expiresAt: DateTime.now().add(const Duration(hours: 5))), 'Hết hạn sau 5 giờ');
+    expect(await sub(expiresAt: DateTime.now().add(const Duration(days: 365 * 100))), isNull, reason: 'hạn ≥ 10 năm = không hết hạn');
+    expect(await sub(reentry: true), 'Link vào lại · dùng 1 lần');
+    expect(await sub(reentry: true, expiresAt: DateTime.now().add(const Duration(days: 30, minutes: 1))), 'Link vào lại · dùng 1 lần · hết hạn sau 30 ngày');
+    expect(await sub(shared: true, expiresAt: DateTime.now().add(const Duration(days: 7))), isNull, reason: 'QR công ty không nói hạn');
+  });
+
+  testWidgets('Cài đặt Khách hàng: "Hạn link mời" đọc / ghi cùng field máy chủ; máy chủ cũ không có field thì ẩn', (tester) async {
+    await setScreen(tester, width: 360, height: 1400);
+    final s = ConnectServices.instance;
+    await tester.pumpWidget(wrapApp(auth: TestAuth(staff: true, grants: {'connect.inbox.view'}), home: ConnectSettingsScreen(inbox: s.inbox)));
+    await settle(tester);
+    expect(find.byKey(const Key('settingsInviteExpiry')), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('settingsInviteExpiry_never'))).selected, isTrue, reason: 'mặc định không hết hạn');
+    await tester.ensureVisible(find.byKey(const Key('settingsInviteExpiry_168')));
+    await tester.tap(find.byKey(const Key('settingsInviteExpiry_168')));
+    await settle(tester);
+    expect((await s.inbox.companySettings()).inviteExpiryHours, 168);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('settingsInviteExpiry_168'))).selected, isTrue);
+    expect(find.text('7 ngày'), findsOneWidget);
+    expect(find.text('30 ngày'), findsOneWidget);
+    expect(find.text('48 giờ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    expect(ConnectCompanySettings.fromJson(const {'defaultShareLevel': 'private'}).inviteExpirySupported, isFalse);
+    expect(ConnectCompanySettings.fromJson(const {'inviteExpiryHours': null}).inviteExpirySupported, isTrue);
+    expect(ConnectCompanySettings.fromJson(const {'inviteExpiryHours': 720}).inviteExpiryHours, 720);
   });
 }

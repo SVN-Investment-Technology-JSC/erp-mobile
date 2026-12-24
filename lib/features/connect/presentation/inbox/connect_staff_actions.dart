@@ -164,7 +164,7 @@ class ConnectStaffActionRunner {
               builder: (_) => ConnectInviteQrScreen(
                 link: r.link,
                 inviteeName: customer.displayName,
-                expiresAt: r.expiresAt ?? DateTime.now().add(const Duration(days: 7)),
+                expiresAt: r.expiresAt,
                 reentry: true,
                 phone: customer.phone,
                 tenantName: _tenantName(context),

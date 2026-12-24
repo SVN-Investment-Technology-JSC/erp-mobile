@@ -1061,7 +1061,13 @@ enum ConnectQuickInviteOutcome { created, relinked, existing, reentry }
 enum ConnectZaloSend { sent, off, failed }
 
 class ConnectQuickInvite {
-  const ConnectQuickInvite({required this.outcome, required this.conversationId, required this.title, this.item, this.link, this.zalo = ConnectZaloSend.off, this.phone});
+  const ConnectQuickInvite({required this.outcome, required this.conversationId, required this.title, this.item, this.link, this.zalo = ConnectZaloSend.off, this.phone, this.expiresAt, this.shortCode});
+
+  /// Hạn của link (máy chủ theo cài đặt công ty); null = không hết hạn / máy chủ không trả.
+  final DateTime? expiresAt;
+
+  /// Mã mời gõ tay (ABC-7K2Q) mở cùng lời mời; null khi máy chủ chưa cấp.
+  final String? shortCode;
   final ConnectQuickInviteOutcome outcome;
   final String conversationId;
 
@@ -1077,7 +1083,6 @@ class ConnectQuickInvite {
   final String? phone;
 }
 
-/// Link/QR chung của doanh nghiệp (tenant bật): mỗi người quét tạo một hội thoại mới vào hộp thư chung.
 /// QR CÔNG TY cố định (`GET company-link`, cùng link với web — in danh thiếp/website): mọi máy, mọi lần mở đều cùng một link cho tới khi
 /// quản trị "Đổi mã" (`POST company-link/rotate`). `enabled=false`: không có quyền / máy chủ cũ chưa có route → ẩn mục QR công ty.
 class ConnectOrgInvite {
@@ -1144,7 +1149,21 @@ class ConnectCompanySettings {
     this.notifyOwnerOnDm = true,
     this.customerPushPreview = true,
     this.zaloNoticeDailyMax = 0,
+    this.inviteExpirySupported = false,
+    this.inviteExpiryHours,
   });
+
+  /// Tên field "Hạn link mời" của `GET|PUT settings` (máy chủ trả field này thì mới hiện mục chọn hạn).
+  static const String inviteExpiryField = 'inviteExpiryHours';
+
+  /// Các lựa chọn "Hạn link mời" (null = Không hết hạn), như web.
+  static const List<int?> inviteExpiryOptions = [null, 48, 168, 720];
+
+  /// Máy chủ có field [inviteExpiryField] (bản cũ không có: ẩn mục chọn, không lỗi).
+  final bool inviteExpirySupported;
+
+  /// Hạn mặc định (giờ) của link mời riêng / link vào lại của công ty; null = không hết hạn.
+  final int? inviteExpiryHours;
 
   final ConnectShareLevel defaultShareLevel;
   final bool ownersMayChangeShare;
@@ -1166,6 +1185,8 @@ class ConnectCompanySettings {
     notifyOwnerOnDm: j['notifyOwnerOnDm'] != false,
     customerPushPreview: j['customerPushPreview'] != false,
     zaloNoticeDailyMax: j['zaloNoticeDailyMax'] is num ? (j['zaloNoticeDailyMax'] as num).toInt() : 0,
+    inviteExpirySupported: j.containsKey(inviteExpiryField),
+    inviteExpiryHours: j[inviteExpiryField] is num && (j[inviteExpiryField] as num) > 0 ? (j[inviteExpiryField] as num).toInt() : null,
   );
 
   ConnectCompanySettings copyWith({ConnectShareLevel? defaultShareLevel, bool? ownersMayChangeShare, bool? allowGroupDm, bool? notifyOwnerOnDm, bool? customerPushPreview}) => ConnectCompanySettings(
@@ -1175,6 +1196,8 @@ class ConnectCompanySettings {
     notifyOwnerOnDm: notifyOwnerOnDm ?? this.notifyOwnerOnDm,
     customerPushPreview: customerPushPreview ?? this.customerPushPreview,
     zaloNoticeDailyMax: zaloNoticeDailyMax,
+    inviteExpirySupported: inviteExpirySupported,
+    inviteExpiryHours: inviteExpiryHours,
   );
 }
 
