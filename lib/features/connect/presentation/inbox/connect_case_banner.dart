@@ -150,14 +150,14 @@ class _ConnectCaseBannerState extends State<ConnectCaseBanner> {
               if (primary)
                 FilledButton(
                   key: key,
-                  style: p.primary(height: 40).copyWith(minimumSize: const WidgetStatePropertyAll(Size(76, 40)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18))),
+                  style: p.primary(height: 38).copyWith(minimumSize: const WidgetStatePropertyAll(Size(64, 38)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14))),
                   onPressed: _busy ? null : action,
-                  child: Text(label),
+                  child: Text(label, maxLines: 1),
                 )
               else
                 OutlinedButton(
                   key: key,
-                  style: p.secondary(height: 40).copyWith(minimumSize: const WidgetStatePropertyAll(Size(76, 40)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16))),
+                  style: p.secondary(height: 38).copyWith(minimumSize: const WidgetStatePropertyAll(Size(64, 38)), padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12))),
                   onPressed: _busy ? null : action,
                   child: state == ConnectCaseState.handling
                       ? Row(
@@ -165,10 +165,10 @@ class _ConnectCaseBannerState extends State<ConnectCaseBanner> {
                           children: [
                             BrandSlotIcon.lucide(MobileIconSlots.connectActionDone, LucideIcons.check, size: 17),
                             const SizedBox(width: 6),
-                            Text(label),
+                            Text(label, maxLines: 1),
                           ],
                         )
-                      : Text(label),
+                      : Text(label, maxLines: 1),
                 ),
             ],
             ?widget.trailing,

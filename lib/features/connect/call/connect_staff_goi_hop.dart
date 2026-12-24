@@ -17,28 +17,6 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 
 /* ------------------------------------------------------------------ mời họp (nhân viên) */
 
-/// Nút 📹 "Họp online" ở đầu khung chat khách của NHÂN VIÊN: mời khách họp (Họp ngay / Lên lịch họp). Ẩn khi không có máy chủ thật.
-class ConnectStaffMeetingButton extends StatelessWidget {
-  const ConnectStaffMeetingButton({super.key, required this.conversationId, required this.customerName, this.api});
-
-  final String conversationId;
-  final String customerName;
-  final ConnectStaffGoiHopApi? api;
-
-  @override
-  Widget build(BuildContext context) {
-    final a = api ?? ConnectGoiHop.staff();
-    if (a == null) return const SizedBox.shrink();
-    return IconButton(
-      key: const Key('connectStaffMeeting'),
-      tooltip: 'Họp online với khách',
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-      icon: const Icon(LucideIcons.monitorPlay, size: 22, color: WebPalette.neutral600),
-      onPressed: () => unawaited(showConnectStaffMeetingSheet(context, conversationId: conversationId, customerName: customerName, api: a)),
-    );
-  }
-}
-
 /// NHÂN VIÊN mời khách họp online từ một hội thoại (mẫu màn 14, giống `StaffMeetingDialog` của web): "Họp ngay" (mở phòng họp nội bộ, khách nhận
 /// thẻ mời trong chat và thông báo) hoặc "Lên lịch họp" (thẻ mời + nhắc trước giờ), mời thêm đồng nghiệp, danh sách sắp diễn ra.
 Future<void> showConnectStaffMeetingSheet(BuildContext context, {required String conversationId, required String customerName, ConnectStaffGoiHopApi? api}) {

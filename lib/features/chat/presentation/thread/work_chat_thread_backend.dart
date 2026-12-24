@@ -24,7 +24,6 @@ import '../widgets/sheets/chat_thread_search_sheet.dart';
 import 'chat_attachment_mime.dart';
 import 'chat_thread_backend.dart';
 import 'work_chat_mapper.dart';
-import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Thông tin kênh chat công việc / Trao đổi chung của dự án mà màn thread hiển thị.
@@ -448,14 +447,18 @@ class WorkChatThreadBackend extends ChatThreadBackend {
         : openWorkChatProjectDetail(context, projectId: _c.projectId, workspace: _workspace, taskId: taskId);
   }
 
-  /// Web: nút "Chi tiết" ở đầu khung chat của một công việc (kênh chung của dự án không có).
+  /// Web: "Chi tiết" của một công việc (kênh chung của dự án không có) — nằm trong menu "⋯" của thanh đầu.
   @override
-  List<Widget> headerActions(BuildContext context) => [
+  List<ChatThreadMenuAction> threadMenuActions(BuildContext context) => [
     if (!_c.isProject)
-      IconButton(
-        icon: const Icon(LucideIcons.clipboardList, size: 21, color: WebPalette.neutral600),
-        tooltip: 'Chi tiết công việc',
-        onPressed: () => openWorkItemDetail(context),
+      ChatThreadMenuAction(
+        id: 'workDetail',
+        label: 'Chi tiết công việc',
+        icon: LucideIcons.clipboardList,
+        run: (ctx) async {
+          await openWorkItemDetail(ctx);
+          return null;
+        },
       ),
   ];
 

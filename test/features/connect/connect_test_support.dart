@@ -278,3 +278,11 @@ Future<void> pumpStaffCustomers(WidgetTester tester, AuthProvider auth, {FakeCha
 }
 
 Key customerRow(String conversationId) => Key('connectChatRow_$conversationId');
+
+/// Thanh đầu khung chat chỉ còn tên + Gọi + Video + "⋯": mở "⋯" rồi bấm mục [itemKey] (vd. `chatTools-info`, `chatToolsSearch`).
+Future<void> tapChatTool(WidgetTester tester, String itemKey, {int frames = 10}) async {
+  await tester.tap(find.byKey(const Key('chatToolsMenu')));
+  await settle(tester);
+  await tester.tap(find.byKey(Key(itemKey)));
+  await settle(tester, frames: frames);
+}

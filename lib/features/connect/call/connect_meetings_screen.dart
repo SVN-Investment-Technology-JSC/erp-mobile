@@ -282,32 +282,6 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
   }
 }
 
-/// Nút 📹 "Họp online" ở đầu khung chat của khách (mở trang Họp online của cuộc trò chuyện). Ẩn khi doanh nghiệp tắt họp online.
-class ConnectMeetingHeaderButton extends StatelessWidget {
-  const ConnectMeetingHeaderButton({super.key, required this.tenantCode, required this.conversationId, this.conversationTitle});
-
-  final String tenantCode;
-  final String conversationId;
-  final String? conversationTitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<ConnectMeetingConfig>(
-      future: ConnectGoiHop.customerConfig(tenantCode),
-      builder: (context, snap) {
-        if (snap.data?.enabled != true) return const SizedBox.shrink();
-        return IconButton(
-          key: const Key('connectMeetingHeader'),
-          tooltip: 'Họp online',
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-          icon: const Icon(LucideIcons.monitorPlay, size: 22, color: ConnectCallColors.barIcon),
-          onPressed: () => unawaited(openConnectCustomerMeetings(context, tenantCode: tenantCode, conversationId: conversationId, conversationTitle: conversationTitle)),
-        );
-      },
-    );
-  }
-}
-
 /// Dòng "📹 Họp online" cho trang Cài đặt / Danh bạ của khách (phần M1 gắn vào): mở trang Họp online chung của doanh nghiệp [tenantCode]
 /// (mặc định doanh nghiệp đang mở).
 class ConnectMeetingsEntryTile extends StatelessWidget {

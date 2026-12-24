@@ -108,8 +108,7 @@ void main() {
     // Mở hội thoại 1-1 -> bảng thông tin.
     await tester.tap(find.text('Nguyễn Văn An').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('inboxDetailButton')));
-    await tester.pumpAndSettle();
+    await tapChatTool(tester, 'chatTools-info');
     // Số điện thoại che sẵn như web; bấm "Hiện số" mới thấy đủ.
     expect(find.text('0901 ••• 567'), findsOneWidget);
     await tester.tap(find.byKey(const Key('phoneReveal')));
@@ -142,8 +141,7 @@ void main() {
     expect(find.byKey(const Key('customerScope_done')), findsOneWidget);
     await tester.tap(find.text('Nguyễn Văn An').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('inboxDetailButton')));
-    await tester.pumpAndSettle();
+    await tapChatTool(tester, 'chatTools-info');
     expect(find.byKey(const Key('noteField')), findsNothing);
     final chip = tester.widget<ChoiceChip>(find.byKey(const Key('status_pending')));
     expect(chip.onSelected, isNull);

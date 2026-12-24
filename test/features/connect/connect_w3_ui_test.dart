@@ -343,9 +343,11 @@ void main() {
     expect(backendChat.systemCard(ctx, msg), isA<ConnectGroupEventCard>());
     final plain = ChatMessage(id: 'm2', conversationId: 'g1', senderId: '', kind: 'system', body: 'x', systemEvent: const {'type': 'group.dissolved'}, createdAt: '2026-12-20T00:00:00Z', updatedAt: '2026-12-20T00:00:00Z');
     expect(backendChat.systemCard(ctx, plain), isNull);
-    expect(backendChat.headerActions(ctx).whereType<IconButton>().any((b) => b.key == const Key('groupCalendarButton')), isTrue);
+    // 📅 Lịch nhóm nằm trong "⋯" của thanh đầu (thanh đầu chỉ còn tên + Gọi + Video + ⋯).
+    expect(backendChat.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isTrue);
+    expect(backendChat.headerActions(ctx), isEmpty);
     final direct = ConnectChatThreadBackend(repository: repo, conversationId: 'd1', title: 'Lan', selfId: 'me', w3Api: groupCustomer);
-    expect(direct.headerActions(ctx).any((b) => b.key == const Key('groupCalendarButton')), isFalse);
+    expect(direct.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isFalse);
     backendChat.dispose();
     direct.dispose();
   });

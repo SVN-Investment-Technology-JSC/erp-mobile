@@ -9,6 +9,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../call/presentation/call_service.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
+import '../../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../call/connect_call_buttons.dart';
 import '../../call/connect_meetings_screen.dart';
 import '../../data/account/connect_account_gateway.dart';
@@ -64,6 +65,9 @@ class CustomerShell extends StatefulWidget {
 
   /// Nút gọi thoại/video trên đầu khung chat (mặc định nút gọi Connect; ẩn khi máy chủ tắt gọi). Thay được khi test.
   static CustomerCallActions? callActions = customerCallActions;
+
+  /// Mục menu "⋯" của khung chat khách (mặc định "Họp online" khi doanh nghiệp bật). Thay được khi test.
+  static Future<List<ChatThreadMenuAction>> Function(CustomerThread thread)? menuActions = customerThreadMenuActions;
 
   @override
   State<CustomerShell> createState() => _CustomerShellState();
@@ -704,6 +708,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
         look: kCxThreadLook,
         initialMessageId: initialMessageId,
         trailingActions: CustomerShell.callActions?.call(ctx, t) ?? const [],
+        menuActionsLoader: CustomerShell.menuActions == null ? null : () => CustomerShell.menuActions!(t),
       ),
     ),
   );
