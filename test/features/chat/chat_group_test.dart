@@ -475,6 +475,15 @@ void main() {
       expect(find.byKey(const Key('manageEditInfo')), findsNothing);
       expect(find.byKey(const Key('managePin')), findsOneWidget);
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('manageApproval'))).value, isTrue);
+      // Trưởng nhóm vẫn chuyển quyền được nhưng không giải tán được nhóm chung.
+      await tester.scrollUntilVisible(find.byKey(const Key('manageTransfer')), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.byKey(const Key('manageDissolve')), findsNothing);
+    });
+
+    testWidgets('nhóm chung công ty, trưởng nhóm: không có "Giải tán nhóm" ở màn thông tin', (tester) async {
+      await pumpInfo(tester, kind: 'group', myRole: 'owner', companyWide: true, canManage: true);
+      await tester.scrollUntilVisible(find.text('Rời nhóm'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Giải tán nhóm'), findsNothing);
     });
   });
 }

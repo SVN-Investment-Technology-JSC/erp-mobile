@@ -694,7 +694,8 @@ class _GroupInfoSheetState extends State<GroupInfoSheet> {
                 showChevron: false,
                 onTap: _isMutating ? null : _leaveGroup,
               ),
-            if (_isOwner)
+            // Nhóm chung công ty không giải tán được (máy chủ cũng chặn).
+            if (_isOwner && !_isCompanyGroup)
               ChatInfoTile(
                 key: const Key('infoDissolve'),
                 icon: LucideIcons.userX,

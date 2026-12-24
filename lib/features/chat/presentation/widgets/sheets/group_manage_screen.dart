@@ -288,12 +288,14 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
                 trailing: const Icon(LucideIcons.chevronRight, color: WebPalette.neutral400),
                 onTap: _busy ? null : _transfer,
               ),
-              ListTile(
-                key: const Key('manageDissolve'),
-                leading: const Icon(LucideIcons.userX, color: Colors.redAccent),
-                title: const Text('Giải tán nhóm', style: TextStyle(fontSize: 14.5, color: Colors.redAccent)),
-                onTap: _busy ? null : _dissolve,
-              ),
+              // Nhóm chung công ty không giải tán được (máy chủ cũng chặn).
+              if (!widget.companyWide)
+                ListTile(
+                  key: const Key('manageDissolve'),
+                  leading: const Icon(LucideIcons.userX, color: Colors.redAccent),
+                  title: const Text('Giải tán nhóm', style: TextStyle(fontSize: 14.5, color: Colors.redAccent)),
+                  onTap: _busy ? null : _dissolve,
+                ),
             ]),
           ],
         ],
