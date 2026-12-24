@@ -7,6 +7,7 @@ import 'package:power_quality_analysis/features/chat/presentation/screens/chat_t
 import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_composer_extras.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
+import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/sheets/group_board_screens.dart';
 import 'package:power_quality_analysis/features/connect/data/api/api_connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
@@ -460,10 +461,8 @@ void main() {
     testWidgets('nhân viên nhấn giữ dòng khách: menu như chat nội bộ + nhóm "Phụ trách & chia sẻ" trong cùng bảng; ghim -> có biểu tượng ghim, lên đầu', (tester) async {
       await setScreen(tester, width: 400, height: 900);
       final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
-      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView(tab: ChatListTab.customers))));
       await settle(tester, frames: 10);
-      await tester.tap(find.byKey(const Key('chatListTab_customers')));
-      await settle(tester);
       expect(find.byKey(const Key('connectChatPinned_conv-direct')), findsNothing);
       await tester.longPress(find.byKey(const Key('connectChatRow_conv-direct')));
       await settle(tester, frames: 10);
@@ -482,10 +481,8 @@ void main() {
     testWidgets('tắt thông báo có hạn từ menu nhấn giữ: chọn "Trong 1 giờ" -> gửi hạn; dòng có biểu tượng chuông tắt', (tester) async {
       await setScreen(tester, width: 400, height: 900);
       final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
-      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView())));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView(tab: ChatListTab.customers))));
       await settle(tester, frames: 10);
-      await tester.tap(find.byKey(const Key('chatListTab_customers')));
-      await settle(tester);
       await tester.longPress(find.byKey(const Key('connectChatRow_conv-direct')));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('convMenu_toggleMute')));
