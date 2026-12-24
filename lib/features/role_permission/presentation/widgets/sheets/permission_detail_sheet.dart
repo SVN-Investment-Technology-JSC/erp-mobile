@@ -195,17 +195,37 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(LucideIcons.check, size: 14, color: WebPalette.success500),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        _getActionName(actionKey),
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 2),
+                                        child: Icon(LucideIcons.check, size: 14, color: WebPalette.success500),
                                       ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '($actionKey)',
-                                        style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontFamily: 'monospace'),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: RichText(
+                                          text: TextSpan(
+                                            children: [
+                                              TextSpan(
+                                                text: '${_getActionName(actionKey)} ',
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: WebPalette.neutral900,
+                                                  height: 1.35,
+                                                ),
+                                              ),
+                                              TextSpan(
+                                                text: '($actionKey)',
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  color: WebPalette.neutral500,
+                                                  fontFamily: 'monospace',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -286,9 +306,11 @@ extension _PermissionDetailSheetExtension on _RolePermissionScreenState {
                             children: [
                               const Icon(LucideIcons.shield, size: 14, color: WebPalette.info500),
                               const SizedBox(width: 6),
-                              Text(
-                                r.name,
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
+                              Flexible(
+                                child: Text(
+                                  r.name,
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
+                                ),
                               ),
                             ],
                           ),

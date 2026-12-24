@@ -33,12 +33,19 @@ import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
 import '../../../../connect/presentation/inbox/connect_staff_conversation_menu.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
-import 'chat_list_tabs_bar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// Danh sách chat của khung Tin nhắn cho MỘT tab: [ChatListTab.internal] (hội thoại nội bộ, mặc định) hoặc [ChatListTab.customers]
+/// (hội thoại với khách của mình, SVN Connect). Hàng tab "Nội bộ | Khách hàng | Công việc" nằm ở [CommunicationHubScreen]; ở đây không
+/// còn tab con.
 class ChatInternalView extends StatefulWidget {
-  const ChatInternalView({super.key});
+  const ChatInternalView({super.key, this.tab = ChatListTab.internal, this.customers});
+
+  final ChatListTab tab;
+
+  /// Danh sách khách dùng chung do khung Tin nhắn tạo và khởi chạy; vắng thì tab Khách hàng tự tạo và tự khởi chạy.
+  final ConnectChatListController? customers;
 
   @override
   State<ChatInternalView> createState() => _ChatInternalViewState();
@@ -50,37 +57,24 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   String _searchQuery = '';
   String? _swipedConversationId;
 
-  /// Khách CỦA MÌNH (ERP Connect): nằm ở tab con "Khách hàng" (thanh Nội bộ | Khách hàng đầu danh sách); chỉ chạy khi đủ quyền và
-  /// công ty bật tính năng, không đủ thì không có thanh tab, danh sách như cũ.
-  final ConnectChatListController _customers = ConnectChatListController();
+  /// Khách CỦA MÌNH (ERP Connect) của tab Khách hàng; chỉ chạy khi đủ quyền và công ty bật tính năng.
+  late final ConnectChatListController _customers = widget.customers ?? ConnectChatListController();
+  bool get _ownsCustomers => widget.customers == null;
+  bool get _onCustomers => widget.tab == ChatListTab.customers;
 
-  void _onCustomers() {
+  void _onCustomersChanged() {
     if (mounted) setState(() {});
-  }
-
-  /// Tab con đang chọn (nhớ qua các lần mở; bấm thông báo tin khách thì tự sang Khách hàng).
-  void _onTabMemory() {
-    if (!mounted) return;
-    setState(() => _swipedConversationId = null);
-  }
-
-  void _selectTab(ChatListTab tab) {
-    if (tab == ChatListTabMemory.selected.value) return;
-    // Giữ chữ đang gõ: ô tìm là ô chung, chỉ đổi phạm vi tìm theo tab.
-    unawaited(ChatListTabMemory.select(tab));
   }
 
   @override
   void initState() {
     super.initState();
     _drafts.addListener(_onDraftsChanged);
-    _customers.addListener(_onCustomers);
-    ChatListTabMemory.selected.addListener(_onTabMemory);
-    unawaited(ChatListTabMemory.load());
+    _customers.addListener(_onCustomersChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final auth = context.read<AuthProvider>();
-        unawaited(_customers.start(auth));
+        if (_ownsCustomers && _onCustomers) unawaited(_customers.start(auth));
         _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
         unawaited(_drafts.ensureLoaded());
         final chat = context.read<ChatProvider>();
@@ -119,9 +113,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
   @override
   void dispose() {
-    ChatListTabMemory.selected.removeListener(_onTabMemory);
-    _customers.removeListener(_onCustomers);
-    _customers.dispose();
+    _customers.removeListener(_onCustomersChanged);
+    if (_ownsCustomers) _customers.dispose();
     _drafts.removeListener(_onDraftsChanged);
     _searchController.dispose();
     _searchFocus.dispose();
@@ -268,15 +261,19 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             names: (p) => [ChatNames.searchText(p.id, p.fullName), p.email],
           );
 
-    // Find "Tất cả nội bộ" (company channel)
-    final companyConv = conversations.firstWhere(
-      (c) => c.kind == 'company',
-      orElse: () => ChatConversation(id: 'company', kind: 'company', title: 'Tất cả nội bộ', createdAt: ''),
-    );
+    // Cuộc chung toàn công ty ghim đầu: nhóm chung (`companyWide`) hoặc cuộc 'company' cũ. Máy chủ không còn tự tạo cuộc chung và nhân
+    // viên mới không tự vào nhóm chung: không có thì không hiện thẻ (trước đây dựng thẻ giả id 'company' mở ra lỗi).
+    ChatConversation? companyConv;
+    for (final c in conversations) {
+      if (c.isCompanyWide) {
+        companyConv = c;
+        break;
+      }
+    }
     final recentConversations = sortConversationsByLatest(
       filteredConversations.where(
         (c) =>
-            c.kind != 'company' &&
+            !c.isCompanyWide &&
             (c.kind == 'group' ||
                 c.isPinned ||
                 c.markedUnread ||
@@ -288,9 +285,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       // Đang tìm: giữ thứ tự xếp hạng khớp tên; không tìm: cuộc có tin mới nhất lên trước.
       byTime: q.isEmpty,
     );
-    // Thanh tab con chỉ có khi được chat với khách (đủ quyền + công ty bật); không thì luôn là danh sách nội bộ như cũ.
-    final showTabs = _customers.enabled;
-    final onCustomers = showTabs && ChatListTabMemory.selected.value == ChatListTab.customers;
+    final onCustomers = _onCustomers;
     // Tab Khách hàng: ô tìm chung chỉ lọc khách (tên, nhóm, số điện thoại).
     final customerItems = sortConnectChatItemsByLatest([
       for (final i in _customers.items)
@@ -405,15 +400,6 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
     return Column(
       children: [
-        if (showTabs) ...[
-          const SizedBox(height: 4),
-          ChatListTabsBar(
-            selected: onCustomers ? ChatListTab.customers : ChatListTab.internal,
-            onSelect: _selectTab,
-            internalUnread: chatProvider.unreadTotal,
-            customersUnread: connectChatListUnread(_customers.items),
-          ),
-        ],
         searchBar,
         Expanded(
           child: onCustomers
@@ -421,7 +407,6 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               : RefreshIndicator(
       onRefresh: () async {
         await Future.wait([
-          if (_customers.enabled) _customers.reload(),
           chatProvider.loadConversations(),
           chatProvider.loadUnreadCount(),
           chatProvider.loadAliases(),
@@ -445,10 +430,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     const SizedBox(height: 10),
                   ],
 
-                  // 3. Company Pinned Channel: "Tất cả nội bộ"
-                  _buildCompanyChannelCard(companyConv),
-
-                  const SizedBox(height: 16),
+                  // 3. Cuộc chung toàn công ty ghim đầu (nhóm chung hoặc cuộc 'company' cũ), chỉ khi mình là thành viên.
+                  if (companyConv != null) ...[
+                    _buildCompanyChannelCard(companyConv),
+                    const SizedBox(height: 16),
+                  ] else
+                    const SizedBox(height: 6),
                 ],
               ),
             ),
@@ -691,8 +678,14 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
   Widget _buildCompanyChannelCard(ChatConversation companyConv) {
     final companyTitle = (companyConv.title ?? '').trim().isNotEmpty ? companyConv.title!.trim() : 'Tất cả nội bộ';
+    // Nhóm chung: là nhóm có danh sách thành viên (thêm/xoá/duyệt trong thông tin nhóm), không còn "toàn bộ nhân sự".
+    final isGroup = companyConv.companyWide;
     return InkWell(
-      onTap: () => _openConversation(companyConv, companyTitle, subtitle: 'Kênh chat toàn thể công ty'),
+      onTap: () => _openConversation(
+        companyConv,
+        companyTitle,
+        subtitle: isGroup ? '${ChatConversation.companyGroupLabel} · ${companyConv.memberCount} thành viên' : 'Kênh chat toàn thể công ty',
+      ),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -728,12 +721,17 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
-                        child: Text(
-                          'Công ty',
-                          style: TextStyle(fontSize: 10, color: Colors.amber.shade900, fontWeight: FontWeight.bold),
+                      // Nhãn dài hơn ("Nhóm chung công ty"): co lại cùng tên khi màn hẹp hoặc chữ to, không tràn.
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
+                          child: Text(
+                            isGroup ? ChatConversation.companyGroupLabel : 'Công ty',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10, color: Colors.amber.shade900, fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ),
                     ],
@@ -742,7 +740,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   Text(
                     _draftOf(companyConv) ??
                         companyConv.lastMessage?.excerpt ??
-                        'Tin nhắn gửi đến toàn bộ nhân sự trong công ty',
+                        (isGroup ? '${companyConv.memberCount} thành viên' : 'Tin nhắn gửi đến toàn bộ nhân sự trong công ty'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: Colors.amber.shade900.withValues(alpha: 0.8)),

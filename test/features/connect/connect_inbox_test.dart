@@ -17,6 +17,7 @@ Widget _hub(TestAuth auth) => wrapApp(
   auth: auth,
   home: const CommunicationHubScreen(
     debugInternalView: Center(child: Text('NOI-BO')),
+    debugCustomersView: Center(child: Text('KHACH-HANG')),
     debugWorkView: Center(child: Text('CONG-VIEC')),
     debugSkipWorkUnread: true,
   ),
@@ -32,18 +33,34 @@ void main() {
   });
 
   for (final grants in [<String>{'connect.invite.manage'}, <String>{'connect.inbox.view', 'connect.inbox.manage'}]) {
-    testWidgets('(5) khung Tin nhắn chỉ còn Nội bộ / Công việc, không còn tab lớn "Khách hàng" (quyền: ${grants.join(', ')})', (tester) async {
+    testWidgets('(5) khung Tin nhắn: một hàng tab Nội bộ | Khách hàng | Công việc, không có hộp thư quản lý (quyền: ${grants.join(', ')})', (tester) async {
       await setScreen(tester, width: 320, height: 800);
       await tester.pumpWidget(_hub(TestAuth(staff: true, grants: grants)));
       await settle(tester);
       expect(find.text('Nội bộ'), findsOneWidget);
+      expect(find.text('Khách hàng'), findsOneWidget);
       expect(find.text('Công việc'), findsOneWidget);
-      expect(find.text('Khách hàng'), findsNothing, reason: 'chat với khách ở tab con trong Nội bộ; hộp thư quản lý là màn riêng');
-      expect(find.byType(ConnectInboxView), findsNothing);
-      expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty, reason: 'khung Tin nhắn không tự hỏi máy chủ về hộp thư khách');
+      // Thứ tự tab: Nội bộ, Khách hàng, Công việc.
+      final x = [for (final k in ['internal', 'customers', 'work']) tester.getCenter(find.byKey(Key('chatListTab_$k'))).dx];
+      expect(x[0] < x[1] && x[1] < x[2], isTrue);
+      expect(find.byType(ConnectInboxView), findsNothing, reason: 'hộp thư quản lý (Của tôi / Chờ nhận / Tất cả) vẫn là màn Khách hàng riêng');
+      expect(backend.calls.where((c) => c.startsWith('inbox.') && c != 'inbox.chatEnabled' && c != 'inbox.chatList'), isEmpty);
+      await tester.tap(find.byKey(const Key('chatListTab_customers')));
+      await settle(tester);
+      expect(find.text('KHACH-HANG'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('(5) nhân viên không được chat với khách: chỉ Nội bộ | Công việc, không hỏi máy chủ về khách', (tester) async {
+    await setScreen(tester, width: 320, height: 800);
+    await tester.pumpWidget(_hub(TestAuth(staff: true, grants: const {})));
+    await settle(tester);
+    expect(find.text('Nội bộ'), findsOneWidget);
+    expect(find.text('Công việc'), findsOneWidget);
+    expect(find.text('Khách hàng'), findsNothing);
+    expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty);
+  });
 
   testWidgets('mục Khách hàng (màn hình chính / liên kết /customers) mở màn Khách hàng riêng có hộp thư quản lý', (tester) async {
     await setScreen(tester, width: 360, height: 800);
