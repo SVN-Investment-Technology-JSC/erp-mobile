@@ -45,9 +45,11 @@ class ConnectAccountService {
     required String tenantCode,
     required String invitationCode,
     required String displayName,
-    required String phone,
+    required String? phone,
     required String password,
     required String acceptTermsVersion,
+    String? otpRequestId,
+    String? otpCode,
   }) async {
     _requireNotStaff();
     final r = await api.register(
@@ -58,10 +60,38 @@ class ConnectAccountService {
       password: password,
       acceptTermsVersion: acceptTermsVersion,
       via: inviteVia(invitationCode),
+      otpRequestId: otpRequestId,
+      otpCode: otpCode,
     );
+    return _entered(r, tenantCode);
+  }
+
+  Future<CustomerSession> _entered(ConnectAccountAuthResult r, String tenantCode) async {
     await _adopt(r, activate: r.companySession?.tenantCode ?? tenantCode);
     return r.companySession ?? _walletSession(tenantCode) ?? (throw const ConnectAccountException(ConnectAccountError.unavailable));
   }
+
+  /// Trang mời, bước "Xác nhận số điện thoại" ([phone] null khi lời mời gắn sẵn số).
+  Future<ConnectInvitePhoneCheck> invitePhone({required String tenantCode, required String invitationCode, String? phone}) =>
+      api.invitePhone(tenantCode: tenantCode, invitationCode: invitationCode, phone: phone);
+
+  /// Trang mời, số đã có tài khoản: đúng mật khẩu → lưu phiên tài khoản (nhớ đăng nhập) + vào doanh nghiệp/nhóm của lời mời.
+  Future<CustomerSession> inviteLogin({required String tenantCode, required String invitationCode, String? phone, required String password}) async {
+    _requireNotStaff();
+    final r = await api.inviteLogin(tenantCode: tenantCode, invitationCode: invitationCode, phone: phone, password: password, via: inviteVia(invitationCode));
+    return _entered(r, tenantCode);
+  }
+
+  /// Trang mời, "Quên mật khẩu" bằng link doanh nghiệp cấp cho đúng tài khoản: đặt mật khẩu mới (máy khác bị đăng xuất) và vào luôn.
+  Future<CustomerSession> inviteResetPassword({required String tenantCode, required String invitationCode, required String newPassword}) async {
+    _requireNotStaff();
+    final r = await api.inviteResetPassword(tenantCode: tenantCode, invitationCode: invitationCode, newPassword: newPassword);
+    return _entered(r, tenantCode);
+  }
+
+  /// Xin mã OTP cho bước xác nhận số (chỉ khi nền tảng bật OTP). Trả `requestId`.
+  Future<String> requestInviteOtp({required String tenantCode, required String invitationCode, String? phone}) =>
+      api.requestInviteOtp(tenantCode: tenantCode, invitationCode: invitationCode, phone: phone);
 
   /// Đang đăng nhập tài khoản, mở lời mời của doanh nghiệp/nhóm ("Vào kênh"): nối vào tài khoản và trả thẻ doanh nghiệp đó.
   Future<CustomerSession> link({required String tenantCode, required String invitationCode}) async {

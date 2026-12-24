@@ -308,7 +308,7 @@ void main() {
       expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsWidgets);
     });
 
-    testWidgets('khách đã có doanh nghiệp: nút quét QR thêm doanh nghiệp mới -> màn mời -> Vào nhanh -> Bắt đầu chat -> chat', (tester) async {
+    testWidgets('khách đã có doanh nghiệp: nút quét QR thêm doanh nghiệp mới -> màn mời -> xác nhận số + đặt mật khẩu -> chat', (tester) async {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
@@ -323,9 +323,7 @@ void main() {
       fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');
       await settle(tester, frames: 10);
       expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
-      await openGuestStep(tester);
-      await tester.tap(find.byKey(const Key('inviteStart')));
-      await settle(tester, frames: 14);
+      await enterInviteAsNewAccount(tester);
       expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
       expect(find.text('Hàng của chị đã về kho ABC.'), findsWidgets, reason: 'vào thẳng chat doanh nghiệp mới');
       expect(find.byType(CustomerShell, skipOffstage: false), findsOneWidget, reason: 'không dựng vỏ thứ hai');

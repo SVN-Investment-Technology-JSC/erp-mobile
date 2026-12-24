@@ -28,6 +28,7 @@ class ConnectInvitePreview {
     required this.tenant,
     this.inviteeName,
     this.phone,
+    this.phoneMasked,
     this.captchaRequired = false,
     this.inviterName,
     this.inviterTitle,
@@ -62,6 +63,9 @@ class ConnectInvitePreview {
   final bool captchaRequired;
   final String? inviteeName;
   final String? phone;
+
+  /// Lời mời cá nhân gắn sẵn số (dạng che, `invitation.phoneMasked`): bước "Xác nhận số điện thoại" điền sẵn, khách không đổi được.
+  final String? phoneMasked;
 }
 
 /// Kênh nhận thông báo của khách: app (push) hoặc Zalo (cần đã xác minh số). Không có email.

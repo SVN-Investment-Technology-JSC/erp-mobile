@@ -145,6 +145,14 @@ ConnectAccountException mapAccountError(ConnectApiException e, {bool login = fal
       return ConnectAccountException(ConnectAccountError.currentPasswordRequired, message: message);
     case 'company_blocked':
       return ConnectAccountException(ConnectAccountError.companyBlocked, message: message);
+    case 'account_required':
+      return ConnectAccountException(ConnectAccountError.accountRequired, message: message);
+    case 'invite_phone_mismatch':
+      return ConnectAccountException(ConnectAccountError.invitePhoneMismatch, message: message);
+    case 'otp_required':
+      return ConnectAccountException(ConnectAccountError.otpRequired, message: message);
+    case 'reset_not_allowed':
+      return ConnectAccountException(ConnectAccountError.resetNotAllowed, message: message);
   }
   if (status == 429) return const ConnectAccountException(ConnectAccountError.rateLimited);
   if (status >= 500) return const ConnectAccountException(ConnectAccountError.unavailable);
@@ -194,24 +202,83 @@ class ApiConnectAccountApi implements ConnectAccountApi {
     required String tenantCode,
     required String invitationCode,
     required String displayName,
-    required String phone,
+    required String? phone,
     required String password,
     required String acceptTermsVersion,
     String via = 'link',
+    String? otpRequestId,
+    String? otpCode,
   }) => _guard(
     () async => parseAccountSessionResponse(
       await _anon.publicCall('POST', '$_base/account/register', data: {
         'tenantCode': tenantCode,
         'invitationCode': invitationCode,
         'displayName': displayName.trim(),
-        'phone': connectAccountPhone(phone),
+        if (phone != null) 'phone': connectAccountPhone(phone),
         'password': password,
         'acceptTermsVersion': acceptTermsVersion,
         'via': via,
         'platform': _platformName(),
+        if (otpRequestId != null) 'otpRequestId': otpRequestId,
+        if (otpCode != null) 'otpCode': otpCode.trim(),
       }),
     ),
   );
+
+  @override
+  Future<ConnectInvitePhoneCheck> invitePhone({required String tenantCode, required String invitationCode, String? phone}) => _guard(() async {
+    final j = asMap(await _anon.publicCall('POST', '$_base/account/invite/phone', data: {
+      'tenantCode': tenantCode,
+      'invitationCode': invitationCode,
+      if (phone != null) 'phone': connectAccountPhone(phone),
+    }));
+    return ConnectInvitePhoneCheck(
+      phoneMasked: str(j['phoneMasked']) ?? '',
+      fixed: j['fixed'] == true,
+      hasAccount: j['hasAccount'] == true,
+      otpRequired: j['otpRequired'] == true,
+      canReset: j['canReset'] == true,
+    );
+  });
+
+  @override
+  Future<ConnectAccountAuthResult> inviteLogin({required String tenantCode, required String invitationCode, String? phone, required String password, String via = 'link'}) => _guard(
+    () async => parseAccountSessionResponse(
+      await _anon.publicCall('POST', '$_base/account/invite/login', data: {
+        'tenantCode': tenantCode,
+        'invitationCode': invitationCode,
+        if (phone != null) 'phone': connectAccountPhone(phone),
+        'password': password,
+        'via': via,
+        'platform': _platformName(),
+      }),
+    ),
+    login: true,
+  );
+
+  @override
+  Future<ConnectAccountAuthResult> inviteResetPassword({required String tenantCode, required String invitationCode, required String newPassword}) => _guard(
+    () async => parseAccountSessionResponse(
+      await _anon.publicCall('POST', '$_base/account/invite/reset-password', data: {
+        'tenantCode': tenantCode,
+        'invitationCode': invitationCode,
+        'newPassword': newPassword,
+        'platform': _platformName(),
+      }),
+    ),
+  );
+
+  @override
+  Future<String> requestInviteOtp({required String tenantCode, required String invitationCode, String? phone}) => _guard(() async {
+    final j = asMap(await _anon.publicCall('POST', '$_base/auth/otp/request', data: {
+      'tenantCode': tenantCode,
+      'invitationCode': invitationCode,
+      if (phone != null) 'phone': connectAccountPhone(phone),
+    }));
+    final id = str(j['requestId']);
+    if (id == null) throw const ConnectAccountException(ConnectAccountError.unavailable);
+    return id;
+  });
 
   @override
   Future<ConnectAccountTerms> currentTerms() => _guard(() async => parseAccountTerms(await _anon.publicCall('GET', '$_base/account/terms/current')));
@@ -362,6 +429,16 @@ class MockConnectAccountApi implements ConnectAccountApi {
   /// `tenantCode|accountId` của tài khoản khách doanh nghiệp đã nối với một tài khoản chung (claim / đăng ký / liên kết).
   final Map<String, String> linkedCompanyAccounts = {};
 
+  /// Lời mời cá nhân gắn sẵn số (mã mời → +84…): dùng chung với trang mời của [backend].
+  Map<String, String> get invitePhones => backend.invitePhones;
+
+  /// Lời mời "link vào lại" cho đúng tài khoản (mã mời → id tài khoản): "Quên mật khẩu" đặt lại được.
+  final Map<String, String> resetInvites = {};
+
+  /// Bật OTP giả (nền tảng bật Zalo OA): đăng ký phải kèm mã [otpCodeForTest].
+  bool otpRequired = false;
+  static const String otpCodeForTest = '123456';
+
   /// Mã ngắn → đường dẫn cổng.
   final Map<String, String> shortCodes = {'ABC-7K2Q': '/demo/moi/KH-ANH'};
   String termsVersion = '2026-12-23';
@@ -434,16 +511,22 @@ class MockConnectAccountApi implements ConnectAccountApi {
     required String tenantCode,
     required String invitationCode,
     required String displayName,
-    required String phone,
+    required String? phone,
     required String password,
     required String acceptTermsVersion,
     String via = 'link',
+    String? otpRequestId,
+    String? otpCode,
   }) async {
     calls.add('register');
-    final p = connectPhoneE164(phone);
+    final fixed = invitePhones[invitationCode];
+    final typed = phone == null ? null : connectPhoneE164(phone);
+    if (fixed != null && typed != null && typed != fixed) throw const ConnectAccountException(ConnectAccountError.invitePhoneMismatch);
+    final p = fixed ?? typed;
     if (p == null || password.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
     if (accounts.containsKey(p)) throw const ConnectAccountException(ConnectAccountError.phoneTaken);
     if (acceptTermsVersion != termsVersion) throw const ConnectAccountException(ConnectAccountError.termsOutdated);
+    if (otpRequired && (otpRequestId == null || otpCode?.trim() != otpCodeForTest)) throw const ConnectAccountException(ConnectAccountError.otpRequired);
     CustomerSession joined;
     try {
       joined = await MockConnectAuthRepository(backend).startWithInvite(tenantCode: tenantCode, inviteCode: invitationCode, displayName: displayName);
@@ -455,6 +538,76 @@ class MockConnectAccountApi implements ConnectAccountApi {
     linkedCompanyAccounts['${joined.tenantCode}|${joined.accountId}'] = a.id;
     return _result(a, company: joined.copyWith(viaAccount: true, joinedConversationId: joined.joinedConversationId));
   }
+
+
+  void _checkInvite(String tenantCode, String invitationCode) {
+    final code = tenantCode.toLowerCase();
+    final isOrg = invitationCode == 'ORG1';
+    if (backend.tenants[code] == null || (!isOrg && backend.inviteTenant[invitationCode] != code)) throw const ConnectAccountException(ConnectAccountError.inviteInvalid);
+  }
+
+  String _phoneFor(String invitationCode, String? phone) {
+    final fixed = invitePhones[invitationCode];
+    final typed = phone == null ? null : connectPhoneE164(phone);
+    if (fixed != null) {
+      if (typed != null && typed != fixed) throw const ConnectAccountException(ConnectAccountError.invitePhoneMismatch);
+      return fixed;
+    }
+    if (typed == null) throw const ConnectAccountException(ConnectAccountError.invalid);
+    return typed;
+  }
+
+  @override
+  Future<ConnectInvitePhoneCheck> invitePhone({required String tenantCode, required String invitationCode, String? phone}) => _run('invitePhone', () {
+    _checkInvite(tenantCode, invitationCode);
+    final p = _phoneFor(invitationCode, phone);
+    final a = accounts[p];
+    return ConnectInvitePhoneCheck(
+      phoneMasked: connectMaskPhone(p),
+      fixed: invitePhones.containsKey(invitationCode),
+      hasAccount: a != null,
+      otpRequired: a == null && otpRequired,
+      canReset: a != null && resetInvites[invitationCode] == a.id,
+    );
+  });
+
+  @override
+  Future<ConnectAccountAuthResult> inviteLogin({required String tenantCode, required String invitationCode, String? phone, required String password, String via = 'link'}) async {
+    final a = await _run('inviteLogin', () {
+      _checkInvite(tenantCode, invitationCode);
+      return _check(_phoneFor(invitationCode, phone), password);
+    });
+    final code = tenantCode.toLowerCase();
+    a.companies.add(code);
+    final t = backend.tenant(code);
+    final direct = t.conversations.values.where((c) => !c.isGroup).map((c) => c.id).firstOrNull;
+    return _result(a, company: _companySession(a, code, joined: direct));
+  }
+
+  @override
+  Future<ConnectAccountAuthResult> inviteResetPassword({required String tenantCode, required String invitationCode, required String newPassword}) async {
+    final a = await _run('inviteReset', () {
+      _checkInvite(tenantCode, invitationCode);
+      final id = resetInvites[invitationCode];
+      final a = id == null ? null : accounts.values.where((x) => x.id == id).firstOrNull;
+      if (a == null) throw const ConnectAccountException(ConnectAccountError.resetNotAllowed);
+      if (newPassword.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
+      a.password = newPassword;
+      revokeAll(a.id);
+      resetInvites.remove(invitationCode);
+      return a;
+    });
+    final code = tenantCode.toLowerCase();
+    a.companies.add(code);
+    return _result(a, company: _companySession(a, code));
+  }
+
+  @override
+  Future<String> requestInviteOtp({required String tenantCode, required String invitationCode, String? phone}) => _run('inviteOtp', () {
+    _checkInvite(tenantCode, invitationCode);
+    _phoneFor(invitationCode, phone);
+    return 'otp-${++_n}';
+  });
 
   @override
   Future<ConnectAccountTerms> currentTerms() => _run(

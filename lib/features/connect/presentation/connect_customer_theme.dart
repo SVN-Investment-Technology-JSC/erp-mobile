@@ -167,8 +167,11 @@ class ConnectAccountTicks extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final t in ['connect.account.auth.tick_prefill'.tr(), 'connect.account.auth.tick_biometric'.tr(), 'connect.account.auth.tick_scope'.tr()])
-            Padding(padding: const EdgeInsets.only(bottom: 2), child: Text('✔ $t', style: ConnectCustomerTheme.mutedStyle)),
+          for (final t in ['connect.account.auth.tick_prefill'.tr(), 'connect.account.auth.tick_password'.tr(), 'connect.account.auth.tick_biometric'.tr(), 'connect.account.auth.tick_scope'.tr()])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(children: [const Icon(LucideIcons.check, size: 14, color: ConnectCustomerTheme.success), const SizedBox(width: 6), Expanded(child: Text(t, style: ConnectCustomerTheme.mutedStyle))]),
+            ),
         ],
       ),
     );
@@ -324,6 +327,14 @@ String? connectPasswordFormProblem({required String phone, required String passw
   return null;
 }
 
+/// Đặt mật khẩu mới (trang mời, đặt lại): đủ độ dài, nhập lại khớp, (đăng ký) đã đồng ý thoả thuận. null = hợp lệ.
+String? connectNewPasswordProblem({required String password, required String confirm, bool? terms}) {
+  if (password.length < kConnectPasswordMinLength || password.length > kConnectPasswordMaxLength) return 'connect.account.auth.password_short'.tr();
+  if (confirm != password) return 'connect.account.auth.password_mismatch'.tr();
+  if (terms == false) return 'connect.account.auth.need_terms'.tr();
+  return null;
+}
+
 /// Câu lỗi cho người dùng (đã dịch).
 String connectAccountErrorText(Object error) {
   if (error is! ConnectAccountException) return 'connect.login.error.unavailable'.tr();
@@ -342,6 +353,10 @@ String connectAccountErrorText(Object error) {
     ConnectAccountError.unavailable => 'connect.login.error.unavailable'.tr(),
     ConnectAccountError.sessionExpired => 'connect.account.auth.expired'.tr(),
     ConnectAccountError.staffSession => 'connect.login.error.staff_session'.tr(),
+    ConnectAccountError.accountRequired => 'connect.account.auth.account_required'.tr(),
+    ConnectAccountError.invitePhoneMismatch => 'connect.account.auth.phone_mismatch'.tr(),
+    ConnectAccountError.otpRequired => 'connect.account.auth.otp_needed'.tr(),
+    ConnectAccountError.resetNotAllowed => 'connect.account.auth.reset_not_allowed'.tr(),
   };
 }
 

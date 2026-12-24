@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_account_api.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 import 'package:power_quality_analysis/features/connect/presentation/customer/cx_theme.dart';
@@ -19,7 +20,7 @@ void main() {
   connectTestSetUpAll();
   tearDown(() => ConnectScanners.scanner = const PasteConnectQrScanner());
 
-  testWidgets('link mời: tên điền sẵn -> "Bắt đầu" -> vào chat ngay, KHÔNG OTP; link cá nhân dùng một lần, link chung dùng lại', (tester) async {
+  testWidgets('link mời: xác nhận số -> đặt mật khẩu (2 lần) + thoả thuận -> mới vào chat; KHÔNG còn "vào nhanh"; link cá nhân dùng một lần, link chung dùng lại', (tester) async {
     final backend = await setUpConnectEnv();
     await setScreen(tester, width: 360, height: 800);
     final auth = TestAuth();
@@ -29,40 +30,124 @@ void main() {
     expect(find.byKey(const Key('inviteTenantName')), findsOneWidget);
     expect(find.text('Công ty Demo mời bạn tham gia kênh làm việc'), findsOneWidget, reason: 'màn 1: tên đã có "Công ty" thì không lặp');
     expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
-    await openGuestStep(tester);
-    expect(tester.widget<TextField>(find.byKey(const Key('inviteNameField'))).controller!.text, 'Anh Khách');
+    await tester.tap(find.byKey(const Key('inviteContinue')));
+    await settle(tester);
+    expect(find.byKey(const Key('invitePhoneStep')), findsOneWidget, reason: 'bước đầu là xác nhận số điện thoại');
+    expect(find.byKey(const Key('inviteGuestLink')), findsNothing, reason: 'đã bỏ "Vào nhanh không cần tài khoản"');
+    expect(find.byKey(const Key('inviteStart')), findsNothing);
+    expect(find.byKey(const Key('regSubmit')), findsNothing, reason: 'chưa xác nhận số thì chưa có bước mật khẩu');
 
-    await tester.tap(find.byKey(const Key('inviteStart')));
-    await settle(tester, frames: 12);
+    // Số chưa có tài khoản → bước đặt mật khẩu; chưa đặt xong thì KHÔNG vào chat.
+    await tester.enterText(find.descendant(of: find.byKey(const Key('invitePhone')), matching: find.byType(TextField), matchRoot: true), '0901234567');
+    await tester.tap(find.byKey(const Key('invitePhoneSubmit')));
+    await settle(tester);
+    expect(find.byKey(const Key('inviteVerify')), findsOneWidget);
+    expect(find.byKey(const Key('regName')), findsNothing, reason: 'tên điền sẵn từ lời mời');
+    await tester.ensureVisible(find.byKey(const Key('regSubmit')));
+    await tester.tap(find.byKey(const Key('regSubmit')));
+    await settle(tester);
+    expect(find.byKey(const Key('inviteError')), findsOneWidget, reason: 'phải đặt mật khẩu trước');
+    expect(auth.isCustomerSession, isFalse);
+    expect(find.byType(ChatThreadScreen), findsNothing);
+
+    await tester.enterText(find.descendant(of: find.byKey(const Key('regPassword')), matching: find.byType(TextField), matchRoot: true), 'matkhau123');
+    await tester.enterText(find.descendant(of: find.byKey(const Key('regConfirm')), matching: find.byType(TextField), matchRoot: true), 'matkhau123');
+    await tester.ensureVisible(find.byKey(const Key('accountTerms')));
+    await tester.tap(find.byKey(const Key('accountTerms')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('regSubmit')));
+    await settle(tester, frames: 14);
     expect(find.byType(CustomerShell, skipOffstage: false), findsOneWidget);
-    expect(find.byType(ChatThreadScreen), findsOneWidget, reason: 'Bắt đầu là vào thẳng cuộc trò chuyện');
+    expect(find.byType(ChatThreadScreen), findsOneWidget, reason: 'xong hết mới vào thẳng cuộc trò chuyện');
     expect(find.text('Nguyễn Văn An'), findsWidgets, reason: 'đầu khung chat là tên nhân viên');
     expect(auth.isCustomerSession, isTrue);
     expect(auth.customerSession!.tenantCode, 'demo');
-    expect(backend.calls.where((c) => c.contains('Otp') || c.contains('Login') || c.contains('Verify')), isEmpty, reason: 'không có bước OTP');
+    expect(auth.customerAccount, isNotNull, reason: 'phiên tài khoản được lưu để lần sau tự đăng nhập');
+    expect(backend.calls.where((c) => c.contains('Otp') || c.contains('Verify')), isEmpty, reason: 'OTP đang tắt: không có bước mã');
 
-    // Dùng lại link cá nhân đã dùng: lỗi chung (chống dò), không có thẻ mới.
+    // Dùng lại link cá nhân đã dùng (máy khác, số khác): lỗi chung, không có thẻ mới.
     final auth2 = TestAuth();
     await tester.pumpWidget(wrapApp(auth: auth2, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
     await settle(tester);
-    await openGuestStep(tester);
-    await tester.tap(find.byKey(const Key('inviteStart')));
-    await settle(tester);
+    await enterInviteAsNewAccount(tester, phone: '0911222333');
     expect(find.byKey(const Key('inviteError')), findsOneWidget);
     expect(auth2.isCustomerSession, isFalse);
 
-    // Link chung của doanh nghiệp: tự gõ tên, dùng được nhiều lần.
+    // Link chung của doanh nghiệp: tự gõ tên, dùng được nhiều lần (mỗi người một tài khoản).
     for (var i = 0; i < 2; i++) {
       final a = TestAuth();
       await tester.pumpWidget(wrapApp(auth: a, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'ORG1')));
       await settle(tester);
-      await openGuestStep(tester);
-      await tester.enterText(find.byKey(const Key('inviteNameField')), 'Khách $i');
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('inviteStart')));
-      await settle(tester);
+      await enterInviteAsNewAccount(tester, name: 'Khách $i');
       expect(a.isCustomerSession, isTrue);
+      expect(a.customerAccount, isNotNull);
     }
+  });
+
+  testWidgets('link mời, số ĐÃ có tài khoản: nhập mật khẩu (sai -> lỗi chung) -> vào chat; lần sau mở link là vào thẳng không hỏi gì', (tester) async {
+    await setUpConnectEnv();
+    await setScreen(tester, width: 360, height: 800);
+    final api = ConnectAccountApis.current as MockConnectAccountApi;
+    api.createAccount(phone: '0901234567', password: 'matkhau123', displayName: 'Anh Khách').companies.add('abc');
+    final auth = TestAuth();
+    await tester.pumpWidget(wrapApp(auth: auth, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'ORG1')));
+    await settle(tester);
+    await openPasswordStep(tester, phone: '0901234567');
+    expect(find.byKey(const Key('inviteLogin')), findsOneWidget);
+    expect(find.byKey(const Key('regConfirm')), findsNothing, reason: 'số có tài khoản: chỉ nhập mật khẩu');
+    await tester.enterText(find.descendant(of: find.byKey(const Key('linkPassword')), matching: find.byType(TextField), matchRoot: true), 'sai-mat-khau');
+    await tester.tap(find.byKey(const Key('linkSubmit')));
+    await settle(tester);
+    expect(find.text('Số điện thoại hoặc mật khẩu không đúng.'), findsOneWidget);
+    expect(auth.isCustomerSession, isFalse);
+    await tester.tap(find.byKey(const Key('inviteForgot')));
+    await settle(tester);
+    expect(find.byKey(const Key('inviteForgotHint')), findsOneWidget, reason: 'link chung: không đặt lại được, hướng dẫn xin link vào lại');
+    await tester.enterText(find.descendant(of: find.byKey(const Key('linkPassword')), matching: find.byType(TextField), matchRoot: true), 'matkhau123');
+    await tester.tap(find.byKey(const Key('linkSubmit')));
+    await settle(tester, frames: 14);
+    expect(api.calls, contains('inviteLogin'));
+    expect(auth.customerSession!.tenantCode, 'demo');
+    expect(auth.customerAccount, isNotNull);
+
+    // Lần sau mở link (máy đã nhớ đăng nhập): áp lời mời và vào thẳng, không qua bước số/mật khẩu.
+    api.calls.clear();
+    await tester.pumpWidget(wrapApp(auth: auth, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'ORG1')));
+    await settle(tester, frames: 14);
+    expect(api.calls, contains('link'));
+    expect(api.calls, isNot(contains('invitePhone')));
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
+  });
+
+  testWidgets('link cá nhân gắn sẵn số: điền sẵn dạng che, không đổi được; "Quên mật khẩu" bằng link vào lại -> đặt mật khẩu mới -> vào chat', (tester) async {
+    final backend = await setUpConnectEnv();
+    await setScreen(tester, width: 360, height: 800);
+    final api = ConnectAccountApis.current as MockConnectAccountApi;
+    final acct = api.createAccount(phone: '0901234567', password: 'matkhau-cu-1', displayName: 'Anh Khách');
+    backend.invitePhones['ORG1'] = '+84901234567';
+    api.resetInvites['ORG1'] = acct.id;
+    final auth = TestAuth();
+    await tester.pumpWidget(wrapApp(auth: auth, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'ORG1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('inviteContinue')));
+    await settle(tester);
+    expect(find.byKey(const Key('invitePhone')), findsNothing, reason: 'không cho gõ số khác');
+    final fixed = tester.widget<TextField>(find.byKey(const Key('invitePhoneFixed')));
+    expect(fixed.readOnly, isTrue);
+    expect(fixed.controller!.text, '090••••567');
+    await tester.tap(find.byKey(const Key('invitePhoneSubmit')));
+    await settle(tester);
+    expect(find.byKey(const Key('inviteChangePhone')), findsNothing);
+    await tester.tap(find.byKey(const Key('inviteForgot')));
+    await settle(tester);
+    expect(find.byKey(const Key('inviteReset')), findsOneWidget);
+    await tester.enterText(find.descendant(of: find.byKey(const Key('resetPassword')), matching: find.byType(TextField), matchRoot: true), 'matkhau-moi-1');
+    await tester.enterText(find.descendant(of: find.byKey(const Key('resetConfirm')), matching: find.byType(TextField), matchRoot: true), 'matkhau-moi-1');
+    await tester.tap(find.byKey(const Key('resetSubmit')));
+    await settle(tester, frames: 14);
+    expect(acct.password, 'matkhau-moi-1');
+    expect(auth.customerSession!.tenantCode, 'demo');
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
   });
 
   testWidgets('link mời sai/hết hạn: một thông báo chung', (tester) async {
@@ -71,7 +156,7 @@ void main() {
     await tester.pumpWidget(wrapApp(auth: TestAuth(), home: const InviteStartScreen(tenantCode: 'khong-co', inviteCode: 'x')));
     await settle(tester);
     expect(find.byKey(const Key('inviteInvalid')), findsOneWidget);
-    expect(find.byKey(const Key('inviteStart')), findsNothing);
+    expect(find.byKey(const Key('inviteContinue')), findsNothing);
   });
 
   testWidgets('màn vào khi không có link: quét/dán link mời, QR từ thiết bị khác; nút OTP bằng số đã ẩn (khách đăng nhập ở màn chung)', (tester) async {

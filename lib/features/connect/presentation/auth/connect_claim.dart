@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -10,17 +9,18 @@ import '../../domain/connect_models.dart';
 import '../connect_customer_theme.dart';
 import 'connect_biometric_offer.dart';
 
-/// Lời nhắc ở đầu danh sách tin nhắn (thay lời nhắc "đặt mật khẩu" cũ, như `ClaimPrompt` của web): khách vào bằng link, doanh nghiệp đó chưa
-/// gắn tài khoản (`GET me` → `hasAccount: false`) → "Tạo tài khoản để lần sau đăng nhập bằng số điện thoại". "Để sau" nhớ theo doanh nghiệp + tài khoản.
+/// Cổng "Đặt mật khẩu để tiếp tục" (như `ClaimGate` của web): khách vào nhanh bằng link KIỂU CŨ, doanh nghiệp đang mở chưa gắn tài khoản
+/// (`GET me` → `hasAccount: false`). Máy chủ đã chặn chat của phiên này (403 `account_required`), nên thay danh sách bằng màn bắt tạo tài khoản
+/// (số + mật khẩu) — `account/claim` giữ NGUYÊN khách và hội thoại cũ ở doanh nghiệp này. Không còn "Để sau".
 class ConnectClaimBanner extends StatefulWidget {
-  const ConnectClaimBanner({super.key, this.service});
+  const ConnectClaimBanner({super.key, required this.child, this.service});
 
+  /// Nội dung bình thường (danh sách tin nhắn) khi không cần nhận tài khoản.
+  final Widget child;
   final ConnectAccountService? service;
 
   /// Tắt trong test các luồng khác (bật lại ở test riêng).
   static bool enabled = true;
-
-  static String laterKey(CustomerSession s) => 'connect_claim_later:${s.tenantCode}:${s.accountId}';
 
   @override
   State<ConnectClaimBanner> createState() => _ConnectClaimBannerState();
@@ -49,12 +49,12 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
     super.dispose();
   }
 
-  /// Thẻ vào nhanh (không phải thẻ tài khoản) cần nhắc: ưu tiên doanh nghiệp đang mở.
+  /// Doanh nghiệp đang mở bằng thẻ vào nhanh (không phải thẻ tài khoản).
   CustomerSession? _candidate(AuthProvider auth) {
-    final guests = auth.customerWallet.where((s) => !s.viaAccount).toList();
-    if (guests.isEmpty) return null;
     final active = auth.customerSession;
-    return guests.firstWhere((s) => s.tenantCode == active?.tenantCode, orElse: () => guests.first);
+    if (active != null) return active.viaAccount ? null : active;
+    final guests = auth.customerWallet.where((s) => !s.viaAccount).toList();
+    return guests.isEmpty ? null : guests.first;
   }
 
   Future<void> _check() async {
@@ -68,27 +68,12 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
       if (mounted && _show) setState(() => _show = false);
       return;
     }
-    try {
-      if ((await SharedPreferences.getInstance()).getBool(ConnectClaimBanner.laterKey(s)) == true) {
-        if (mounted) setState(() => _show = false);
-        return;
-      }
-    } catch (_) {}
     final has = await (widget.service ?? ConnectAccountService(auth: auth)).companyHasAccount(s);
     if (!mounted || _checkedKey != key) return;
     setState(() {
       _target = s;
       _show = has == false;
     });
-  }
-
-  Future<void> _later() async {
-    final s = _target;
-    setState(() => _show = false);
-    if (s == null) return;
-    try {
-      await (await SharedPreferences.getInstance()).setBool(ConnectClaimBanner.laterKey(s), true);
-    } catch (_) {}
   }
 
   Future<void> _open() async {
@@ -103,45 +88,32 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_show) return const SizedBox.shrink();
-    return Container(
-      key: const Key('claimBanner'),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
-      decoration: BoxDecoration(
-        color: ConnectCustomerTheme.cardBg,
-        border: Border.all(color: ConnectCustomerTheme.cardBorder),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('connect.account.claim.prompt'.tr(), style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.35)),
-          Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              TextButton(
-                key: const Key('claimLater'),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 44), foregroundColor: ConnectCustomerTheme.muted),
-                onPressed: _later,
-                child: Text('connect.account.claim.later'.tr()),
-              ),
-              const SizedBox(width: 4),
-              FilledButton(
-                key: const Key('claimOpen'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: ConnectCustomerTheme.primary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(48, 40),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ConnectCustomerTheme.radius)),
-                ),
-                onPressed: _open,
-                child: Text('connect.account.claim.create'.tr()),
-              ),
-            ],
-          ),
-        ],
+    if (!_show) return widget.child;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Container(
+        key: const Key('claimBanner'),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+        decoration: BoxDecoration(
+          color: ConnectCustomerTheme.cardBg,
+          border: Border.all(color: ConnectCustomerTheme.cardBorder),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('connect.account.claim.required_title'.tr(), style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 16, fontWeight: FontWeight.w700, height: 1.35)),
+            const SizedBox(height: 6),
+            Text('connect.account.claim.required_hint'.tr(), style: ConnectCustomerTheme.mutedStyle),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('claimOpen'),
+              style: ConnectCustomerTheme.primaryButton(),
+              onPressed: _open,
+              child: Text('connect.account.claim.create'.tr()),
+            ),
+          ],
+        ),
       ),
     );
   }

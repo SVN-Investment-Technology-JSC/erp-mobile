@@ -220,6 +220,26 @@ class ConnectAccountAuthResult {
   final CustomerSession? companySession;
 }
 
+/// POST `account/invite/phone` — bước "Xác nhận số điện thoại" của trang mời.
+class ConnectInvitePhoneCheck {
+  const ConnectInvitePhoneCheck({required this.phoneMasked, this.fixed = false, this.hasAccount = false, this.otpRequired = false, this.canReset = false});
+
+  /// Số sẽ dùng, dạng che.
+  final String phoneMasked;
+
+  /// Lời mời cá nhân gắn sẵn số: khách chỉ xác nhận, không đổi được (gửi máy chủ không kèm số).
+  final bool fixed;
+
+  /// Số đã có tài khoản → nhập mật khẩu; chưa → đặt mật khẩu.
+  final bool hasAccount;
+
+  /// Nền tảng bật OTP (Zalo OA): phải nhập mã khi đăng ký.
+  final bool otpRequired;
+
+  /// Link do doanh nghiệp cấp cho đúng tài khoản này: "Quên mật khẩu" đặt lại ngay được.
+  final bool canReset;
+}
+
 /// GET `account/me`.
 class ConnectAccountMe {
   const ConnectAccountMe({required this.profile, this.companies = const [], this.terms, this.canResetPasswordWithoutCurrent = false, this.personalEnabled = false});
@@ -266,6 +286,18 @@ enum ConnectAccountError {
 
   /// Máy đang đăng nhập nhân viên (một máy một phiên).
   staffSession,
+
+  /// 403 `account_required`: phiên doanh nghiệp chưa có tài khoản (vào nhanh kiểu cũ) / lối vào nhanh đã bỏ — phải đặt mật khẩu.
+  accountRequired,
+
+  /// 409 `invite_phone_mismatch`: lời mời cá nhân gắn sẵn số khác.
+  invitePhoneMismatch,
+
+  /// 400 `otp_required`: nền tảng bật OTP, thiếu mã.
+  otpRequired,
+
+  /// 403 `reset_not_allowed`: link này không đặt lại mật khẩu được.
+  resetNotAllowed,
 }
 
 class ConnectAccountException implements Exception {
@@ -286,15 +318,30 @@ abstract class ConnectAccountApi {
   // ---- công khai
   Future<ConnectAccountAuthResult> login({required String phone, required String password});
 
+  /// [phone] null: lời mời gắn sẵn số (máy chủ dùng số của lời mời). [otpRequestId]/[otpCode]: khi nền tảng bật OTP.
   Future<ConnectAccountAuthResult> register({
     required String tenantCode,
     required String invitationCode,
     required String displayName,
-    required String phone,
+    required String? phone,
     required String password,
     required String acceptTermsVersion,
     String via = 'link',
+    String? otpRequestId,
+    String? otpCode,
   });
+
+  /// `POST account/invite/phone` (công khai): số có tài khoản chưa / lời mời gắn sẵn số / cần OTP / đặt lại mật khẩu được không.
+  Future<ConnectInvitePhoneCheck> invitePhone({required String tenantCode, required String invitationCode, String? phone});
+
+  /// `POST account/invite/login` (công khai): đúng mật khẩu → phiên tài khoản + áp lời mời (`companySession`). Sai gì cũng [ConnectAccountError.invalidCredentials].
+  Future<ConnectAccountAuthResult> inviteLogin({required String tenantCode, required String invitationCode, String? phone, required String password, String via = 'link'});
+
+  /// `POST account/invite/reset-password` (công khai): "Quên mật khẩu" bằng link doanh nghiệp cấp cho đúng tài khoản.
+  Future<ConnectAccountAuthResult> inviteResetPassword({required String tenantCode, required String invitationCode, required String newPassword});
+
+  /// `POST auth/otp/request` cho bước xác nhận số (nền tảng bật OTP). Trả `requestId`.
+  Future<String> requestInviteOtp({required String tenantCode, required String invitationCode, String? phone});
 
   Future<ConnectAccountTerms> currentTerms();
 

@@ -79,6 +79,7 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
     return ConnectInvitePreview(
       tenant: ConnectTenant(code: (str(j['tenantCode']) ?? tenantCode).toLowerCase(), name: str(j['tenantName']) ?? tenantCode, logoUrl: str(j['logoUrl']) ?? str(j['tenantLogoUrl'])),
       inviteeName: str(inv?['inviteeName']),
+      phoneMasked: str(inv?['phoneMasked']),
       inviterName: str(inv?['inviterName']) ?? str(asMap(inv?['inviter'])['name']) ?? str(asMap(inv?['inviter'])['displayName']),
       inviterTitle: str(inv?['inviterTitle']) ?? str(inv?['inviterUnit']) ?? str(asMap(inv?['inviter'])['title']) ?? str(asMap(inv?['inviter'])['unit']),
       captchaRequired: str(j['captchaSiteKey']) != null,
@@ -91,6 +92,8 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
     );
   });
 
+  /// `guest/start` ĐÃ BỎ ở máy chủ (24/12: luôn 403 `account_required`); app không còn gọi — trang mời dùng `ConnectAccountService` (số + mật khẩu).
+  /// Giữ hàm cho hợp đồng [ConnectAuthRepository] (bản giả dùng để dựng khách trong kiểm thử).
   @override
   Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName, String? via}) => _auth(() async {
     final j = await client.publicCall('POST', '/api/connect/v1/guest/start', data: {

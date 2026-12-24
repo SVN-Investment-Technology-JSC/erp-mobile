@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_account_service.dart';
 import '../../data/connect_services.dart';
-import '../../data/connect_workspace_actions.dart';
+import '../../data/connect_biometric.dart';
 import '../../domain/connect_account.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
@@ -16,24 +15,24 @@ import '../connect_customer_theme.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
 import 'connect_biometric_offer.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-enum _Step { invite, verify, login, guest }
+enum _Step { invite, phone, login, create, reset }
 
-/// Mở link / quét QR / nhập mã mời: mẫu màn 1 "Nhận QR mời & kích hoạt" và màn 2 "Đăng nhập / Xác thực" (không OTP), màu xanh của phía khách.
+/// Mở link / quét QR / nhập mã mời (mọi loại lời mời doanh nghiệp: link cá nhân, link chung/QR, nhóm, mời đồng nghiệp, mã gõ tay), màu xanh của phía khách.
 ///
-/// 1. Màn mời: "Công ty «X» mời bạn tham gia kênh làm việc" (nhóm: "…tham gia nhóm «Y»"), người mời, hạn ("hết hạn sau 7 ngày, dùng 1 lần"),
-///    "Nhập mã mời: ABC-7K2Q", "Mã mời gắn sẵn với khách hàng trong ERP (KH0123 – Cty Minh Phát)", nút "Tiếp tục".
-/// 2. "Chào mừng «tên»" — "Xác minh để vào kênh:" tên (khi lời mời chưa điền sẵn), số điện thoại, mật khẩu + nhập lại, đồng ý Thoả thuận ứng
-///    dụng, ba dòng ✔ → `account/register`. Số đã có tài khoản (409 `phone_taken`) → "Đăng nhập để liên kết" (`account/login` + `account/link`).
-///    Đã đăng nhập tài khoản trên máy → "Vào kênh" (`account/link`). Vẫn còn "Vào nhanh không cần tài khoản" (`guest/start`).
+/// 1. Màn mời: "Công ty «X» mời bạn tham gia kênh làm việc" (nhóm: "…tham gia nhóm «Y»"), người mời, hạn, mã mời, khách hàng CRM, nút "Tiếp tục".
+/// 2. Máy ĐÃ đăng nhập tài khoản (phiên lưu an toàn; khoá vân tay/Face ID thì mở khoá trước): áp lời mời (`account/link`) và vào thẳng chat.
+/// 3. Chưa đăng nhập: "Xác nhận số điện thoại" (lời mời gắn sẵn số: điền sẵn dạng che, không đổi được) → `account/invite/phone`:
+///    - số đã có tài khoản: nhập mật khẩu (`account/invite/login`, áp lời mời luôn); "Quên mật khẩu" đặt lại khi link do doanh nghiệp cấp cho đúng tài khoản;
+///    - số chưa có: đặt mật khẩu 2 lần + tên (điền sẵn) + đồng ý Thoả thuận (+ mã OTP khi nền tảng bật) → `account/register`.
+///    Xong mới vào chat. Không còn đường "vào nhanh không cần tài khoản".
 class InviteStartScreen extends StatefulWidget {
   const InviteStartScreen({super.key, required this.tenantCode, this.inviteCode, this.via});
 
   final String tenantCode;
   final String? inviteCode;
 
-  /// Lối vào gửi kèm `guest/start` để lưu vết người mời: `qr` (link có `?v=qr`), `code` (gõ mã tay), null = link.
+  /// Lối vào để lưu vết người mời: `qr` (link có `?v=qr`), `code` (gõ mã tay), null = link.
   final String? via;
 
   @override
@@ -45,19 +44,27 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
   final _phoneCtl = TextEditingController();
   final _passwordCtl = TextEditingController();
   final _confirmCtl = TextEditingController();
+  final _otpCtl = TextEditingController();
   ConnectInvitePreview? _preview;
   ConnectAccountTerms? _terms;
+  ConnectInvitePhoneCheck? _checked;
+  String? _otpRequestId;
   _Step _step = _Step.invite;
   bool _loading = true;
   bool _invalid = false;
   bool _busy = false;
   bool _agree = false;
-  bool _phoneTaken = false;
+  bool _forgot = false;
+  bool _autoTried = false;
   String? _error;
   String? _notice;
 
   String get _code => widget.inviteCode ?? '';
   ConnectAccountService _service() => ConnectAccountService(auth: context.read<AuthProvider>());
+
+  /// Lời mời gắn sẵn số: không gửi số (máy chủ dùng số của lời mời).
+  bool get _fixedPhone => (_preview?.phoneMasked ?? '').isNotEmpty || _checked?.fixed == true;
+  String? get _phoneParam => _fixedPhone ? null : _phoneCtl.text;
 
   @override
   void initState() {
@@ -71,6 +78,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     _phoneCtl.dispose();
     _passwordCtl.dispose();
     _confirmCtl.dispose();
+    _otpCtl.dispose();
     super.dispose();
   }
 
@@ -83,17 +91,25 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
         _preview = p;
         _loading = false;
         if (_nameCtl.text.isEmpty) {
-          final known = context.read<AuthProvider>().customerWallet.map((s) => s.displayName).where((n) => n.trim().isNotEmpty).firstOrNull;
-          final name = (p.inviteeName ?? '').trim().isNotEmpty ? p.inviteeName! : (known ?? '');
+          final name = (p.inviteeName ?? '').trim();
           if (name.isNotEmpty) _nameCtl.text = name;
         }
         final phone = (p.phone ?? '').trim();
-        if (_phoneCtl.text.isEmpty && phone.isNotEmpty) _phoneCtl.text = connectPhoneLabel(phone);
+        if (_phoneCtl.text.isEmpty && phone.isNotEmpty && (p.phoneMasked ?? '').isEmpty) _phoneCtl.text = connectPhoneLabel(phone);
       });
+      _autoLink();
     } catch (_) {
       // Mã sai / hết hạn / đã dùng: một thông báo chung (chống dò).
       if (mounted) setState(() { _loading = false; _invalid = true; });
     }
+  }
+
+  /// Máy đã đăng nhập tài khoản (không khoá sinh trắc học): áp lời mời và vào thẳng chat, không hỏi gì.
+  void _autoLink() {
+    if (_autoTried || !mounted) return;
+    _autoTried = true;
+    final account = context.read<AuthProvider>().customerAccount;
+    if (account != null && !account.locked) _link();
   }
 
   Future<void> _loadTerms() async {
@@ -109,8 +125,11 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     setState(() {
       _step = step;
       _error = null;
+      _forgot = false;
+      _passwordCtl.clear();
+      _confirmCtl.clear();
     });
-    if (step == _Step.verify) _loadTerms();
+    if (step == _Step.create) _loadTerms();
   }
 
   Future<void> _run(Future<void> Function() work) async {
@@ -126,7 +145,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       if (mounted) setState(() => _error = connectAccountErrorText(e));
     } on ConnectAuthException catch (e) {
       final key = switch (e.error) {
-        ConnectAuthError.deviceBound => 'connect.invite.device_bound',
         ConnectAuthError.rateLimited => 'connect.login.error.rate',
         ConnectAuthError.network => 'connect.login.error.network',
         _ => 'connect.invite.failed',
@@ -153,16 +171,31 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     }
   }
 
+  void _confirmPhone() {
+    if (!_fixedPhone && !looksLikeCustomerPhone(_phoneCtl.text)) {
+      setState(() => _error = 'connect.account.auth.bad_phone'.tr());
+      return;
+    }
+    final service = _service();
+    _run(() async {
+      final checked = await service.invitePhone(tenantCode: widget.tenantCode, invitationCode: _code, phone: _phoneParam);
+      if (!mounted) return;
+      setState(() {
+        _checked = checked;
+        _otpRequestId = null;
+        _otpCtl.clear();
+      });
+      _go(checked.hasAccount ? _Step.login : _Step.create);
+    });
+  }
+
   void _register() {
     final needName = (_preview?.inviteeName ?? '').trim().isEmpty;
-    final problem = connectPasswordFormProblem(
-      phone: _phoneCtl.text,
-      password: _passwordCtl.text,
-      confirm: _confirmCtl.text,
-      terms: _agree,
-      name: _nameCtl.text,
-      needName: needName,
-    );
+    if (needName && _nameCtl.text.trim().isEmpty) {
+      setState(() => _error = 'connect.account.auth.need_name'.tr());
+      return;
+    }
+    final problem = connectNewPasswordProblem(password: _passwordCtl.text, confirm: _confirmCtl.text, terms: _agree);
     if (problem != null) {
       setState(() => _error = problem);
       return;
@@ -173,6 +206,10 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       _loadTerms();
       return;
     }
+    if (_checked?.otpRequired == true && (_otpRequestId == null || _otpCtl.text.trim().isEmpty)) {
+      setState(() => _error = 'connect.account.auth.otp_needed'.tr());
+      return;
+    }
     final service = _service();
     _run(() async {
       try {
@@ -180,14 +217,18 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           tenantCode: widget.tenantCode,
           invitationCode: _code,
           displayName: _nameCtl.text.trim().isEmpty ? (_preview?.inviteeName ?? '') : _nameCtl.text.trim(),
-          phone: _phoneCtl.text,
+          phone: _phoneParam,
           password: _passwordCtl.text,
           acceptTermsVersion: terms.version,
+          otpRequestId: _otpRequestId,
+          otpCode: _otpRequestId == null ? null : _otpCtl.text,
         );
         if (mounted) await _entered(session, offerBiometric: true);
       } on ConnectAccountException catch (e) {
         if (e.error == ConnectAccountError.phoneTaken) {
-          if (mounted) setState(() => _phoneTaken = true);
+          // Số vừa có tài khoản (máy khác vừa tạo): sang bước nhập mật khẩu.
+          if (mounted) _go(_Step.login);
+          if (mounted) setState(() => _error = 'connect.account.auth.phone_taken_login'.tr());
           return;
         }
         if (e.error == ConnectAccountError.termsOutdated) {
@@ -200,22 +241,48 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     });
   }
 
-  void _loginAndLink() {
-    final problem = connectPasswordFormProblem(phone: _phoneCtl.text, password: _passwordCtl.text);
+  void _sendOtp() {
+    final service = _service();
+    _run(() async {
+      final id = await service.requestInviteOtp(tenantCode: widget.tenantCode, invitationCode: _code, phone: _phoneParam);
+      if (mounted) setState(() { _otpRequestId = id; _notice = 'connect.account.auth.otp_sent'.tr(args: {'phone': _checked?.phoneMasked ?? ''}); });
+    });
+  }
+
+  void _login() {
+    if (_passwordCtl.text.isEmpty) {
+      setState(() => _error = 'connect.account.auth.need_password'.tr());
+      return;
+    }
+    final service = _service();
+    _run(() async {
+      final session = await service.inviteLogin(tenantCode: widget.tenantCode, invitationCode: _code, phone: _phoneParam, password: _passwordCtl.text);
+      if (mounted) await _entered(session, offerBiometric: true);
+    });
+  }
+
+  void _reset() {
+    final problem = connectNewPasswordProblem(password: _passwordCtl.text, confirm: _confirmCtl.text);
     if (problem != null) {
       setState(() => _error = problem);
       return;
     }
     final service = _service();
     _run(() async {
-      final session = await service.loginAndLink(phone: _phoneCtl.text, password: _passwordCtl.text, tenantCode: widget.tenantCode, invitationCode: _code);
+      final session = await service.inviteResetPassword(tenantCode: widget.tenantCode, invitationCode: _code, newPassword: _passwordCtl.text);
       if (mounted) await _entered(session, offerBiometric: true);
     });
   }
 
   void _link() {
+    final auth = context.read<AuthProvider>();
     final service = _service();
     _run(() async {
+      // Tài khoản khoá vân tay/Face ID: mở khoá trước rồi mới áp lời mời.
+      if (auth.customerAccount?.locked == true) {
+        final r = await ConnectAccountBiometric(auth: auth).unlock(reason: 'connect.account.bio.reason'.tr());
+        if (r != ConnectBiometricUnlock.ok) throw const ConnectAccountException(ConnectAccountError.sessionExpired);
+      }
       final session = await service.link(tenantCode: widget.tenantCode, invitationCode: _code);
       if (mounted) await _entered(session);
     });
@@ -225,20 +292,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     final service = _service();
     _run(() async {
       await service.logoutAccount();
-      if (mounted) setState(() => _step = _Step.verify);
-    });
-  }
-
-  void _startGuest() {
-    final name = _nameCtl.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'connect.account.auth.need_name'.tr());
-      return;
-    }
-    final actions = ConnectWorkspaceActions(context.read<AuthProvider>());
-    _run(() async {
-      final session = await actions.startWithInvite(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode, displayName: name);
-      if (mounted) await _entered(session);
+      if (mounted) setState(() => _step = _Step.phone);
     });
   }
 
@@ -266,13 +320,14 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       canPop: _step == _Step.invite,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        _go(_step == _Step.verify ? _Step.invite : _Step.verify);
+        _go(switch (_step) { _Step.reset => _Step.login, _Step.phone => _Step.invite, _ => _Step.phone });
       },
       child: switch (_step) {
         _Step.invite => _inviteView(preview),
-        _Step.verify => _verifyView(preview),
+        _Step.phone => _phoneView(preview),
         _Step.login => _loginView(preview),
-        _Step.guest => _guestView(preview),
+        _Step.create => _createView(preview),
+        _Step.reset => _resetView(preview),
       },
     );
   }
@@ -354,7 +409,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
             style: ConnectCustomerTheme.mutedStyle,
           ),
           const SizedBox(height: 16),
-          FilledButton(key: const Key('inviteContinue'), style: ConnectCustomerTheme.primaryButton(), onPressed: () => _go(_Step.verify), child: Text('connect.common.continue'.tr())),
+          FilledButton(key: const Key('inviteContinue'), style: ConnectCustomerTheme.primaryButton(), onPressed: () => _go(_Step.phone), child: Text('connect.common.continue'.tr())),
           if (shortCode != null) ...[
             const SizedBox(height: 8),
             OutlinedButton(
@@ -384,9 +439,26 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     return name.isEmpty ? 'connect.account.auth.welcome_you'.tr() : 'connect.account.auth.welcome'.tr(args: {'name': name});
   }
 
-  Widget _verifyView(ConnectInvitePreview p) {
+  Widget _phoneLine() => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text.rich(
+            TextSpan(children: connectBoldArgs('connect.account.auth.phone_line'.tr(), {'phone': _checked?.phoneMasked ?? _preview?.phoneMasked ?? _phoneCtl.text})),
+            key: const Key('invitePhoneLine'),
+          ),
+        ),
+        if (!_fixedPhone)
+          TextButton(key: const Key('inviteChangePhone'), style: ConnectCustomerTheme.linkButton(), onPressed: () => _go(_Step.phone), child: Text('connect.account.auth.change_phone'.tr())),
+      ],
+    ),
+  );
+
+  Widget _phoneView(ConnectInvitePreview p) {
     final account = context.watch<AuthProvider>().customerAccount;
-    if (account != null && !account.locked) {
+    if (account != null) {
+      // Đã đăng nhập (đang áp lời mời tự động, hoặc tài khoản khoá sinh trắc học / áp lời mời lỗi): "Vào kênh" thử lại, "Dùng tài khoản khác".
       final who = (account.phone ?? '').isNotEmpty ? connectPhoneLabel(account.phone!) : account.displayName;
       return ConnectAccountScaffold(
         title: _welcome(p),
@@ -400,27 +472,111 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
             const SizedBox(height: 12),
             FilledButton(key: const Key('inviteEnter'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : _link, child: _busyChild('connect.account.auth.enter'.tr())),
             TextButton(key: const Key('inviteOtherAccount'), style: ConnectCustomerTheme.linkButton(), onPressed: _busy ? null : _otherAccount, child: Text('connect.account.auth.other_account'.tr())),
-            const ConnectAccountTicks(),
           ],
         ),
       );
     }
-    final needName = (p.inviteeName ?? '').trim().isEmpty;
+    final masked = (p.phoneMasked ?? '').trim();
     return ConnectAccountScaffold(
       title: _welcome(p),
       onBack: () => _go(_Step.invite),
       child: AutofillGroup(
         child: Column(
+          key: const Key('invitePhoneStep'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text.rich(TextSpan(children: connectBoldArgs('connect.account.auth.phone_intro'.tr(), {'tenant': p.tenant.name}))),
+            const SizedBox(height: 8),
+            if (masked.isNotEmpty) ...[
+              TextField(
+                key: const Key('invitePhoneFixed'),
+                controller: TextEditingController(text: masked),
+                readOnly: true,
+                style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 15),
+                decoration: ConnectCustomerTheme.input('connect.account.auth.phone'.tr()),
+              ),
+              const SizedBox(height: 6),
+              Text('connect.account.auth.phone_fixed_hint'.tr(), style: ConnectCustomerTheme.mutedStyle),
+            ] else
+              connectPhoneField(_phoneCtl, key: const Key('invitePhone'), onChanged: (_) => _error == null ? null : setState(() => _error = null)),
+            _errorText(),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('invitePhoneSubmit'),
+              style: ConnectCustomerTheme.primaryButton(),
+              onPressed: _busy ? null : _confirmPhone,
+              child: _busyChild((masked.isNotEmpty ? 'connect.account.auth.phone_confirm_fixed' : 'connect.common.continue').tr()),
+            ),
+            const ConnectAccountTicks(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _loginView(ConnectInvitePreview p) => ConnectAccountScaffold(
+    title: _welcome(p),
+    onBack: () => _go(_Step.phone),
+    child: AutofillGroup(
+      child: Column(
+        key: const Key('inviteLogin'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text.rich(TextSpan(children: connectBoldArgs('connect.account.auth.login_intro'.tr(), {'tenant': p.tenant.name}))),
+          const SizedBox(height: 8),
+          _phoneLine(),
+          ConnectPasswordField(key: const Key('linkPassword'), controller: _passwordCtl, hint: 'connect.account.auth.password'.tr(), textInputAction: TextInputAction.done, onSubmitted: (_) => _login()),
+          _errorText(),
+          const SizedBox(height: 12),
+          FilledButton(key: const Key('linkSubmit'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : _login, child: _busyChild('connect.account.auth.login_enter'.tr())),
+          TextButton(
+            key: const Key('inviteForgot'),
+            style: ConnectCustomerTheme.linkButton(),
+            onPressed: () => _checked?.canReset == true ? _go(_Step.reset) : setState(() => _forgot = !_forgot),
+            child: Text('connect.account.auth.forgot'.tr()),
+          ),
+          if (_forgot) Text('connect.login.forgot_password'.tr(), key: const Key('inviteForgotHint'), style: ConnectCustomerTheme.mutedStyle),
+        ],
+      ),
+    ),
+  );
+
+  Widget _resetView(ConnectInvitePreview p) => ConnectAccountScaffold(
+    title: 'connect.account.auth.reset_title'.tr(),
+    onBack: () => _go(_Step.login),
+    child: AutofillGroup(
+      child: Column(
+        key: const Key('inviteReset'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text.rich(TextSpan(children: connectBoldArgs('connect.account.auth.reset_intro'.tr(), {'tenant': p.tenant.name}))),
+          const SizedBox(height: 8),
+          _phoneLine(),
+          ConnectPasswordField(key: const Key('resetPassword'), controller: _passwordCtl, hint: 'connect.account.auth.password_new'.tr(args: {'n': kConnectPasswordMinLength}), newPassword: true),
+          const SizedBox(height: 10),
+          ConnectPasswordField(key: const Key('resetConfirm'), controller: _confirmCtl, hint: 'connect.account.auth.password_confirm'.tr(), newPassword: true, textInputAction: TextInputAction.done),
+          _errorText(),
+          const SizedBox(height: 12),
+          FilledButton(key: const Key('resetSubmit'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : _reset, child: _busyChild('connect.account.auth.reset_submit'.tr())),
+        ],
+      ),
+    ),
+  );
+
+  Widget _createView(ConnectInvitePreview p) {
+    final needName = (p.inviteeName ?? '').trim().isEmpty;
+    return ConnectAccountScaffold(
+      title: _welcome(p),
+      onBack: () => _go(_Step.phone),
+      child: AutofillGroup(
+        child: Column(
           key: const Key('inviteVerify'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('connect.account.auth.verify_intro'.tr()),
+            Text('connect.account.auth.create_intro'.tr()),
             const SizedBox(height: 8),
+            _phoneLine(),
             if (needName) ...[connectNameField(_nameCtl, key: const Key('regName')), const SizedBox(height: 10)],
-            connectPhoneField(_phoneCtl, key: const Key('regPhone'), onChanged: (_) {
-              if (_phoneTaken) setState(() => _phoneTaken = false);
-            }),
-            const SizedBox(height: 10),
             ConnectPasswordField(key: const Key('regPassword'), controller: _passwordCtl, hint: 'connect.account.auth.password_new'.tr(args: {'n': kConnectPasswordMinLength}), newPassword: true),
             const SizedBox(height: 10),
             ConnectPasswordField(
@@ -430,98 +586,37 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
               newPassword: true,
               textInputAction: TextInputAction.done,
             ),
+            if (_checked?.otpRequired == true) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('regOtp'),
+                      controller: _otpCtl,
+                      keyboardType: TextInputType.number,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 15),
+                      decoration: ConnectCustomerTheme.input('connect.account.auth.otp_code'.tr()),
+                    ),
+                  ),
+                  TextButton(
+                    key: const Key('regOtpSend'),
+                    style: ConnectCustomerTheme.linkButton(),
+                    onPressed: _busy ? null : _sendOtp,
+                    child: Text((_otpRequestId == null ? 'connect.account.auth.otp_send' : 'connect.account.auth.otp_resend').tr()),
+                  ),
+                ],
+              ),
+              if (_notice != null) Text(_notice!, key: const Key('regOtpSent'), style: const TextStyle(color: ConnectCustomerTheme.success, fontSize: 13)),
+            ],
             ConnectTermsCheck(value: _agree, onChanged: (v) => setState(() => _agree = v), terms: _terms),
             _errorText(),
-            if (_phoneTaken)
-              Container(
-                key: const Key('regPhoneTaken'),
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                decoration: BoxDecoration(
-                  color: ConnectCustomerTheme.warningBg,
-                  border: Border.all(color: ConnectCustomerTheme.warningBorder),
-                  borderRadius: BorderRadius.circular(ConnectCustomerTheme.radius),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: Text('connect.account.auth.phone_taken'.tr(), style: const TextStyle(color: ConnectCustomerTheme.warningText, fontSize: 14))),
-                    TextButton(
-                      key: const Key('regPhoneTakenLogin'),
-                      style: ConnectCustomerTheme.linkButton(),
-                      onPressed: () {
-                        _passwordCtl.clear();
-                        _go(_Step.login);
-                      },
-                      child: Text('connect.account.auth.login_to_link'.tr()),
-                    ),
-                  ],
-                ),
-              ),
             const SizedBox(height: 12),
             FilledButton(key: const Key('regSubmit'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : _register, child: _busyChild('connect.account.auth.register_submit'.tr())),
-            TextButton(key: const Key('regToLogin'), style: ConnectCustomerTheme.linkButton(), onPressed: () => _go(_Step.login), child: Text('connect.account.auth.have_account'.tr())),
-            const ConnectAccountTicks(),
-            const SizedBox(height: 16),
-            TextButton(key: const Key('inviteGuestLink'), style: ConnectCustomerTheme.linkButton(), onPressed: () => _go(_Step.guest), child: Text('connect.account.auth.guest_link'.tr())),
           ],
         ),
       ),
     );
   }
-
-  Widget _loginView(ConnectInvitePreview p) => ConnectAccountScaffold(
-    title: _welcome(p),
-    onBack: () => _go(_Step.verify),
-    child: AutofillGroup(
-      child: Column(
-        key: const Key('inviteLogin'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text.rich(TextSpan(children: connectBoldArgs('connect.account.auth.login_intro'.tr(), {'tenant': p.tenant.name}))),
-          const SizedBox(height: 8),
-          connectPhoneField(_phoneCtl, key: const Key('linkPhone')),
-          const SizedBox(height: 10),
-          ConnectPasswordField(key: const Key('linkPassword'), controller: _passwordCtl, hint: 'connect.account.auth.password'.tr(), textInputAction: TextInputAction.done, onSubmitted: (_) => _loginAndLink()),
-          _errorText(),
-          const SizedBox(height: 12),
-          FilledButton(key: const Key('linkSubmit'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : _loginAndLink, child: _busyChild('connect.account.auth.login'.tr())),
-          const SizedBox(height: 8),
-          Text('connect.login.forgot_password'.tr(), style: ConnectCustomerTheme.mutedStyle),
-        ],
-      ),
-    ),
-  );
-
-  Widget _guestView(ConnectInvitePreview p) => ConnectAccountScaffold(
-    title: _welcome(p),
-    onBack: () => _go(_Step.verify),
-    child: Column(
-      key: const Key('inviteGuest'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('connect.account.auth.guest_intro'.tr()),
-        const SizedBox(height: 8),
-        connectNameField(_nameCtl, key: const Key('inviteNameField'), onSubmitted: (_) => _startGuest(), onChanged: (_) => setState(() => _error = null)),
-        _errorText(),
-        const SizedBox(height: 12),
-        if (p.captchaRequired)
-          OutlinedButton.icon(
-            key: const Key('inviteOpenBrowser'),
-            style: ConnectCustomerTheme.outlineButton(),
-            icon: const Icon(LucideIcons.externalLink, size: 18),
-            label: Text('connect.invite.open_browser'.tr()),
-            onPressed: () => launchUrl(Uri.parse(ConnectLink(tenantCode: widget.tenantCode, inviteCode: widget.inviteCode).toWebLink()), mode: LaunchMode.externalApplication),
-          )
-        else
-          FilledButton(
-            key: const Key('inviteStart'),
-            style: ConnectCustomerTheme.primaryButton(),
-            onPressed: _busy || _nameCtl.text.trim().isEmpty ? null : _startGuest,
-            child: _busyChild('connect.account.auth.guest_start'.tr()),
-          ),
-        const SizedBox(height: 10),
-        Text('connect.invite.next_time'.tr(), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
-      ],
-    ),
-  );
 }

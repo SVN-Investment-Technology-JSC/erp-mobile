@@ -288,9 +288,8 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
                 ),
               ),
               const ConnectNotifyBanner(),
-              // Khách vào bằng link chưa có tài khoản: lời nhắc "Tạo tài khoản…" (M0); tự ẩn khi đã có tài khoản / đã "Để sau".
-              const ConnectClaimBanner(),
-              Expanded(child: widget.space == 1 ? _personal() : _work()),
+              // Khách vào nhanh kiểu cũ (doanh nghiệp chưa gắn tài khoản): máy chủ chặn chat → thay danh sách bằng màn "Đặt mật khẩu để tiếp tục".
+              Expanded(child: ConnectClaimBanner(child: widget.space == 1 ? _personal() : _work())),
             ],
           ),
         ),

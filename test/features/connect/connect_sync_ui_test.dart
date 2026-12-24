@@ -39,27 +39,26 @@ void main() {
     ConnectLinkInbox.take();
   });
 
-  testWidgets('link cá nhân đã gắn máy khác (409): thông báo gọn, không tạo phiên; 429 thân thiện', (tester) async {
+  testWidgets('link cá nhân đã gắn máy khác: đặt mật khẩu xong vẫn báo lỗi gọn, không tạo phiên', (tester) async {
     await setScreen(tester, width: 360);
     backend.deviceBound = true;
     final auth = TestAuth();
     await tester.pumpWidget(wrapApp(auth: auth, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
     await settle(tester);
-    await openGuestStep(tester);
-    await tester.tap(find.byKey(const Key('inviteStart')));
-    await settle(tester);
-    expect(find.text('Link đã dùng trên máy khác. Dùng QR ghép thiết bị hoặc nhờ gửi lại link.'), findsOneWidget);
+    await enterInviteAsNewAccount(tester);
+    expect(find.text('Link đã hết hạn hoặc đã dùng. Nhờ doanh nghiệp gửi link mới.'), findsOneWidget);
     expect(auth.isCustomerSession, isFalse);
   });
 
-  testWidgets('Turnstile bắt buộc: không có nút "Bắt đầu", chỉ "Mở bằng trình duyệt"', (tester) async {
+  testWidgets('Turnstile bật ở web: app vẫn đi luồng số + mật khẩu (máy chủ bỏ captcha cho app), không còn "Mở bằng trình duyệt"', (tester) async {
     await setScreen(tester, width: 360);
     backend.captchaRequired = true;
-    await tester.pumpWidget(wrapApp(auth: TestAuth(), home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
+    final auth = TestAuth();
+    await tester.pumpWidget(wrapApp(auth: auth, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
     await settle(tester);
-    await openGuestStep(tester);
-    expect(find.byKey(const Key('inviteStart')), findsNothing);
-    expect(find.byKey(const Key('inviteOpenBrowser')), findsOneWidget);
+    await enterInviteAsNewAccount(tester);
+    expect(find.byKey(const Key('inviteOpenBrowser')), findsNothing);
+    expect(auth.isCustomerSession, isTrue);
   });
 
   testWidgets('Cài đặt › Thông báo: bật "Ẩn nội dung tin trong thông báo"', (tester) async {

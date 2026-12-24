@@ -146,14 +146,37 @@ class FakeBiometric implements ConnectBiometricAuthenticator {
   }
 }
 
-/// Đi từ màn mời (màn 1) tới bước "Vào nhanh không cần tài khoản" (ô tên + "Bắt đầu chat").
-Future<void> openGuestStep(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('inviteContinue')));
-  await settle(tester);
-  final guest = find.byKey(const Key('inviteGuestLink'));
-  await tester.ensureVisible(guest);
-  await tester.tap(guest);
-  await settle(tester);
+Finder _inner(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField), matchRoot: true);
+
+Future<void> _tapKey(WidgetTester tester, String key, {int frames = 8}) async {
+  final f = find.byKey(Key(key));
+  await tester.ensureVisible(f);
+  await tester.pump();
+  await tester.tap(f);
+  await settle(tester, frames: frames);
+}
+
+int _invitePhoneSeq = 0;
+
+/// Số di động giả chưa có tài khoản (mỗi lần gọi một số mới).
+String freshInvitePhone() => '09${(12000000 + ++_invitePhoneSeq).toString().padLeft(8, '0')}';
+
+/// Từ màn mời (màn 1): "Tiếp tục" → "Xác nhận số điện thoại" ([phone], bỏ qua khi lời mời gắn sẵn số).
+Future<void> openPasswordStep(WidgetTester tester, {String? phone}) async {
+  await _tapKey(tester, 'inviteContinue');
+  if (find.byKey(const Key('invitePhone')).evaluate().isNotEmpty) await tester.enterText(_inner('invitePhone'), phone ?? freshInvitePhone());
+  await _tapKey(tester, 'invitePhoneSubmit', frames: 10);
+}
+
+/// Luồng vào bằng link (24/12): xác nhận số → số MỚI: đặt mật khẩu 2 lần (+ tên khi lời mời chưa điền sẵn) + đồng ý thoả thuận → vào chat.
+/// Không còn đường "vào nhanh không cần tài khoản".
+Future<void> enterInviteAsNewAccount(WidgetTester tester, {String? phone, String? name, String password = 'matkhau123', int frames = 14}) async {
+  await openPasswordStep(tester, phone: phone);
+  if (name != null && find.byKey(const Key('regName')).evaluate().isNotEmpty) await tester.enterText(_inner('regName'), name);
+  await tester.enterText(_inner('regPassword'), password);
+  await tester.enterText(_inner('regConfirm'), password);
+  await _tapKey(tester, 'accountTerms');
+  await _tapKey(tester, 'regSubmit', frames: frames);
 }
 
 /// Hàm nhận mã của ô camera giả đang hiện (gọi để giả lập quét QR).

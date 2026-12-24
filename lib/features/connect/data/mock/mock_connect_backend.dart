@@ -6,6 +6,7 @@ import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
+import '../../domain/connect_phone.dart';
 import '../../domain/connect_repositories.dart';
 import '../api/connect_http.dart' show ConnectApiException;
 
@@ -97,6 +98,9 @@ class MockConnectBackend {
 
   /// Mã mời gõ tay và khách hàng CRM gắn sẵn của lời mời (màn 1 của mẫu).
   final Map<String, String> inviteShortCodes = {'KH-ANH': 'ABC-7K2Q'};
+
+  /// Lời mời cá nhân GẮN SẴN số (mã mời → +84…): trang mời điền sẵn số dạng che, không đổi được (máy chủ thật: `invitation.phoneMasked`).
+  final Map<String, String> invitePhones = {};
   final Map<String, String> inviteCrmLabels = {'KH-ANH': 'KH0123 – Cty Minh Phát'};
 
   /// OA Zalo đã cấu hình (cho phép xác minh số điện thoại) và yêu cầu đăng nhập QR / thiết bị.
@@ -317,6 +321,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
       tenant: t.info,
       inviteeName: inv?.inviteeName,
       phone: inv?.phone,
+      phoneMasked: backend.invitePhones[inviteCode] == null ? null : connectMaskPhone(backend.invitePhones[inviteCode]!),
       captchaRequired: backend.captchaRequired,
       inviterName: inv == null ? null : 'Nguyễn Văn An',
       inviterTitle: inv == null ? null : 'Phòng Kinh doanh',
