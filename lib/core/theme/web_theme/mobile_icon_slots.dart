@@ -52,6 +52,9 @@ abstract final class MobileIconSlots {
   static const workspaceCustomers = 'mobile.workspace.customers';
   static const workspaceReports = 'mobile.workspace.reports';
 
+  // ---- ERP Connect (web: nhóm "ERP Connect", dùng chung web + mobile; danh sách chung với web/trợ lý) ----
+  static const connectGroupCompany = 'connect.group.company';
+
   // ---- Vị trí web có sẵn, mobile dùng lại cho cùng chức năng (web: nhãn Web + Mobile) ----
   static const brandLogo = 'brand.logo';
   static const dashboardApprovals = 'dashboard.approvals';
@@ -184,6 +187,7 @@ abstract final class MobileIconSlots {
 
   /// Vị trí web dùng chung với mobile.
   static const Set<String> shared = {
+    connectGroupCompany,
     brandLogo,
     dashboardApprovals,
     dashboardMaintenanceIncidents,

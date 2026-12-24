@@ -35,6 +35,8 @@ import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Danh sách chat của khung Tin nhắn cho MỘT tab: [ChatListTab.internal] (hội thoại nội bộ, mặc định) hoặc [ChatListTab.customers]
 /// (hội thoại với khách của mình, ERP Connect). Hàng tab "Nội bộ | Khách hàng | Công việc" nằm ở [CommunicationHubScreen]; ở đây không
@@ -641,9 +643,13 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 children: [
                   Row(
                     children: [
-                      const Text(
-                        'Trợ lý AI',
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                      const Flexible(
+                        child: Text(
+                          'Trợ lý AI',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                        ),
                       ),
                       const SizedBox(width: 6),
                       Container(
@@ -703,7 +709,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: Colors.amber.shade600, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(LucideIcons.building2, color: Colors.white, size: 24),
+                child: BrandSlotIcon.lucide(MobileIconSlots.connectGroupCompany, LucideIcons.building2, color: Colors.white, size: 24),
               ),
             const SizedBox(width: 12),
             Expanded(
