@@ -13150,6 +13150,8 @@
   "connect.owner.label": "Owner: {name}",
   "connect.owner.none": "No owner yet",
   "connect.pick.empty": "Nobody available",
+  "connect.pick.search": "Search staff name",
+  "connect.pick.no_match": "No match",
   "connect.pick.title": "Choose colleagues",
   "connect.reach.app": "App",
   "connect.reach.browser": "Alerts",
