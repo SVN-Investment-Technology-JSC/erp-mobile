@@ -33,12 +33,19 @@ import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
 import '../../../../connect/presentation/inbox/connect_staff_actions.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
-import 'chat_list_tabs_bar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// Danh sách chat của khung Tin nhắn cho MỘT tab: [ChatListTab.internal] (hội thoại nội bộ, mặc định) hoặc [ChatListTab.customers]
+/// (hội thoại với khách của mình, SVN Connect). Hàng tab "Nội bộ | Khách hàng | Công việc" nằm ở [CommunicationHubScreen]; ở đây không
+/// còn tab con.
 class ChatInternalView extends StatefulWidget {
-  const ChatInternalView({super.key});
+  const ChatInternalView({super.key, this.tab = ChatListTab.internal, this.customers});
+
+  final ChatListTab tab;
+
+  /// Danh sách khách dùng chung do khung Tin nhắn tạo và khởi chạy; vắng thì tab Khách hàng tự tạo và tự khởi chạy.
+  final ConnectChatListController? customers;
 
   @override
   State<ChatInternalView> createState() => _ChatInternalViewState();
@@ -50,37 +57,24 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   String _searchQuery = '';
   String? _swipedConversationId;
 
-  /// Khách CỦA MÌNH (SVN Connect): nằm ở tab con "Khách hàng" (thanh Nội bộ | Khách hàng đầu danh sách); chỉ chạy khi đủ quyền và
-  /// công ty bật tính năng, không đủ thì không có thanh tab, danh sách như cũ.
-  final ConnectChatListController _customers = ConnectChatListController();
+  /// Khách CỦA MÌNH (SVN Connect) của tab Khách hàng; chỉ chạy khi đủ quyền và công ty bật tính năng.
+  late final ConnectChatListController _customers = widget.customers ?? ConnectChatListController();
+  bool get _ownsCustomers => widget.customers == null;
+  bool get _onCustomers => widget.tab == ChatListTab.customers;
 
-  void _onCustomers() {
+  void _onCustomersChanged() {
     if (mounted) setState(() {});
-  }
-
-  /// Tab con đang chọn (nhớ qua các lần mở; bấm thông báo tin khách thì tự sang Khách hàng).
-  void _onTabMemory() {
-    if (!mounted) return;
-    setState(() => _swipedConversationId = null);
-  }
-
-  void _selectTab(ChatListTab tab) {
-    if (tab == ChatListTabMemory.selected.value) return;
-    // Giữ chữ đang gõ: ô tìm là ô chung, chỉ đổi phạm vi tìm theo tab.
-    unawaited(ChatListTabMemory.select(tab));
   }
 
   @override
   void initState() {
     super.initState();
     _drafts.addListener(_onDraftsChanged);
-    _customers.addListener(_onCustomers);
-    ChatListTabMemory.selected.addListener(_onTabMemory);
-    unawaited(ChatListTabMemory.load());
+    _customers.addListener(_onCustomersChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final auth = context.read<AuthProvider>();
-        unawaited(_customers.start(auth));
+        if (_ownsCustomers && _onCustomers) unawaited(_customers.start(auth));
         _drafts.bind(userId: auth.userId, tenantId: auth.tenantId);
         unawaited(_drafts.ensureLoaded());
         final chat = context.read<ChatProvider>();
@@ -119,9 +113,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
   @override
   void dispose() {
-    ChatListTabMemory.selected.removeListener(_onTabMemory);
-    _customers.removeListener(_onCustomers);
-    _customers.dispose();
+    _customers.removeListener(_onCustomersChanged);
+    if (_ownsCustomers) _customers.dispose();
     _drafts.removeListener(_onDraftsChanged);
     _searchController.dispose();
     _searchFocus.dispose();
@@ -282,9 +275,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       // Đang tìm: giữ thứ tự xếp hạng khớp tên; không tìm: cuộc có tin mới nhất lên trước.
       byTime: q.isEmpty,
     );
-    // Thanh tab con chỉ có khi được chat với khách (đủ quyền + công ty bật); không thì luôn là danh sách nội bộ như cũ.
-    final showTabs = _customers.enabled;
-    final onCustomers = showTabs && ChatListTabMemory.selected.value == ChatListTab.customers;
+    final onCustomers = _onCustomers;
     // Tab Khách hàng: ô tìm chung chỉ lọc khách (tên, nhóm, số điện thoại).
     final customerItems = sortConnectChatItemsByLatest([
       for (final i in _customers.items)
@@ -399,15 +390,6 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
     return Column(
       children: [
-        if (showTabs) ...[
-          const SizedBox(height: 4),
-          ChatListTabsBar(
-            selected: onCustomers ? ChatListTab.customers : ChatListTab.internal,
-            onSelect: _selectTab,
-            internalUnread: chatProvider.unreadTotal,
-            customersUnread: connectChatListUnread(_customers.items),
-          ),
-        ],
         searchBar,
         Expanded(
           child: onCustomers
@@ -415,7 +397,6 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               : RefreshIndicator(
       onRefresh: () async {
         await Future.wait([
-          if (_customers.enabled) _customers.reload(),
           chatProvider.loadConversations(),
           chatProvider.loadUnreadCount(),
           chatProvider.loadAliases(),
@@ -718,12 +699,17 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
-                        child: Text(
-                          isGroup ? ChatConversation.companyGroupLabel : 'Công ty',
-                          style: TextStyle(fontSize: 10, color: Colors.amber.shade900, fontWeight: FontWeight.bold),
+                      // Nhãn dài hơn ("Nhóm chung công ty"): co lại cùng tên khi màn hẹp hoặc chữ to, không tràn.
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
+                          child: Text(
+                            isGroup ? ChatConversation.companyGroupLabel : 'Công ty',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10, color: Colors.amber.shade900, fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ),
                     ],
