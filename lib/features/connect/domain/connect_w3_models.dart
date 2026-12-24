@@ -60,11 +60,11 @@ String normalizeInviteVia(String? value) => value == 'qr' || value == 'code' ? v
 
 const List<String> connectGroupEventTypes = ['birthday', 'meetup', 'party', 'travel', 'other'];
 const Map<String, ({String icon, String label})> connectGroupEventTypeLabels = {
-  'birthday': (icon: '🎂', label: 'Sinh nhật'),
-  'meetup': (icon: '🤝', label: 'Gặp mặt'),
-  'party': (icon: '🍽', label: 'Tiệc'),
-  'travel': (icon: '✈', label: 'Du lịch'),
-  'other': (icon: '＋', label: 'Khác'),
+  'birthday': (icon: 'cake', label: 'Sinh nhật'),
+  'meetup': (icon: 'handshake', label: 'Gặp mặt'),
+  'party': (icon: 'utensils', label: 'Tiệc'),
+  'travel': (icon: 'plane', label: 'Du lịch'),
+  'other': (icon: 'calendar', label: 'Khác'),
 };
 
 typedef ConnectReminderPreset = ({String key, String label, List<int> minutes});
@@ -85,9 +85,9 @@ String connectReminderPresetOf(List<int> minutes) {
 
 const List<String> connectRsvps = ['yes', 'maybe', 'no'];
 const Map<String, ({String icon, String label})> connectRsvpLabels = {
-  'yes': (icon: '👍', label: 'Tham gia'),
-  'maybe': (icon: '🤔', label: 'Có thể'),
-  'no': (icon: '👎', label: 'Không'),
+  'yes': (icon: 'thumbs-up', label: 'Tham gia'),
+  'maybe': (icon: 'help-circle', label: 'Có thể'),
+  'no': (icon: 'thumbs-down', label: 'Không'),
 };
 
 /// `systemEvent.type` của thẻ sự kiện / nhóm lưu trữ do đóng đơn.
@@ -814,7 +814,7 @@ class ConnectGroupEventView {
     required this.id,
     this.conversationId = '',
     this.type = 'other',
-    this.icon = '📅',
+    this.icon = 'calendar',
     required this.title,
     required this.date,
     this.timeLabel,
@@ -904,7 +904,7 @@ class ConnectGroupEventView {
       id: _s(j['id']) ?? '',
       conversationId: _s(j['conversationId']) ?? '',
       type: type,
-      icon: _s(j['icon']) ?? connectGroupEventTypeLabels[type]?.icon ?? '📅',
+      icon: _s(j['icon']) ?? connectGroupEventTypeLabels[type]?.icon ?? 'calendar',
       title: _s(j['title']) ?? 'Sự kiện',
       date: _s(j['date']) ?? '',
       timeLabel: _s(j['timeLabel']),

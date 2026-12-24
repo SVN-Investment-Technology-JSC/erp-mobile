@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/connect_crm_models.dart';
+import '../connect_icon_names.dart';
 import 'connect_cx_colors.dart';
 
 /// Nguồn hiện thông tin đầu tiên ngay trên dòng tên như mẫu ("🧾 INV-2210 · 45.600.000đ", "📊 Công nợ T11 · 128.400.000đ").
@@ -126,7 +127,13 @@ class _ConnectErpCardState extends State<ConnectErpCard> {
             Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: '${c.icon} ${c.code}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  TextSpan(
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    children: [
+                      ...connectIconPrefixSpans(c.icon, size: 15),
+                      TextSpan(text: c.code),
+                    ],
+                  ),
                   if (showTitle) TextSpan(text: ' · ${c.title}'),
                   if (inline) TextSpan(text: ' · ${c.lines.first}'),
                 ],

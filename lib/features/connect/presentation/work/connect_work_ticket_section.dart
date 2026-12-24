@@ -6,6 +6,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 import '../../data/connect_work_api.dart';
 import '../../domain/connect_work.dart';
+import '../connect_icon_names.dart';
 import 'connect_work_flow.dart';
 import 'connect_work_style.dart';
 import 'connect_work_thread.dart';
@@ -80,7 +81,15 @@ class _ConnectWorkTicketSectionState extends State<ConnectWorkTicketSection> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (counts.isNotEmpty)
                 Wrap(spacing: 12, runSpacing: 4, children: [
-                  for (final c in counts) Text(workCountLabel(c.kind, c.n), key: Key('workCount-${c.kind.name}'), style: const TextStyle(fontSize: 13, color: ConnectWorkStyle.ink)),
+                  for (final c in counts)
+                    Text.rich(
+                      TextSpan(children: [
+                        ...connectIconPrefixSpans(workKindInfo(c.kind).icon, size: 14, color: ConnectWorkStyle.ink),
+                        TextSpan(text: workCountLabel(c.kind, c.n)),
+                      ]),
+                      key: Key('workCount-${c.kind.name}'),
+                      style: const TextStyle(fontSize: 13, color: ConnectWorkStyle.ink),
+                    ),
                 ]),
               if (_links.isNotEmpty)
                 ConnectWorkLinkChips(

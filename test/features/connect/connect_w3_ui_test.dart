@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_w3_api.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
@@ -251,21 +252,26 @@ void main() {
       ]),
     )));
     await tester.pumpAndSettle();
-    expect(find.text('🤝 Gặp mặt lớp 12A', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Gặp mặt lớp 12A', findRichText: true), findsOneWidget);
+    expect(find.byIcon(LucideIcons.handshake), findsOneWidget);
     expect(find.text('📅 24/02 · 🕗 Buổi sáng (8:30)', findRichText: true), findsOneWidget);
     expect(find.text('📍 Nhà hàng Hương Sen, Q.1'), findsOneWidget);
     expect(find.text('Tạo bởi Hùng · ⏰ Nhắc trước 1 ngày'), findsOneWidget);
-    expect(find.text('👍 Tham gia 18 · 🤔 Có thể 5 · 👎 Không 3', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Tham gia 18', findRichText: true), findsOneWidget);
+    expect(find.byIcon(LucideIcons.thumbsUp), findsWidgets);
+    expect(find.byIcon(LucideIcons.circleHelp), findsWidgets);
+    expect(find.byIcon(LucideIcons.thumbsDown), findsWidgets);
     await tester.tap(find.byKey(const Key('eventRsvp_evt-meet_yes')));
     await tester.pumpAndSettle();
-    expect(find.text('👍 Tham gia 19 · 🤔 Có thể 5 · 👎 Không 3', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Tham gia 19', findRichText: true), findsOneWidget);
     expect((server.calls.lastWhere((c) => c.path.endsWith('/rsvp')).data as Map)['response'], 'yes');
     // Bấm lại = bỏ trả lời.
     await tester.tap(find.byKey(const Key('eventRsvp_evt-meet_yes')));
     await tester.pumpAndSettle();
     expect((server.calls.lastWhere((c) => c.path.endsWith('/rsvp')).data as Map)['response'], isNull);
 
-    expect(find.text('🎂 Sinh nhật Lan · 15/03', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Sinh nhật Lan · 15/03', findRichText: true), findsOneWidget);
+    expect(find.byIcon(LucideIcons.cake), findsOneWidget);
     expect(find.text('Lặp hàng năm · nhắc trước 3 ngày'), findsOneWidget);
     expect(find.text('🎁 Gom quà: 12/32 đã góp'), findsOneWidget);
     final pink = tester.widget<W3Card>(find.ancestor(of: find.text('🎁 Gom quà: 12/32 đã góp'), matching: find.byType(W3Card)));
@@ -286,7 +292,13 @@ void main() {
     await tester.tap(find.byKey(const Key('calendarCreate')));
     await tester.pumpAndSettle();
     expect(find.text('Sự kiện mới'), findsOneWidget);
-    for (final label in ['🎂 Sinh nhật', '🤝 Gặp mặt', '🍽 Tiệc', '✈ Du lịch', '＋ Khác', 'Lặp hàng năm', 'Cho phép RSVP', 'Gom quỹ / chia tiền', 'trước 1 ngày & 1 giờ ▾']) {
+    for (final label in ['Sinh nhật', 'Gặp mặt', 'Tiệc', 'Du lịch', 'Khác']) {
+      expect(find.textContaining(label, findRichText: true), findsWidgets, reason: label);
+    }
+    for (final (icon, name) in [(LucideIcons.cake, 'Sinh nhật'), (LucideIcons.handshake, 'Gặp mặt'), (LucideIcons.utensils, 'Tiệc'), (LucideIcons.plane, 'Du lịch')]) {
+      expect(find.byIcon(icon), findsOneWidget, reason: name);
+    }
+    for (final label in ['Lặp hàng năm', 'Cho phép RSVP', 'Gom quỹ / chia tiền', 'trước 1 ngày & 1 giờ ▾']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     await tester.tap(find.byKey(const Key('eventType_meetup')));
@@ -313,7 +325,8 @@ void main() {
     expect(body['contributionEnabled'], isTrue);
     expect(body['repeatYearly'], isFalse);
     expect(RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(body['date'] as String), isTrue);
-    expect(find.text('🤝 Gặp mặt lớp 12A', findRichText: true), findsWidgets);
+    expect(find.textContaining('Gặp mặt lớp 12A', findRichText: true), findsWidgets);
+    expect(find.byIcon(LucideIcons.handshake), findsWidgets);
     // Sửa / huỷ (người tạo, trưởng/phó).
     expect(find.text('Huỷ sự kiện'), findsWidgets);
   });

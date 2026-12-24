@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_draft_store.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_chat_mapper.dart';
@@ -49,7 +50,8 @@ void main() {
       String? opened;
       final card = ConnectErpCardData.tryParse(crm.orderCard('o-1042', tenantCode: 'demo'))!;
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: card, side: 'customer', onOpen: (p) => opened = p))));
-      expect(find.textContaining('📦 SO-1042'), findsOneWidget);
+      expect(find.textContaining('SO-1042'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.package), findsOneWidget);
       expect(find.text('12 mặt hàng · 45.600.000đ'), findsOneWidget);
       expect(find.text('Trạng thái: Đang giao'), findsOneWidget);
       expect(find.textContaining('◉ Giao hàng'), findsOneWidget);
@@ -61,7 +63,8 @@ void main() {
       final calls = <String>[];
       Future<void> act(String id, String? note) async => calls.add('$id:${note ?? ''}');
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: _termCard(), side: 'customer', onAction: act))));
-      expect(find.textContaining('🧾 INV-2210 · 45.600.000đ'), findsOneWidget, reason: 'số tiền nằm trên dòng tên như mẫu');
+      expect(find.textContaining('INV-2210 · 45.600.000đ'), findsOneWidget, reason: 'số tiền nằm trên dòng tên như mẫu');
+      expect(find.byIcon(LucideIcons.receipt), findsOneWidget);
       expect(find.text('Chờ xác nhận'), findsOneWidget);
       await tester.tap(find.text('[Xác nhận]'));
       await tester.pumpAndSettle();
@@ -101,7 +104,8 @@ void main() {
       await tester.pumpWidget(_app(Scaffold(body: ConnectErpCard(card: promo, side: 'customer', wide: true))));
       final box = tester.widget<Container>(find.byKey(const Key('erpCard_crm.promotion_preview'))).decoration as BoxDecoration;
       expect(box.color, ConnectCx.pinkCardBg);
-      expect(find.textContaining('🎁 Khuyến mãi · Giảm 10%'), findsOneWidget);
+      expect(find.textContaining('Khuyến mãi · Giảm 10%'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.gift), findsOneWidget);
     });
   });
 

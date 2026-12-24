@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_work_api.dart';
@@ -148,10 +149,12 @@ void main() {
       final m = backend.append('demo', 'conv-direct', 'cust-1', 'Máy ép số 3 dừng đột ngột, báo lỗi E42, cần xử lý gấp!');
       await openThread(tester);
       expect(find.byKey(Key('workSuggest-${m.id}')), findsOneWidget);
-      expect(find.text('⚡ Biến thành 🛠 Maint.?'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(Key('workSuggest-${m.id}')), matching: find.byIcon(LucideIcons.wrench)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(Key('workSuggest-${m.id}')), matching: find.textContaining('Maint.?')), findsOneWidget);
       // m1 của khách có "báo giá" → Task; m2 của nhân viên cũng có "báo giá" nhưng không gợi ý.
       expect(find.byKey(const Key('workSuggest-m1')), findsOneWidget);
-      expect(find.text('⚡ Biến thành ✅ Task?'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('workSuggest-m1')), matching: find.byIcon(LucideIcons.circleCheck)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('workSuggest-m1')), matching: find.textContaining('Task?')), findsOneWidget);
       expect(find.byKey(const Key('workSuggest-m2')), findsNothing);
     });
 
@@ -319,8 +322,10 @@ void main() {
       await tester.pumpWidget(wrapApp(auth: TestAuth(staff: true), home: const Scaffold(body: SingleChildScrollView(child: ConnectWorkTicketSection(conversationId: 'conv-direct')))));
       await settle(tester);
       expect(find.text('Hồ sơ ERP'), findsOneWidget);
-      expect(find.text('🛠 Ticket: 1'), findsOneWidget);
-      expect(find.text('🧾 Invoice: 1'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('workCount-maintenance')), matching: find.byIcon(LucideIcons.wrench)), findsOneWidget);
+      expect(find.textContaining('Ticket: 1'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('workCount-invoice')), matching: find.byIcon(LucideIcons.receipt)), findsOneWidget);
+      expect(find.textContaining('Invoice: 1'), findsOneWidget);
       expect(find.byKey(const Key('workLink-1')), findsOneWidget);
       await tester.tap(find.byKey(const Key('workTicketButton')));
       await settle(tester);

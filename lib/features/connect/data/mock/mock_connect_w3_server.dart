@@ -406,7 +406,7 @@ class MockConnectW3Server {
 
   Map<String, Object?> _event(String conv, Map<String, Object?> b, {required Map<String, Object?> by, String? id}) {
     final type = (b['type'] ?? 'other').toString();
-    const icons = {'birthday': '🎂', 'meetup': '🤝', 'party': '🍽', 'travel': '✈', 'other': '＋'};
+    const icons = {'birthday': 'cake', 'meetup': 'handshake', 'party': 'utensils', 'travel': 'plane', 'other': 'calendar'};
     final mins = [for (final m in asList(b['reminderMinutes'])) (m as num).toInt()];
     final date = (b['date'] ?? '').toString();
     final start = DateTime.tryParse('${date}T01:30:00Z');
@@ -419,7 +419,7 @@ class MockConnectW3Server {
       'id': id ?? _id('evt'),
       'conversationId': conv,
       'type': type,
-      'icon': icons[type] ?? '📅',
+      'icon': icons[type] ?? 'calendar',
       'title': b['title'],
       'date': date,
       'timeLabel': b['timeLabel'],
