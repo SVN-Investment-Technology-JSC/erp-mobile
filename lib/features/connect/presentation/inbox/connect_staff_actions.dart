@@ -11,6 +11,8 @@ import '../connect_style.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_staff_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Thao tác CHỈ nhân viên với một hội thoại khách, dùng chung ở mọi chỗ (màn Thông tin khách, đầu khung chat khách, nhấn giữ dòng khách
 /// trong danh sách chat Nội bộ và tab Khách hàng), cùng bộ với web: giao trao đổi (thêm đồng nghiệp cùng xem + lời nhắn), chuyển phụ trách,
@@ -66,13 +68,14 @@ IconData connectStaffActionIcon(ConnectStaffAction a) => switch (a) {
   ConnectStaffAction.info => LucideIcons.info,
 };
 
-/// Dòng giải thích ngắn dưới tên thao tác (menu).
-String? connectStaffActionHint(ConnectStaffAction a) => switch (a) {
-  ConnectStaffAction.share => 'connect.actions.share_hint'.tr(),
-  ConnectStaffAction.assign => 'connect.actions.assign_hint'.tr(),
-  ConnectStaffAction.createGroup => 'connect.actions.create_group_hint'.tr(),
-  ConnectStaffAction.reentry => 'connect.actions.reentry_hint'.tr(),
-  _ => null,
+/// Vị trí icon web gán được cho từng thao tác (`MobileIconSlots`, nhóm ERP Connect); web chưa gán thì vẽ [connectStaffActionIcon].
+String? connectStaffActionSlot(ConnectStaffAction a) => switch (a) {
+  ConnectStaffAction.share => MobileIconSlots.connectActionHandover,
+  ConnectStaffAction.assign => MobileIconSlots.connectActionTransfer,
+  ConnectStaffAction.createGroup => MobileIconSlots.connectActionCreateGroup,
+  ConnectStaffAction.reentry => MobileIconSlots.connectActionRelink,
+  ConnectStaffAction.resend => MobileIconSlots.connectActionResendInvite,
+  ConnectStaffAction.info => MobileIconSlots.connectActionInfo,
 };
 
 /// Câu lỗi hiện cho người dùng: lỗi nghiệp vụ của máy chủ (4xx có câu) giữ nguyên, còn lại câu chung.
@@ -87,7 +90,7 @@ class ConnectStaffActionRunner {
     ConnectCustomerDirectoryRepository? directory,
     this.onOpenConversation,
     this.onInfo,
-    this.share,
+    this.saveQr,
     this.colleagueIds = const {},
     this.selfId,
   }) : inbox = inbox ?? (ConnectServices.instance..ensureReady()).inbox,
@@ -101,8 +104,8 @@ class ConnectStaffActionRunner {
   final Future<void> Function(String conversationId)? onOpenConversation;
   final VoidCallback? onInfo;
 
-  /// Bảng chia sẻ link (thay được khi test).
-  final ConnectShareFn? share;
+  /// Lưu ảnh mã QR của link (thay được khi test).
+  final ConnectQrSaveFn? saveQr;
 
   /// Đồng nghiệp đã cùng xem (không hiện lại khi mời).
   final Set<String> colleagueIds;
@@ -162,11 +165,11 @@ class ConnectStaffActionRunner {
               builder: (_) => ConnectInviteQrScreen(
                 link: r.link,
                 inviteeName: customer.displayName,
-                expiresAt: r.expiresAt ?? DateTime.now().add(const Duration(days: 7)),
+                expiresAt: r.expiresAt,
                 reentry: true,
                 phone: customer.phone,
                 tenantName: _tenantName(context),
-                share: share ?? defaultConnectShare,
+                saveQr: saveQr,
                 onSendZalo: directory.caps.zalo && phone.isNotEmpty
                     ? () async {
                         final again = await directory.reentryLink(customer.id, sendZalo: true);
@@ -190,7 +193,7 @@ class ConnectStaffActionRunner {
                 relinked: true,
                 phone: customer.phone,
                 tenantName: _tenantName(context),
-                share: share ?? defaultConnectShare,
+                saveQr: saveQr,
               ),
             ),
           );
@@ -217,13 +220,13 @@ Future<void> showConnectStaffActionsSheet(
   Future<void> Function(String conversationId)? onOpenConversation,
   VoidCallback? onInfo,
   VoidCallback? onChanged,
-  ConnectShareFn? share,
+  ConnectQrSaveFn? saveQr,
 }) async {
   String? selfId;
   try {
     selfId = context.read<AuthProvider>().userId;
   } catch (_) {}
-  final runner = ConnectStaffActionRunner(item: item, inbox: inbox, directory: directory, onOpenConversation: onOpenConversation, onInfo: onInfo, share: share, selfId: selfId);
+  final runner = ConnectStaffActionRunner(item: item, inbox: inbox, directory: directory, onOpenConversation: onOpenConversation, onInfo: onInfo, saveQr: saveQr, selfId: selfId);
   final p = ConnectPalette.of(context);
   final action = await showModalBottomSheet<ConnectStaffAction>(
     context: context,
@@ -304,11 +307,8 @@ class _ConnectStaffActionsSheetState extends State<_ConnectStaffActionsSheet> {
               ListTile(
                 key: Key('staffAction_${a.name}'),
                 minTileHeight: 52,
-                leading: Icon(connectStaffActionIcon(a), size: 22, color: p.ink),
+                leading: BrandSlotIcon.lucide(connectStaffActionSlot(a), connectStaffActionIcon(a), size: 22, color: p.ink),
                 title: Text(connectStaffActionLabel(a), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.ink)),
-                subtitle: connectStaffActionHint(a) == null
-                    ? null
-                    : Text(connectStaffActionHint(a)!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.muted)),
                 onTap: () => Navigator.of(context).pop(a),
               ),
           ],

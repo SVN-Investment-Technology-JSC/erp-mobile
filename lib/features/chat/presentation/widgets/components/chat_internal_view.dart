@@ -29,15 +29,19 @@ import '../../../../connect/data/connect_services.dart';
 import '../../../../connect/domain/connect_models.dart';
 import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
 import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
+import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
+import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
 import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
 import '../../../../connect/presentation/inbox/connect_staff_conversation_menu.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Danh sách chat của khung Tin nhắn cho MỘT tab: [ChatListTab.internal] (hội thoại nội bộ, mặc định) hoặc [ChatListTab.customers]
-/// (hội thoại với khách của mình, SVN Connect). Hàng tab "Nội bộ | Khách hàng | Công việc" nằm ở [CommunicationHubScreen]; ở đây không
+/// (hội thoại với khách của mình, ERP Connect). Hàng tab "Nội bộ | Khách hàng | Công việc" nằm ở [CommunicationHubScreen]; ở đây không
 /// còn tab con.
 class ChatInternalView extends StatefulWidget {
   const ChatInternalView({super.key, this.tab = ChatListTab.internal, this.customers});
@@ -57,13 +61,10 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   String _searchQuery = '';
   String? _swipedConversationId;
 
-  /// Khách CỦA MÌNH (SVN Connect) của tab Khách hàng; chỉ chạy khi đủ quyền và công ty bật tính năng.
+  /// Khách CỦA MÌNH (ERP Connect) của tab Khách hàng; chỉ chạy khi đủ quyền và công ty bật tính năng.
   late final ConnectChatListController _customers = widget.customers ?? ConnectChatListController();
   bool get _ownsCustomers => widget.customers == null;
   bool get _onCustomers => widget.tab == ChatListTab.customers;
-  /// Khách CỦA MÌNH (ERP Connect): nằm ở tab con "Khách hàng" (thanh Nội bộ | Khách hàng đầu danh sách); chỉ chạy khi đủ quyền và
-  /// công ty bật tính năng, không đủ thì không có thanh tab, danh sách như cũ.
-  final ConnectChatListController _customers = ConnectChatListController();
 
   void _onCustomersChanged() {
     if (mounted) setState(() {});
@@ -291,7 +292,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final onCustomers = _onCustomers;
     // Tab Khách hàng: ô tìm chung chỉ lọc khách (tên, nhóm, số điện thoại).
     final customerItems = sortConnectChatItemsByLatest([
-      for (final i in _customers.items)
+      for (final i in _customers.visibleItems)
         if (connectChatListMatches(i, q)) i,
     ]);
 
@@ -313,7 +314,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 focusNode: _searchFocus,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral400),
+                  prefixIcon: BrandSlotIcon.lucide(MobileIconSlots.chatListSearch, LucideIcons.search, size: 20, color: WebPalette.neutral400),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,
@@ -338,7 +339,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(LucideIcons.checkCheck, color: WebPalette.neutral900, size: 20),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.chatListMarkAllRead, LucideIcons.checkCheck, color: WebPalette.neutral900, size: 20),
                 tooltip: 'Đánh dấu đã đọc tất cả',
                 onPressed: () async {
                   final count = await chatProvider.markAllRead();
@@ -365,10 +366,20 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
               child: IconButton(
                 key: const Key('chatInviteCustomerButton'),
-                icon: const Icon(LucideIcons.userPlus, color: WebPalette.neutral900, size: 20),
+                // Mã vị trí chung web / mobile / trợ lý của nút Mời khách.
+                icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionInvite, LucideIcons.userPlus, color: WebPalette.neutral900, size: 20),
                 tooltip: 'connect.chat.list_invite'.tr(),
                 onPressed: _inviteCustomer,
               ),
+            ),
+          ],
+          // Công cụ của màn Khách hàng cũ (danh bạ, tin đã lưu, mẫu trả lời, cài đặt…).
+          if (onCustomers) ...[
+            const SizedBox(width: 8),
+            Container(
+              height: 40,
+              decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
+              child: ConnectCustomerToolsButton(onChanged: () => unawaited(_customers.reload())),
             ),
           ],
           const SizedBox(width: 8),
@@ -377,7 +388,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
             child: IconButton(
               key: const Key('chatSettingsButton'),
-              icon: const Icon(LucideIcons.settings, color: WebPalette.neutral900, size: 20),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatListSettings, LucideIcons.settings, color: WebPalette.neutral900, size: 20),
               tooltip: 'Cài đặt chat',
               onPressed: () => showChatSettingsSheet(context),
             ),
@@ -391,7 +402,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(LucideIcons.usersRound, color: AppColors.emerald, size: 20),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupCreate, LucideIcons.usersRound, color: AppColors.emerald, size: 20),
                 tooltip: 'Tạo nhóm',
                 onPressed: () => _openCreateGroup(people),
               ),
@@ -548,7 +559,18 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   /// Tab con "Khách hàng": hội thoại với khách của mình (mới nhất lên đầu); bấm mở khung chat khách, nhấn giữ là menu thao tác
   /// (phụ trách, giao trao đổi, tạo nhóm...) như trước.
   Widget _buildCustomersList(List<ConnectInboxItem> items, String myUserId) {
+    // Bộ lọc Của tôi | Chờ nhận | Tất cả | Đã xong nằm ngay đầu danh sách (ô tìm lọc tiếp trong bộ lọc đang chọn).
+    return Column(
+      children: [
+        ConnectCustomerScopeBar(controller: _customers),
+        Expanded(child: _buildCustomersRows(items, myUserId)),
+      ],
+    );
+  }
+
+  Widget _buildCustomersRows(List<ConnectInboxItem> items, String myUserId) {
     final searching = _searchQuery.isNotEmpty;
+    if (_customers.scopeLoading) return const Center(child: CircularProgressIndicator(color: AppColors.emerald));
     return RefreshIndicator(
       onRefresh: _customers.reload,
       color: AppColors.emerald,
@@ -562,10 +584,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   padding: const EdgeInsets.fromLTRB(32, 48, 32, 24),
                   child: Column(
                     children: [
-                      Icon(searching ? LucideIcons.searchX : LucideIcons.headset, size: 30, color: WebPalette.neutral400),
+                      searching
+                          ? const Icon(LucideIcons.searchX, size: 30, color: WebPalette.neutral400)
+                          : BrandSlotIcon.lucide(MobileIconSlots.connectInbox, LucideIcons.headset, size: 30, color: WebPalette.neutral400),
                       const SizedBox(height: 10),
                       Text(
-                        (searching ? 'connect.chat.list_no_match' : 'connect.chat.list_empty').tr(),
+                        searching ? 'connect.chat.list_no_match'.tr() : connectInboxScopeEmpty(_customers.scope),
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: WebPalette.neutral500, fontSize: 13),
                       ),
@@ -593,6 +617,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   child: ConnectChatListRow(
                     item: item,
                     selfId: myUserId,
+                    showCase: _customers.scope == ConnectInboxScope.all,
                     repository: _customers.chat,
                     timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
                     onTap: () {
@@ -635,7 +660,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(LucideIcons.sparkles, color: Colors.white, size: 22),
+              child: BrandSlotIcon.lucide(MobileIconSlots.moduleAssistant, LucideIcons.sparkles, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -644,9 +669,13 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 children: [
                   Row(
                     children: [
-                      const Text(
-                        'Trợ lý AI',
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                      const Flexible(
+                        child: Text(
+                          'Trợ lý AI',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                        ),
                       ),
                       const SizedBox(width: 6),
                       Container(
@@ -706,7 +735,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(color: Colors.amber.shade600, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(LucideIcons.building2, color: Colors.white, size: 24),
+                child: BrandSlotIcon.lucide(MobileIconSlots.connectGroupCompany, LucideIcons.building2, color: Colors.white, size: 24),
               ),
             const SizedBox(width: 12),
             Expanded(
@@ -1023,14 +1052,14 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 ),
               ),
               if (isPinned)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(LucideIcons.pin, size: 13.5, color: AppColors.emerald),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.chatConversationPin, LucideIcons.pin, size: 13.5, color: AppColors.emerald),
                 ),
               if (isMuted)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.chatConversationMute, LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
                 ),
             ],
           ),
@@ -1187,7 +1216,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         trailing: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(8)),
-          child: const Icon(LucideIcons.messageCircle, size: 16, color: WebPalette.neutral500),
+          child: BrandSlotIcon.lucide(MobileIconSlots.chatListStartDirect, LucideIcons.messageCircle, size: 16, color: WebPalette.neutral500),
         ),
       ),
     );

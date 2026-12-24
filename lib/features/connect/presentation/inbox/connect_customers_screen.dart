@@ -11,6 +11,8 @@ import '../connect_style.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_staff_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Danh bạ khách của NHÂN VIÊN. Ít chạm nhất: "Nhắn tin" một chạm, "Thêm khách" tạo khách trước + link/QR, tạo nhóm từ danh bạ,
 /// thấy khả năng liên lạc (kênh báo tin) và người phụ trách. Nút nào backend/quyền chưa có thì ẨN (không hiện rồi báo lỗi).
@@ -22,6 +24,7 @@ class ConnectCustomersScreen extends StatefulWidget {
     required this.chat,
     required this.onOpenConversation,
     this.share,
+    this.saveQr,
     this.tenantName = '',
   });
 
@@ -32,6 +35,9 @@ class ConnectCustomersScreen extends StatefulWidget {
   /// Mở màn chat của hội thoại [id] (do hộp thư dựng).
   final Future<void> Function(String conversationId) onOpenConversation;
   final ConnectShareFn? share;
+
+  /// Lưu ảnh mã QR của khách vừa tạo (thay được khi test).
+  final ConnectQrSaveFn? saveQr;
   final String tenantName;
 
   @override
@@ -172,7 +178,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.white,
-      builder: (_) => ConnectCreateCustomerSheet(directory: widget.directory, share: widget.share ?? defaultConnectShare, shareText: _shareText),
+      builder: (_) => ConnectCreateCustomerSheet(directory: widget.directory, saveQr: widget.saveQr),
     );
     await _load();
     if (created != null && mounted) await widget.onOpenConversation(created.conversationId);
@@ -193,13 +199,13 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
               key: const Key('selectGroupMode'),
               tooltip: 'connect.customers.new_group'.tr(),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: Icon(_selecting ? LucideIcons.x : LucideIcons.userPlus),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCreateGroup, _selecting ? LucideIcons.x : LucideIcons.userPlus),
               onPressed: () => setState(() { _selecting = !_selecting; _picked.clear(); }),
             ),
         ],
       ),
       floatingActionButton: _caps.create && !_selecting
-          ? FloatingActionButton.extended(key: const Key('addCustomer'), backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, onPressed: _create, icon: const Icon(LucideIcons.userPlus), label: Text('connect.customers.add'.tr()))
+          ? FloatingActionButton.extended(key: const Key('addCustomer'), backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, onPressed: _create, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionInvite, LucideIcons.userPlus), label: Text('connect.customers.add'.tr()))
           : null,
       bottomNavigationBar: _selecting && _picked.isNotEmpty
           ? SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(key: const Key('createGroupButton'), style: ConnectStyle.primaryButton(), onPressed: _createGroup, child: Text('connect.customers.create_group'.tr(args: {'n': _picked.length})))))
@@ -266,7 +272,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
                     key: Key('message_${c.id}'),
                     style: FilledButton.styleFrom(minimumSize: const Size(48, 44)),
                     onPressed: () => _message(c),
-                    icon: const Icon(LucideIcons.messageCircle, size: 18),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionMessage, LucideIcons.messageCircle, size: 18),
                     label: Text('connect.customers.message'.tr()),
                   ),
                 ],
@@ -277,7 +283,7 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
             PopupMenuButton<String>(
               key: Key('more_${c.id}'),
               tooltip: '',
-              icon: const Icon(LucideIcons.ellipsisVertical),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionMenu, LucideIcons.ellipsisVertical),
               onSelected: (v) {
                 switch (v) {
                   case 'group':
@@ -300,12 +306,11 @@ class _ConnectCustomersScreenState extends State<ConnectCustomersScreen> {
   }
 }
 
-/// "Tạo khách trước": tên (+ số) (+ tin đầu tiên) -> khách "chờ tham gia" + link/QR cá nhân -> chia sẻ. Hai chạm: nhập tên, Tạo.
+/// "Tạo khách trước": tên (+ số) (+ tin đầu tiên) -> khách "chờ tham gia" + link/QR cá nhân (sao chép link, tải mã QR). Hai chạm: nhập tên, Tạo.
 class ConnectCreateCustomerSheet extends StatefulWidget {
-  const ConnectCreateCustomerSheet({super.key, required this.directory, required this.share, required this.shareText});
+  const ConnectCreateCustomerSheet({super.key, required this.directory, this.saveQr});
   final ConnectCustomerDirectoryRepository directory;
-  final ConnectShareFn share;
-  final String Function(String link) shareText;
+  final ConnectQrSaveFn? saveQr;
 
   @override
   State<ConnectCreateCustomerSheet> createState() => _ConnectCreateCustomerSheetState();
@@ -326,6 +331,15 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
     _phone.dispose();
     _first.dispose();
     super.dispose();
+  }
+
+  Future<void> _downloadQr(ConnectCreatedCustomer c) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    var ok = false;
+    try {
+      ok = await (widget.saveQr ?? defaultConnectQrSave)(await connectQrPng(c.link), 'QR-${c.customer.displayName}'.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '-'));
+    } catch (_) {}
+    messenger?.showSnackBar(SnackBar(content: Text((ok ? 'connect.invite.qr.saved' : 'connect.invite.qr.save_failed').tr()), behavior: SnackBarBehavior.floating));
   }
 
   Future<void> _create() async {
@@ -368,8 +382,6 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
           ] else ...[
             Center(child: Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: ConnectStyle.line)), child: QrImageView(key: const Key('newQr'), data: c.link, size: 200, backgroundColor: Colors.white))),
             const SizedBox(height: 8),
-            Text('connect.invite.sheet.qr_caption'.tr(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ConnectStyle.ink)),
-            const SizedBox(height: 4),
             SelectableText(c.link, key: const Key('newLink'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: ConnectStyle.muted)),
             if (_zaloResult != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_zaloResult!, key: const Key('newZaloResult'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: ConnectStyle.brandDark))),
             const SizedBox(height: 10),
@@ -378,13 +390,13 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                OutlinedButton.icon(key: const Key('newCopy'), style: _btn, icon: const Icon(LucideIcons.copy, size: 18), label: Text('connect.invite.sheet.copy'.tr()), onPressed: () => Clipboard.setData(ClipboardData(text: c.link))),
-                OutlinedButton.icon(key: const Key('newShare'), style: _btn, icon: const Icon(LucideIcons.share, size: 18), label: Text('connect.invite.sheet.share'.tr()), onPressed: () => widget.share(widget.shareText(c.link), 'connect.invite.sheet.share_subject'.tr())),
+                OutlinedButton.icon(key: const Key('newCopy'), style: _btn, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.copy, size: 18), label: Text('connect.invite.sheet.copy'.tr()), onPressed: () => Clipboard.setData(ClipboardData(text: c.link))),
+                OutlinedButton.icon(key: const Key('newQrDownload'), style: _btn, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionQrDownload, LucideIcons.download, size: 18), label: Text('connect.invite.qr.download'.tr()), onPressed: () => _downloadQr(c)),
                 if (widget.directory.caps.zalo && (c.customer.phone ?? '').isNotEmpty)
                   OutlinedButton.icon(
                     key: const Key('newZalo'),
                     style: _btn,
-                    icon: const Icon(LucideIcons.messageCircle, size: 18),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionSendZalo, LucideIcons.send, size: 18),
                     label: Text('connect.invite.sheet.zalo'.tr()),
                     onPressed: () async {
                       final ok = await widget.directory.sendZaloInvite(c.customer.id).catchError((_) => false);

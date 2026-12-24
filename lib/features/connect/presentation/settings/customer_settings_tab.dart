@@ -12,6 +12,8 @@ import 'customer_misc_pages.dart';
 import 'customer_privacy_page.dart';
 import 'customer_profile_page.dart';
 import 'customer_security_pages.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Mọi thứ trang Cài đặt cần từ vỏ khách (một lần dựng; trang con đọc qua [CustomerSettingsScope]).
 class CustomerSettingsContext {
@@ -204,32 +206,31 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                     ],
                   ),
                 ),
-                CxRow(key: const Key('cxSet_profile'), icon: '👤', label: 'connect.account.settings.profile'.tr(), onTap: () => _open(const CustomerProfilePage())),
-                CxRow(key: const Key('cxSet_security'), icon: '🔒', label: 'connect.account.settings.security'.tr(), onTap: () => _open(const CustomerSecurityPage())),
-                CxRow(key: const Key('cxSet_privacy'), icon: '💬', label: 'connect.account.settings.privacy'.tr(), onTap: () => _open(const CustomerPrivacyPage())),
-                CxRow(key: const Key('cxSet_calls'), icon: '📞', label: 'connect.account.settings.calls'.tr(), onTap: () => _open(const CustomerCallPrefsPage())),
-                CxRow(key: const Key('cxSet_notify'), icon: '🔔', label: 'connect.account.settings.notifications'.tr(), onTap: () => _open(const CustomerNotifyPage())),
-                CxRow(key: const Key('cxSet_storage'), icon: '💾', label: 'connect.account.settings.storage'.tr(), onTap: () => _open(const CustomerStoragePage())),
-                CxRow(key: const Key('cxSet_language'), icon: '🌐', label: 'connect.account.settings.language'.tr(args: {'lang': langName}), onTap: () => _open(const CustomerLanguagePage())),
+                CxRow(key: const Key('cxSet_profile'), iconData: LucideIcons.userRound, slot: MobileIconSlots.connectPortalSettingsProfile, label: 'connect.account.settings.profile'.tr(), onTap: () => _open(const CustomerProfilePage())),
+                CxRow(key: const Key('cxSet_security'), iconData: LucideIcons.lock, slot: MobileIconSlots.connectPortalSettingsSecurity, label: 'connect.account.settings.security'.tr(), onTap: () => _open(const CustomerSecurityPage())),
+                CxRow(key: const Key('cxSet_privacy'), iconData: LucideIcons.shieldCheck, slot: MobileIconSlots.connectPortalSettingsPrivacy, label: 'connect.account.settings.privacy'.tr(), onTap: () => _open(const CustomerPrivacyPage())),
+                CxRow(key: const Key('cxSet_calls'), iconData: LucideIcons.phone, slot: MobileIconSlots.connectPortalSettingsCalls, label: 'connect.account.settings.calls'.tr(), onTap: () => _open(const CustomerCallPrefsPage())),
+                CxRow(key: const Key('cxSet_notify'), iconData: LucideIcons.bell, slot: MobileIconSlots.connectPortalSettingsNotify, label: 'connect.account.settings.notifications'.tr(), onTap: () => _open(const CustomerNotifyPage())),
+                CxRow(key: const Key('cxSet_storage'), iconData: LucideIcons.hardDrive, slot: MobileIconSlots.connectPortalSettingsStorage, label: 'connect.account.settings.storage'.tr(), onTap: () => _open(const CustomerStoragePage())),
+                CxRow(key: const Key('cxSet_language'), iconData: LucideIcons.globe, slot: MobileIconSlots.connectPortalSettingsLanguage, label: 'connect.account.settings.language'.tr(args: {'lang': langName}), onTap: () => _open(const CustomerLanguagePage())),
                 if (account != null) ...[
                   CxRow(
                     key: const Key('cxSet_terms'),
-                    icon: '📜',
+                    iconData: LucideIcons.fileText, slot: MobileIconSlots.connectPortalSettingsTerms,
                     label: 'connect.account.settings.terms'.tr(),
                     trailing: account.termsOutdated ? const CxBadgeText('!') : null,
                     onTap: () => _open(const CustomerTermsPage()),
                   ),
-                  CxRow(key: const Key('cxSet_methods'), icon: '🔑', label: 'connect.account.settings.login_methods'.tr(), onTap: () => _open(const CustomerLoginMethodsPage())),
-                  CxRow(key: const Key('cxSet_delete'), icon: '🗑', label: 'connect.account.settings.delete_account'.tr(), danger: true, onTap: () => _open(const CustomerDeleteAccountPage())),
+                  CxRow(key: const Key('cxSet_methods'), iconData: LucideIcons.keyRound, slot: MobileIconSlots.connectPortalSettingsMethods, label: 'connect.account.settings.login_methods'.tr(), onTap: () => _open(const CustomerLoginMethodsPage())),
+                  CxRow(key: const Key('cxSet_delete'), iconData: LucideIcons.trash2, slot: MobileIconSlots.connectPortalSettingsDelete, label: 'connect.account.settings.delete_account'.tr(), danger: true, onTap: () => _open(const CustomerDeleteAccountPage())),
                 ] else if (claim != null && s.session != null)
                   CxRow(
                     key: const Key('cxSet_claim'),
-                    icon: '🆕',
+                    iconData: LucideIcons.userPlus, slot: MobileIconSlots.connectPortalSettingsClaim,
                     label: 'connect.account.settings.create_account'.tr(),
-                    hint: 'connect.account.settings.create_account_hint'.tr(),
                     onTap: () => claim(context, s.session!),
                   ),
-                CxRow(key: const Key('cxSet_companies'), icon: '🏢', label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
+                CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
                 const SizedBox(height: 14),
                 CxButton('connect.account.settings.logout'.tr(), key: const Key('logoutButton'), danger: true, onPressed: _logout),
               ],

@@ -15,6 +15,8 @@ import '../widgets/calendar_fleet_tab.dart';
 import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class CalendarScreen extends StatefulWidget {
   final String? initialEventId;
@@ -446,7 +448,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
             child: const Text('Hôm nay', style: TextStyle(color: WebPalette.info400X38bdf8, fontWeight: FontWeight.w600)),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.refreshCw, size: 20),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.calendarRefresh, LucideIcons.refreshCw, size: 20),
             onPressed: () {
               _loadItems();
               if (_tabController.index == 1) _loadRoomBookings();
@@ -470,7 +472,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
               onPressed: () => _openEventForm(),
               backgroundColor: WebPalette.info500,
               foregroundColor: Colors.white,
-              icon: const Icon(LucideIcons.plus),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.calendarEventCreate, LucideIcons.plus),
               label: const Text('Tạo lịch', style: TextStyle(fontWeight: FontWeight.w700)),
             )
           : null,
@@ -535,7 +537,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
               children: [
                 if ((_scope?.people.length ?? 0) > 1) ...[
                   ActionChip(
-                    avatar: const Icon(LucideIcons.users, size: 16),
+                    avatar: BrandSlotIcon.lucide(MobileIconSlots.calendarFilterPeople, LucideIcons.users, size: 16),
                     label: Text(
                       _selectedUserIds.isEmpty ? 'Tất cả (${_scope!.people.length})' : 'Đã chọn ${_selectedUserIds.length}',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -936,7 +938,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(LucideIcons.doorOpen, size: 13, color: WebPalette.neutral500),
+                        BrandSlotIcon.lucide(MobileIconSlots.calendarEventRoom, LucideIcons.doorOpen, size: 13, color: WebPalette.neutral500),
                         const SizedBox(width: 4),
                         Text(item.roomName!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
                       ],
@@ -1071,7 +1073,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                                           if (canBook)
                                             OutlinedButton.icon(
                                               onPressed: () => _openEventForm(initialRoomId: room.id),
-                                              icon: const Icon(LucideIcons.plus, size: 15),
+                                              icon: BrandSlotIcon.lucide(MobileIconSlots.calendarRoomBook, LucideIcons.plus, size: 15),
                                               label: const Text('Đặt phòng', style: TextStyle(fontSize: 12)),
                                               style: OutlinedButton.styleFrom(
                                                 visualDensity: VisualDensity.compact,

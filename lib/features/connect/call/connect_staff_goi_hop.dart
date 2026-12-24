@@ -12,30 +12,10 @@ import 'connect_goi_hop_api.dart';
 import 'connect_meeting_form.dart';
 import 'connect_meetings_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /* ------------------------------------------------------------------ mời họp (nhân viên) */
-
-/// Nút 📹 "Họp online" ở đầu khung chat khách của NHÂN VIÊN: mời khách họp (Họp ngay / Lên lịch họp). Ẩn khi không có máy chủ thật.
-class ConnectStaffMeetingButton extends StatelessWidget {
-  const ConnectStaffMeetingButton({super.key, required this.conversationId, required this.customerName, this.api});
-
-  final String conversationId;
-  final String customerName;
-  final ConnectStaffGoiHopApi? api;
-
-  @override
-  Widget build(BuildContext context) {
-    final a = api ?? ConnectGoiHop.staff();
-    if (a == null) return const SizedBox.shrink();
-    return IconButton(
-      key: const Key('connectStaffMeeting'),
-      tooltip: 'Họp online với khách',
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-      icon: const Icon(LucideIcons.monitorPlay, size: 22, color: WebPalette.neutral600),
-      onPressed: () => unawaited(showConnectStaffMeetingSheet(context, conversationId: conversationId, customerName: customerName, api: a)),
-    );
-  }
-}
 
 /// NHÂN VIÊN mời khách họp online từ một hội thoại (mẫu màn 14, giống `StaffMeetingDialog` của web): "Họp ngay" (mở phòng họp nội bộ, khách nhận
 /// thẻ mời trong chat và thông báo) hoặc "Lên lịch họp" (thẻ mời + nhắc trước giờ), mời thêm đồng nghiệp, danh sách sắp diễn ra.
@@ -194,7 +174,7 @@ class _ConnectStaffMeetingPanelState extends State<ConnectStaffMeetingPanel> {
           child: TextButton.icon(
             key: const Key('connectStaffMeetingColleagues'),
             onPressed: _pickColleagues,
-            icon: const Icon(LucideIcons.userPlus, size: 18),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectMeetingInviteColleagues, LucideIcons.userPlus, size: 18),
             label: Text('Mời thêm đồng nghiệp${_colleagues.isEmpty ? '' : ' (${_colleagues.length})'}'),
           ),
         ),
@@ -289,10 +269,18 @@ class _ConnectCallHistorySectionState extends State<ConnectCallHistorySection> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-          child: Text(
-            _summary == null ? (_error ?? 'Đang tải…') : connectCallLogSummaryText(_summary!),
-            key: const Key('connectCallHistorySummary'),
-            style: TextStyle(color: _error != null && _summary == null ? WebPalette.danger500 : WebPalette.neutral500, fontSize: 12.5),
+          child: Row(
+            children: [
+              BrandSlotIcon.lucide(MobileIconSlots.connectProfileCallHistory, LucideIcons.phone, size: 15, color: WebPalette.neutral500),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _summary == null ? (_error ?? 'Đang tải…') : connectCallLogSummaryText(_summary!),
+                  key: const Key('connectCallHistorySummary'),
+                  style: TextStyle(color: _error != null && _summary == null ? WebPalette.danger500 : WebPalette.neutral500, fontSize: 12.5),
+                ),
+              ),
+            ],
           ),
         ),
         for (final item in items ?? const <ConnectCallLogItem>[])
@@ -307,10 +295,19 @@ class _ConnectCallHistorySectionState extends State<ConnectCallHistorySection> {
                 : item.direction == 'inbound'
                 ? LucideIcons.phoneIncoming
                 : LucideIcons.phoneOutgoing;
+            final slot = t.missed
+                ? MobileIconSlots.callHistoryMissed
+                : item.group
+                ? MobileIconSlots.callHistoryGroup
+                : item.media == CallMedia.video
+                ? MobileIconSlots.callHistoryVideo
+                : item.direction == 'inbound'
+                ? MobileIconSlots.callHistoryIncoming
+                : MobileIconSlots.callHistoryOutgoing;
             return ListTile(
               key: Key('connectCallLog_${item.id}'),
               dense: true,
-              leading: Icon(icon, size: 20, color: t.missed ? WebPalette.danger500 : WebPalette.neutral600),
+              leading: BrandSlotIcon.lucide(slot, icon, size: 20, color: t.missed ? WebPalette.danger500 : WebPalette.neutral600),
               title: Text(t.title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: t.missed ? WebPalette.danger500 : WebPalette.neutral900)),
               subtitle: Text(t.detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
               trailing: Text(_time(item.startedAt), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400)),

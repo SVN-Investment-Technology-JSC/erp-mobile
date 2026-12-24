@@ -17,6 +17,7 @@ import '../providers/chat_provider.dart';
 import '../chat_call_hooks.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/theme/text_scale.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_image_gallery_source.dart';
@@ -50,8 +51,13 @@ import '../thread/chat_thread_look.dart';
 import '../../domain/voice_recorder_logic.dart';
 import '../../data/voice_recorder_device.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
+/// Trần cỡ chữ của tên / dòng phụ trên thanh đầu khung chat (chữ to của máy vẫn áp tới mức này).
+const double _headerMaxTextScale = 1.2;
+
 typedef ChatThreadHeaderActionsBuilder = List<Widget> Function(BuildContext context, ChatConversation conversation);
 
 /// Khung chat kiểu Messenger dùng chung cho chat nội bộ và chat công việc / dự án.
@@ -68,8 +74,14 @@ class ChatThreadScreen extends StatefulWidget {
   /// Nút thêm riêng cho một lần mở (đặt trước các nút mặc định).
   final List<Widget> trailingActions;
 
-  /// Gom "Tìm tin" và "Nhắc hẹn" vào menu "⋯" để thanh tiêu đề còn chỗ cho nút gọi (khung chat ERP Connect). Mặc định như cũ.
+  /// Không còn tác dụng: mọi khung chat đều gom "Tìm tin", "Nhắc hẹn", "Thông tin"… vào menu "⋯" (thanh đầu chỉ còn tên + Gọi + Video + ⋯).
   final bool toolsInMenu;
+
+  /// Mục thêm của menu "⋯" cho một lần mở (vd. "Họp online", "Phụ trách & chia sẻ", "Thông tin khách" của khung chat khách).
+  final List<ChatThreadMenuAction> menuActions;
+
+  /// Mục menu "⋯" cần hỏi máy chủ trước (vd. "Họp online" khi doanh nghiệp bật): tải một lần khi mở khung.
+  final Future<List<ChatThreadMenuAction>> Function()? menuActionsLoader;
 
   /// Dải ngay dưới thanh tiêu đề (vd. trạng thái hội thoại khách + nút Nhận/Xong của nhân viên). Null = không có.
   final Widget? topBanner;
@@ -92,6 +104,8 @@ class ChatThreadScreen extends StatefulWidget {
     this.topBanner,
     this.toolsInMenu = false,
     this.look,
+    this.menuActions = const [],
+    this.menuActionsLoader,
   });
 
   @override
@@ -167,9 +181,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   String get _draftScope => chatDraftScope('chat', widget.conversation.id);
   String get _editDraftScope => chatDraftScope('chat', widget.conversation.id, edit: true);
 
+  /// Mục menu "⋯" tải từ [ChatThreadScreen.menuActionsLoader].
+  List<ChatThreadMenuAction> _loadedMenuActions = const [];
+
   @override
   void initState() {
     super.initState();
+    final loader = widget.menuActionsLoader;
+    if (loader != null) {
+      loader().then((list) {
+        if (mounted && list.isNotEmpty) setState(() => _loadedMenuActions = list);
+      }).catchError((Object _) {});
+    }
     ChatBubbleVisibility.enterChatScreen();
     // Đang xem cuộc này: tin mới của nó không phát thông báo đẩy; thông báo đang chờ của cuộc được gỡ.
     ChatActiveConversation.enter(widget.conversation.id);
@@ -1781,7 +1804,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
 
     final headerOpensTarget = !_backend.hasInfoScreen && _backend.onHeaderTap != null;
-    final menuActions = widget.toolsInMenu ? _backend.threadMenuActions(context) : const <ChatThreadMenuAction>[];
+    // Mũi tên "bấm được" chỉ khi thanh đầu còn chỗ (không có nút gọi), để tên không bị bóp.
+    final showHeaderChevron = headerOpensTarget && widget.trailingActions.isEmpty;
+    final allMenu = [...widget.menuActions, ..._loadedMenuActions, ..._backend.threadMenuActions(context)];
 
     // Tìm tin nhắn cuối cùng của chính mình để hiển thị trạng thái "Đã xem" / "Đã gửi"
     ChatMessage? lastOwnMsg;
@@ -1806,49 +1831,38 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         foregroundColor: barFg,
         systemOverlayStyle: look?.barOverlayStyle ?? (look?.barBackground == null ? null : SystemUiOverlayStyle.light),
         surfaceTintColor: Colors.transparent,
+        leadingWidth: 44,
+        // Chữ to: thanh đầu cao theo cỡ chữ (có trần) để tên 2 dòng / tên + dòng phụ không bị cắt.
+        toolbarHeight: kToolbarHeight * math.min(textScaleOf(context), _headerMaxTextScale),
         leading: IconButton(
           icon: Icon(LucideIcons.chevronLeft, size: 18, color: barFg ?? WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
+        // Thanh đầu MỌI khung chat chỉ còn: ảnh + tên (+ dòng phụ) + Gọi + Video + "⋯". Mọi nút khác (thông tin, tìm, nhắc hẹn, họp
+        // online, lịch nhóm, chi tiết công việc, phụ trách…) nằm trong "⋯" để tên luôn đủ chỗ ở màn hẹp / chữ to.
         actions: [
           ...widget.trailingActions,
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
-          if (_backend.supportsSearch && !widget.toolsInMenu)
-            IconButton(
-              icon: Icon(LucideIcons.search, size: 22, color: barFg ?? WebPalette.neutral600),
-              tooltip: 'Tìm tin nhắn',
-              onPressed: () async {
-                final hitId = await _backend.openSearch(context);
-                if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
-              },
-            ),
-          if (_backend.supportsReminders && !widget.toolsInMenu)
-            IconButton(
-              icon: Icon(LucideIcons.alarmClock, size: 21, color: barFg ?? WebPalette.neutral600),
-              tooltip: 'Nhắc hẹn',
-              onPressed: () => _backend.openReminders(context),
-            ),
-          if (_backend.hasInfoScreen)
-            IconButton(
-              icon: Icon(LucideIcons.info, size: 22, color: barFg ?? WebPalette.neutral600),
-              tooltip: _conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại',
-              onPressed: () => _openGroupInfo(myUserId),
-            ),
           ..._backend.headerActions(context),
-          if (widget.toolsInMenu && (_backend.supportsSearch || _backend.supportsReminders || menuActions.isNotEmpty))
+          if (allMenu.isNotEmpty || _backend.hasInfoScreen || _backend.supportsSearch || _backend.supportsReminders)
             PopupMenuButton<String>(
               key: const Key('chatToolsMenu'),
               tooltip: 'Thêm',
-              icon: Icon(LucideIcons.ellipsis, size: 24, color: barFg ?? WebPalette.neutral600),
+              padding: EdgeInsets.zero,
+              style: IconButton.styleFrom(minimumSize: const Size(40, 44), padding: EdgeInsets.zero),
+              constraints: const BoxConstraints(minWidth: 200),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatThreadMore, LucideIcons.ellipsis, size: 24, color: barFg ?? WebPalette.neutral600),
               onSelected: (v) async {
-                if (v == 'search') {
+                if (v == '_search') {
                   final hitId = await _backend.openSearch(context);
                   if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
-                } else if (v == 'reminders' && mounted) {
+                } else if (v == '_reminders' && mounted) {
                   await _backend.openReminders(context);
+                } else if (v == '_info' && mounted) {
+                  _openGroupInfo(myUserId);
                 } else {
-                  for (final a in menuActions) {
+                  for (final a in allMenu) {
                     if (a.id != v) continue;
                     final jump = await a.run(context);
                     if (jump != null && mounted) unawaited(_scrollToMessageById(jump));
@@ -1856,23 +1870,29 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 }
               },
               itemBuilder: (_) => [
-                for (final a in menuActions)
+                if (_backend.hasInfoScreen)
+                  PopupMenuItem(
+                    key: const Key('chatToolsInfo'),
+                    value: '_info',
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(MobileIconSlots.chatThreadInfo, LucideIcons.info), title: Text(_conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại')),
+                  ),
+                for (final a in allMenu)
                   PopupMenuItem(
                     key: Key('chatTools-${a.id}'),
                     value: a.id,
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(a.icon), title: Text(a.label)),
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(a.slot, a.icon), title: Text(a.label)),
                   ),
                 if (_backend.supportsSearch)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     key: Key('chatToolsSearch'),
-                    value: 'search',
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(LucideIcons.search), title: Text('Tìm tin nhắn')),
+                    value: '_search',
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(MobileIconSlots.chatThreadSearch, LucideIcons.search), title: Text('Tìm tin nhắn')),
                   ),
                 if (_backend.supportsReminders)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     key: Key('chatToolsReminders'),
-                    value: 'reminders',
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(LucideIcons.alarmClock), title: Text('Nhắc hẹn')),
+                    value: '_reminders',
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(MobileIconSlots.chatReminderList, LucideIcons.alarmClock), title: Text('Nhắc hẹn')),
                   ),
               ],
             ),
@@ -1890,40 +1910,32 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                 ChatConversationAvatar(
                   conversation: _conv,
                   displayName: displayTitle,
-                  size: 38,
+                  size: 34,
                   isOnline: widget.conversation.kind == 'direct' && isPeerOnline,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: barFg ?? WebPalette.neutral900),
+                  // Chữ to vẫn to lên nhưng có trần ở thanh đầu: tên 2 dòng / tên + dòng phụ 2 dòng vừa thanh, không cắt mất tên.
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: _headerMaxTextScale,
+                    child: ChatThreadHeaderTitle(
+                      title: displayTitle,
+                      subtitle: displaySubtitle,
+                      titleStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: barFg ?? WebPalette.neutral900),
+                      subtitleStyle: TextStyle(
+                        fontSize: 11.5,
+                        color: look?.barSubtle ??
+                            (isSubtitleOnline
+                                ? WebPalette.success500X10b981
+                                : (headerOpensTarget ? WebPalette.info600X1d4ed8 : WebPalette.neutral500)),
+                        fontWeight: isSubtitleOnline || headerOpensTarget ? FontWeight.w600 : FontWeight.w500,
                       ),
-                      if (displaySubtitle.isNotEmpty)
-                        Text(
-                          displaySubtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: look?.barSubtle ??
-                                (isSubtitleOnline
-                                    ? WebPalette.success500X10b981
-                                    : (headerOpensTarget ? WebPalette.info600X1d4ed8 : WebPalette.neutral500)),
-                            fontWeight: isSubtitleOnline || headerOpensTarget ? FontWeight.w600 : FontWeight.w500,
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
                 // Chat công việc: bấm tiêu đề để nhảy sang dự án; mũi tên báo là bấm được.
-                if (headerOpensTarget)
-                  Icon(LucideIcons.chevronRight, key: const Key('chatThreadHeaderChevron'), size: 20, color: look?.barSubtle ?? WebPalette.neutral500),
+                if (showHeaderChevron)
+                  Icon(LucideIcons.chevronRight, key: const Key('chatThreadHeaderChevron'), size: 18, color: look?.barSubtle ?? WebPalette.neutral500),
               ],
             ),
           ),
@@ -2017,7 +2029,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           child: Badge(
                             isLabelVisible: _unseenBelow,
                             smallSize: 9,
-                            child: const Icon(LucideIcons.arrowDown, size: 20, color: WebPalette.info500),
+                            child: BrandSlotIcon.lucide(MobileIconSlots.chatThreadJumpLatest, LucideIcons.arrowDown, size: 20, color: WebPalette.info500),
                           ),
                         ),
                       ),
@@ -2541,7 +2553,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
-          child: Icon(
+          child: BrandSlotIcon.lucide(MobileIconSlots.chatComposerVoice,
             cancel ? LucideIcons.trash2 : LucideIcons.mic,
             size: 22,
             color: recording ? Colors.white : WebPalette.neutral600,
@@ -2582,7 +2594,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             key: const Key('chatVoiceCancel'),
             onTap: () => unawaited(_cancelVoice()),
             borderRadius: BorderRadius.circular(16),
-            child: const Padding(padding: EdgeInsets.all(4), child: Icon(LucideIcons.trash2, size: 18, color: WebPalette.neutral500)),
+            child: Padding(padding: EdgeInsets.all(4), child: BrandSlotIcon.lucide(MobileIconSlots.chatComposerVoiceCancel, LucideIcons.trash2, size: 18, color: WebPalette.neutral500)),
           ),
         ],
       ),
@@ -2639,6 +2651,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ChatComposerBanner(
               color: WebPalette.neutral100,
               accent: WebPalette.info500,
+              slot: MobileIconSlots.chatMessageReply,
               icon: LucideIcons.reply,
               title: 'Trả lời ${chatSenderName(_replyTo!.senderId, people)}',
               snippet: chatReplySnippet(replyPreview!),
@@ -2660,6 +2673,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ChatComposerBanner(
               color: WebPalette.primary50,
               accent: WebPalette.warning600Xd97706,
+              slot: MobileIconSlots.chatMessageEdit,
               icon: LucideIcons.pencil,
               title: 'Chỉnh sửa tin nhắn',
               snippet: _editingMessage!.body,
@@ -2691,7 +2705,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   IconButton(
                     icon: _isUploadingAttachments
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(LucideIcons.ellipsis, color: WebPalette.neutral600, size: 24),
+                        : BrandSlotIcon.lucide(MobileIconSlots.chatComposerMore, LucideIcons.ellipsis, color: WebPalette.neutral600, size: 24),
                     tooltip: 'Thêm',
                     visualDensity: VisualDensity.compact,
                     onPressed: _isUploadingAttachments ? null : _openComposerMenu,
@@ -2737,7 +2751,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             tooltip: _showEmoji ? 'Bàn phím' : 'Biểu tượng cảm xúc',
                             visualDensity: VisualDensity.compact,
                             onPressed: _toggleEmoji,
-                            icon: Icon(
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.chatComposerEmoji,
                               _showEmoji ? LucideIcons.keyboard : LucideIcons.smile,
                               size: 21,
                               color: _showEmoji ? WebPalette.info500 : WebPalette.neutral500,
@@ -2767,7 +2781,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                       color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
                     ),
                     child: IconButton(
-                      icon: Icon(hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.chatComposerSend, hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
                       onPressed: _sendMessage,
                     ),
                   ),
@@ -2800,9 +2814,9 @@ class _MessageMoreButton extends StatelessWidget {
       child: InkResponse(
         onTap: onTap,
         radius: 18,
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral400),
+          child: BrandSlotIcon.lucide(MobileIconSlots.chatMessageMore, LucideIcons.ellipsis, size: 18, color: WebPalette.neutral400),
         ),
       ),
     );
@@ -2820,4 +2834,46 @@ List<ChatPerson> chatMentionCandidates(ChatConversation conv, List<ChatMember> m
   };
   if (ids.isEmpty) return const [];
   return [for (final p in people) if (ids.contains(p.id.toLowerCase())) p];
+}
+
+/// Tên + dòng phụ trên thanh đầu khung chat. Tên LUÔN ưu tiên chỗ: không có dòng phụ thì tên 2 dòng; có dòng phụ thì tên vừa 1 dòng
+/// → dòng phụ (công ty / trạng thái) được 2 dòng, tên dài hơn 1 dòng → tên 2 dòng, dòng phụ 1 dòng. Chỉ cắt "…" khi thật quá dài.
+class ChatThreadHeaderTitle extends StatelessWidget {
+  const ChatThreadHeaderTitle({super.key, required this.title, required this.subtitle, required this.titleStyle, required this.subtitleStyle});
+
+  final String title;
+  final String subtitle;
+  final TextStyle titleStyle;
+  final TextStyle subtitleStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        var titleLines = 2;
+        var subtitleLines = 2;
+        if (subtitle.isNotEmpty) {
+          final painter = TextPainter(
+            text: TextSpan(text: title, style: DefaultTextStyle.of(context).style.merge(titleStyle)),
+            maxLines: 1,
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout(maxWidth: c.maxWidth.isFinite ? c.maxWidth : double.infinity);
+          final long = painter.didExceedMaxLines;
+          painter.dispose();
+          titleLines = long ? 2 : 1;
+          subtitleLines = long ? 1 : 2;
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, key: const Key('chatThreadTitle'), maxLines: titleLines, overflow: TextOverflow.ellipsis, style: titleStyle),
+            if (subtitle.isNotEmpty)
+              Text(subtitle, key: const Key('chatThreadSubtitle'), maxLines: subtitleLines, overflow: TextOverflow.ellipsis, style: subtitleStyle),
+          ],
+        );
+      },
+    );
+  }
 }

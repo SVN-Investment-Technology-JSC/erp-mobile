@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/communication_hub_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/api/api_connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/data/api/staff_connect_api.dart';
@@ -11,7 +12,7 @@ import 'package:power_quality_analysis/features/connect/domain/connect_repositor
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_customers_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_entry.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart';
-import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_staff_area_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_customer_tools.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_settings_screen.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_target.dart';
 
@@ -137,11 +138,10 @@ void main() {
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('settingsGroupDm'))).value, isFalse);
     });
 
-    testWidgets('dấu ? mở trợ giúp ngắn', (tester) async {
+    testWidgets('không có nút (?) / câu giải thích', (tester) async {
       await pumpSettings(tester);
-      await tester.tap(find.byKey(const Key('settingsHelp')));
-      await settle(tester);
-      expect(find.byKey(const Key('settingsHelpText')), findsOneWidget);
+      expect(find.byKey(const Key('settingsHelp')), findsNothing);
+      expect(find.byIcon(LucideIcons.circleHelp), findsNothing);
     });
 
     for (final w in [320.0, 360.0, 600.0]) {
@@ -152,57 +152,64 @@ void main() {
     }
   });
 
-  group('điểm vào ?view= trong tab Khách hàng', () {
-    Future<void> pumpInbox(WidgetTester tester, ConnectStaffView view, {Set<String> grants = const {'connect.inbox.view', 'connect.invite.manage', 'connect.inbox.manage'}, bool configure = false}) async {
+  group('điểm vào ?view= (công cụ của màn Khách hàng cũ, nay ở nút "⋯" của tab Khách hàng)', () {
+    Future<void> pumpView(WidgetTester tester, ConnectStaffView view, {Set<String> grants = const {'connect.inbox.view', 'connect.invite.manage', 'connect.inbox.manage'}, bool configure = false}) async {
       ConnectServices.instance.directory = _ConfigDirectory(backend, configure);
       await setScreen(tester, width: 400, height: 900);
-      await tester.pumpWidget(wrapApp(auth: TestAuth(staff: true, grants: grants), home: Scaffold(body: ConnectInboxView(initialView: view))));
+      await tester.pumpWidget(wrapApp(
+        auth: TestAuth(staff: true, grants: grants),
+        home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('go'), onPressed: () => ConnectCustomerTools.openView(ctx, view), child: const Text('go')))),
+      ));
+      await tester.tap(find.byKey(const Key('go')));
       await settle(tester, frames: 12);
     }
 
     testWidgets('customers: mở danh bạ khách', (tester) async {
-      await pumpInbox(tester, ConnectStaffView.customers);
+      await pumpView(tester, ConnectStaffView.customers);
       expect(find.byType(ConnectCustomersScreen), findsOneWidget);
     });
 
     testWidgets('settings: quản trị mở được màn cài đặt; người thường thì không', (tester) async {
-      await pumpInbox(tester, ConnectStaffView.settings, configure: true);
+      await pumpView(tester, ConnectStaffView.settings, configure: true);
       expect(find.byType(ConnectSettingsScreen), findsOneWidget);
-      await pumpInbox(tester, ConnectStaffView.settings, configure: false);
+      await pumpView(tester, ConnectStaffView.settings, configure: false);
       expect(find.byType(ConnectSettingsScreen), findsNothing);
     });
 
-    testWidgets('mục Cài đặt (menu ⋮ của hộp thư) chỉ hiện với quản trị', (tester) async {
-      await pumpInbox(tester, ConnectStaffView.inbox, configure: true);
-      await tester.tap(find.byKey(const Key('inboxMore')));
+    testWidgets('mục Cài đặt (nút "⋯" của tab Khách hàng) chỉ hiện với quản trị; danh bạ luôn có', (tester) async {
+      await setScreen(tester, width: 400, height: 900);
+      ConnectServices.instance.directory = _ConfigDirectory(backend, true);
+      await pumpStaffCustomers(tester, TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'}));
+      await tester.tap(find.byKey(const Key('customerToolsButton')));
       await settle(tester);
-      expect(find.byKey(const Key('inboxSettings')), findsOneWidget);
-      await pumpInbox(tester, ConnectStaffView.inbox, configure: false);
-      await tester.tap(find.byKey(const Key('inboxMore')));
+      expect(find.byKey(const Key('customerTool_settings')), findsOneWidget);
+      ConnectInboxAccess.resetCache();
+      ConnectServices.instance.directory = _ConfigDirectory(backend, false);
+      await pumpStaffCustomers(tester, TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'}));
+      await tester.tap(find.byKey(const Key('customerToolsButton')));
       await settle(tester);
-      expect(find.byKey(const Key('inboxSettings')), findsNothing);
-      expect(find.byKey(const Key('inboxCustomers')), findsOneWidget, reason: 'danh bạ khách vẫn có');
+      expect(find.byKey(const Key('customerTool_settings')), findsNothing);
+      expect(find.byKey(const Key('customerTool_directory')), findsOneWidget, reason: 'danh bạ khách vẫn có');
     });
 
-    testWidgets('invite: thiếu quyền mời khách thì ở lại hộp thư', (tester) async {
-      await pumpInbox(tester, ConnectStaffView.invite, grants: {'connect.inbox.view'});
-      expect(find.byKey(const Key('inboxInvite')), findsNothing);
+    testWidgets('invite: thiếu quyền mời khách thì không mở', (tester) async {
+      await pumpView(tester, ConnectStaffView.invite, grants: {'connect.inbox.view'});
+      expect(find.byKey(const Key('invitePhone')), findsNothing);
       expect(find.byType(ConnectCustomersScreen), findsNothing);
     });
   });
 
-  testWidgets('liên kết /customers?view=customers mở màn Khách hàng riêng ở danh bạ khách (không vào khung Tin nhắn)', (tester) async {
+  testWidgets('liên kết /customers?view=customers mở khung Chat ở tab Khách hàng, danh bạ khách đè lên (không còn màn Khách hàng riêng)', (tester) async {
     ConnectServices.instance.directory = _ConfigDirectory(backend, false);
     await setScreen(tester, width: 360, height: 800);
     await tester.pumpWidget(wrapApp(
       auth: TestAuth(staff: true, grants: {'connect.inbox.view'}),
-      home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('go'), onPressed: () => openConnectStaffArea(ctx, view: ConnectStaffView.customers), child: const Text('go')))),
+      home: Builder(builder: (ctx) => Scaffold(body: TextButton(key: const Key('go'), onPressed: () => openConnectCustomersList(ctx, view: ConnectStaffView.customers), child: const Text('go')))),
     ));
     await tester.tap(find.byKey(const Key('go')));
     await settle(tester, frames: 12);
-    expect(find.byType(ConnectCustomersScreen), findsOneWidget, reason: 'danh bạ mở đè lên hộp thư');
-    expect(find.byType(ConnectStaffAreaScreen, skipOffstage: false), findsOneWidget);
-    expect(find.byType(CommunicationHubScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(ConnectCustomersScreen), findsOneWidget, reason: 'danh bạ mở đè lên khung Chat');
+    expect(find.byType(CommunicationHubScreen, skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

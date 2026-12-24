@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
+import '../../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../call/connect_call_buttons.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../data/connect_crm_services.dart';
@@ -24,8 +25,8 @@ import '../work/connect_work_thread.dart';
 import 'connect_case_banner.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_staff_actions.dart';
-import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Mở khung chat với khách phía NHÂN VIÊN (dùng chung cho tab "Khách hàng" và danh sách chat Nội bộ): cùng màn chat với chat nội bộ qua
 /// [ConnectChatThreadBackend]; đầu khung có dải trạng thái + Nhận / Xong, nút gọi thoại/video và "Thông tin khách".
@@ -108,40 +109,42 @@ Future<void> openConnectStaffThread(
           inbox: repo,
           selfId: selfId,
           onChanged: () => onChanged?.call(),
-          trailing: Builder(
-            builder: (ctx) => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Phụ trách & chia sẻ: đổi người phụ trách, giao trao đổi, mời đồng nghiệp, tạo nhóm, cấp lại link vào (cùng bộ với web).
-                IconButton(
-                  key: const Key('staffActionsButton'),
-                  tooltip: 'connect.actions.title'.tr(),
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-                  icon: const Icon(LucideIcons.userRoundCog, size: 22, color: WebPalette.neutral600),
-                  onPressed: () => showConnectStaffActionsSheet(
-                    ctx,
-                    item: item,
-                    canManage: canManage,
-                    inbox: repo,
-                    directory: services.directory,
-                    onOpenConversation: open,
-                    onInfo: () => openInfo(ctx),
-                    onChanged: () => onChanged?.call(),
-                  ),
-                ),
-                IconButton(
-                  key: const Key('inboxDetailButton'),
-                  tooltip: 'connect.inbox.detail'.tr(),
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-                  icon: const Icon(LucideIcons.info, size: 22, color: WebPalette.neutral600),
-                  onPressed: () => openInfo(ctx),
-                ),
-              ],
-            ),
-          ),
         ),
-        // Gọi 1-1 / gọi cả nhóm (khi công ty bật) và 📹 "Họp online" mời khách họp (đợt 23/12, mẫu màn 13–14).
+        // Gọi 1-1 / gọi cả nhóm (khi công ty bật).
         trailingActions: staffConnectCallActions(conversationId: c.id, title: c.title, isGroup: c.isGroup),
+        // Menu "⋯": Thông tin khách, Phụ trách & chia sẻ, Họp online (thanh đầu chỉ còn tên + Gọi + Video + ⋯; hàng trạng thái chỉ còn Xong).
+        menuActions: [
+          ChatThreadMenuAction(
+            id: 'info',
+            label: 'connect.inbox.info.title'.tr(),
+            slot: MobileIconSlots.connectActionInfo,
+            icon: LucideIcons.info,
+            run: (ctx) async {
+              await openInfo(ctx);
+              return null;
+            },
+          ),
+          ChatThreadMenuAction(
+            id: 'staffActions',
+            label: 'connect.actions.title'.tr(),
+            slot: MobileIconSlots.connectActionMenu,
+            icon: LucideIcons.userRoundCog,
+            run: (ctx) async {
+              await showConnectStaffActionsSheet(
+                ctx,
+                item: item,
+                canManage: canManage,
+                inbox: repo,
+                directory: services.directory,
+                onOpenConversation: open,
+                onInfo: () => openInfo(ctx),
+                onChanged: () => onChanged?.call(),
+              );
+              return null;
+            },
+          ),
+          ...staffConnectMenuActions(conversationId: c.id, customerName: c.title),
+        ],
       ),
     ),
   );

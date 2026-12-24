@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/money_input_formatter.dart';
@@ -100,7 +102,7 @@ Future<ConnectWorkKind?> showConnectWorkChooser(BuildContext context, {required 
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                 decoration: BoxDecoration(border: k == allowed.last ? null : const Border(bottom: BorderSide(color: ConnectWorkStyle.line))),
                 child: Row(children: [
-                  SizedBox(width: 26, child: Icon(connectIconByName(workKindInfo(k).icon), size: 18)),
+                  SizedBox(width: 26, child: connectNamedIcon(workKindInfo(k).icon, size: 18)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -868,7 +870,7 @@ class _ConnectWorkFormScreenState extends State<ConnectWorkFormScreen> {
           OutlinedButton.icon(
             key: const Key('workOpenRecord'),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-            icon: const Icon(LucideIcons.externalLink, size: 18),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectWorkOpenInErp, LucideIcons.externalLink, size: 18),
             label: Text('connect.work.open_in_erp'.tr()),
             onPressed: () => openConnectWorkLink(context, link, currentConversationId: widget.conversationId),
           ),

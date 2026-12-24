@@ -2,6 +2,7 @@ import '../../../core/theme/web_theme/connect_customer_palette.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
+import '../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/presentation/call_service.dart';
@@ -13,6 +14,8 @@ import 'connect_meetings_screen.dart';
 import 'connect_staff_goi_hop.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Nút gọi thoại / gọi video ở đầu khung chat ERP Connect: hội thoại riêng 1-1, và (đợt 23/12) hội thoại NHÓM khi công ty bật gọi nhóm — gọi nhóm
 /// đổ chuông mọi khách đang hoạt động + nhân viên thành viên (máy chủ quyết, trong trần `groupCallMax`).
@@ -57,8 +60,9 @@ class ConnectCallButtons extends StatelessWidget {
                 IconButton(
                   key: const Key('connectCallAudio'),
                   tooltip: 'connect.chat.call_audio'.tr(),
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-                  icon: const Icon(LucideIcons.phone, size: 23),
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                  padding: EdgeInsets.zero,
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalCall, LucideIcons.phone, size: 23),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.audio) : null,
@@ -66,8 +70,9 @@ class ConnectCallButtons extends StatelessWidget {
                 IconButton(
                   key: const Key('connectCallVideo'),
                   tooltip: 'connect.chat.call_video'.tr(),
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-                  icon: const Icon(LucideIcons.video, size: 24),
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                  padding: EdgeInsets.zero,
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalVideo, LucideIcons.video, size: 24),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.video) : null,
@@ -81,8 +86,8 @@ class ConnectCallButtons extends StatelessWidget {
   }
 }
 
-/// Nút gọi trên khung chat của KHÁCH (gắn vào `CustomerShell.callActions` ở `main.dart`): gọi thoại/video (nhóm: khi công ty bật gọi nhóm)
-/// và 📹 "Họp online" (trang họp online của cuộc trò chuyện, mẫu màn 14).
+/// Nút gọi trên khung chat của KHÁCH (gắn vào `CustomerShell.callActions` ở `main.dart`): gọi thoại/video (nhóm: khi công ty bật gọi
+/// nhóm). "Họp online" nằm trong menu "⋯" ([customerThreadMenuActions]) để tên người / công ty đủ chỗ.
 List<Widget> customerCallActions(BuildContext context, CustomerThread thread) {
   final c = thread.conversation;
   final buttons = ConnectCallButtons(
@@ -100,7 +105,24 @@ List<Widget> customerCallActions(BuildContext context, CustomerThread thread) {
       )
     else
       buttons,
-    ConnectMeetingHeaderButton(tenantCode: thread.tenantCode, conversationId: c.id, conversationTitle: thread.title),
+  ];
+}
+
+/// Mục menu "⋯" của khung chat khách: "Họp online" (trang họp online của cuộc trò chuyện, mẫu màn 14) khi doanh nghiệp bật.
+Future<List<ChatThreadMenuAction>> customerThreadMenuActions(CustomerThread thread) async {
+  final config = await ConnectGoiHop.customerConfig(thread.tenantCode);
+  if (!config.enabled) return const [];
+  return [
+    ChatThreadMenuAction(
+      id: 'meeting',
+      label: 'Họp online',
+      slot: MobileIconSlots.connectMeetingOpen,
+      icon: LucideIcons.monitorPlay,
+      run: (ctx) async {
+        await openConnectCustomerMeetings(ctx, tenantCode: thread.tenantCode, conversationId: thread.conversation.id, conversationTitle: thread.title);
+        return null;
+      },
+    ),
   ];
 }
 
@@ -110,7 +132,8 @@ List<Widget> personalConnectCallActions({required String conversationId, require
   ConnectCallButtons(conversationId: conversationId, title: title, staffSide: false, group: isGroup, expectMe: expectMe),
 ];
 
-/// Nút gọi trên khung chat khách của NHÂN VIÊN: 1-1 luôn; nhóm khi công ty bật gọi nhóm (`call-settings.groupCallsEnabled`); kèm 📹 "Họp online".
+/// Nút gọi trên khung chat khách của NHÂN VIÊN: 1-1 luôn; nhóm khi công ty bật gọi nhóm (`call-settings.groupCallsEnabled`). "Họp online" ở
+/// menu "⋯" ([staffConnectMenuActions]).
 List<Widget> staffConnectCallActions({required String conversationId, required String title, required bool isGroup}) => [
   if (isGroup)
     FutureBuilder<ConnectCallSettings?>(
@@ -121,5 +144,19 @@ List<Widget> staffConnectCallActions({required String conversationId, required S
     )
   else
     ConnectCallButtons(conversationId: conversationId, title: title, staffSide: true),
-  ConnectStaffMeetingButton(conversationId: conversationId, customerName: title),
+];
+
+/// Mục menu "⋯" của khung chat khách phía NHÂN VIÊN: "Họp online" mời khách họp (Họp ngay / Lên lịch); ẩn khi không có máy chủ họp.
+List<ChatThreadMenuAction> staffConnectMenuActions({required String conversationId, required String customerName}) => [
+  if (ConnectGoiHop.staff() != null)
+    ChatThreadMenuAction(
+      id: 'meeting',
+      label: 'Họp online',
+      slot: MobileIconSlots.connectMeetingOpen,
+      icon: LucideIcons.monitorPlay,
+      run: (ctx) async {
+        await showConnectStaffMeetingSheet(ctx, conversationId: conversationId, customerName: customerName);
+        return null;
+      },
+    ),
 ];

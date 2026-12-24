@@ -4,6 +4,8 @@ import '../../core/i18n/app_i18n.dart';
 import '../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class _LangOption {
   final Locale locale;
@@ -137,7 +139,7 @@ class LanguageSelectorTile extends StatelessWidget {
                     color: _cyan.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(LucideIcons.globe, color: _cyan, size: 22),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.accountLanguage, LucideIcons.globe, color: _cyan, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

@@ -11,6 +11,8 @@ import '../call_service.dart';
 import 'call_header_buttons.dart' show callConversationTitle;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Gắn thẻ cuộc gọi vào khung chat và danh sách hội thoại (gọi một lần ở `main.dart`).
 void installCallChatHooks() {
@@ -84,7 +86,15 @@ class CallMessageCard extends StatelessWidget {
             : view.outgoing
             ? LucideIcons.phoneOutgoing
             : LucideIcons.phoneIncoming;
+    final directionSlot = view.missed
+        ? MobileIconSlots.callHistoryMissed
+        : connectGroup
+            ? MobileIconSlots.callHistoryGroup
+            : view.outgoing
+            ? MobileIconSlots.callHistoryOutgoing
+            : MobileIconSlots.callHistoryIncoming;
     final mediaIcon = view.media == CallMedia.video ? LucideIcons.video : LucideIcons.phone;
+    final mediaSlot = view.media == CallMedia.video ? MobileIconSlots.callMediaVideo : MobileIconSlots.callMediaVoice;
     final width = (MediaQuery.of(context).size.width * 0.74).clamp(200.0, 300.0);
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -112,9 +122,9 @@ class CallMessageCard extends StatelessWidget {
                   const SizedBox(height: 5),
                   Row(
                     children: [
-                      Icon(directionIcon, size: 15, color: accent),
+                      BrandSlotIcon.lucide(directionSlot, directionIcon, size: 15, color: accent),
                       const SizedBox(width: 4),
-                      Icon(mediaIcon, size: 15, color: accent),
+                      BrandSlotIcon.lucide(mediaSlot, mediaIcon, size: 15, color: accent),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(subtitle, style: TextStyle(fontSize: 13, color: accent), overflow: TextOverflow.ellipsis),

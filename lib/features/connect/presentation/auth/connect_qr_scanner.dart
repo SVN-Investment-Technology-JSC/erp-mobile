@@ -5,6 +5,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_links.dart';
 import '../connect_style.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Quét QR / nhập mã trong app. Giao diện cắm được: bản mặc định cho DÁN link hoặc gõ mã ngắn (dùng được mọi máy, không cần quyền camera);
 /// bản quét bằng camera (thư viện nhận QR) gắn vào đây khi đã kiểm tra build gốc trên máy thật. Khách quét QR mời bằng camera điện thoại
@@ -147,7 +149,7 @@ class _ConnectScanPageState extends State<ConnectScanPage> {
             child: FilledButton.icon(
               key: const Key('scanPaste'),
               style: FilledButton.styleFrom(backgroundColor: Colors.white24, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(ConnectStyle.touch)),
-              icon: const Icon(LucideIcons.link2),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectEntryPasteLink, LucideIcons.link2),
               label: Text('connect.scan.paste'.tr()),
               onPressed: _paste,
             ),

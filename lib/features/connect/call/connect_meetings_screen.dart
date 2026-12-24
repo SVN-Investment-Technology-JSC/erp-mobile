@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../call/presentation/call_service.dart';
@@ -218,7 +220,7 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
               key: const Key('connectMeetingsCreate'),
               style: TextButton.styleFrom(foregroundColor: ConnectCallColors.link),
               onPressed: () => unawaited(_openForm(true)),
-              icon: const Icon(LucideIcons.plus, size: 18),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectMeetingSchedule, LucideIcons.plus, size: 18),
               label: const Text('Tạo'),
             ),
         ],
@@ -229,13 +231,13 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
           padding: const EdgeInsets.all(12),
           children: [
             if (canCreate && _schedule == null) ...[
-              FilledButton.icon(key: const Key('connectMeetNow'), style: btn, onPressed: () => unawaited(_openForm(false)), icon: const Icon(LucideIcons.video, size: 18), label: const Text('Họp ngay')),
+              FilledButton.icon(key: const Key('connectMeetNow'), style: btn, onPressed: () => unawaited(_openForm(false)), icon: BrandSlotIcon.lucide(MobileIconSlots.connectMeetingNow, LucideIcons.video, size: 18), label: const Text('Họp ngay')),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 key: const Key('connectMeetSchedule'),
                 style: OutlinedButton.styleFrom(foregroundColor: ConnectCallColors.outlineFg, side: const BorderSide(color: ConnectCallColors.outlineBorder), minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                 onPressed: () => unawaited(_openForm(true)),
-                icon: const Icon(LucideIcons.calendarDays, size: 18),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.connectMeetingSchedule, LucideIcons.calendarDays, size: 18),
                 label: const Text('Lên lịch họp'),
               ),
             ],
@@ -278,32 +280,6 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Nút 📹 "Họp online" ở đầu khung chat của khách (mở trang Họp online của cuộc trò chuyện). Ẩn khi doanh nghiệp tắt họp online.
-class ConnectMeetingHeaderButton extends StatelessWidget {
-  const ConnectMeetingHeaderButton({super.key, required this.tenantCode, required this.conversationId, this.conversationTitle});
-
-  final String tenantCode;
-  final String conversationId;
-  final String? conversationTitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<ConnectMeetingConfig>(
-      future: ConnectGoiHop.customerConfig(tenantCode),
-      builder: (context, snap) {
-        if (snap.data?.enabled != true) return const SizedBox.shrink();
-        return IconButton(
-          key: const Key('connectMeetingHeader'),
-          tooltip: 'Họp online',
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-          icon: const Icon(LucideIcons.monitorPlay, size: 22, color: ConnectCallColors.barIcon),
-          onPressed: () => unawaited(openConnectCustomerMeetings(context, tenantCode: tenantCode, conversationId: conversationId, conversationTitle: conversationTitle)),
-        );
-      },
     );
   }
 }

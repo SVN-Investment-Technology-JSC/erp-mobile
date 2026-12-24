@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/connect/data/api/api_connect_repositories.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_parsers.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_api_client.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_realtime.dart';
@@ -425,21 +426,50 @@ void main() {
       expect(erp.requests.every((r) => r.uri.host == 'erp.test'), isTrue);
     });
 
-    test('mời khách: tạo lời mời cá nhân + link; QR chung chỉ khi có quyền; Zalo tự động khoá', () async {
+    test('mời khách: tạo lời mời cá nhân + link; Zalo tự động khoá', () async {
       final invite = ApiConnectInviteRepository(api);
       erp.reply('POST /api/platform/v1/connect/invitations', {'invitation': {'id': 'i1', 'inviteeName': 'Anh Bình', 'inviteePhone': '0987654321', 'expiresAt': '2026-12-23T00:00:00Z'}, 'code': 'KH123', 'path': '/abc/moi/KH123'});
       final inv = await invite.createInvite(name: ' Anh Bình ', phone: '0987654321');
-      expect(erp.requests.last.body, {'kind': 'tenant', 'inviteeName': 'Anh Bình', 'inviteePhone': '0987654321', 'expiresInHours': 168});
+      expect(erp.requests.last.body, {'kind': 'tenant', 'inviteeName': 'Anh Bình', 'inviteePhone': '0987654321'}, reason: 'không gửi hạn cố định: máy chủ dùng Hạn link mời của công ty');
+      final q = parseQuickInvite({'outcome': 'created', 'conversationId': 'k9', 'path': '/abc/moi/K9', 'expiresAt': '2026-12-31T00:00:00Z', 'shortCode': 'ABC-7K2Q'}, selfId: 's', linkOf: ApiConnectInviteRepository.linkOf);
+      expect((q.expiresAt, q.shortCode), (DateTime.utc(2026, 12, 31), 'ABC-7K2Q'));
+      expect(parseQuickInvite({'outcome': 'created', 'path': '/abc/moi/K9'}, selfId: 's', linkOf: ApiConnectInviteRepository.linkOf).expiresAt, isNull, reason: 'không hết hạn');
       expect(inv.link, 'https://connect.svndts.com/abc/moi/KH123');
       expect(await invite.isZaloAutoAvailable(), isFalse);
       await expectLater(invite.sendInviteViaZalo('i1'), throwsA(isA<ConnectApiNotReady>()));
+    });
+
+    test('QR công ty: GET company-link (cùng link với web, không tạo lời mời shared mới); Đổi mã khi quản trị; 403 / không quyền → ẩn', () async {
+      bool postedShared() => erp.requests.any((r) => r.method == 'POST' && r.uri.path.endsWith('/invitations'));
+      int companyGets() => erp.requests.where((r) => r.method == 'GET' && r.uri.path.endsWith('/company-link')).length;
       erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canInvite': false});
       expect((await ApiConnectInviteRepository(api).orgInvite()).enabled, isFalse);
+      expect(companyGets(), 0, reason: 'không có quyền mời: không hỏi QR công ty');
+
       erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canInvite': true});
-      erp.reply('POST /api/platform/v1/connect/invitations', {'invitation': {'id': 'i2'}, 'code': 'C', 'path': '/abc/chung/C'});
-      final org = await ApiConnectInviteRepository(api).orgInvite();
-      expect(org.link, 'https://connect.svndts.com/abc/chung/C');
-      expect(erp.requests.last.body['shared'], true);
+      erp.reply('GET /api/platform/v1/connect/company-link', {'path': '/abc/chung/CTY24', 'createdAt': '2026-12-01T00:00:00Z', 'shortCode': 'ABC-7K2Q'});
+      final repo = ApiConnectInviteRepository(api);
+      final org = await repo.orgInvite();
+      expect(org.enabled, isTrue);
+      expect(org.link, 'https://connect.svndts.com/abc/chung/CTY24');
+      expect(org.shortCode, 'ABC-7K2Q');
+      expect(org.canRotate, isFalse, reason: 'nhân viên có quyền mời xem được, không đổi được mã');
+      // Mở lại (máy khác / phiên khác): vẫn cùng link, vẫn chỉ GET — không còn POST invitations shared.
+      expect((await repo.orgInvite()).link, org.link);
+      expect(companyGets(), 2);
+      expect(postedShared(), isFalse);
+
+      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canInvite': true, 'canConfigure': true});
+      expect((await repo.orgInvite()).canRotate, isTrue, reason: 'quản trị công ty: có "Đổi mã"');
+      erp.reply('POST /api/platform/v1/connect/company-link/rotate', {'path': '/abc/chung/CTY25', 'createdAt': '2026-12-24T00:00:00Z', 'shortCode': 'ABC-9M3P'});
+      final rotated = await repo.rotateOrgInvite();
+      expect(rotated.link, 'https://connect.svndts.com/abc/chung/CTY25');
+      expect(rotated.shortCode, 'ABC-9M3P');
+      expect(postedShared(), isFalse);
+
+      // Máy chủ cũ / chưa cho nhân viên xem: 403 → ẩn mục QR công ty, không lỗi.
+      erp.reply('GET /api/platform/v1/connect/company-link', {'statusCode': 403, 'message': 'Chỉ quản trị công ty xem được QR công ty.'}, status: 403);
+      expect((await repo.orgInvite()).enabled, isFalse);
     });
 
     test('mời khách nhanh (khung chat): POST customers/quick-invite, đọc kết quả/Zalo; khách của tôi: GET chat-list; quyền chat theo canChat', () async {

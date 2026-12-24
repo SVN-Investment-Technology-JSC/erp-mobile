@@ -7,6 +7,7 @@ import '../../../chat/presentation/thread/chat_thread_look.dart';
 import '../connect_style.dart';
 import 'cx_brand.dart';
 import 'cx_scope.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 
 export '../../../../core/theme/web_theme/connect_customer_palette.dart';
 export 'cx_brand.dart';
@@ -324,10 +325,15 @@ class CxSwitch extends StatelessWidget {
   }
 }
 
-/// Một dòng cài đặt kiểu mẫu (`.row`): biểu tượng chữ (emoji) + nhãn (+ gợi ý) + giá trị/nút + "›" khi bấm được; gạch dưới mảnh.
+/// Một dòng cài đặt kiểu mẫu (`.row`): biểu tượng (Lucide [iconData] + vị trí icon web [slot], hoặc chữ/emoji [icon]) + nhãn (+ gợi ý) +
+/// giá trị/nút + mũi tên khi bấm được; gạch dưới mảnh.
 class CxRow extends StatelessWidget {
-  const CxRow({super.key, this.icon, required this.label, this.hint, this.value, this.trailing, this.onTap, this.danger = false, this.enabled = true, this.leading});
+  const CxRow({super.key, this.icon, this.iconData, this.slot, required this.label, this.hint, this.value, this.trailing, this.onTap, this.danger = false, this.enabled = true, this.leading});
   final String? icon;
+
+  /// Icon Lucide của dòng (ưu tiên hơn [icon]); [slot] là vị trí icon web gán được (`MobileIconSlots`).
+  final IconData? iconData;
+  final String? slot;
   final Widget? leading;
   final String label;
   final String? hint;
@@ -348,7 +354,10 @@ class CxRow extends StatelessWidget {
         children: [
           ?leading,
           if (leading != null) const SizedBox(width: 10),
-          if (icon != null) ...[Text(icon!, style: const TextStyle(fontSize: 17)), const SizedBox(width: 10)],
+          if (iconData != null)
+            ...[BrandSlotIcon.lucide(slot, iconData!, size: 19, color: danger ? Cx.danger : Cx.textSub), const SizedBox(width: 12)]
+          else if (icon != null)
+            ...[Text(icon!, style: const TextStyle(fontSize: 17)), const SizedBox(width: 10)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,7 +373,7 @@ class CxRow extends StatelessWidget {
           ],
           // Nút bên phải không đẩy nhãn ra ngoài khi chữ to / màn hẹp (chữ của nút xuống dòng).
           if (trailing != null) ...[const SizedBox(width: 6), ConstrainedBox(constraints: const BoxConstraints(maxWidth: 132), child: trailing!)],
-          if (onTap != null) const Padding(padding: EdgeInsets.only(left: 6), child: Text('›', style: TextStyle(fontSize: 20, color: Cx.muted))),
+          if (onTap != null) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.chevronRight, size: 18, color: Cx.muted)),
         ],
       ),
     );
@@ -416,6 +425,8 @@ class CxButton extends StatelessWidget {
     final child = busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : text;
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
     const minSize = Size.fromHeight(46);
+    // Theo font của theme (Be Vietnam Pro): `textStyle` của nút thay hẳn kiểu chữ, không đặt thì về font hệ thống.
+    final textStyle = (Theme.of(context).textTheme.labelLarge ?? const TextStyle()).copyWith(fontSize: 14.5, fontWeight: FontWeight.w600);
     if (outline || danger) {
       return OutlinedButton(
         style: OutlinedButton.styleFrom(
@@ -424,7 +435,7 @@ class CxButton extends StatelessWidget {
           backgroundColor: Cx.surface,
           minimumSize: minSize,
           shape: shape,
-          textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+          textStyle: textStyle,
         ),
         onPressed: busy ? null : onPressed,
         child: child,
@@ -438,7 +449,7 @@ class CxButton extends StatelessWidget {
         disabledForegroundColor: Cx.primaryText.withValues(alpha: 0.7),
         minimumSize: minSize,
         shape: shape,
-        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+        textStyle: textStyle,
       ),
       onPressed: busy ? null : onPressed,
       child: child,
@@ -486,7 +497,10 @@ class CxSearchField extends StatelessWidget {
 
 /// Hai lựa chọn (mẫu `.seg`: "Công việc | Cá nhân"): nền `neutral-100` bo 10, mục đang chọn nền trắng có bóng, chữ tối.
 class CxSegmented extends StatelessWidget {
-  const CxSegmented({super.key, required this.labels, required this.index, required this.onChanged, this.badges = const [], this.icons = const []});
+  const CxSegmented({super.key, required this.labels, required this.index, required this.onChanged, this.badges = const [], this.icons = const [], this.slots = const []});
+
+  /// Vị trí icon web gán được cho từng ô (`MobileIconSlots`), cùng thứ tự [icons].
+  final List<String?> slots;
   final List<String> labels;
 
   /// Biểu tượng trước nhãn (mẫu: cặp công văn / hai người).
@@ -517,7 +531,7 @@ class CxSegmented extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (i < icons.length) ...[Icon(icons[i], size: 16, color: i == index ? Cx.text : Cx.textSub), const SizedBox(width: 6)],
+                      if (i < icons.length) ...[BrandSlotIcon.lucide(i < slots.length ? slots[i] : null, icons[i], size: 16, color: i == index ? Cx.text : Cx.textSub), const SizedBox(width: 6)],
                       Flexible(
                         child: Text(
                           labels[i],

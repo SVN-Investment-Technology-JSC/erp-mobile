@@ -5,6 +5,8 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Chuyển tiếp một tin sang tối đa 5 hội thoại KHÁC CỦA KÊNH KHÁCH (cùng doanh nghiệp). Không có đường sang chat nội bộ ERP.
 Future<bool> showConnectForwardSheet(
@@ -196,7 +198,7 @@ class _RemindersSheetState extends State<_RemindersSheet> {
               trailing: IconButton(
                 tooltip: 'connect.common.cancel'.tr(),
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(LucideIcons.trash2),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.connectReminderDelete, LucideIcons.trash2),
                 onPressed: () async {
                   await widget.repository.deleteReminder(r.id);
                   await _load();

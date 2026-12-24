@@ -644,7 +644,7 @@ class _MailInboxViewState extends State<MailInboxView> with WidgetsBindingObserv
           children: [
             if (_accounts.length > 1)
               ListTile(
-                leading: BrandSlotIcon.lucide(MobileIconSlots.mailUnified, LucideIcons.inbox),
+                leading: BrandSlotIcon.lucide(MobileIconSlots.mailUnified, LucideIcons.inbox, size: 24),
                 title: Text('mail.unified_inbox'.tr()),
                 trailing: totalUnseen > 0 ? Text('$totalUnseen', style: const TextStyle(fontWeight: FontWeight.w700, color: WebPalette.info600X1d4ed8)) : null,
                 selected: _unified,

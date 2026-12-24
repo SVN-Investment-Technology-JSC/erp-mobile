@@ -9,6 +9,8 @@ import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_b
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_info_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_detail_sheet.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_invite_sheet.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_settings_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'connect_test_support.dart';
@@ -88,7 +90,7 @@ void main() {
     expect(find.byKey(const Key('assigneeDropdown')), findsOneWidget);
   });
 
-  testWidgets('điện thoại che sẵn, Hiện số rồi Sao chép; Cấp lại link vào mở QR + link dùng 1 lần, gửi Zalo OA đổi link', (tester) async {
+  testWidgets('điện thoại che sẵn, Hiện số rồi Sao chép; Cấp lại link vào mở QR + link dùng 1 lần, gửi tới số của khách đổi link', (tester) async {
     await openDetail(tester, 'conv-direct');
     expect(find.text('0901 ••• 567'), findsOneWidget);
     expect(find.text('0901234567'), findsNothing);
@@ -102,13 +104,15 @@ void main() {
     expect(find.byKey(const Key('inviteQr')), findsOneWidget);
     final first = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
     expect(first, contains('/moi/'));
-    expect(find.textContaining('giữ lịch sử chat'), findsOneWidget);
+    expect(find.text('Link vào lại · dùng 1 lần'), findsOneWidget, reason: 'mặc định không hết hạn: chỉ còn "dùng 1 lần"');
+    expect(find.descendant(of: find.byType(ConnectInviteQrScreen), matching: find.textContaining('Zalo')), findsNothing);
+    expect(find.byKey(const Key('inviteQrDownload')), findsOneWidget);
     await tapKey(tester, 'inviteCopy');
     expect(copied.last, first);
     await tapKey(tester, 'inviteSendZaloOa');
     expect(backend.zaloSent, contains('cust-1'));
     expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, isNot(first), reason: 'gửi Zalo OA cấp link mới');
-    expect(find.byKey(const Key('inviteZaloStatus')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0901 234 567');
   });
 
   testWidgets('Cùng xem: Giao trao đổi thêm người, bớt người bằng dấu x; Tạo nhóm với khách này + đồng nghiệp rồi mở nhóm', (tester) async {
@@ -250,5 +254,134 @@ void main() {
     expect(rest.items.map((i) => i.attachment!.fileName), ['a0.jpg']);
     expect(rest.hasMore, isFalse);
     expect((await chat.listShared('conv-direct', ConnectSharedKind.file)).items, isEmpty);
+  });
+
+  // Bản gọn 24/12: không tràn ở 320 px và chữ 1.3x; hàng nút nhanh chia đều, nhãn ≤ 2 dòng; tên thành viên một dòng + MỘT nút "⋯".
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('thông tin khách + thông tin nhóm không tràn ở 320px, chữ ${scale}x; nút nhanh đều nhau; "⋯" mở menu thành viên', (tester) async {
+      await setScreen(tester, width: 320, height: 1400);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      mockClipboard(tester);
+      final s = ConnectServices.instance;
+      final t = backend.tenant('demo');
+      const longName = 'ANH THỌ KHÁCH DEMO CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ';
+      final g = t.conversations['conv-group']!;
+      t.conversations['conv-group'] = g.copyWith(
+        participants: [
+          const ConnectParticipant(id: 'cust-1', displayName: longName),
+          const ConnectParticipant(id: 'staff-admin', displayName: 'admin', isStaff: true),
+          const ConnectParticipant(id: MockConnectBackend.staffId, displayName: 'Nguyễn Văn An', isStaff: true, role: ConnectRole.owner),
+        ],
+        myRole: ConnectRole.owner,
+      );
+
+      final item = (await s.inbox.listConversations()).firstWhere((i) => i.conversation.id == 'conv-direct');
+      await tester.pumpWidget(wrapApp(
+        auth: TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'}),
+        home: ConnectInboxDetail(item: item, inbox: s.inbox, canManage: true, directory: s.directory, chat: s.staffChat, selfId: MockConnectBackend.staffId, onOpenConversation: (_) async {}),
+      ));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Chỉ nhân viên thấy'), findsNothing, reason: 'không câu mô tả ở Ghi chú nội bộ');
+      final quick = find.byType(ChatInfoQuickAction);
+      expect(quick, findsWidgets);
+      final widths = {for (final e in quick.evaluate()) (e.renderObject! as RenderBox).size.width.round()};
+      expect(widths, hasLength(1), reason: 'mọi ô nút nhanh rộng bằng nhau');
+      for (final e in find.descendant(of: quick, matching: find.byType(Text)).evaluate()) {
+        expect((e.widget as Text).maxLines, 2);
+      }
+
+      await tester.pumpWidget(wrapApp(
+        auth: TestAuth(staff: true),
+        home: ConnectGroupInfoScreen(repository: s.staffChat, conversationId: 'conv-group', selfId: MockConnectBackend.staffId),
+      ));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final name = find.text(longName);
+      expect(name, findsOneWidget);
+      expect(tester.widget<Text>(name).maxLines, 1, reason: 'tên một dòng, cắt "…"');
+      expect(tester.getSize(name).height, lessThan(30 * scale), reason: 'tên không vỡ thành nhiều dòng');
+      expect(find.text('Khách'), findsOneWidget, reason: 'phía nhân viên đánh dấu khách');
+      expect(find.byKey(const Key('role_cust-1')), findsNothing, reason: 'không còn nút chữ cạnh tên');
+      expect(find.byKey(const Key('memberMenu_${MockConnectBackend.staffId}')), findsNothing, reason: 'chính mình: không có ⋯');
+      await tester.ensureVisible(find.byKey(const Key('memberMenu_cust-1')));
+      await tester.tap(find.byKey(const Key('memberMenu_cust-1')));
+      await settle(tester, frames: 8);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Làm phó nhóm'), findsOneWidget);
+      expect(find.text('Nhường trưởng nhóm'), findsOneWidget);
+      expect(find.text('Mời ra khỏi nhóm'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('role_cust-1')));
+      await settle(tester, frames: 8);
+      expect(t.conversations['conv-group']!.participants.firstWhere((p) => p.id == 'cust-1').role, ConnectRole.deputy);
+      expect(find.text('Phó nhóm · Khách'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('memberMenu_cust-1')));
+      await settle(tester, frames: 8);
+      expect(find.text('Bỏ phó nhóm'), findsOneWidget);
+    });
+  }
+
+  testWidgets('Link vào lại không tràn ở 320px chữ 1.3x; có "Tải mã QR", mã mời gõ tay sao chép được, không nhắc Zalo', (tester) async {
+    await setScreen(tester, width: 320, height: 900);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    mockClipboard(tester);
+    await tester.pumpWidget(wrapApp(
+      auth: TestAuth(staff: true),
+      home: ConnectInviteQrScreen(link: 'https://connect.svndts.com/demo/moi/ABC-7K2Q', inviteeName: 'ANH THỌ KHÁCH DEMO', reentry: true, expiresAt: DateTime.now().add(const Duration(days: 7)), saveQr: (_, _) async => true),
+    ));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('inviteQrDownload')), findsOneWidget);
+    expect(find.textContaining('Zalo'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('inviteCodeCopy')));
+    await tester.tap(find.byKey(const Key('inviteCodeCopy')));
+    await settle(tester);
+    expect(copied.last, 'ABC-7K2Q');
+    expect(connectInviteCodeOf('https://connect.svndts.com/demo/moi/VL-12'), isNull, reason: 'mã trong link không phải mã gõ tay: không hiện');
+  });
+
+  testWidgets('hạn trên màn link: có hạn thì "Hết hạn sau …", không hạn / ≥ 10 năm thì bỏ dòng hạn; link vào lại giữ "dùng 1 lần"', (tester) async {
+    await setScreen(tester, width: 360, height: 900);
+    Future<String?> sub({DateTime? expiresAt, bool reentry = false, bool shared = false}) async {
+      await tester.pumpWidget(wrapApp(
+        auth: TestAuth(staff: true),
+        home: ConnectInviteQrScreen(key: UniqueKey(), link: 'https://connect.svndts.com/demo/moi/X1', expiresAt: expiresAt, reentry: reentry, shared: shared, saveQr: (_, _) async => true),
+      ));
+      await settle(tester);
+      final f = find.byKey(const Key('inviteQrSub'));
+      return f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
+    }
+
+    expect(await sub(), isNull);
+    expect(await sub(expiresAt: DateTime.now().add(const Duration(days: 7, minutes: 1))), 'Hết hạn sau 7 ngày');
+    expect(await sub(expiresAt: DateTime.now().add(const Duration(hours: 5))), 'Hết hạn sau 5 giờ');
+    expect(await sub(expiresAt: DateTime.now().add(const Duration(days: 365 * 100))), isNull, reason: 'hạn ≥ 10 năm = không hết hạn');
+    expect(await sub(reentry: true), 'Link vào lại · dùng 1 lần');
+    expect(await sub(reentry: true, expiresAt: DateTime.now().add(const Duration(days: 30, minutes: 1))), 'Link vào lại · dùng 1 lần · hết hạn sau 30 ngày');
+    expect(await sub(shared: true, expiresAt: DateTime.now().add(const Duration(days: 7))), isNull, reason: 'QR công ty không nói hạn');
+  });
+
+  testWidgets('Cài đặt Khách hàng: "Hạn link mời" đọc / ghi cùng field máy chủ; máy chủ cũ không có field thì ẩn', (tester) async {
+    await setScreen(tester, width: 360, height: 1400);
+    final s = ConnectServices.instance;
+    await tester.pumpWidget(wrapApp(auth: TestAuth(staff: true, grants: {'connect.inbox.view'}), home: ConnectSettingsScreen(inbox: s.inbox)));
+    await settle(tester);
+    expect(find.byKey(const Key('settingsInviteExpiry')), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('settingsInviteExpiry_never'))).selected, isTrue, reason: 'mặc định không hết hạn');
+    await tester.ensureVisible(find.byKey(const Key('settingsInviteExpiry_168')));
+    await tester.tap(find.byKey(const Key('settingsInviteExpiry_168')));
+    await settle(tester);
+    expect((await s.inbox.companySettings()).inviteExpiryHours, 168);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('settingsInviteExpiry_168'))).selected, isTrue);
+    expect(find.text('7 ngày'), findsOneWidget);
+    expect(find.text('30 ngày'), findsOneWidget);
+    expect(find.text('48 giờ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    expect(ConnectCompanySettings.fromJson(const {'defaultShareLevel': 'private'}).inviteExpirySupported, isFalse);
+    expect(ConnectCompanySettings.fromJson(const {'inviteExpiryHours': null}).inviteExpirySupported, isTrue);
+    expect(ConnectCompanySettings.fromJson(const {'inviteExpiryHours': 720}).inviteExpiryHours, 720);
   });
 }

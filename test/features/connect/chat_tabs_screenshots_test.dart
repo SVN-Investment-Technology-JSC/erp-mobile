@@ -133,4 +133,46 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     debugDisableShadows = true;
   }, skip: !_enabled);
+
+  // Thanh đầu màn Chat một hàng (‹ | tab | Họp): 360 / 390px × chữ 1.0 / 1.3, ảnh `chat-hub-1-hang-<rộng>-<chữ>.png`.
+  for (final width in [360.0, 390.0]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('chat-hub-1-hang ${width.toInt()}px chữ ${scale}x', (tester) async {
+        final backend = await setUpConnectEnv();
+        ConnectInboxAccess.resetCache();
+        backend.tenant('demo').inbox.clear();
+        _seedCustomers(backend);
+        debugDisableShadows = false;
+        await setScreen(tester, width: width, height: 640);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final chat = SeededChatProvider(
+          seededUnread: 5,
+          seededConversations: [
+            _conv('g-kt', 'group', 'Nhóm Kỹ thuật hiện trường', 'Hùng: Đã gửi biên bản đo tại trạm 110kV', const Duration(minutes: 7), unread: 3),
+            _conv('d-lan', 'direct', 'Trần Thị Lan', 'Chị gửi file hợp đồng em xem nhé', const Duration(minutes: 52), unread: 2),
+            _conv('g-kd', 'group', 'Phòng Kinh doanh', 'Bạn: Mai họp giao ban lúc 8h30', const Duration(hours: 2), sender: 'staff-1'),
+          ],
+        );
+        final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.invite.manage'});
+        await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            ChangeNotifierProvider<ChatProvider>.value(value: chat),
+            ChangeNotifierProvider<AppI18n>.value(value: AppI18n.instance),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(useMaterial3: true, fontFamily: 'BeVietnamPro', colorScheme: ColorScheme.fromSeed(seedColor: WebPalette.primary500)),
+            home: const CommunicationHubScreen(debugSkipWorkUnread: true, debugWorkView: SizedBox()),
+          ),
+        ));
+        await settle(tester, frames: 12);
+        expect(tester.takeException(), isNull);
+        final dir = _outDir.isEmpty ? 'screenshots' : _outDir;
+        await expectLater(find.byType(MaterialApp).first, matchesGoldenFile(Uri.file('$dir/chat-hub-1-hang-${width.toInt()}-$scale.png')));
+        debugDisableShadows = true;
+      }, skip: !_enabled);
+    }
+  }
 }

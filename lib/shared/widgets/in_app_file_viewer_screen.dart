@@ -21,6 +21,8 @@ import 'zoomable_image.dart';
 import '../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// `officeLegacy`: Word/Excel/PowerPoint đời cũ và OpenDocument (`.doc .xls .ppt .pptx .odt .ods .odp .rtf`), xem qua bản PDF
 /// máy chủ chuyển; `archive`: tệp nén không đọc được trong app (`.rar .7z .tar .gz`...) nên bấm là tải về.
@@ -47,10 +49,13 @@ typedef ParsedZipEntry = ({String name, int sizeBytes, bool isDir});
 /// Luôn tích hợp đủ 3 thao tác: **Xem trực tiếp**, **Tải về**, và **Xoá** (khi có quyền).
 /// Nút thao tác thêm ở thanh dưới của màn xem tệp (ví dụ chat: Trả lời, Chuyển tiếp tin chứa tệp). Bấm xong đóng màn xem.
 class InAppFileAction {
-  const InAppFileAction({required this.label, required this.icon, required this.onSelected});
+  const InAppFileAction({required this.label, required this.icon, required this.onSelected, this.slot});
 
   final String label;
   final IconData icon;
+
+  /// Vị trí icon (MobileIconSlots) của nút; web gán icon thì vẽ icon web thay [icon].
+  final String? slot;
   final VoidCallback onSelected;
 }
 
@@ -863,7 +868,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             IconButton(
               tooltip: _csvAsTable ? 'Xem dạng chữ' : 'Xem dạng bảng',
               onPressed: () => setState(() => _csvAsTable = !_csvAsTable),
-              icon: Icon(_csvAsTable ? LucideIcons.alignLeft : LucideIcons.table2, color: WebPalette.neutral600),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.filePreviewViewMode, _csvAsTable ? LucideIcons.alignLeft : LucideIcons.table2, color: WebPalette.neutral600),
             ),
           if ((widget.url ?? '').isNotEmpty &&
               _kind != InAppFileKind.image &&
@@ -874,7 +879,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             IconButton(
               tooltip: 'Mở bằng trình xem hệ thống',
               onPressed: _openInAppBrowser,
-              icon: const Icon(LucideIcons.externalLink, color: WebPalette.neutral600, size: 21),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.filePreviewOpenExternal, LucideIcons.externalLink, color: WebPalette.neutral600, size: 21),
             ),
           IconButton(
             key: const Key('viewerDownloadTop'),
@@ -882,7 +887,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
             onPressed: _downloading ? null : _handleSave,
             icon: _downloading
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(LucideIcons.download, color: WebPalette.info500),
+                : BrandSlotIcon.lucide(MobileIconSlots.filePreviewDownload, LucideIcons.download, color: WebPalette.info500),
           ),
           if (widget.canDelete && widget.onDelete != null)
             IconButton(
@@ -890,7 +895,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
               onPressed: _deleting ? null : _handleDelete,
               icon: _deleting
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(LucideIcons.trash2, color: WebPalette.danger500),
+                  : BrandSlotIcon.lucide(MobileIconSlots.filePreviewDelete, LucideIcons.trash2, color: WebPalette.danger500),
             ),
         ],
       ),
@@ -910,6 +915,7 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                   children: [
                     for (final action in widget.actions)
                       _ViewerAction(
+                        slot: action.slot,
                         icon: action.icon,
                         label: action.label,
                         onTap: () {
@@ -919,11 +925,13 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       ),
                     _ViewerAction(
                       key: const Key('viewerDownload'),
+                      slot: MobileIconSlots.filePreviewDownload,
                       icon: LucideIcons.download,
                       label: 'Tải xuống',
                       onTap: _downloading ? null : _handleSave,
                     ),
                     _ViewerAction(
+                      slot: MobileIconSlots.filePreviewShare,
                       icon: LucideIcons.share,
                       label: 'Chia sẻ',
                       onTap: _downloading ? null : _handleDownload,
@@ -1197,9 +1205,9 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           InkWell(
             onTap: () => _setExcelZoom(_excelScale - 0.25),
             borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(LucideIcons.minus, size: 16, color: WebPalette.neutral700),
+              child: BrandSlotIcon.lucide(MobileIconSlots.filePreviewZoomOut, LucideIcons.minus, size: 16, color: WebPalette.neutral700),
             ),
           ),
           InkWell(
@@ -1215,9 +1223,9 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
           InkWell(
             onTap: () => _setExcelZoom(_excelScale + 0.25),
             borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              child: Icon(LucideIcons.plus, size: 16, color: WebPalette.neutral700),
+              child: BrandSlotIcon.lucide(MobileIconSlots.filePreviewZoomIn, LucideIcons.plus, size: 16, color: WebPalette.neutral700),
             ),
           ),
         ],
@@ -1348,17 +1356,17 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
                       _kind != InAppFileKind.archive)
                     OutlinedButton.icon(
                       onPressed: _openInAppBrowser,
-                      icon: const Icon(LucideIcons.externalLink, size: 17),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.filePreviewOpenExternal, LucideIcons.externalLink, size: 17),
                       label: const Text('Mở lại trình xem'),
                     ),
                   FilledButton.icon(
                     onPressed: _downloading ? null : _handleSave,
-                    icon: const Icon(LucideIcons.download, size: 17),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.filePreviewDownload, LucideIcons.download, size: 17),
                     label: const Text('Tải xuống'),
                   ),
                   OutlinedButton.icon(
                     onPressed: _downloading ? null : _handleDownload,
-                    icon: const Icon(LucideIcons.share, size: 17),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.filePreviewShare, LucideIcons.share, size: 17),
                     label: const Text('Chia sẻ'),
                   ),
                 ],
@@ -1372,9 +1380,10 @@ class _InAppFileViewerScreenState extends State<InAppFileViewerScreen> {
 }
 
 class _ViewerAction extends StatelessWidget {
-  const _ViewerAction({super.key, required this.icon, required this.label, required this.onTap});
+  const _ViewerAction({super.key, required this.icon, required this.label, required this.onTap, this.slot});
 
   final IconData icon;
+  final String? slot;
   final String label;
   final VoidCallback? onTap;
 
@@ -1389,7 +1398,7 @@ class _ViewerAction extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 22, color: color),
+            BrandSlotIcon.lucide(slot, icon, size: 22, color: color),
             const SizedBox(height: 2),
             Text(label, style: TextStyle(fontSize: 12, color: color)),
           ],

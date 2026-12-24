@@ -153,9 +153,12 @@ void main() {
 
   testWidgets('tìm tin trong hội thoại và nhắc hẹn hoạt động (không bị ẩn)', (tester) async {
     await openThread(tester, 'conv-group');
-    expect(find.byIcon(LucideIcons.search), findsOneWidget);
-    expect(find.byIcon(LucideIcons.alarmClock), findsOneWidget);
-    await tester.tap(find.byIcon(LucideIcons.alarmClock));
+    // Tìm / Nhắc hẹn nằm trong "⋯" của thanh đầu.
+    expect(find.byIcon(LucideIcons.search), findsNothing);
+    await tester.tap(find.byKey(const Key('chatToolsMenu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chatToolsSearch')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('chatToolsReminders')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('remind1h')));
     await tester.pumpAndSettle();

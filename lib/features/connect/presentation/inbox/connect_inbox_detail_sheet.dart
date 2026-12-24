@@ -20,6 +20,8 @@ import 'connect_staff_actions.dart';
 import 'connect_staff_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import '../../data/api/connect_w3_api.dart';
 import '../w3/connect_staff_w3.dart';
 
@@ -253,7 +255,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     };
     return [
       for (final a in actions)
-        if (keys[a] != null) ChatInfoQuickAction(key: keys[a], icon: connectStaffActionIcon(a), label: connectStaffActionLabel(a), onTap: () => _runAction(a)),
+        if (keys[a] != null) ChatInfoQuickAction(key: keys[a], icon: connectStaffActionIcon(a), slot: connectStaffActionSlot(a), label: connectStaffActionLabel(a), onTap: () => _runAction(a)),
     ];
   }
 
@@ -387,6 +389,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           title: c.displayTitle,
           titleTextKey: const Key('detailTitle'),
           titleEditable: canAlias,
+          titleEditSlot: MobileIconSlots.connectConversationAlias,
           onTitleTap: canAlias && !_busy ? () => _pref((a, x) async => (await a.editAlias(context, x, personName: customer?.displayName ?? x.title)).saved) : null,
           subtitle: c.hasAlias && customer != null ? '${customer.displayName} · ${_subtitle(customer)}' : _subtitle(customer),
         ),
@@ -429,7 +432,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
               ),
             ),
             // Người phụ trách: người quản lý hộp thư hoặc người được chia sẻ khách này đổi được (như web).
-            ChatInfoField(label: 'connect.inbox.assignee'.tr(), child: _assignee((_canShare || (widget.canManage && (_item.assigneeId ?? '').isEmpty) || (widget.canManage && _directCustomer == null)) && !_busy)),
+            ChatInfoField(label: 'connect.inbox.info.owner'.tr(), child: _assignee((_canShare || (widget.canManage && (_item.assigneeId ?? '').isEmpty) || (widget.canManage && _directCustomer == null)) && !_busy)),
             if (_directCustomer != null && _access != null) ChatInfoField(label: 'connect.actions.watchers'.tr(), child: _watchers(_directCustomer!, _access!)),
             if (customer != null) ChatInfoField(label: 'connect.inbox.info.share'.tr(), child: _share(customer)),
             if (_labels.isNotEmpty)
@@ -473,9 +476,8 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           toggleKey: const Key('infoNotes-toggle'),
           title: 'connect.inbox.notes'.tr(),
           children: [
-            ChatInfoNotice('connect.inbox.notes_hint'.tr()),
             for (final n in _notes)
-              ChatInfoTile(icon: LucideIcons.stickyNote, title: n.body, subtitle: n.authorName, showChevron: false),
+              ChatInfoTile(slot: MobileIconSlots.connectProfileNotes, icon: LucideIcons.stickyNote, title: n.body, subtitle: n.authorName, showChevron: false),
             if (widget.canManage)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
@@ -490,6 +492,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                         maxLines: 4,
                         decoration: InputDecoration(
                           hintText: 'connect.inbox.note_hint'.tr(),
+                          hintMaxLines: 1,
                           hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
                           filled: true,
                           fillColor: WebPalette.neutral100,
@@ -505,7 +508,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                       tooltip: 'connect.inbox.note_add'.tr(),
                       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                       onPressed: _busy ? null : _addNote,
-                      icon: const Icon(LucideIcons.send, size: 20, color: WebPalette.info500),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.connectProfileNoteAdd, LucideIcons.send, size: 20, color: WebPalette.info500),
                     ),
                   ],
                 ),
@@ -530,6 +533,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             children: [
               ChatInfoTile(
                 key: const Key('infoGroupMembers'),
+                slot: MobileIconSlots.connectGroupMembers,
                 icon: LucideIcons.users,
                 title: 'connect.inbox.info.group_members'.tr(),
                 trailingText: '${c.participants.length}',
@@ -549,11 +553,10 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                   key: Key('dm_${p.id}'),
                   leading: ConnectAvatar(name: p.displayName, size: 36),
                   title: p.displayName,
-                  subtitle: 'connect.inbox.info.dm_hint'.tr(),
                   showChevron: false,
                   trailing: Tooltip(
                     message: 'connect.customers.dm'.tr(args: {'name': p.displayName}),
-                    child: const Icon(LucideIcons.messageCirclePlus, size: 20, color: WebPalette.neutral500),
+                    child: BrandSlotIcon.lucide(MobileIconSlots.connectMemberDm, LucideIcons.messageCirclePlus, size: 20, color: WebPalette.neutral500),
                   ),
                   onTap: () => _privateMessage(p),
                 ),
@@ -576,6 +579,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
               if (canAlias)
                 ChatInfoTile(
                   key: const Key('infoAlias'),
+                  slot: MobileIconSlots.connectConversationAlias,
                   icon: LucideIcons.idCard,
                   title: c.hasAlias ? 'connect.chat.alias_edit'.tr() : 'connect.chat.alias_set'.tr(),
                   onTap: _busy ? null : () => _pref((a, x) async => (await a.editAlias(context, x, personName: customer?.displayName ?? x.title)).saved),
@@ -596,6 +600,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             children: [
               ChatInfoTile(
                 key: const Key('blockCustomer'),
+                slot: MobileIconSlots.connectProfileBlock,
                 icon: LucideIcons.ban,
                 title: _blocked ? 'connect.inbox.info.unblock'.tr() : 'connect.inbox.info.block'.tr(),
                 isDanger: true,
@@ -616,14 +621,14 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     const compact = BoxConstraints(minWidth: 36, minHeight: 36);
     return Row(
       children: [
-        Flexible(child: Text(_showPhone ? phone : maskConnectPhone(phone), key: const Key('customerPhone'))),
+        Flexible(child: Text(_showPhone ? phone : maskConnectPhone(phone), key: const Key('customerPhone'), maxLines: 1, overflow: TextOverflow.ellipsis)),
         if (!_showPhone)
           IconButton(
             key: const Key('phoneReveal'),
             tooltip: 'connect.inbox.info.phone_show'.tr(),
             constraints: compact,
             visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.eye, size: 17, color: WebPalette.neutral500),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectProfilePhoneShow, LucideIcons.eye, size: 17, color: WebPalette.neutral500),
             onPressed: () => setState(() => _showPhone = true),
           )
         else
@@ -632,7 +637,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             tooltip: 'connect.inbox.info.phone_copy'.tr(),
             constraints: compact,
             visualDensity: VisualDensity.compact,
-            icon: const Icon(LucideIcons.copy, size: 17, color: WebPalette.neutral500),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectProfilePhoneCopy, LucideIcons.copy, size: 17, color: WebPalette.neutral500),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: phone));
               if (mounted) _snack('connect.inbox.info.copied'.tr());
@@ -694,12 +699,16 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             key: const Key('watcherAdd'),
             tooltip: 'connect.actions.add_watcher'.tr(),
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            icon: const Icon(LucideIcons.plus, size: 18, color: WebPalette.info500),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionHandover, LucideIcons.plus, size: 18, color: WebPalette.info500),
             onPressed: () => _runAction(ConnectStaffAction.share),
           ),
       ],
     );
   }
+
+  /// Chữ của ô chọn: theo font của theme (`style` của DropdownButton thay hẳn kiểu chữ xung quanh, không đặt thì mất font của app).
+  static TextStyle _dropdownText(BuildContext context) =>
+      (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(fontSize: 14, color: WebPalette.neutral900);
 
   Widget _assignee(bool enabled) {
     return DropdownButtonHideUnderline(
@@ -708,11 +717,11 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
         value: _staff.any((s) => s.id == _item.assigneeId) ? _item.assigneeId : null,
         isExpanded: true,
         isDense: true,
-        style: const TextStyle(fontSize: 14, color: WebPalette.neutral900),
+        style: _dropdownText(context),
         icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral400),
         items: [
-          DropdownMenuItem<String?>(value: null, child: Text('connect.inbox.unassigned'.tr())),
-          for (final s in _staff) DropdownMenuItem<String?>(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
+          DropdownMenuItem<String?>(value: null, child: Text('connect.inbox.unassigned'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          for (final s in _staff) DropdownMenuItem<String?>(value: s.id, child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
         ],
         onChanged: enabled
             ? (v) => _run(
@@ -731,9 +740,9 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     Widget label(ConnectShareLevel l) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(shareLevelIcon(l), key: Key('shareIcon_${l.name}'), size: 15, color: WebPalette.neutral500),
+        BrandSlotIcon.lucide(shareLevelSlot(l), shareLevelIcon(l), key: Key('shareIcon_${l.name}'), size: 15, color: WebPalette.neutral500),
         const SizedBox(width: 6),
-        Flexible(child: Text(shareLevelLabel(l), overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(shareLevelLabel(l), maxLines: 1, overflow: TextOverflow.ellipsis)),
       ],
     );
     if (dir == null || !dir.caps.share || !customer.canShare) return label(level);
@@ -743,7 +752,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
         value: level,
         isExpanded: true,
         isDense: true,
-        style: const TextStyle(fontSize: 14, color: WebPalette.neutral900),
+        style: _dropdownText(context),
         icon: const Icon(LucideIcons.chevronDown, size: 18, color: WebPalette.neutral400),
         items: [for (final l in ConnectShareLevel.values) DropdownMenuItem(value: l, child: label(l))],
         onChanged: (v) {

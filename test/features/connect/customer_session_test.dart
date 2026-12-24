@@ -55,7 +55,7 @@ void main() {
     for (final label in ['Chat', 'Đơn hàng', 'Danh bạ', 'Cài đặt']) {
       expect(find.descendant(of: find.byKey(const Key('customerNav')), matching: find.text(label)), findsOneWidget, reason: label);
     }
-    expect(find.text('Tin nhắn'), findsWidgets);
+    expect(find.text('Chat'), findsWidgets);
     expect(rootScreenFor(auth), isA<CustomerShell>());
     await auth.logout();
     expect(rootScreenFor(auth), isA<LoginScreen>(), reason: 'một màn đăng nhập chung cho nhân viên và khách');

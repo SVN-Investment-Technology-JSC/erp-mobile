@@ -1027,7 +1027,6 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
   ApiConnectInviteRepository(this.api, {String Function()? selfIdProvider}) : selfIdProvider = selfIdProvider ?? (() => '');
   final StaffConnectApi api;
   final String Function() selfIdProvider;
-  ConnectOrgInvite? _org;
 
   @override
   Future<ConnectQuickInvite> quickInvite({String? phone, String? name, ConnectCrmLinkInput? crm}) async {
@@ -1048,7 +1047,7 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
       'kind': 'tenant',
       'inviteeName': name.trim(),
       if ((phone ?? '').trim().isNotEmpty) 'inviteePhone': phone!.trim(),
-      'expiresInHours': 168,
+      // Không gửi hạn cố định: máy chủ dùng "Hạn link mời" của công ty (mặc định không hết hạn).
     }));
     final inv = asMap(j['invitation']);
     return ConnectInvite(
@@ -1070,19 +1069,34 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
   @override
   Future<void> revokeInvite(String inviteId) => api.call('DELETE', 'invitations/${Uri.encodeComponent(inviteId)}');
 
-  /// Link/QR chung: tạo một lời mời `shared` (chỉ khi có quyền mời); mã gốc chỉ trả một lần nên nhớ trong phiên chạy.
+  /// QR CÔNG TY cố định: đọc `GET company-link` (cùng endpoint, cùng link với web; lần đầu máy chủ tự tạo, sau đó luôn trả cùng link).
+  /// Không tạo lời mời `shared` mới (trước đây mỗi phiên chạy một mã, sinh lời mời thừa). Không có quyền mời / máy chủ cũ trả 403/404
+  /// → ẩn mục QR công ty, không báo lỗi. "Đổi mã" khi máy chủ cho (`canRotateCompanyLink`, hoặc quản trị `canConfigure`).
   @override
   Future<ConnectOrgInvite> orgInvite() async {
-    final cached = _org;
-    if (cached != null) return cached;
     try {
       final caps = asMap(await api.call('GET', 'capabilities'));
-      if (caps['canInvite'] != true) return const ConnectOrgInvite(enabled: false);
-      final j = asMap(await api.call('POST', 'invitations', data: {'kind': 'tenant', 'shared': true, 'label': 'QR chung', 'expiresInHours': 24 * 365}));
-      return _org = ConnectOrgInvite(enabled: true, link: linkOf(str(j['path']) ?? ''));
+      if (caps['enabled'] == false || (caps['canInvite'] != true && caps['canConfigure'] != true)) return const ConnectOrgInvite(enabled: false);
+      final canRotate = caps['canRotateCompanyLink'] == true || caps['canConfigure'] == true;
+      return _companyLink(asMap(await api.call('GET', 'company-link')), canRotate: canRotate);
     } on ConnectApiException {
       return const ConnectOrgInvite(enabled: false);
     }
+  }
+
+  @override
+  Future<ConnectOrgInvite> rotateOrgInvite() async => _companyLink(asMap(await api.call('POST', 'company-link/rotate')), canRotate: true);
+
+  static ConnectOrgInvite _companyLink(Map<String, dynamic> j, {required bool canRotate}) {
+    final path = str(j['path']) ?? '';
+    if (path.isEmpty) return const ConnectOrgInvite(enabled: false);
+    final code = str(j['shortCode']);
+    return ConnectOrgInvite(
+      enabled: true,
+      link: linkOf(path),
+      shortCode: (code ?? '').isEmpty ? null : code,
+      canRotate: j['canRotate'] is bool ? j['canRotate'] as bool : canRotate,
+    );
   }
 }
 

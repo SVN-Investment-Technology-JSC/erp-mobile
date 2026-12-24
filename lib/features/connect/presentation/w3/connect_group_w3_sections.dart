@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 import '../../data/api/connect_w3_api.dart';
@@ -110,11 +111,12 @@ class _ConnectGroupW3SectionsState extends State<ConnectGroupW3Sections> {
             ),
           ),
         if (m?.archivedAt != null)
-          ChatInfoNotice('Nhóm đã được lưu trữ (${connectDayMonth(m!.archivedAt)}) vì đơn hàng đã đóng: chỉ còn xem lại tin nhắn.', key: const Key('groupArchivedNotice'), alert: true),
+          ChatInfoNotice('Đã lưu trữ · ${connectDayMonth(m!.archivedAt)}', key: const Key('groupArchivedNotice'), alert: true),
         ChatInfoCard(
           children: [
             ChatInfoTile(
               key: const Key('infoMemberTree'),
+              slot: MobileIconSlots.connectGroupMemberTree,
               icon: LucideIcons.network,
               title: 'Thành viên & cây người mời',
               onTap: () => showConnectGroupMemberTree(context, api: api, conversationId: id, meId: widget.meId, onChanged: () {
@@ -125,12 +127,14 @@ class _ConnectGroupW3SectionsState extends State<ConnectGroupW3Sections> {
             if (m?.canInvite ?? false)
               ChatInfoTile(
                 key: const Key('infoGroupInviteLink'),
+                slot: MobileIconSlots.connectGroupInviteQr,
                 icon: LucideIcons.qrCode,
                 title: 'Mời vào nhóm (QR / link)',
                 onTap: () => showConnectGroupInviteLink(context, api: api, conversationId: id, groupTitle: widget.groupTitle, meName: widget.meName),
               ),
             ChatInfoTile(
               key: const Key('infoGroupCalendar'),
+              slot: MobileIconSlots.connectGroupCalendar,
               icon: LucideIcons.calendarDays,
               title: 'Lịch nhóm & sự kiện',
               onTap: () => showConnectGroupCalendar(context, api: api, conversationId: id, groupTitle: widget.groupTitle, canCreate: !widget.dissolved && widget.canCreateEvent),
@@ -141,8 +145,8 @@ class _ConnectGroupW3SectionsState extends State<ConnectGroupW3Sections> {
           const SizedBox(height: 10),
           ChatInfoCard(
             children: [
-              _switch('groupHideHistory', 'Ẩn lịch sử cũ với người mới', m.hideHistoryForNew, (v) => _patch(hideHistoryForNew: v)),
-              _switch('groupMembersInvite', 'Thành viên được tạo mã mời (luôn cần duyệt)', m.membersInvite, (v) => _patch(membersInvite: v)),
+              _switch('groupHideHistory', 'Ẩn lịch sử với người mới', m.hideHistoryForNew, (v) => _patch(hideHistoryForNew: v)),
+              _switch('groupMembersInvite', 'Thành viên tạo mã mời', m.membersInvite, (v) => _patch(membersInvite: v)),
               if (m.hasLinkedOrder) _switch('groupArchiveOnClose', 'Lưu trữ khi đóng đơn', m.archiveOnOrderClose, (v) => _patch(archiveOnOrderClose: v)),
             ],
           ),
@@ -156,6 +160,7 @@ class _ConnectGroupW3SectionsState extends State<ConnectGroupW3Sections> {
               for (final r in _reports)
                 ChatInfoTile(
                   key: Key('groupReport_${r.id}'),
+                  slot: MobileIconSlots.connectGroupSpamReport,
                   icon: LucideIcons.flag,
                   showChevron: false,
                   title: '${r.reporter.name} báo cáo ${r.reported.name}${r.reason.isNotEmpty ? ': ${r.reason}' : ''}',

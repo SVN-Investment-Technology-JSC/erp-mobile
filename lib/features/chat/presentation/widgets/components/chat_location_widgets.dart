@@ -16,6 +16,8 @@ import '../../../domain/chat_location_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../thread/chat_mine_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Tiêu đề trình duyệt gửi kèm khi tải ô bản đồ (chính sách dùng OpenStreetMap cần nhận diện ứng dụng).
 const Map<String, String> kTileHeaders = {'User-Agent': 'SVN-ERP-Mobile/1.0 (chat location)'};
@@ -152,7 +154,12 @@ class _LocationMapViewState extends State<LocationMapView> {
               Positioned(
                 left: pin.x - 16,
                 top: pin.y - 32,
-                child: const Icon(LucideIcons.mapPin, size: 32, color: WebPalette.danger500, shadows: [Shadow(blurRadius: 3, color: Colors.black38)]),
+                child: const BrandSlotIcon(
+                  slot: MobileIconSlots.chatLocationMarker,
+                  size: 32,
+                  color: WebPalette.danger500,
+                  fallback: Icon(LucideIcons.mapPin, size: 32, color: WebPalette.danger500, shadows: [Shadow(blurRadius: 3, color: Colors.black38)]),
+                ),
               ),
               Positioned(
                 right: 0,
@@ -311,6 +318,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
             children: [
               _CardAction(
                 key: Key('locOpen-${widget.message.id}'),
+                slot: MobileIconSlots.chatLocationOpenMap,
                 icon: LucideIcons.externalLink,
                 label: 'Mở bản đồ',
                 isMe: widget.isMe,
@@ -319,6 +327,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
               if (!widget.isMe)
                 _CardAction(
                   key: Key('locDirections-${widget.message.id}'),
+                  slot: MobileIconSlots.chatLocationDirections,
                   icon: LucideIcons.navigation,
                   label: 'Chỉ đường',
                   isMe: widget.isMe,
@@ -327,6 +336,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
               if (location.isLiveShare)
                 _CardAction(
                   key: Key('locTrail-${widget.message.id}'),
+                  slot: MobileIconSlots.chatLocationTrail,
                   icon: LucideIcons.route,
                   label: 'Hành trình',
                   isMe: widget.isMe,
@@ -337,7 +347,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
                   ),
                 ),
               if (widget.isMe && live)
-                _CardAction(key: Key('locStop-${widget.message.id}'), icon: LucideIcons.circleStop, label: 'Dừng chia sẻ', isMe: widget.isMe, onTap: _stopping ? null : _stop),
+                _CardAction(key: Key('locStop-${widget.message.id}'), slot: MobileIconSlots.chatLocationStop, icon: LucideIcons.circleStop, label: 'Dừng chia sẻ', isMe: widget.isMe, onTap: _stopping ? null : _stop),
             ],
           ),
         ],
@@ -347,9 +357,10 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
 }
 
 class _CardAction extends StatelessWidget {
-  const _CardAction({super.key, required this.icon, required this.label, required this.isMe, required this.onTap});
+  const _CardAction({super.key, required this.icon, required this.label, required this.isMe, required this.onTap, this.slot});
 
   final IconData icon;
+  final String? slot;
   final String label;
   final bool isMe;
   final VoidCallback? onTap;
@@ -365,7 +376,7 @@ class _CardAction extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 15, color: onTap == null ? color.withValues(alpha: 0.5) : color),
+            BrandSlotIcon.lucide(slot, icon, size: 15, color: onTap == null ? color.withValues(alpha: 0.5) : color),
             const SizedBox(width: 3),
             Text(
               label,
@@ -488,7 +499,7 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
                 const SizedBox(height: 8),
                 Text('Vị trí mới nhất: ${coordinatesText(_location.point)}', style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
                 const SizedBox(height: 8),
-                OutlinedButton.icon(onPressed: () => _open(context, googleMapsLink(_location.point)), icon: const Icon(LucideIcons.externalLink, size: 18), label: const Text('Mở bản đồ')),
+                OutlinedButton.icon(onPressed: () => _open(context, googleMapsLink(_location.point)), icon: BrandSlotIcon.lucide(MobileIconSlots.chatLocationOpenMap, LucideIcons.externalLink, size: 18), label: const Text('Mở bản đồ')),
               ],
             );
           },

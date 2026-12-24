@@ -9,6 +9,7 @@ import 'package:power_quality_analysis/features/auth/presentation/providers/auth
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/connect_customer_palette.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_brand_themes.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
@@ -266,4 +267,22 @@ CallController attachFakeCalls({required String me, bool customer = true, bool e
     c.dispose();
   });
   return c;
+}
+
+/// Danh sách khách của nhân viên (tab Khách hàng của khung Chat, có bộ lọc Của tôi / Chờ nhận / Tất cả / Đã xong) — thay cho màn
+/// Khách hàng riêng đã bỏ. Dòng khách có khoá `connectChatRow_<mã hội thoại>`.
+Future<void> pumpStaffCustomers(WidgetTester tester, AuthProvider auth, {FakeChatProvider? chat, int frames = 10}) async {
+  await ChatListTabMemory.select(ChatListTab.customers);
+  await tester.pumpWidget(wrapApp(auth: auth, chat: chat, home: const Scaffold(body: ChatInternalView(tab: ChatListTab.customers))));
+  await settle(tester, frames: frames);
+}
+
+Key customerRow(String conversationId) => Key('connectChatRow_$conversationId');
+
+/// Thanh đầu khung chat chỉ còn tên + Gọi + Video + "⋯": mở "⋯" rồi bấm mục [itemKey] (vd. `chatTools-info`, `chatToolsSearch`).
+Future<void> tapChatTool(WidgetTester tester, String itemKey, {int frames = 10}) async {
+  await tester.tap(find.byKey(const Key('chatToolsMenu')));
+  await settle(tester);
+  await tester.tap(find.byKey(Key(itemKey)));
+  await settle(tester, frames: frames);
 }

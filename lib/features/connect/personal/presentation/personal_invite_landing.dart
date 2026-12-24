@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../data/api/connect_http.dart';
 import '../../presentation/connect_style.dart';
@@ -137,7 +139,7 @@ class _PersonalInviteLandingState extends State<PersonalInviteLanding> {
                             key: const Key('inviteAccept'),
                             style: p.primary(),
                             onPressed: _accepting ? null : _accept,
-                            icon: Icon(isGroup ? LucideIcons.userPlus : LucideIcons.handshake),
+                            icon: BrandSlotIcon.lucide(isGroup ? MobileIconSlots.connectPortalPersonalJoinGroup : MobileIconSlots.connectPortalPersonalBefriend, isGroup ? LucideIcons.userPlus : LucideIcons.handshake),
                             label: Text(_accepting ? 'Đang xử lý…' : (isGroup ? 'Xin tham gia' : 'Kết bạn')),
                           ),
                         ),

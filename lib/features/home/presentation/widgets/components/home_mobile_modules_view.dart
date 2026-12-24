@@ -43,9 +43,6 @@ import '../../../../finance/presentation/finance_routes.dart';
 import '../../../../finance/presentation/utils/finance_scope.dart';
 import '../../../../finance/presentation/widgets/common/finance_page_guard.dart';
 import 'package:provider/provider.dart';
-import '../../../../connect/data/connect_inbox_access.dart';
-import '../../../../connect/presentation/inbox/connect_inbox_entry.dart';
-import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectStaffView;
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/permissions/hrm_permissions.dart';
 import '../../../../auth/data/models/platform_models.dart';
@@ -98,28 +95,6 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     MailScope.instance.status.addListener(_onReportCapsChanged);
     MailScope.instance.ensureStatus();
     _loadNasEnabled();
-    _loadConnect();
-    ConnectInboxAccess.unread.addListener(_onReportCapsChanged);
-  }
-
-  /// Mục Khách hàng (ERP Connect, web `/customers`): chỉ hiện khi đủ quyền `connect.inbox.view` VÀ công ty đã bật tính năng.
-  /// Đã biết kết quả (lần trước) thì vẽ ngay; chưa biết thì hỏi máy chủ một lần. Lỗi thì ẩn, không ảnh hưởng mục khác.
-  bool _connectVisible = false;
-  bool _connectConfigure = false;
-
-  Future<void> _loadConnect() async {
-    final auth = context.read<AuthProvider>();
-    if (!ConnectInboxAccess.canView(auth)) return;
-    _connectVisible = ConnectInboxAccess.cachedVisible(auth) == true;
-    _connectConfigure = ConnectInboxAccess.canConfigureCached(auth);
-    if (_connectVisible && mounted) setState(() {});
-    final ok = _connectVisible || await ConnectInboxAccess.resolve(auth);
-    if (!mounted) return;
-    if (ok != _connectVisible) setState(() => _connectVisible = ok);
-    if (!ok) return;
-    final cfg = await ConnectInboxAccess.resolveConfigure(auth);
-    if (mounted && cfg != _connectConfigure) setState(() => _connectConfigure = cfg);
-    await ConnectInboxAccess.refreshUnread(auth);
   }
 
   void _onReportCapsChanged() {
@@ -164,7 +139,6 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     CrmScope.instance.status.removeListener(_onCrmStatusChanged);
     ReportScope.instance.capabilities.removeListener(_onReportCapsChanged);
     MailScope.instance.status.removeListener(_onReportCapsChanged);
-    ConnectInboxAccess.unread.removeListener(_onReportCapsChanged);
     _moduleSearchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -275,7 +249,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: WebPalette.neutral200),
                           ),
-                          child: const Icon(LucideIcons.menu, size: 20, color: WebPalette.neutral800),
+                          child: BrandSlotIcon.lucide(MobileIconSlots.homeMenu, LucideIcons.menu, size: 20, color: WebPalette.neutral800),
                         ),
                       ),
                     ),
@@ -340,12 +314,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                       id: 'APPS',
                       label: 'modules_menu.apps'.tr(),
                       icon: LucideIcons.layoutGrid,
+                      slot: MobileIconSlots.modulesViewGrid,
                     ),
                     const SizedBox(width: 8),
                     _buildCategoryPill(
                       id: 'LIST',
                       label: 'modules_menu.list'.tr(),
                       icon: LucideIcons.layoutList,
+                      slot: MobileIconSlots.modulesViewList,
                     ),
                   ],
                 ),
@@ -891,49 +867,9 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               ],
             ),
 
-            // 8b. KHÁCH HÀNG (ERP Connect): ứng dụng lõi "Khách hàng" (web `/customers`, mã KH) + điểm vào tìm nhanh `?view=`.
-            _buildMenuSection(
-              title: 'home.modules.sec_connect'.tr(),
-              items: [
-                {
-                  'title': 'home.modules.connect_inbox'.tr(),
-                  'slot': MobileIconSlots.connectInbox,
-                  'visible': _connectVisible,
-                  'dot': ConnectInboxAccess.unread.value > 0,
-                  'icon': LucideIcons.headset,
-                  'bg': WebPalette.neutral100Xf0f9ff,
-                  'iconColor': WebPalette.info700X0284c7,
-                  'onTap': () => openConnectStaffArea(context),
-                },
-                {
-                  'title': 'home.modules.connect_customers'.tr(),
-                  'slot': MobileIconSlots.connectCustomers,
-                  'visible': _connectVisible,
-                  'icon': LucideIcons.bookUser,
-                  'bg': WebPalette.neutral100Xf0f9ff,
-                  'iconColor': WebPalette.info700X0284c7,
-                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.customers),
-                },
-                {
-                  'title': 'home.modules.connect_invite'.tr(),
-                  'slot': MobileIconSlots.connectInvite,
-                  'visible': _connectVisible && ConnectInboxAccess.canInvite(auth),
-                  'icon': LucideIcons.qrCode,
-                  'bg': WebPalette.neutral100Xf0f9ff,
-                  'iconColor': WebPalette.info700X0284c7,
-                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.invite),
-                },
-                {
-                  'title': 'home.modules.connect_settings'.tr(),
-                  'slot': MobileIconSlots.connectSettings,
-                  'visible': _connectVisible && _connectConfigure,
-                  'icon': LucideIcons.settings,
-                  'bg': WebPalette.neutral100Xf0f9ff,
-                  'iconColor': WebPalette.info700X0284c7,
-                  'onTap': () => openConnectStaffArea(context, view: ConnectStaffView.settings),
-                },
-              ],
-            ),
+            // (Mục KHÁCH HÀNG — ERP Connect — đã bỏ 24/12: chat với khách, bộ lọc Của tôi / Chờ nhận / Tất cả / Đã xong và công cụ (danh bạ,
+            // cài đặt…) nằm ở tab Khách hàng của khung Chat. Định nghĩa ô biểu tượng `MobileIconSlots.connect*` vẫn giữ vì cấu hình
+            // biểu tượng của công ty có thể đã lưu theo mã ô.)
 
             // 9. TIỆN ÍCH (Gồm các mục của Tiện ích & Tính năng khác và Quản trị danh tính & truy cập)
             _buildMenuSection(
@@ -1185,6 +1121,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     required String id,
     required String label,
     required IconData icon,
+    String? slot,
   }) {
     final isSelected = _selectedCategory == id;
     return InkWell(
@@ -1212,7 +1149,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            BrandSlotIcon.lucide(
+              slot,
               icon,
               size: 14,
               color: isSelected ? Colors.white : WebPalette.neutral500,

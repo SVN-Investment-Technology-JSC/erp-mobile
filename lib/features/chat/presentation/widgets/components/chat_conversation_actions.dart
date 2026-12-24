@@ -1,8 +1,10 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Hàng hội thoại hỗ trợ vuốt sang trái kiểu iPhone để lộ nút Xóa ở bên phải,
 /// và nhấn giữ (long-press) để mở menu tùy chọn kiểu Messenger.
@@ -83,10 +85,10 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: widget.onDeleteTap,
-                      child: const Column(
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(LucideIcons.trash2, color: Colors.white, size: 22),
+                          BrandSlotIcon.lucide(MobileIconSlots.chatConversationDelete, LucideIcons.trash2, color: Colors.white, size: 22),
                           SizedBox(height: 2),
                           Text(
                             'Xóa',
@@ -123,9 +125,12 @@ enum ConversationMenuAction { viewDetail, toggleRead, togglePin, toggleMute, set
 
 /// Mục thêm của nguồn khác (vd. thao tác CHỈ nhân viên với hội thoại khách) gộp chung một menu nhấn giữ với các mục của chat nội bộ.
 class ConversationMenuExtra<T> {
-  const ConversationMenuExtra({required this.value, required this.icon, required this.label, this.key});
+  const ConversationMenuExtra({required this.value, required this.icon, required this.label, this.key, this.slot});
   final T value;
   final IconData icon;
+
+  /// Vị trí icon web gán được (`MobileIconSlots`); chưa gán thì vẽ [icon].
+  final String? slot;
   final String label;
   final Key? key;
 }
@@ -242,6 +247,7 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                     _MenuActionTile(
                       key: e.key,
                       icon: e.icon,
+                      slot: e.slot,
                       label: e.label,
                       onTap: () => Navigator.pop(ctx, (action: null, extra: e.value)),
                     ),
@@ -249,24 +255,28 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                 ],
                 if (detailLabel != null)
                   _MenuActionTile(
+                    slot: MobileIconSlots.chatWorkOpenDetail,
                     icon: LucideIcons.externalLink,
                     label: detailLabel,
                     onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.viewDetail)),
                   ),
                 _MenuActionTile(
                   key: const Key('convMenu_toggleRead'),
+                  slot: MobileIconSlots.chatConversationMarkRead,
                   icon: isUnread ? LucideIcons.messageSquareText : LucideIcons.messageSquareDot,
                   label: isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc',
                   onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.toggleRead)),
                 ),
                 _MenuActionTile(
                   key: const Key('convMenu_togglePin'),
+                  slot: MobileIconSlots.chatConversationPin,
                   icon: isPinned ? LucideIcons.pin : LucideIcons.pin,
                   label: isPinned ? 'Bỏ ghim' : 'Ghim hội thoại',
                   onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.togglePin)),
                 ),
                 _MenuActionTile(
                   key: const Key('convMenu_toggleMute'),
+                  slot: MobileIconSlots.chatConversationMute,
                   icon: isMuted ? LucideIcons.bellRing : LucideIcons.bellOff,
                   label: isMuted ? (muteNote == null ? 'Bật thông báo' : 'Bật thông báo ($muteNote)') : 'Tắt thông báo',
                   onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.toggleMute)),
@@ -274,6 +284,7 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                 if (canSetAlias)
                   _MenuActionTile(
                     key: const Key('convMenu_setAlias'),
+                    slot: MobileIconSlots.chatConversationAlias,
                     icon: LucideIcons.idCard,
                     label: hasAlias ? 'Đổi / xoá tên gợi nhớ' : 'Đặt tên gợi nhớ',
                     onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.setAlias)),
@@ -281,6 +292,7 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                 if (canRenameGroup)
                   _MenuActionTile(
                     key: const Key('convMenu_renameGroup'),
+                    slot: MobileIconSlots.chatGroupRename,
                     icon: LucideIcons.pencilLine,
                     label: 'Đổi tên nhóm',
                     onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.renameGroup)),
@@ -288,6 +300,7 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                 if (canAddToGroup)
                   _MenuActionTile(
                     key: const Key('convMenu_addToGroup'),
+                    slot: MobileIconSlots.chatConversationAddToGroup,
                     icon: LucideIcons.userPlus,
                     label: 'Thêm vào nhóm',
                     onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.addToGroup)),
@@ -295,6 +308,7 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                 if (canHide)
                   _MenuActionTile(
                     key: const Key('convMenu_hide'),
+                    slot: MobileIconSlots.chatConversationHide,
                     icon: LucideIcons.eyeOff,
                     label: 'Ẩn hội thoại',
                     onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.hide)),
@@ -303,6 +317,7 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                   const Divider(height: 1, color: WebPalette.neutral100),
                   _MenuActionTile(
                     key: const Key('convMenu_delete'),
+                    slot: MobileIconSlots.chatConversationDelete,
                     icon: LucideIcons.trash2,
                     label: 'Xóa hội thoại phía mình',
                     color: WebPalette.danger400Xef4444,
@@ -376,21 +391,25 @@ Future<({bool selected, String? mutedUntil})> showMuteDurationSheet(BuildContext
               ),
               const Divider(height: 1, color: WebPalette.neutral100),
               _MenuActionTile(
+                slot: MobileIconSlots.chatConversationMute1h,
                 icon: LucideIcons.clock,
                 label: 'Trong 1 giờ',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.hour1),
               ),
               _MenuActionTile(
+                slot: MobileIconSlots.chatConversationMute4h,
                 icon: LucideIcons.clock,
                 label: 'Trong 4 giờ',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.hours4),
               ),
               _MenuActionTile(
+                slot: MobileIconSlots.chatConversationMuteUntilMorning,
                 icon: LucideIcons.calendarCheck,
                 label: 'Cho đến 8:00 sáng mai',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.tomorrow),
               ),
               _MenuActionTile(
+                slot: MobileIconSlots.chatConversationMuteForever,
                 icon: LucideIcons.bellOff,
                 label: 'Cho đến khi mở lại',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.forever),
@@ -542,6 +561,7 @@ class _ChatAliasDialogState extends State<_ChatAliasDialog> {
 
 class _MenuActionTile extends StatelessWidget {
   final IconData icon;
+  final String? slot;
   final String label;
   final Color color;
   final VoidCallback onTap;
@@ -552,6 +572,7 @@ class _MenuActionTile extends StatelessWidget {
     required this.label,
     this.color = WebPalette.neutral900,
     required this.onTap,
+    this.slot,
   });
 
   @override
@@ -562,7 +583,7 @@ class _MenuActionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 21, color: color),
+            BrandSlotIcon.lucide(slot, icon, size: 21, color: color),
             const SizedBox(width: 14),
             Expanded(
               child: Text(

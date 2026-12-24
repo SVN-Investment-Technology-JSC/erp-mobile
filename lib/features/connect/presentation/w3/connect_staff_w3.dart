@@ -7,7 +7,7 @@ import 'connect_w3_look.dart';
 
 const ConnectW3Side _side = ConnectW3Side.staff;
 
-/// NHÂN VIÊN, thông tin khách (1-1): "Mời bởi X · Qua QR · 02/12", những người khách này đã mời ("Đã mời: …"), yêu cầu đồng nghiệp chờ duyệt [Duyệt] [Từ chối]
+/// NHÂN VIÊN, thông tin khách (1-1): dòng "Người mời: X · Qua QR · 02/12", những người khách này đã mời ("Đã mời: …"), yêu cầu đồng nghiệp chờ duyệt [Duyệt] [Từ chối]
 /// ("Ai mời ai"). Ẩn khi không có gì để hiện (hoặc máy chủ chưa có phần W3 / ngoài phạm vi xem).
 class ConnectStaffInviteTrace extends StatefulWidget {
   const ConnectStaffInviteTrace({super.key, required this.api, required this.customerId, this.onChanged, this.frame});
@@ -69,13 +69,15 @@ class _ConnectStaffInviteTraceState extends State<ConnectStaffInviteTrace> {
       key: const Key('staffInviteTrace'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Một dòng trong khối thông tin (nhãn "Người mời" nằm ở cột trái): tên · cách mời · ngày; hẹp thì cắt "…".
         if (t.invitedBy != null)
           Text.rich(
             key: const Key('staffInvitedBy'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             TextSpan(children: [
-              const TextSpan(text: 'Mời bởi '),
-              TextSpan(text: t.invitedBy!.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              TextSpan(text: ' · ${[if (t.via != null) connectViaLabel(t.via), if (t.invitedAt != null) connectDayMonth(t.invitedAt)].join(' · ')}', style: muted),
+              TextSpan(text: t.invitedBy!.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+              for (final part in [if (t.via != null) connectViaLabel(t.via), if (t.invitedAt != null) connectDayMonth(t.invitedAt)]) TextSpan(text: ' · $part', style: muted),
             ]),
           ),
         if (t.invited.isNotEmpty)

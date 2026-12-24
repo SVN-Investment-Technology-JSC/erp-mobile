@@ -29,6 +29,8 @@ import '../../domain/connect_w3_models.dart';
 import '../w3/connect_group_events.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Mã "người gõ" ẩn danh ở dòng "đang nhập" (nhân viên mà khách chưa được biết: máy chủ gửi `actorId: null`, không tên).
 const String connectAnonymousTypingId = 'connect-typing-anonymous';
@@ -542,24 +544,23 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   }
 
   /// 📅 Lịch nhóm ở đầu khung chat nhóm (hai phía, mẫu màn 22).
-  Widget _calendarButton(BuildContext context, ConnectGroupW3Api api) {
-    final c = _state;
-    final canCreate = c == null || (!c.isDissolved && connectMayPin(c.myRole, c.groupSettings));
-    return IconButton(
-      key: const Key('groupCalendarButton'),
-      tooltip: 'Lịch nhóm & sự kiện',
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: const Icon(LucideIcons.calendarDays, size: 22, color: WebPalette.neutral600),
-      onPressed: () => showConnectGroupCalendar(context, api: api, conversationId: conversationId, groupTitle: _liveTitle ?? _baseTitle, canCreate: canCreate),
-    );
-  }
+  /// 📅 "Lịch nhóm & sự kiện" (nhóm, hai phía): mục trong menu "⋯" của thanh đầu.
+  ChatThreadMenuAction _calendarAction(ConnectGroupW3Api api) => ChatThreadMenuAction(
+    id: 'calendar',
+    label: 'Lịch nhóm & sự kiện',
+    slot: MobileIconSlots.connectGroupCalendar,
+    icon: LucideIcons.calendarDays,
+    run: (ctx) async {
+      final c = _state;
+      final canCreate = c == null || (!c.isDissolved && connectMayPin(c.myRole, c.groupSettings));
+      await showConnectGroupCalendar(ctx, api: api, conversationId: conversationId, groupTitle: _liveTitle ?? _baseTitle, canCreate: canCreate);
+      return null;
+    },
+  );
 
-  /// 📅 lịch nhóm (nhóm, hai phía) + nút "Gọi" họp bằng link (chỉ nhân viên, chỉ NHÓM khách: hội thoại 1-1 gọi thoại/video thật qua `ConnectCallButtons`).
+  /// Nút "Gọi" họp bằng link (chỉ nhân viên, chỉ NHÓM khách: hội thoại 1-1 gọi thoại/video thật qua `ConnectCallButtons`).
   @override
-  List<Widget> headerActions(BuildContext context) => [
-    if (isGroup && w3Api != null) _calendarButton(context, w3Api!),
-    ..._callActions(context),
-  ];
+  List<Widget> headerActions(BuildContext context) => _callActions(context);
 
   /// Nút "Gọi" họp bằng link; có máy chủ họp thật (đợt 23/12, `ConnectGoiHop.staff()`) thì ẩn (nhóm gọi thật + "Họp online" thay thế).
   List<Widget> _callActions(BuildContext context) => !repository.capabilities.calls || !isGroup || ConnectGoiHop.staff() != null
@@ -569,7 +570,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
             key: const Key('callButton'),
             tooltip: 'connect.chat.call'.tr(),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(LucideIcons.video, size: 22, color: WebPalette.neutral600),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCallLink, LucideIcons.video, size: 22, color: WebPalette.neutral600),
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               try {
@@ -733,12 +734,15 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   List<ChatThreadMenuAction> threadMenuActions(BuildContext context) {
+    final calendar = isGroup && w3Api != null ? _calendarAction(w3Api!) : null;
     final a = messageActions;
-    if (a == null) return const [];
+    if (a == null) return [?calendar];
     return [
+      ?calendar,
       ChatThreadMenuAction(
         id: 'saved',
         label: 'Tin nhắn đã lưu',
+        slot: MobileIconSlots.connectToolsSavedMessages,
         icon: LucideIcons.star,
         run: (ctx) async {
           final pick = await Navigator.of(ctx).push<ConnectSavedPick>(
@@ -762,6 +766,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
         ChatThreadMenuAction(
           id: 'quickReplies',
           label: 'Mẫu trả lời nhanh',
+          slot: MobileIconSlots.connectToolsQuickReplies,
           icon: LucideIcons.messageSquareText,
           run: (ctx) async {
             await openConnectQuickRepliesManager(ctx, a);

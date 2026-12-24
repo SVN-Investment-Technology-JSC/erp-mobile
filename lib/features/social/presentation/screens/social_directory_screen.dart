@@ -602,7 +602,7 @@ class _PersonSheet extends StatelessWidget {
                 if (person.email != null)
                   _ActionChip(key: const Key('sheetEmail'), icon: LucideIcons.mail, label: 'Gửi email', onTap: onEmail),
                 if (canChat)
-                  _ActionChip(key: const Key('sheetChat'), icon: LucideIcons.messageCircle, label: 'Chat nội bộ', onTap: onChat),
+                  _ActionChip(key: const Key('sheetChat'), icon: LucideIcons.messageCircle, label: 'Chat', onTap: onChat),
               ],
             ),
           ],

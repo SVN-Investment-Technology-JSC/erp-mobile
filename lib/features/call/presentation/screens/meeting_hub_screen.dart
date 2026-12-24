@@ -22,6 +22,8 @@ import '../widgets/meeting_people_sheet.dart';
 import '../widgets/meeting_share.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 const _green = AppColors.emerald600;
 const _greenStrong = AppColors.emerald700;
@@ -278,7 +280,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                     child: OutlinedButton.icon(
                       key: const Key('meetingGroupRemoveAll'),
                       style: OutlinedButton.styleFrom(foregroundColor: _danger),
-                      icon: const Icon(LucideIcons.userMinus, size: 18),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.callMeetingRemoveGroup, LucideIcons.userMinus, size: 18),
                       label: Text('meeting.people.remove_group'.tr()),
                       onPressed: () {
                         _removePeople(members);
@@ -506,7 +508,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
           locked: locked,
           suffix: value != null && !locked
               ? IconButton(tooltip: 'meeting.create.clear_time'.tr(), icon: const Icon(LucideIcons.x, size: 20), onPressed: onClear)
-              : const Icon(LucideIcons.calendarDays, size: 20, color: AppColors.primary),
+              : BrandSlotIcon.lucide(MobileIconSlots.callMeetingSchedule, LucideIcons.calendarDays, size: 20, color: AppColors.primary),
         ),
         child: Text(value == null ? '' : formatMeetingTime(value), style: const TextStyle(fontSize: 14.5)),
       ),
@@ -617,7 +619,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.users, size: 24, color: AppColors.primary),
+                      BrandSlotIcon.lucide(MobileIconSlots.callMeetingParticipants, LucideIcons.users, size: 24, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -639,7 +641,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
               key: const Key('meetingParticipants'),
               style: _primaryStyle.copyWith(minimumSize: const WidgetStatePropertyAll(Size(88, 44))),
               onPressed: locked || _peopleLoading ? null : () => unawaited(_pickPeople()),
-              icon: const Icon(LucideIcons.userPlus, size: 18),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.callMeetingInvite, LucideIcons.userPlus, size: 18),
               label: Text('meeting.setup.invite'.tr()),
             ),
           ],
@@ -688,6 +690,11 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
       MeetingPeopleGroupKind.position => LucideIcons.idCard,
       MeetingPeopleGroupKind.person => LucideIcons.user,
     };
+    final slot = switch (group.kind) {
+      MeetingPeopleGroupKind.unit || MeetingPeopleGroupKind.unitPart => MobileIconSlots.callMeetingGroupUnit,
+      MeetingPeopleGroupKind.position => MobileIconSlots.callMeetingGroupPosition,
+      MeetingPeopleGroupKind.person => MobileIconSlots.callMeetingGroupPerson,
+    };
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: Material(
@@ -705,7 +712,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: isGroup ? _greenStrong : AppColors.slate500),
+                BrandSlotIcon.lucide(slot, icon, size: 16, color: isGroup ? _greenStrong : AppColors.slate500),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Column(
@@ -861,9 +868,9 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
         Tooltip(
           message: 'meeting.guest.allow_hint'.tr(),
           triggerMode: TooltipTriggerMode.tap,
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.all(6),
-            child: Icon(LucideIcons.circleHelp, size: 18, color: AppColors.slate400),
+            child: BrandSlotIcon.lucide(MobileIconSlots.callMeetingGuestHelp, LucideIcons.circleHelp, size: 18, color: AppColors.slate400),
           ),
         ),
       ],
@@ -1047,7 +1054,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
           key: copyKey,
           tooltip: 'meeting.copy_link'.tr(),
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          icon: const Icon(LucideIcons.copy, size: 18, color: AppColors.slate500),
+          icon: BrandSlotIcon.lucide(MobileIconSlots.callMeetingCopyLink, LucideIcons.copy, size: 18, color: AppColors.slate500),
           onPressed: () => unawaited(copyMeetingLink(context, link)),
         ),
       ],
@@ -1137,13 +1144,13 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
             child: PopupMenuButton<_Action>(
               key: Key('meetingMenu-${meeting.id}'),
               tooltip: 'meeting.list.detail'.tr(),
-              icon: const Icon(LucideIcons.ellipsis, color: AppColors.primary),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.callMeetingMenu, LucideIcons.ellipsis, color: AppColors.primary),
               onSelected: (action) => unawaited(_onAction(meeting, action)),
               itemBuilder: (_) => [
-                _item(_Action.details, LucideIcons.info, 'meeting.list.view_details'.tr()),
-                if (usable) _item(_Action.join, LucideIcons.video, 'meeting.join'.tr()),
-                _item(_Action.copy, LucideIcons.copy, 'meeting.copy_link'.tr()),
-                _item(_Action.share, LucideIcons.share2, 'meeting.share.title'.tr()),
+                _item(_Action.details, LucideIcons.info, 'meeting.list.view_details'.tr(), slot: MobileIconSlots.callMeetingDetails),
+                if (usable) _item(_Action.join, LucideIcons.video, 'meeting.join'.tr(), slot: MobileIconSlots.callMeetingJoin),
+                _item(_Action.copy, LucideIcons.copy, 'meeting.copy_link'.tr(), slot: MobileIconSlots.callMeetingCopyLink),
+                _item(_Action.share, LucideIcons.share2, 'meeting.share.title'.tr(), slot: MobileIconSlots.callMeetingShareChat),
                 // Người được mời: xem chi tiết, vào họp, sao chép, chia sẻ link của mình; khách và thu hồi chỉ chủ phòng.
                 if (mine && usable)
                   CheckedPopupMenuItem<_Action>(
@@ -1153,10 +1160,10 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                     child: Text('meeting.guest.allow'.tr()),
                   ),
                 if (showGuestLink) ...[
-                  _item(_Action.guestShare, LucideIcons.userPlus, 'meeting.guest.share'.tr()),
-                  _item(_Action.guestCopy, LucideIcons.copy, 'meeting.guest.copy'.tr()),
+                  _item(_Action.guestShare, LucideIcons.userPlus, 'meeting.guest.share'.tr(), slot: MobileIconSlots.callMeetingGuestInvite),
+                  _item(_Action.guestCopy, LucideIcons.copy, 'meeting.guest.copy'.tr(), slot: MobileIconSlots.callMeetingGuestCopy),
                 ],
-                if (mine) _item(_Action.revoke, LucideIcons.unlink, 'meeting.delete'.tr(), color: _danger),
+                if (mine) _item(_Action.revoke, LucideIcons.unlink, 'meeting.delete'.tr(), color: _danger, slot: MobileIconSlots.callMeetingRevoke),
               ],
             ),
           ),
@@ -1257,7 +1264,7 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
                         Navigator.pop(ctx);
                         unawaited(_openMeeting(meeting));
                       },
-                      icon: const Icon(LucideIcons.video, size: 18),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.callMeetingJoin, LucideIcons.video, size: 18),
                       label: Text('meeting.join'.tr()),
                     ),
                   ],
@@ -1281,12 +1288,12 @@ class _MeetingHubScreenState extends State<MeetingHubScreen> {
     );
   }
 
-  PopupMenuItem<_Action> _item(_Action value, IconData icon, String text, {Color? color}) => PopupMenuItem<_Action>(
+  PopupMenuItem<_Action> _item(_Action value, IconData icon, String text, {Color? color, String? slot}) => PopupMenuItem<_Action>(
     value: value,
     height: 42,
     child: Row(
       children: [
-        Icon(icon, size: 19, color: color ?? AppColors.slate600),
+        BrandSlotIcon.lucide(slot, icon, size: 19, color: color ?? AppColors.slate600),
         const SizedBox(width: 10),
         Flexible(
           child: Text(text, style: TextStyle(color: color ?? AppColors.slate800, fontSize: 14)),

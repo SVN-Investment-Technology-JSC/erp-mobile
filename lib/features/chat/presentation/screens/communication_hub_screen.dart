@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import '../widgets/chat_bubble_logic.dart';
@@ -21,8 +22,8 @@ import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dar
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Khung Tin nhắn: MỘT hàng tab "Nội bộ | Khách hàng | Công việc", mỗi tab một huy hiệu chưa đọc riêng. Tab Khách hàng (hội thoại với
-/// khách CỦA MÌNH, SVN Connect) chỉ có khi đủ quyền và công ty bật tính năng; không thì chỉ "Nội bộ | Công việc". Hộp thư quản lý khách
-/// đầy đủ (Của tôi / Chờ nhận / Tất cả, danh bạ, cài đặt) vẫn là màn Khách hàng riêng ([ConnectStaffAreaScreen]).
+/// khách CỦA MÌNH, ERP Connect) chỉ có khi đủ quyền và công ty bật tính năng; không thì chỉ "Nội bộ | Công việc". Danh sách khách có bộ
+/// lọc Của tôi / Chờ nhận / Tất cả / Đã xong và nút "⋯" công cụ (danh bạ, cài đặt…); không còn màn Khách hàng riêng.
 /// `initialIndex`: 0 = Nội bộ (hoặc Khách hàng nếu lần trước chọn Khách hàng / vừa bấm thông báo tin khách), 1 = Công việc.
 class CommunicationHubScreen extends StatefulWidget {
   final int initialIndex;
@@ -197,52 +198,66 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
     super.dispose();
   }
 
-  Widget _tabLabel(CommunicationHubTab tab, {required String? slot, required IconData icon, required String label, required int unread}) {
-    return FittedBox(
-      key: Key('chatListTab_${tab.name}'),
+  /// Nhãn một tab: icon (khi đủ chỗ) + chữ một dòng + huy hiệu chưa đọc đứng SAU chữ (không đè lên chữ). [width] cố định bề ngang
+  /// (đo ở chữ đậm) để tab không đổi cỡ khi chọn / bỏ chọn; nhỏ hơn bề ngang cần thì thu nhỏ cả cụm, không xuống dòng, không cắt chữ.
+  Widget _tabLabel(_HubTabSpec spec, {required bool showIcon, required double width}) {
+    final label = FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          BrandSlotIcon.lucide(slot, icon, size: 16),
-          const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 12.5)),
-          if (unread > 0) ...[
-            const SizedBox(width: 5),
+          if (showIcon) ...[
+            BrandSlotIcon.lucide(spec.slot, spec.icon, size: _tabIconSize),
+            const SizedBox(width: _tabIconGap),
+          ],
+          Text(spec.label, key: Key('chatListTabText_${spec.tab.name}'), maxLines: 1, softWrap: false, style: _tabTextStyle),
+          if (spec.unread > 0) ...[
+            const SizedBox(width: _tabBadgeGap),
             Container(
-              key: Key('chatListTabBadge_${tab.name}'),
+              key: Key('chatListTabBadge_${spec.tab.name}'),
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
-              child: Text(
-                unread > 99 ? '99+' : '$unread',
-                style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold, height: 1.1),
-              ),
+              child: Text(spec.badge, maxLines: 1, softWrap: false, style: _tabBadgeStyle),
             ),
           ],
         ],
       ),
     );
+    return SizedBox(key: Key('chatListTab_${spec.tab.name}'), width: width, child: Center(child: label));
   }
 
-  Widget _tab(CommunicationHubTab tab, int internalUnread) {
-    switch (tab) {
-      case CommunicationHubTab.internal:
-        // Chỉ chưa đọc chat nội bộ (khách có huy hiệu riêng ở tab Khách hàng).
-        return Tab(child: _tabLabel(tab, slot: MobileIconSlots.chatInternal, icon: LucideIcons.messageCircle, label: 'connect.chat.tab_internal'.tr(), unread: internalUnread));
-      case CommunicationHubTab.customers:
-        return Tab(
-          child: ValueListenableBuilder<int>(
-            valueListenable: ConnectChatListController.unread,
-            // Vị trí icon "Khách hàng" của chat (web cấu hình được), trước đây ở tab con Khách hàng.
-            builder: (_, customers, _) =>
-                _tabLabel(tab, slot: MobileIconSlots.chatCustomers, icon: LucideIcons.headset, label: 'connect.chat.tab_customers'.tr(), unread: customers),
-          ),
-        );
-      case CommunicationHubTab.work:
-        return Tab(child: _tabLabel(tab, slot: MobileIconSlots.chatWork, icon: LucideIcons.briefcase, label: 'Công việc', unread: _workspaceInboxUnread));
+  static const double _tabIconSize = 16;
+  static const double _tabIconGap = 6;
+  static const double _tabBadgeGap = 5;
+  static const double _tabMinPadding = 6;
+  static const TextStyle _tabTextStyle = TextStyle(fontSize: 12.5);
+  static const TextStyle _tabBadgeStyle = TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold, height: 1.1);
+
+  /// Bề ngang cần cho nhãn tab (đo ở chữ đậm của tab đang chọn).
+  double _labelWidth(BuildContext context, _HubTabSpec spec, {required bool withIcon}) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double measure(String text, TextStyle style) {
+      final painter = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
     }
+
+    final base = DefaultTextStyle.of(context).style;
+    var w = measure(spec.label, base.merge(_tabTextStyle).copyWith(fontWeight: FontWeight.w700));
+    if (withIcon) w += _tabIconSize + _tabIconGap;
+    if (spec.unread > 0) w += _tabBadgeGap + 10 + measure(spec.badge, base.merge(_tabBadgeStyle));
+    return w.ceilToDouble();
   }
+
+  _HubTabSpec _spec(CommunicationHubTab tab, {required int internalUnread, required int customersUnread}) => switch (tab) {
+    // Chỉ chưa đọc chat nội bộ (khách có huy hiệu riêng ở tab Khách hàng).
+    CommunicationHubTab.internal => _HubTabSpec(tab, MobileIconSlots.chatInternal, LucideIcons.messageCircle, 'connect.chat.tab_internal'.tr(), internalUnread),
+    // Vị trí icon "Khách hàng" của chat (web cấu hình được), trước đây ở tab con Khách hàng.
+    CommunicationHubTab.customers => _HubTabSpec(tab, MobileIconSlots.chatCustomers, LucideIcons.headset, 'connect.chat.tab_customers'.tr(), customersUnread),
+    CommunicationHubTab.work => _HubTabSpec(tab, MobileIconSlots.chatWork, LucideIcons.briefcase, 'Công việc', _workspaceInboxUnread),
+  };
 
   Widget _view(CommunicationHubTab tab) {
     switch (tab) {
@@ -263,96 +278,102 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final unreadTotal = context.select<ChatProvider, int>((p) => p.unreadTotal);
-    final showOnline = _tabs[_tabController.index] != CommunicationHubTab.work;
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        elevation: 0.5,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
-          onPressed: () => Navigator.pop(context),
+  /// Ô tab dạng viên (nền xám nhạt, chỉ báo trắng) nằm giữa nút quay lại và nút Họp, cùng một hàng. Tab rộng theo chữ của nó (phần
+  /// dư chia đều) để "Khách hàng" có huy hiệu không bị bóp bằng "Nội bộ"; hẹp thì bỏ icon mọi tab trước; vẫn hẹp thì mọi nhãn thu
+  /// nhỏ cùng tỉ lệ cho vừa.
+  Widget _tabsBar(BuildContext context, int unreadTotal) {
+    const barPadding = 3.0;
+    final indicator = BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.06),
+          blurRadius: 4,
+          offset: const Offset(0, 1),
         ),
-        title: const Text(
-          'Tin nhắn & Trợ lý',
-          style: TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.bold,
-            color: WebPalette.neutral900,
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'meeting.entry.tooltip'.tr(),
-            icon: const Icon(LucideIcons.video, color: WebPalette.neutral900),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MeetingHubScreen())),
-          ),
-          if (showOnline)
-            Container(
-              margin: const EdgeInsets.only(right: 14),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: WebPalette.success50Xecfdf5,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: WebPalette.success200Xa7f3d0),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(radius: 3.5, backgroundColor: WebPalette.success500X10b981),
-                  SizedBox(width: 5),
-                  Text(
-                    'Trực tuyến',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: WebPalette.success600X059669,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(50),
-          child: Container(
-            key: const Key('chatHubTabs'),
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            height: scaledExtent(context, 42),
-            decoration: BoxDecoration(
-              color: WebPalette.neutral100,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: TabBar(
+      ],
+    );
+    return Container(
+      key: const Key('chatHubTabs'),
+      width: double.infinity,
+      height: scaledExtent(context, 42),
+      decoration: BoxDecoration(
+        color: WebPalette.neutral100,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: ValueListenableBuilder<int>(
+        valueListenable: ConnectChatListController.unread,
+        builder: (context, customersUnread, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            final specs = [for (final tab in _tabs) _spec(tab, internalUnread: unreadTotal, customersUnread: customersUnread)];
+            final n = specs.length;
+            final inner = constraints.maxWidth - barPadding * 2;
+            final withIcons = [for (final spec in specs) _labelWidth(context, spec, withIcon: true)];
+            final noIcons = [for (final spec in specs) _labelWidth(context, spec, withIcon: false)];
+            double sum(List<double> w) => w.fold<double>(0, (a, b) => a + b);
+            final room = inner - n * 2 * _tabMinPadding;
+            final showIcons = sum(withIcons) <= room;
+            final natural = showIcons ? withIcons : noIcons;
+            // Vẫn hẹp khi đã bỏ icon: thu mọi nhãn cùng một tỉ lệ (chữ các tab bằng nhau), không xuống dòng, không mất chữ.
+            final shrink = sum(natural) <= room ? 1.0 : room / sum(natural);
+            final w = [for (final x in natural) (x * shrink).floorToDouble()];
+            final pad = ((inner - sum(w)) / (2 * n)).floorToDouble();
+            return TabBar(
               controller: _tabController,
-              indicator: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
+              indicator: indicator,
               indicatorSize: TabBarIndicatorSize.tab,
               dividerColor: Colors.transparent,
               labelColor: WebPalette.neutral900,
               unselectedLabelColor: WebPalette.neutral500,
               labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-              padding: const EdgeInsets.all(3),
-              labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-              tabs: [for (final tab in _tabs) _tab(tab, unreadTotal)],
-            ),
-          ),
+              padding: const EdgeInsets.all(barPadding),
+              isScrollable: true,
+              tabAlignment: TabAlignment.center,
+              labelPadding: EdgeInsets.symmetric(horizontal: pad),
+              tabs: [for (var i = 0; i < n; i++) Tab(child: _tabLabel(specs[i], showIcon: showIcons, width: w[i]))],
+            );
+          },
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unreadTotal = context.select<ChatProvider, int>((p) => p.unreadTotal);
+    // Ô tab nằm trong tiêu đề AppBar (chữ tiêu đề AppBar có trần cỡ chữ ~1.34): thanh cao theo ô tab để chữ to không bị cắt.
+    final tabsHeight = 42 * textScaleOf(context).clamp(1.0, 1.34);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        elevation: 0.5,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        toolbarHeight: math.max(kToolbarHeight, tabsHeight + 12),
+        leadingWidth: 40,
+        leading: IconButton(
+          key: const Key('chatHubBack'),
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+          padding: EdgeInsets.zero,
+          icon: const Icon(LucideIcons.chevronLeft, size: 18, color: WebPalette.neutral900),
+          onPressed: () => Navigator.pop(context),
+        ),
+        centerTitle: false,
+        titleSpacing: 0,
+        title: _tabsBar(context, unreadTotal),
+        actions: [
+          IconButton(
+            key: const Key('chatHubMeeting'),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+            padding: EdgeInsets.zero,
+            tooltip: 'meeting.entry.tooltip'.tr(),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.callMeetingEntry, LucideIcons.video, color: WebPalette.neutral900),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MeetingHubScreen())),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: TabBarView(
         controller: _tabController,
@@ -360,4 +381,17 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
       ),
     );
   }
+}
+
+/// Nội dung một tab của màn Chat.
+class _HubTabSpec {
+  const _HubTabSpec(this.tab, this.slot, this.icon, this.label, this.unread);
+
+  final CommunicationHubTab tab;
+  final String slot;
+  final IconData icon;
+  final String label;
+  final int unread;
+
+  String get badge => unread > 99 ? '99+' : '$unread';
 }

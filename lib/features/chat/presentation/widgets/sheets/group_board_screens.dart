@@ -7,6 +7,8 @@ import '../../../data/services/group_board_api.dart';
 import '../../providers/chat_provider.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Tên người (tạo ghi chú, bình chọn): nguồn ngoài ERP (kênh khách) truyền [nameOf] riêng, không dùng danh bạ ERP.
 typedef GroupBoardNameOf = String Function(String userId);
@@ -137,7 +139,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
           if (widget.canWrite)
             IconButton(
               key: const Key('groupNoteAdd'),
-              icon: const Icon(LucideIcons.plus),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupNoteCreate, LucideIcons.plus),
               tooltip: 'Tạo ghi chú',
               onPressed: () => _edit(),
             ),
@@ -175,11 +177,11 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 if (note.pinned)
-                                  const Padding(
+                                  Padding(
                                     padding: EdgeInsets.only(bottom: 4),
                                     child: Row(
                                       children: [
-                                        Icon(LucideIcons.pin, size: 13, color: WebPalette.info500),
+                                        BrandSlotIcon.lucide(MobileIconSlots.chatGroupNotePinned, LucideIcons.pin, size: 13, color: WebPalette.info500),
                                         SizedBox(width: 4),
                                         Text(
                                           'Đã ghim',
@@ -210,7 +212,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                         ),
                         if (widget.canWrite || _canDelete(note))
                           PopupMenuButton<String>(
-                            icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupNoteMenu, LucideIcons.ellipsis, color: WebPalette.neutral500),
                             onSelected: (v) {
                               if (v == 'pin') _togglePin(note);
                               if (v == 'edit') _edit(note);
@@ -432,7 +434,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
         title: const Text('Bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
         actions: [
           if (widget.canCreate)
-            IconButton(key: const Key('groupPollAdd'), icon: const Icon(LucideIcons.plus), tooltip: 'Tạo bình chọn', onPressed: _create),
+            IconButton(key: const Key('groupPollAdd'), icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupPollCreate, LucideIcons.plus), tooltip: 'Tạo bình chọn', onPressed: _create),
         ],
       ),
       body: _loading
@@ -480,7 +482,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
               ),
               if ((owner || widget.isAdmin) && (!poll.closed || _service.canDeletePoll))
                 PopupMenuButton<String>(
-                  icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupPollMenu, LucideIcons.ellipsis, color: WebPalette.neutral500),
                   onSelected: (v) {
                     if (v == 'close') _close(poll);
                     if (v == 'delete') _delete(poll);
@@ -731,7 +733,7 @@ class _GroupPollCreateScreenState extends State<GroupPollCreateScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: () => setState(() => _options.add(TextEditingController())),
-                icon: const Icon(LucideIcons.plus, size: 18),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupPollAddOption, LucideIcons.plus, size: 18),
                 label: const Text('Thêm lựa chọn'),
               ),
             ),

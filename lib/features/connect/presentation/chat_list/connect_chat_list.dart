@@ -10,13 +10,17 @@ import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_list_tile.dart';
+import '../inbox/connect_case_banner.dart';
+import '../inbox/connect_inbox_view.dart' show ConnectInboxScope;
 import '../../../chat/presentation/thread/chat_search_rank.dart';
 import '../chat/connect_group_avatar.dart';
 import '../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
-/// Khách CỦA MÌNH ở tab con "Khách hàng" của danh sách chat nội bộ (web: tab Khách hàng của khung Tin nhắn): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
+/// Khách CỦA MÌNH ở tab con "Khách hàng" của danh sách chat nội bộ (web: tab Khách hàng của khung Chat): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
 /// (`GET chat-list`). Chỉ chạy khi đủ quyền (`connect.inbox.view` hoặc `connect.invite.manage`) VÀ máy chủ bật tính năng. Tải lại khi có sự kiện
 /// realtime của kênh khách (gom nhịp) và theo chu kỳ dự phòng; lỗi mạng giữ danh sách cũ.
 class ConnectChatListController extends ChangeNotifier {
@@ -37,7 +41,47 @@ class ConnectChatListController extends ChangeNotifier {
   static final ValueNotifier<int> unread = ValueNotifier<int>(0);
 
   List<ConnectInboxItem> _items = const [];
+
+  /// Khách CỦA MÌNH (`chat-list`): số chưa đọc, menu "Thêm vào nhóm"… luôn theo danh sách này, không theo bộ lọc.
   List<ConnectInboxItem> get items => _items;
+
+  /// Bộ lọc của danh sách khách (thay cho màn Khách hàng riêng đã bỏ): Của tôi | Chờ nhận | Tất cả | Đã xong. "Chờ nhận" / "Tất cả"
+  /// chỉ khi có quyền quản lý hộp thư (`connect.inbox.manage`); "Đã xong" khi xem được hộp thư (`connect.inbox.view`).
+  ConnectInboxScope _scope = ConnectInboxScope.mine;
+  ConnectInboxScope get scope => _scope;
+  List<ConnectInboxItem> _scoped = const [];
+  int _waitingCount = 0;
+  bool _scopeLoading = false;
+
+  /// Đang tải lần đầu của bộ lọc vừa chọn (chưa vẽ "trống").
+  bool get scopeLoading => _scopeLoading;
+
+  /// Số hội thoại chưa ai nhận (chip "Chờ nhận"); 0 khi không có quyền quản lý.
+  int get waitingCount => _waitingCount;
+  bool _canManage = false;
+  bool _canView = false;
+
+  /// Các bộ lọc người này dùng được (luôn có "Của tôi").
+  List<ConnectInboxScope> get scopes => [
+    ConnectInboxScope.mine,
+    if (_canManage) ConnectInboxScope.waiting,
+    if (_canManage) ConnectInboxScope.all,
+    if (_canView || _canManage) ConnectInboxScope.done,
+  ];
+
+  /// Danh sách đang hiện theo bộ lọc (ô tìm lọc tiếp trong danh sách này).
+  List<ConnectInboxItem> get visibleItems => _scope == ConnectInboxScope.mine ? _items : _scoped;
+
+  /// Đổi bộ lọc rồi tải lại; bộ lọc không được phép thì bỏ qua.
+  Future<void> setScope(ConnectInboxScope next) async {
+    if (next == _scope || !scopes.contains(next)) return;
+    _scope = next;
+    _scoped = const [];
+    _scopeLoading = next != ConnectInboxScope.mine;
+    notifyListeners();
+    await reload();
+  }
+
   bool _enabled = false;
   bool get enabled => _enabled;
   bool _canInvite = false;
@@ -66,6 +110,8 @@ class ConnectChatListController extends ChangeNotifier {
     }
     _auth = auth;
     _canInvite = ConnectInboxAccess.canInvite(auth);
+    _canManage = ConnectInboxAccess.canManage(auth);
+    _canView = ConnectInboxAccess.canView(auth);
     final known = ConnectInboxAccess.cachedChat(auth);
     final ok = known ?? await ConnectInboxAccess.resolveChat(auth, repository: _inboxOverride);
     if (_disposed) return;
@@ -94,14 +140,33 @@ class ConnectChatListController extends ChangeNotifier {
     final seq = ++_seq;
     final auth = _auth;
     if (syncInboxUnread && auth != null) unawaited(ConnectInboxAccess.refreshUnread(auth, repository: _inboxOverride));
+    final scope = _scope;
     try {
-      final list = await _inbox.chatList();
+      final results = await Future.wait([
+        _inbox.chatList(),
+        if (scope != ConnectInboxScope.mine) _inbox.listConversations(filter: connectInboxScopeFilter(scope, canManage: _canManage)),
+        // Số trên chip "Chờ nhận": hội thoại chưa ai phụ trách và chưa xong.
+        if (_canManage && scope != ConnectInboxScope.waiting) _inbox.listConversations(filter: const ConnectInboxFilter(onlyUnassigned: true)),
+      ]);
       if (_disposed || seq != _seq) return;
-      _items = list;
-      unread.value = connectChatListUnread(list);
+      _items = results[0];
+      unread.value = connectChatListUnread(_items);
+      if (scope != ConnectInboxScope.mine && scope == _scope) {
+        final list = results[1];
+        _scoped = scope == ConnectInboxScope.waiting ? [for (final i in list) if (connectCaseStateOf(i) == ConnectCaseState.waiting) i] : list;
+        _scopeLoading = false;
+      }
+      if (_canManage) {
+        final waiting = scope == ConnectInboxScope.waiting ? _scoped : results.last;
+        _waitingCount = waiting.where((i) => connectCaseStateOf(i) == ConnectCaseState.waiting).length;
+      }
       notifyListeners();
     } catch (_) {
       // giữ danh sách cũ
+      if (!_disposed && seq == _seq && _scopeLoading) {
+        _scopeLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -163,7 +228,10 @@ int connectChatListUnread(List<ConnectInboxItem> items, {DateTime? now}) {
 }
 
 /// Mốc xếp thứ tự của hội thoại khách: tin cuối, chưa có tin thì lúc mời (tạo khách).
-DateTime? connectChatActivityAt(ConnectInboxItem item) => (item.conversation.lastMessageAt ?? item.customer?.joinedAt)?.toUtc();
+/// Mốc "mới nhất" của một dòng khách: tin cuối; chưa có tin thì lúc khách vào; khách chưa mở link mời thì lúc mời (lúc tạo hội thoại),
+/// để khách vừa mời không bị dồn xuống cuối danh sách.
+DateTime? connectChatActivityAt(ConnectInboxItem item) =>
+    (item.conversation.lastMessageAt ?? item.customer?.joinedAt ?? item.conversation.createdAt)?.toUtc();
 
 /// Ô tìm chung khi đang ở tab "Khách hàng": khớp tên hội thoại/tên khách/nhóm của khách (bỏ dấu), hoặc số điện thoại
 /// (gõ 0912..., 912..., 84912... đều ra; cần ít nhất 3 chữ số).
@@ -192,9 +260,104 @@ String connectChatListPreview(ConnectInboxItem item, {required String selfId}) {
   return item.customer?.pending == true ? 'connect.chat.list_pending'.tr() : 'connect.chat.list_joined'.tr();
 }
 
+/// Bộ lọc máy chủ của từng nhóm xem (trừ "Của tôi" dùng `chat-list`). "Đã xong" của người không quản lý hộp thư: chỉ khách mình phụ trách.
+ConnectInboxFilter connectInboxScopeFilter(ConnectInboxScope scope, {required bool canManage}) => switch (scope) {
+  ConnectInboxScope.mine => const ConnectInboxFilter(onlyMine: true),
+  ConnectInboxScope.waiting => const ConnectInboxFilter(onlyUnassigned: true),
+  ConnectInboxScope.all => const ConnectInboxFilter(),
+  ConnectInboxScope.done => ConnectInboxFilter(status: ConnectInboxStatus.resolved, onlyMine: !canManage),
+};
+
+String connectInboxScopeLabel(ConnectInboxScope s) => switch (s) {
+  ConnectInboxScope.mine => 'connect.inbox.filter.mine'.tr(),
+  ConnectInboxScope.waiting => 'connect.case.waiting'.tr(),
+  ConnectInboxScope.all => 'connect.inbox.filter.all'.tr(),
+  ConnectInboxScope.done => 'connect.case.done'.tr(),
+};
+
+/// Icon (và vị trí icon web gán được) của từng nhóm xem.
+({String slot, IconData icon}) connectInboxScopeIcon(ConnectInboxScope s) => switch (s) {
+  ConnectInboxScope.mine => (slot: MobileIconSlots.connectInboxMine, icon: LucideIcons.user),
+  ConnectInboxScope.waiting => (slot: MobileIconSlots.connectInboxWaiting, icon: LucideIcons.inbox),
+  ConnectInboxScope.all => (slot: MobileIconSlots.connectInboxAll, icon: LucideIcons.users),
+  ConnectInboxScope.done => (slot: MobileIconSlots.connectInboxDone, icon: LucideIcons.circleCheck),
+};
+
+/// Trạng thái trống (một dòng) của từng nhóm xem.
+String connectInboxScopeEmpty(ConnectInboxScope s) => switch (s) {
+  ConnectInboxScope.mine => 'connect.inbox.empty_mine'.tr(),
+  ConnectInboxScope.waiting => 'connect.inbox.empty_waiting'.tr(),
+  ConnectInboxScope.all => 'connect.inbox.empty'.tr(),
+  ConnectInboxScope.done => 'connect.inbox.empty_done'.tr(),
+};
+
+/// Hàng chip bộ lọc ở ĐẦU danh sách khách (không nằm trong thanh tab, nên tab Khách hàng nào dựng danh sách này cũng có): Của tôi |
+/// Chờ nhận (số) | Tất cả | Đã xong. Cuộn ngang khi hẹp / chữ to. Chỉ một bộ lọc thì không vẽ.
+class ConnectCustomerScopeBar extends StatelessWidget {
+  const ConnectCustomerScopeBar({super.key, required this.controller});
+  final ConnectChatListController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scopes = controller.scopes;
+    if (scopes.length < 2) return const SizedBox.shrink();
+    Widget chip(ConnectInboxScope s) {
+      final selected = controller.scope == s;
+      final count = s == ConnectInboxScope.waiting ? controller.waitingCount : 0;
+      return Padding(
+        padding: const EdgeInsets.only(right: 5),
+        child: ChoiceChip(
+          key: Key('customerScope_${s.name}'),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+          selected: selected,
+          showCheckmark: false,
+          onSelected: (_) => controller.setScope(s),
+          selectedColor: AppColors.emerald,
+          backgroundColor: WebPalette.neutral100,
+          side: BorderSide.none,
+          shape: const StadiumBorder(),
+          visualDensity: VisualDensity.compact,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BrandSlotIcon.lucide(connectInboxScopeIcon(s).slot, connectInboxScopeIcon(s).icon, size: 14, color: selected ? Colors.white : WebPalette.neutral500),
+              const SizedBox(width: 4),
+              Text(connectInboxScopeLabel(s), maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: selected ? Colors.white : WebPalette.neutral700)),
+              if (count > 0) ...[
+                const SizedBox(width: 5),
+                Container(
+                  key: const Key('customerScopeWaitingCount'),
+                  height: 18,
+                  constraints: const BoxConstraints(minWidth: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: selected ? Colors.white : Colors.redAccent, borderRadius: BorderRadius.circular(9)),
+                  child: Text(count > 99 ? '99+' : '$count', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: selected ? AppColors.emerald : Colors.white)),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      key: const Key('customerScopeBar'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 10, 2),
+      child: Row(children: [for (final s in scopes) chip(s)]),
+    );
+  }
+}
+
 /// Dòng hội thoại khách trong tab con "Khách hàng" của danh sách chat: cùng khung với dòng chat nội bộ (đã nằm riêng một tab nên không cần nhãn "Khách").
 class ConnectChatListRow extends StatelessWidget {
-  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText, this.repository});
+  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText, this.repository, this.showCase = false});
+
+  /// Hiện nhãn Chờ nhận / Đã xong cạnh tên (bộ lọc "Tất cả").
+  final bool showCase;
   final ConnectInboxItem item;
   final String selfId;
   final VoidCallback onTap;
@@ -247,7 +410,7 @@ class ConnectChatListRow extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.users, size: 11, color: WebPalette.neutral500),
+                      BrandSlotIcon.lucide(MobileIconSlots.connectInboxGroupBadge, LucideIcons.users, size: 11, color: WebPalette.neutral500),
                       const SizedBox(width: 3),
                       Text('Nhóm', style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
                     ],
@@ -258,21 +421,32 @@ class ConnectChatListRow extends StatelessWidget {
               Padding(
                 key: Key('connectChatPinned_${c.id}'),
                 padding: const EdgeInsets.only(left: 4),
-                child: const Icon(LucideIcons.pin, size: 13.5, color: AppColors.emerald),
+                child: BrandSlotIcon.lucide(MobileIconSlots.connectConversationPin, LucideIcons.pin, size: 13.5, color: AppColors.emerald),
               ),
             if (c.isMutedNow)
               Padding(
                 key: Key('connectChatMuted_${c.id}'),
                 padding: const EdgeInsets.only(left: 4),
-                child: const Icon(LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
+                child: BrandSlotIcon.lucide(MobileIconSlots.connectConversationMute, LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
               ),
           ],
         ),
-        subtitle: Text(
-          connectChatListPreview(item, selfId: selfId),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, color: unread ? WebPalette.neutral900 : WebPalette.neutral500, fontWeight: unread ? FontWeight.w600 : FontWeight.normal),
+        subtitle: Row(
+          children: [
+            // Bộ lọc "Tất cả": nhãn Chờ nhận / Đã xong đầu dòng phụ (dòng tên giữ chỗ cho tên dài).
+            if (showCase && connectCaseStateOf(item) != ConnectCaseState.handling) ...[
+              ConnectCasePill(connectCaseStateOf(item), key: Key('connectChatCase_${c.id}')),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
+              child: Text(
+                connectChatListPreview(item, selfId: selfId),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: unread ? WebPalette.neutral900 : WebPalette.neutral500, fontWeight: unread ? FontWeight.w600 : FontWeight.normal),
+              ),
+            ),
+          ],
         ),
         trailing: unread
             ? Container(

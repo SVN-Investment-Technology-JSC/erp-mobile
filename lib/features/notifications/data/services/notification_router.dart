@@ -251,7 +251,7 @@ class NotificationRouter {
         if (convId != null) {
           openConnectInboxConversation(context, convId);
         } else {
-          openConnectStaffArea(context, view: switch (target.view) {
+          openConnectCustomersList(context, view: switch (target.view) {
             'customers' => ConnectStaffView.customers,
             'invite' => ConnectStaffView.invite,
             'settings' => ConnectStaffView.settings,

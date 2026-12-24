@@ -1,13 +1,16 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../core/config/app_environment.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/api/connect_http.dart';
 import '../../data/connect_crm_services.dart';
 import '../../data/connect_services.dart';
+import '../../domain/connect_account.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_phone.dart';
@@ -15,8 +18,10 @@ import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import '../crm/connect_erp_profile_section.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
-/// Chia sẻ link mời (thay được khi test; mặc định bảng chia sẻ của hệ thống: Zalo, Messenger, SMS cá nhân...).
+/// Chia sẻ link mời qua bảng chia sẻ của hệ thống (thay được khi test).
 typedef ConnectShareFn = Future<void> Function(String text, String subject);
 
 Future<void> defaultConnectShare(String text, String subject) => SharePlus.instance.share(ShareParams(text: text, subject: subject));
@@ -27,14 +32,13 @@ String connectTenantLabel(String slugOrName) {
   return t.isNotEmpty && !t.contains(' ') && t.length <= 16 ? t.toUpperCase() : t;
 }
 
-/// "Mời khách" của NHÂN VIÊN (quyền `connect.invite.manage`), gọn như Zalo: ngăn trượt nhập SĐT (tên không bắt buộc) -> "Mời" -> màn QR lớn với
-/// "Gửi qua Zalo" (bảng chia sẻ, câu mời soạn sẵn), "Sao chép link", "Mở trò chuyện"; Zalo OA đã cấu hình thì máy chủ TỰ GỬI lời mời và màn báo
-/// "Đã gửi qua Zalo" (cùng một giao diện). SĐT của khách đã vào: không cần link, mở luôn trò chuyện ([onOpenConversation]).
+/// "Mời khách" của NHÂN VIÊN (quyền `connect.invite.manage`): ngăn trượt nhập SĐT (tên không bắt buộc) -> "Mời" -> màn QR lớn với
+/// "Sao chép link", "Tải mã QR", "Mở trò chuyện"; công ty đã cấu hình kênh gửi thì máy chủ TỰ GỬI lời mời tới số của khách và màn báo một dòng. SĐT của khách đã vào: không cần link, mở luôn trò chuyện ([onOpenConversation]).
 /// Khách mở link (hoặc đăng ký đúng số) là hiện ngay trong danh sách chat Nội bộ của người mời. Mở từ tab Nội bộ và tab Khách hàng.
 Future<void> showConnectInviteSheet(
   BuildContext context, {
   ConnectInviteRepository? repository,
-  ConnectShareFn? share,
+  ConnectQrSaveFn? saveQr,
   String tenantName = '',
   Future<void> Function(String conversationId)? onOpenConversation,
 }) async {
@@ -73,7 +77,15 @@ Future<void> showConnectInviteSheet(
         phone: quick?.phone,
         crmLabel: result.crmLabel,
         tenantName: connectTenantLabel(tenantName),
-        share: share ?? defaultConnectShare,
+        saveQr: saveQr,
+        expiresAt: quick?.expiresAt,
+        inviteCode: result.org?.shortCode ?? quick?.shortCode,
+        onRotate: result.org?.canRotate == true
+            ? () async {
+                final next = await repo.rotateOrgInvite();
+                return (link: next.link ?? '', code: next.shortCode);
+              }
+            : null,
         onOpenChat: quick == null || onOpenConversation == null
             ? null
             : () {
@@ -87,8 +99,11 @@ Future<void> showConnectInviteSheet(
 }
 
 class _InviteResult {
-  const _InviteResult({required this.link, this.quick, this.crmLabel});
+  const _InviteResult({required this.link, this.quick, this.crmLabel, this.org});
   final String link;
+
+  /// QR công ty (mã gõ tay, được "Đổi mã" không).
+  final ConnectOrgInvite? org;
 
   /// Lời mời gắn sẵn khách hàng CRM: "KH0123 – Cty Minh Phát".
   final String? crmLabel;
@@ -189,7 +204,6 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
               Row(
                 children: [
                   Expanded(child: Text('connect.invite.sheet.title'.tr(), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.ink))),
-                  const ConnectHelpButton('connect.invite.sheet.hint'),
                 ],
               ),
               const SizedBox(height: 12),
@@ -240,9 +254,9 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
                 TextButton.icon(
                   key: const Key('inviteOrg'),
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                  icon: const Icon(LucideIcons.qrCode),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCompanyQr, LucideIcons.qrCode, size: 20),
                   label: Text('connect.invite.sheet.org_show'.tr()),
-                  onPressed: () => Navigator.of(context).pop(_InviteResult(link: org.link!)),
+                  onPressed: () => Navigator.of(context).pop(_InviteResult(link: org.link!, org: org)),
                 ),
               ],
             ],
@@ -253,12 +267,53 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
   }
 }
 
-/// Màn QR lớn để khách quét tại chỗ (camera hoặc Zalo), "Gửi qua Zalo" (bảng chia sẻ của máy, câu mời soạn sẵn), "Sao chép link".
+/// Lưu ảnh PNG mã QR vào máy (thay được khi test; mặc định thư viện ảnh qua `gal`, album "SVN ERP"). Trả `false` khi người dùng không cho phép.
+typedef ConnectQrSaveFn = Future<bool> Function(Uint8List png, String name);
+
+Future<bool> defaultConnectQrSave(Uint8List png, String name) async {
+  if (!await Gal.hasPermission(toAlbum: true) && !await Gal.requestPermission(toAlbum: true)) return false;
+  await Gal.putImageBytes(png, album: 'SVN ERP', name: name);
+  return true;
+}
+
+/// Ảnh PNG mã QR nền trắng có lề (để in / gửi lại), cạnh [size] px.
+Future<Uint8List> connectQrPng(String data, {double size = 720}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final margin = size * 0.08;
+  canvas.drawRect(Rect.fromLTWH(0, 0, size, size), Paint()..color = Colors.white);
+  canvas.translate(margin, margin);
+  QrPainter(
+    data: data,
+    version: QrVersions.auto,
+    gapless: true,
+    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
+    dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+  ).paint(canvas, Size.square(size - margin * 2));
+  final image = await recorder.endRecording().toImage(size.round(), size.round());
+  try {
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    return bytes!.buffer.asUint8List();
+  } finally {
+    image.dispose();
+  }
+}
+
+/// Mã mời gõ tay (ABC-7K2Q) nếu link mang mã đó ở cuối đường dẫn; không thì null (không hiện dòng "Mã mời").
+String? connectInviteCodeOf(String link) {
+  final segments = Uri.tryParse(link)?.pathSegments ?? const <String>[];
+  if (segments.isEmpty) return null;
+  final last = segments.last.toUpperCase();
+  return kConnectInviteShortCodePattern.hasMatch(last) ? last : null;
+}
+
+/// Màn QR lớn để khách quét tại chỗ: tiêu đề + hạn dùng ngắn, QR, "Sao chép link" (nút chính), "Tải mã QR" (lưu ảnh vào máy), link và mã
+/// mời (sao chép được). Máy chủ tự gửi lời mời tới số của khách thì báo một dòng.
 class ConnectInviteQrScreen extends StatefulWidget {
   const ConnectInviteQrScreen({
     super.key,
     required this.link,
-    required this.share,
+    this.saveQr,
     this.inviteeName,
     this.expiresAt,
     this.shared = false,
@@ -270,19 +325,31 @@ class ConnectInviteQrScreen extends StatefulWidget {
     this.onOpenChat,
     this.onSendZalo,
     this.crmLabel,
+    this.inviteCode,
+    this.onRotate,
   });
 
   final String link;
 
-  /// Lời mời gắn sẵn khách hàng CRM ("KH0123 – Cty Minh Phát"): hiện "Mã mời gắn sẵn với khách hàng trong ERP (…)".
+  /// Mã mời gõ tay do máy chủ trả (QR công ty); vắng thì lấy từ link nếu link mang mã gõ tay.
+  final String? inviteCode;
+
+  /// "Đổi mã" QR công ty (chỉ quản trị, vắng = ẩn): link cũ hết dùng được, màn đổi sang link / mã mới.
+  final Future<({String link, String? code})> Function()? onRotate;
+
+  /// Lời mời gắn sẵn khách hàng CRM ("KH0123 – Cty Minh Phát"): hiện một dòng nhỏ dưới tiêu đề.
   final String? crmLabel;
   final String? inviteeName;
   final DateTime? expiresAt;
 
   /// QR chung của công ty (ai quét cũng vào hộp thư chung).
   final bool shared;
+
+  /// Tên doanh nghiệp (đặt tên tệp ảnh QR).
   final String tenantName;
-  final ConnectShareFn share;
+
+  /// Lưu ảnh QR (vắng = thư viện ảnh của máy).
+  final ConnectQrSaveFn? saveQr;
 
   /// SĐT đã được mời trước đó: link mới, link cũ hết hiệu lực.
   final bool relinked;
@@ -290,14 +357,14 @@ class ConnectInviteQrScreen extends StatefulWidget {
   /// Khách cũ mất phiên/link: link vào lại đúng tài khoản cũ (giữ lịch sử chat).
   final bool reentry;
 
-  /// Zalo OA đã tự gửi lời mời chưa (báo một dòng trên QR).
+  /// Máy chủ đã tự gửi lời mời tới số của khách chưa (báo một dòng trên QR).
   final ConnectZaloSend zalo;
   final String? phone;
 
   /// "Mở trò chuyện" với khách vừa mời (vắng = ẩn nút).
   final VoidCallback? onOpenChat;
 
-  /// "Gửi bằng Zalo OA tới số của khách" (Cấp lại link vào; OA đã cấu hình và biết số): máy chủ cấp link MỚI rồi gửi, màn đổi sang link đó.
+  /// "Gửi link tới số của khách" (Cấp lại link vào; công ty đã cấu hình kênh gửi và biết số): máy chủ cấp link MỚI rồi gửi, màn đổi sang link đó.
   final Future<({String link, ConnectZaloSend zalo})> Function()? onSendZalo;
 
   @override
@@ -309,14 +376,41 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
   late String _link = widget.link;
   late ConnectZaloSend _zalo = widget.zalo;
   bool _sending = false;
+  bool _saving = false;
+  bool _rotating = false;
+  late String? _code = widget.inviteCode ?? connectInviteCodeOf(widget.link);
 
-  /// Câu mời soạn sẵn: doanh nghiệp + link + cài app.
-  String get shareText => 'connect.invite.sheet.share_text'.tr(args: {
-    'tenant': widget.tenantName.isEmpty ? 'connect.invite.sheet.us'.tr() : widget.tenantName,
-    'link': _link,
-    'ios': AppEnvironment.appStoreUrl,
-    'android': AppEnvironment.playStoreUrl,
-  });
+  Future<void> _rotate() async {
+    final rotate = widget.onRotate;
+    if (rotate == null || _rotating) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('connect.invite.qr.rotate_title'.tr()),
+        content: Text('connect.invite.qr.rotate_body'.tr()),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('connect.common.cancel'.tr())),
+          TextButton(key: const Key('inviteRotateConfirm'), onPressed: () => Navigator.pop(ctx, true), child: Text('connect.invite.qr.rotate'.tr())),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _rotating = true);
+    try {
+      final r = await rotate();
+      if (!mounted) return;
+      setState(() {
+        if (r.link.isNotEmpty) _link = r.link;
+        _code = r.code ?? connectInviteCodeOf(_link);
+        _copied = false;
+      });
+      _snack('connect.invite.qr.rotated'.tr());
+    } catch (_) {
+      if (mounted) _snack('connect.invite.qr.rotate_failed'.tr());
+    } finally {
+      if (mounted) setState(() => _rotating = false);
+    }
+  }
 
   Future<void> _sendZalo() async {
     final send = widget.onSendZalo;
@@ -337,11 +431,12 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
     }
   }
 
-  int get _hours {
-    final e = widget.expiresAt;
-    if (e == null) return 48;
-    final h = (e.difference(DateTime.now()).inMinutes / 60).ceil();
-    return h <= 0 ? 1 : h;
+  /// "Hết hạn sau 7 ngày" / "… 5 giờ"; null khi không hết hạn (không có hạn hoặc hạn ≥ 10 năm, như web `inviteExpiryText`).
+  String? get _expiryText {
+    final parts = inviteExpiryParts(widget.expiresAt, null);
+    if (parts.days != null) return 'connect.invite.qr.expires_days'.tr(args: {'d': parts.days!});
+    if (parts.hours != null) return 'connect.invite.qr.expires_hours'.tr(args: {'h': parts.hours!});
+    return null;
   }
 
   Future<void> _copy() async {
@@ -349,26 +444,45 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
     if (mounted) setState(() => _copied = true);
   }
 
+  void _snack(String text) => ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
+
+  String get _fileName {
+    final who = [widget.tenantName, widget.inviteeName ?? ''].map((x) => x.trim()).where((x) => x.isNotEmpty).join('-');
+    return 'QR-${who.isEmpty ? 'moi' : who}'.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '-');
+  }
+
+  Future<void> _download() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final png = await connectQrPng(_link);
+      final ok = await (widget.saveQr ?? defaultConnectQrSave)(png, _fileName);
+      if (mounted) _snack((ok ? 'connect.invite.qr.saved' : 'connect.invite.qr.save_failed').tr());
+    } catch (_) {
+      if (mounted) _snack('connect.invite.qr.save_failed'.tr());
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
     final name = (widget.inviteeName ?? '').trim();
     final title = widget.shared ? 'connect.invite.qr.shared_title'.tr() : (name.isEmpty ? 'connect.invite.sheet.title'.tr() : 'connect.invite.qr.title'.tr(args: {'name': name}));
-    final hours = _hours;
-    final sub = widget.shared
-        ? 'connect.invite.sheet.org_hint'.tr()
-        : widget.reentry
-        ? 'connect.invite.qr.reentry'.tr(args: {'d': (hours / 24).round().clamp(1, 365)})
-        : widget.relinked
-        ? 'connect.invite.qr.relinked'.tr(args: {'h': hours})
-        : hours > 48
-        ? 'connect.invite.qr.once_days'.tr(args: {'d': (hours / 24).round()})
-        : 'connect.invite.qr.once'.tr(args: {'h': hours});
-    final zaloText = switch (_zalo) {
+    // Phụ đề ngắn: link vào lại "dùng 1 lần", link mới; hạn chỉ khi có (mặc định không hết hạn thì bỏ dòng hạn).
+    final expiry = widget.shared ? null : _expiryText;
+    final lead = widget.reentry ? 'connect.invite.qr.reentry'.tr() : widget.relinked ? 'connect.invite.qr.relinked'.tr() : null;
+    final String? sub = lead == null ? expiry : (expiry == null ? lead : '$lead · ${expiry.substring(0, 1).toLowerCase()}${expiry.substring(1)}');
+    final sentText = switch (_zalo) {
       ConnectZaloSend.sent => 'connect.invite.qr.zalo_sent'.tr(args: {'phone': connectPhoneLabel(widget.phone ?? '')}),
       ConnectZaloSend.failed => 'connect.invite.qr.zalo_failed'.tr(),
       ConnectZaloSend.off => null,
     };
+    final code = _code;
+    final subStyle = TextStyle(fontSize: 13.5, color: p.muted);
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
@@ -386,30 +500,32 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, c) {
-            final qr = (c.maxWidth - 72).clamp(180.0, 320.0);
+            final qr = (c.maxWidth - 72).clamp(160.0, 300.0);
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               child: ConnectMaxWidth(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(title, key: const Key('inviteQrTitle'), textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.ink)),
-                    const SizedBox(height: 4),
-                    Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: p.muted)),
-                    if (zaloText != null) ...[
-                      const SizedBox(height: 8),
+                    Text(title, key: const Key('inviteQrTitle'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: p.ink)),
+                    if (sub != null) ...[
+                      const SizedBox(height: 4),
+                      Text(sub, key: const Key('inviteQrSub'), textAlign: TextAlign.center, style: subStyle),
+                    ],
+                    if (sentText != null) ...[
+                      const SizedBox(height: 6),
                       Text(
-                        zaloText,
+                        sentText,
                         key: const Key('inviteZaloStatus'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _zalo == ConnectZaloSend.sent ? p.ok : p.danger),
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: _zalo == ConnectZaloSend.sent ? p.ok : p.danger),
                       ),
                     ],
                     if ((widget.crmLabel ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text('Mã mời gắn sẵn với khách hàng trong ERP (${widget.crmLabel})', key: const Key('inviteCrmLabel'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: p.muted)),
+                      const SizedBox(height: 4),
+                      Text('CRM: ${widget.crmLabel}', key: const Key('inviteCrmLabel'), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle),
                     ],
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 18),
                     Center(
                       child: Container(
                         padding: const EdgeInsets.all(14),
@@ -417,42 +533,79 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                         child: QrImageView(key: const Key('inviteQr'), data: _link, size: qr, backgroundColor: Colors.white),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text('connect.invite.sheet.qr_caption'.tr(), key: const Key('inviteQrCaption'), textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: p.ink, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 18),
                     FilledButton.icon(
-                      key: const Key('inviteShare'),
-                      style: p.primary(height: 52),
-                      icon: const Icon(LucideIcons.send),
-                      label: Text('connect.invite.sheet.share'.tr()),
-                      onPressed: () => widget.share(shareText, 'connect.invite.sheet.share_subject'.tr()),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
                       key: const Key('inviteCopy'),
-                      style: p.secondary(height: 52),
-                      icon: Icon(_copied ? LucideIcons.check : LucideIcons.copy),
-                      label: Text((_copied ? 'connect.invite.sheet.copied' : 'connect.invite.sheet.copy').tr()),
+                      style: p.primary(height: 52),
+                      icon: _copied ? const Icon(LucideIcons.check) : BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.copy, size: 18),
+                      label: Text((_copied ? 'connect.invite.sheet.copied' : 'connect.invite.sheet.copy').tr(), maxLines: 1, overflow: TextOverflow.ellipsis),
                       onPressed: _copy,
                     ),
                     const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      key: const Key('inviteQrDownload'),
+                      style: p.secondary(height: 52),
+                      icon: _saving ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionQrDownload, LucideIcons.download, size: 18),
+                      label: Text('connect.invite.qr.download'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      onPressed: _saving ? null : _download,
+                    ),
+                    const SizedBox(height: 12),
                     SelectableText(_link, key: const Key('inviteLink'), textAlign: TextAlign.center, maxLines: 2, style: TextStyle(fontSize: 12.5, color: p.muted)),
+                    if (code != null)
+                      Row(
+                        key: const Key('inviteCodeRow'),
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text.rich(
+                              TextSpan(children: [
+                                TextSpan(text: '${'connect.invite.qr.code'.tr()}: '),
+                                TextSpan(text: code, style: TextStyle(fontWeight: FontWeight.w700, color: p.ink, letterSpacing: 1)),
+                              ]),
+                              key: const Key('inviteCode'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13.5, color: p.muted),
+                            ),
+                          ),
+                          IconButton(
+                            key: const Key('inviteCodeCopy'),
+                            tooltip: 'connect.invite.qr.code_copy'.tr(),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyCode, LucideIcons.copy, size: 17, color: p.muted),
+                            onPressed: () async {
+                              await Clipboard.setData(ClipboardData(text: code));
+                              if (mounted) _snack('connect.inbox.info.copied'.tr());
+                            },
+                          ),
+                        ],
+                      ),
+                    if (widget.onRotate != null) ...[
+                      const SizedBox(height: 4),
+                      TextButton.icon(
+                        key: const Key('inviteRotate'),
+                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.danger),
+                        icon: _rotating ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.danger)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionRotateQr, LucideIcons.refreshCw, size: 18),
+                        label: Text('connect.invite.qr.rotate'.tr()),
+                        onPressed: _rotating ? null : _rotate,
+                      ),
+                    ],
                     if (widget.onSendZalo != null) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       TextButton.icon(
                         key: const Key('inviteSendZaloOa'),
                         style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                        icon: _sending ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : const Icon(LucideIcons.send),
+                        icon: _sending ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionSendZalo, LucideIcons.send),
                         label: Text('connect.actions.send_zalo_oa'.tr(), textAlign: TextAlign.center),
                         onPressed: _sending ? null : _sendZalo,
                       ),
                     ],
                     if (widget.onOpenChat != null) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       TextButton.icon(
                         key: const Key('inviteOpenChat'),
                         style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                        icon: const Icon(LucideIcons.messageCircle),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionMessage, LucideIcons.messageCircle),
                         label: Text('connect.invite.qr.open_chat'.tr()),
                         onPressed: widget.onOpenChat,
                       ),

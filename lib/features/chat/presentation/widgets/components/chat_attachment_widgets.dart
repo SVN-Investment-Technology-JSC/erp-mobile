@@ -19,6 +19,8 @@ export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../thread/chat_mine_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Lấy đường dẫn tải/xem của một tệp đính kèm (chat nội bộ: `/attachments/:id/url`; chat công việc: tài liệu dự án).
 typedef ChatAttachmentUrlLoader = Future<String?> Function(ChatAttachment attachment);
@@ -71,8 +73,8 @@ Future<void> previewChatAttachment(
     contentType: attachment.contentType,
     officePdfLoader: loadPdf == null ? null : () => loadPdf(attachment),
     actions: [
-      if (onReply != null) InAppFileAction(label: 'Trả lời', icon: LucideIcons.reply, onSelected: onReply),
-      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', icon: LucideIcons.forward, onSelected: onForward),
+      if (onReply != null) InAppFileAction(label: 'Trả lời', slot: MobileIconSlots.chatMessageReply, icon: LucideIcons.reply, onSelected: onReply),
+      if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', slot: MobileIconSlots.chatMessageForward, icon: LucideIcons.forward, onSelected: onForward),
     ],
   );
 }
@@ -440,7 +442,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
           borderRadius: BorderRadius.circular(widget.size * 0.28),
         ),
         alignment: Alignment.center,
-        child: Icon(LucideIcons.building2, color: Colors.white, size: widget.size * 0.52),
+        child: BrandSlotIcon.lucide(MobileIconSlots.connectGroupCompany, LucideIcons.building2, color: Colors.white, size: widget.size * 0.52),
       );
     }
 
@@ -468,7 +470,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
           borderRadius: BorderRadius.circular(widget.size * 0.28),
         ),
         alignment: Alignment.center,
-        child: Icon(LucideIcons.clipboardList, color: Colors.white, size: widget.size * 0.52),
+        child: BrandSlotIcon.lucide(MobileIconSlots.chatWorkAvatar, LucideIcons.clipboardList, color: Colors.white, size: widget.size * 0.52),
       );
     }
 
@@ -1030,7 +1032,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _opening
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(LucideIcons.eye, size: 16, color: fg),
+                    : BrandSlotIcon.lucide(MobileIconSlots.chatMessageViewFile, LucideIcons.eye, size: 16, color: fg),
               ),
             ),
             const SizedBox(width: 5),
@@ -1042,7 +1044,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
                 decoration: BoxDecoration(color: actionBg, borderRadius: BorderRadius.circular(8)),
                 child: _downloading
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                    : Icon(LucideIcons.download, size: 16, color: widget.isMe ? ChatMine.fg(context) : WebPalette.info500),
+                    : BrandSlotIcon.lucide(MobileIconSlots.chatMessageDownload, LucideIcons.download, size: 16, color: widget.isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),
             ),
           ],
@@ -1176,7 +1178,7 @@ class _ChatSharedMediaSectionState extends State<ChatSharedMediaSection> {
                   (it) => ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                    leading: const Icon(LucideIcons.link2, size: 18, color: WebPalette.info500),
+                    leading: BrandSlotIcon.lucide(MobileIconSlots.chatMediaLinks, LucideIcons.link2, size: 18, color: WebPalette.info500),
                     title: Text(
                       it.url!,
                       maxLines: 1,

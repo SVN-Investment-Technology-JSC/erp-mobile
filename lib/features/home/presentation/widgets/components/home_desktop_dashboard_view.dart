@@ -4,6 +4,8 @@ import '../../../../auth/data/models/platform_models.dart';
 import '../../../../auth/data/services/platform_service.dart';
 import '../../../../../core/theme/colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class HomeDesktopDashboardView extends StatelessWidget {
   final String userName;
@@ -184,7 +186,8 @@ class HomeDesktopDashboardView extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(
+                      BrandSlotIcon.lucide(
+                        MobileIconSlots.forModuleKey(m.key),
                         m.key == 'procedure'
                             ? LucideIcons.network
                             : m.key == 'inventory'
@@ -385,7 +388,7 @@ class HomeDesktopApplicationsView extends StatelessWidget {
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: color, size: 24),
+                child: BrandSlotIcon.lucide(MobileIconSlots.forModuleKey(m.key), icon, color: color, size: 24),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
