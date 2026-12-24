@@ -126,9 +126,9 @@ class _ConnectMeetingChatCardState extends State<ConnectMeetingChatCard> {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 15, color: cancelled ? ConnectCallColors.muted : ConnectCallColors.primary),
+                  Icon(icon, size: 15, color: cancelled ? ConnectCallColors.muted : ConnectCallColors.link),
                   const SizedBox(width: 6),
-                  Expanded(child: Text(connectMeetingCardHeading(meta), style: TextStyle(fontSize: 12.5, color: cancelled ? ConnectCallColors.muted : ConnectCallColors.primary, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(connectMeetingCardHeading(meta), style: TextStyle(fontSize: 12.5, color: cancelled ? ConnectCallColors.muted : ConnectCallColors.link, fontWeight: FontWeight.w600))),
                 ],
               ),
               const SizedBox(height: 4),
@@ -146,7 +146,7 @@ class _ConnectMeetingChatCardState extends State<ConnectMeetingChatCard> {
                 Padding(padding: const EdgeInsets.only(top: 4), child: Text(session!.minutes!, style: const TextStyle(fontSize: 13, color: ConnectCallColors.text))),
               if (recording != null)
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: ConnectCallColors.primary, padding: EdgeInsets.zero, minimumSize: const Size(44, 36)),
+                  style: TextButton.styleFrom(foregroundColor: ConnectCallColors.link, padding: EdgeInsets.zero, minimumSize: const Size(44, 36)),
                   onPressed: () => unawaited(launchUrl(Uri.parse(recording), mode: LaunchMode.externalApplication)),
                   child: const Text('Xem bản ghi'),
                 ),
@@ -156,13 +156,13 @@ class _ConnectMeetingChatCardState extends State<ConnectMeetingChatCard> {
                   children: [
                     TextButton(
                       key: Key('meetingCardJoin_${meta.meetingId}'),
-                      style: TextButton.styleFrom(foregroundColor: ConnectCallColors.primary, padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(44, 40), textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+                      style: TextButton.styleFrom(foregroundColor: ConnectCallColors.link, padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(44, 40), textStyle: const TextStyle(fontWeight: FontWeight.w700)),
                       onPressed: _busy ? null : () => unawaited(_join()),
                       child: const Text('[Tham gia]'),
                     ),
                     TextButton(
                       key: Key('meetingCardCopy_${meta.meetingId}'),
-                      style: TextButton.styleFrom(foregroundColor: ConnectCallColors.primary, padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(44, 40), textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+                      style: TextButton.styleFrom(foregroundColor: ConnectCallColors.link, padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(44, 40), textStyle: const TextStyle(fontWeight: FontWeight.w700)),
                       onPressed: _busy ? null : () => unawaited(_copy()),
                       child: const Text('[Sao chép link]'),
                     ),

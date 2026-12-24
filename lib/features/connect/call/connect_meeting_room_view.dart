@@ -112,20 +112,21 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
       child: SafeArea(
         child: Column(
           children: [
+            // Thanh trên trắng kiểu ERP (chữ tối, gạch dưới mảnh) như các màn khách khác.
             Container(
-              color: ConnectCallColors.primary,
+              decoration: const BoxDecoration(color: ConnectCallColors.barBg, border: Border(bottom: BorderSide(color: ConnectCallColors.barBorder))),
               padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
               child: Row(
                 children: [
                   IconButton(
                     tooltip: 'Thu nhỏ',
                     onPressed: joining ? () => unawaited(c.hangup()) : (widget.onMinimize ?? CallService.instance.minimize),
-                    icon: const Icon(LucideIcons.chevronLeft, color: Colors.white),
+                    icon: const Icon(LucideIcons.chevronLeft, color: ConnectCallColors.barFg),
                   ),
                   Expanded(
-                    child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                    child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ConnectCallColors.barFg, fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
-                  if (!joining) Text('${views.length} người', style: const TextStyle(color: Colors.white, fontSize: 13)),
+                  if (!joining) Text('${views.length} người', style: const TextStyle(color: ConnectCallColors.muted, fontSize: 13)),
                 ],
               ),
             ),
@@ -222,8 +223,10 @@ class _RoomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? ConnectCallColors.red : (active ? ConnectCallColors.primary : (off ? ConnectCallColors.muted : ConnectCallColors.text));
-    final icon0 = Icon(icon, color: color, size: 24);
+    // Đang bật: viên tròn nền màu nhấn của công ty, biểu tượng màu tương phản (như tab đang chọn).
+    final color = danger ? ConnectCallColors.red : (active ? ConnectCallColors.onPrimary : (off ? ConnectCallColors.muted : ConnectCallColors.text));
+    final glyph = Icon(icon, color: color, size: 24);
+    final icon0 = active ? Container(width: 44, height: 44, decoration: const BoxDecoration(color: ConnectCallColors.primary, shape: BoxShape.circle), alignment: Alignment.center, child: glyph) : glyph;
     return Tooltip(
       message: label,
       child: Semantics(

@@ -38,6 +38,9 @@ enum CxRole {
   neutral600,
   danger,
   success,
+
+  /// Nền tối màn đang gọi của khách (cố định, không có biến web: màn gọi toàn màn hình luôn tối).
+  callBg,
 }
 
 /// Bảng màu (giá trị) của MỘT doanh nghiệp ở phía khách. [erpDefault] = ERP mặc định (công ty chưa chỉnh, vùng Cá nhân, màn mời/đăng nhập).
@@ -92,6 +95,7 @@ class CxPalette {
     CxRole.neutral600: 0xFF475569,
     CxRole.danger: 0xFFDC2626,
     CxRole.success: 0xFF059669,
+    CxRole.callBg: 0xFF1B1E24,
   };
 
   /// Biến CSS của web cho từng vai trò (biến đầu tiên có trong `theme.vars` thắng).
@@ -125,6 +129,7 @@ class CxPalette {
     CxRole.neutral600: ['--ept-neutral-600'],
     CxRole.danger: ['--ept-danger-500', '--ept-danger'],
     CxRole.success: ['--ept-success-600', '--ept-success-500'],
+    CxRole.callBg: [],
   };
 
   static final CxPalette erpDefault = CxPalette._([for (final r in CxRole.values) Color(_defaults[r]!)], '{}');

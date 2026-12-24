@@ -9,6 +9,8 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
+import '../../../connect/call/connect_call_colors.dart';
+import '../../../connect/call/connect_customer_call_view.dart';
 import '../call_service.dart';
 import '../call_status_text.dart';
 import 'call_record_button.dart';
@@ -107,15 +109,18 @@ class _IncomingCallCard extends StatelessWidget {
         ? 'Mời bạn vào cuộc gọi nhóm ${video ? 'video' : 'thoại'}${business.isNotEmpty ? ' · $business' : ''}'
         : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
     final kindLabel = call.isMeeting ? 'Lời mời họp' : (video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến');
+    // KHÁCH ERP Connect: nền tối trung tính, nhấn (nhãn, vòng sóng, nút Nghe) theo màu ERP của doanh nghiệp đang gọi; nhân viên giữ như cũ.
+    final cx = CallService.instance.isCustomer;
+    final accent = cx ? ConnectCallColors.primary : WebPalette.success500X10b981;
     // Toàn màn hình như màn cuộc gọi đến của điện thoại (che hết app phía dưới, kể cả khi mở trên màn hình khoá).
-    return Material(
-      color: WebPalette.info950X0b1220,
+    final card = Material(
+      color: cx ? ConnectCallColors.navy : WebPalette.info950X0b1220,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [WebPalette.neutral900, WebPalette.success900X064e3b],
+            colors: cx ? const [ConnectCallColors.navy, ConnectCallColors.tile] : const [WebPalette.neutral900, WebPalette.success900X064e3b],
           ),
         ),
         child: SafeArea(
@@ -136,13 +141,13 @@ class _IncomingCallCard extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(video ? LucideIcons.video : LucideIcons.phone, color: WebPalette.success300X6ee7b7, size: 18),
+                                Icon(video ? LucideIcons.video : LucideIcons.phone, color: cx ? accent : WebPalette.success300X6ee7b7, size: 18),
                                 const SizedBox(width: 6),
-                                Text(kindLabel, style: const TextStyle(color: WebPalette.success200Xa7f3d0, fontSize: 15, fontWeight: FontWeight.w600)),
+                                Text(kindLabel, style: TextStyle(color: cx ? accent : WebPalette.success200Xa7f3d0, fontSize: 15, fontWeight: FontWeight.w600)),
                               ],
                             ),
                             const SizedBox(height: 36),
-                            _PulsingAvatar(userId: call.initiatorId, name: caller),
+                            _PulsingAvatar(userId: call.initiatorId, name: caller, color: accent),
                             const SizedBox(height: 24),
                             Text(
                               caller,
@@ -172,9 +177,11 @@ class _IncomingCallCard extends StatelessWidget {
                                   onTap: () => unawaited(controller.decline()),
                                 ),
                                 _RoundAction(
+                                  key: const Key('incomingAccept'),
                                   icon: video ? LucideIcons.video : LucideIcons.phone,
                                   label: 'Nghe',
-                                  color: WebPalette.success500X10b981,
+                                  color: accent,
+                                  iconColor: cx ? ConnectCallColors.onPrimary : Colors.white,
                                   onTap: () => unawaited(controller.beginAccept()),
                                 ),
                               ],
@@ -182,10 +189,10 @@ class _IncomingCallCard extends StatelessWidget {
                             const SizedBox(height: 22),
                             TextButton.icon(
                               onPressed: () => unawaited(controller.beginAccept(withPreview: true)),
-                              icon: const Icon(LucideIcons.slidersHorizontal, size: 18, color: WebPalette.info300X93c5fd),
-                              label: const Text(
+                              icon: Icon(LucideIcons.slidersHorizontal, size: 18, color: cx ? ConnectCallColors.softBlue : WebPalette.info300X93c5fd),
+                              label: Text(
                                 'Xem trước micro/camera rồi nghe',
-                                style: TextStyle(color: WebPalette.info300X93c5fd, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: cx ? ConnectCallColors.softBlue : WebPalette.info300X93c5fd, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -200,14 +207,18 @@ class _IncomingCallCard extends StatelessWidget {
         ),
       ),
     );
+    return cx ? connectCustomerCallBrand(call, card) : card;
   }
 }
 
 class _PulsingAvatar extends StatefulWidget {
-  const _PulsingAvatar({required this.userId, required this.name});
+  const _PulsingAvatar({required this.userId, required this.name, required this.color});
 
   final String userId;
   final String name;
+
+  /// Màu vòng sóng (nhân viên: xanh lá; khách: màu nhấn của doanh nghiệp).
+  final Color color;
 
   @override
   State<_PulsingAvatar> createState() => _PulsingAvatarState();
@@ -240,7 +251,7 @@ class _PulsingAvatarState extends State<_PulsingAvatar> with SingleTickerProvide
                 height: 112 + 58 * t,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: WebPalette.success500X10b981.withValues(alpha: 0.35 * (1 - t)),
+                  color: widget.color.withValues(alpha: 0.35 * (1 - t)),
                 ),
               ),
               child!,
@@ -254,11 +265,12 @@ class _PulsingAvatarState extends State<_PulsingAvatar> with SingleTickerProvide
 }
 
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.label, required this.color, required this.onTap});
+  const _RoundAction({super.key, required this.icon, required this.label, required this.color, required this.onTap, this.iconColor = Colors.white});
 
   final IconData icon;
   final String label;
   final Color color;
+  final Color iconColor;
   final VoidCallback onTap;
 
   @override
@@ -275,7 +287,7 @@ class _RoundAction extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 76, height: 76, child: Icon(icon, color: Colors.white, size: 36)),
+              child: SizedBox(width: 76, height: 76, child: Icon(icon, color: iconColor, size: 36)),
             ),
           ),
           const SizedBox(height: 8),

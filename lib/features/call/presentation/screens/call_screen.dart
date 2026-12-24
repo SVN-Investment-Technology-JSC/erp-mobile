@@ -78,7 +78,8 @@ class _CallScreenState extends State<CallScreen> {
     // KHÁCH ERP Connect: màn cuộc gọi theo mẫu màn 13 (khách chỉ có cuộc gọi với doanh nghiệp) và phòng họp theo mẫu màn 14.
     final customer = CallService.instance.isCustomer;
     if (customer && (c.phase == CallPhase.joining || c.phase == CallPhase.inCall)) {
-      return c.isMeeting ? ConnectMeetingRoomView(controller: c) : ConnectCustomerCallView(controller: c);
+      // Màu ERP của doanh nghiệp của cuộc gọi (nút đang bật, ô ảnh, thanh phòng họp).
+      return connectCustomerCallBrand(c.call, c.isMeeting ? ConnectMeetingRoomView(controller: c) : ConnectCustomerCallView(controller: c));
     }
     switch (c.phase) {
       case CallPhase.preview:

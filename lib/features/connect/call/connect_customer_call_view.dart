@@ -10,7 +10,9 @@ import '../../call/domain/call_connect_logic.dart';
 import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/domain/call_room.dart';
+import '../../auth/presentation/providers/auth_provider.dart';
 import '../../call/presentation/call_service.dart';
+import '../presentation/customer/cx_brand.dart';
 import 'connect_add_people_sheet.dart';
 import 'connect_call_colors.dart';
 import 'connect_goi_hop.dart';
@@ -64,7 +66,18 @@ String connectCustomerCallStatus(CallController c, {DateTime? now}) {
   }
 }
 
-/// Màn cuộc gọi của KHÁCH với doanh nghiệp đúng như mẫu màn 13: nền xanh đậm, ảnh đại diện tròn lớn, `<nhân viên> – <doanh nghiệp>`,
+/// Doanh nghiệp của cuộc gọi / cuộc họp của KHÁCH (để tô màu ERP của doanh nghiệp đó): khối `connect` của cuộc gọi, không có thì doanh
+/// nghiệp đang mở (vào họp đã chuyển sang doanh nghiệp của cuộc họp).
+String? connectCustomerCallTenant(CallState? call) {
+  final code = call?.connect?.tenantCode ?? '';
+  if (code.isNotEmpty) return code;
+  return AuthProvider.instance?.customerSession?.tenantCode;
+}
+
+/// Bọc màn gọi / họp / cuộc gọi đến của KHÁCH bằng màu ERP của doanh nghiệp của cuộc gọi ([CxBrand]).
+Widget connectCustomerCallBrand(CallState? call, Widget child) => CxBrand(tenantCode: connectCustomerCallTenant(call), child: child);
+
+/// Màn cuộc gọi của KHÁCH với doanh nghiệp (mẫu màn 13, kiểu ERP): nền tối, nút đang bật nền màu nhấn của doanh nghiệp, ảnh đại diện tròn lớn, `<nhân viên> – <doanh nghiệp>`,
 /// "Đang gọi… 00:24", "Cuộc gọi mã hoá · Wi-Fi tốt" (chất lượng thật của LiveKit + loại mạng của máy), hàng nút 🎤 Tắt tiếng / 🔊 Loa ngoài
 /// (đổi loa thật của điện thoại) / 📹 Video / 👥 Thêm người, nút kết thúc đỏ, chân "Lịch sử gọi được lưu vào hồ sơ khách hàng ERP".
 /// Cuộc nhóm (từ 3 người) hiện lưới người tham gia thay cho ảnh đại diện.
@@ -191,7 +204,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                                   width: 100,
                                   height: 100,
                                   alignment: Alignment.center,
-                                  decoration: const BoxDecoration(color: ConnectCallColors.softBlue, shape: BoxShape.circle),
+                                  decoration: const BoxDecoration(color: ConnectCallColors.avatarBg, shape: BoxShape.circle),
                                   child: info?.group == true
                                       ? const Icon(LucideIcons.users, size: 40, color: ConnectCallColors.avatarText)
                                       : Text(connectCallInitials(avatarName), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: ConnectCallColors.avatarText)),
@@ -297,7 +310,7 @@ class _Control extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
 
-  /// Đang bật (nền trắng, biểu tượng xanh đậm) — tắt tiếng / loa ngoài / camera.
+  /// Đang bật (nền màu nhấn của công ty, biểu tượng màu tương phản) — tắt tiếng / loa ngoài / camera.
   final bool on;
 
   @override
@@ -318,8 +331,8 @@ class _Control extends StatelessWidget {
                 Container(
                   width: 52,
                   height: 52,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: on ? Colors.white : Colors.white.withValues(alpha: 0.14)),
-                  child: Icon(icon, color: on ? ConnectCallColors.navy : Colors.white, size: 24),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: on ? ConnectCallColors.primary : Colors.white.withValues(alpha: 0.14)),
+                  child: Icon(icon, color: on ? ConnectCallColors.onPrimary : Colors.white, size: 24),
                 ),
                 const SizedBox(height: 6),
                 Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
@@ -416,7 +429,7 @@ class _Tile extends StatelessWidget {
               Center(
                 child: CircleAvatar(
                   radius: 22,
-                  backgroundColor: ConnectCallColors.softBlue,
+                  backgroundColor: ConnectCallColors.avatarBg,
                   child: Text(initials!, style: const TextStyle(color: ConnectCallColors.avatarText, fontWeight: FontWeight.w700)),
                 ),
               ),

@@ -128,7 +128,7 @@ class _ConnectMeetingFormState extends State<ConnectMeetingForm> {
     filled: true,
     fillColor: Colors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: ConnectCallColors.cardBorder)),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: ConnectCallColors.inputBorder)),
   );
 
   Widget _label(String text) => Padding(
@@ -151,7 +151,7 @@ class _ConnectMeetingFormState extends State<ConnectMeetingForm> {
           SegmentedButton<bool>(
             key: const Key('connectMeetingMode'),
             showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(selectedBackgroundColor: ConnectCallColors.primary, selectedForegroundColor: Colors.white),
+            style: SegmentedButton.styleFrom(selectedBackgroundColor: ConnectCallColors.primary, selectedForegroundColor: ConnectCallColors.onPrimary),
             segments: const [ButtonSegment(value: false, label: Text('Họp ngay')), ButtonSegment(value: true, label: Text('Lên lịch họp'))],
             selected: {_schedule},
             onSelectionChanged: _busy ? null : (s) => setState(() => _schedule = s.first),
@@ -205,7 +205,7 @@ class _ConnectMeetingFormState extends State<ConnectMeetingForm> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(foregroundColor: ConnectCallColors.primary, side: const BorderSide(color: ConnectCallColors.primary), minimumSize: const Size.fromHeight(46)),
+                  style: OutlinedButton.styleFrom(foregroundColor: ConnectCallColors.outlineFg, side: const BorderSide(color: ConnectCallColors.outlineBorder), minimumSize: const Size.fromHeight(46)),
                   onPressed: _busy ? null : widget.onCancel,
                   child: const Text('Huỷ'),
                 ),
@@ -214,7 +214,7 @@ class _ConnectMeetingFormState extends State<ConnectMeetingForm> {
               Expanded(
                 child: FilledButton(
                   key: const Key('connectMeetingSubmit'),
-                  style: FilledButton.styleFrom(backgroundColor: ConnectCallColors.primary, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(46)),
+                  style: FilledButton.styleFrom(backgroundColor: ConnectCallColors.primary, foregroundColor: ConnectCallColors.onPrimary, minimumSize: const Size.fromHeight(46)),
                   onPressed: _busy ? null : _submit,
                   child: Text(_busy ? 'Đang tạo…' : (_schedule ? 'Lên lịch' : 'Bắt đầu họp')),
                 ),
@@ -286,7 +286,7 @@ class ConnectMeetingListCard extends StatelessWidget {
   Widget _link(String text, VoidCallback onTap, {bool danger = false, Key? key}) => TextButton(
     key: key,
     style: TextButton.styleFrom(
-      foregroundColor: danger ? ConnectCallColors.danger : ConnectCallColors.primary,
+      foregroundColor: danger ? ConnectCallColors.danger : ConnectCallColors.link,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       minimumSize: const Size(44, 40),
       textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
