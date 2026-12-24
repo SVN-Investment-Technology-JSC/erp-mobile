@@ -187,14 +187,15 @@ String _esc(String v) =>
 /// Icon chế độ `mono` của web dùng `currentColor`: lấy [color] hoặc màu icon của theme; chế độ `brand` giữ màu của icon.
 /// Vẽ lại ngay khi manifest đổi (BrandSlotService là Listenable).
 class BrandSlotIcon extends StatelessWidget {
-  const BrandSlotIcon({super.key, required this.slot, this.size = 24, this.color, this.fallback});
+  const BrandSlotIcon({super.key, required this.slot, double this.size = 24, this.color, this.fallback});
 
   /// Icon Lucide mặc định của vị trí: `BrandSlotIcon.lucide(slot, LucideIcons.x, size: .., color: ..)`.
-  BrandSlotIcon.lucide(this.slot, IconData icon, {super.key, this.size = 24, this.color})
+  /// Không truyền [size] thì giống `Icon` không có size: lấy cỡ icon của theme (nút, chip, thanh tab… mỗi chỗ một cỡ).
+  BrandSlotIcon.lucide(this.slot, IconData icon, {super.key, this.size, this.color})
       : fallback = Icon(icon, size: size, color: color);
 
   final String? slot;
-  final double size;
+  final double? size;
   final Color? color;
   final Widget? fallback;
 
@@ -204,6 +205,7 @@ class BrandSlotIcon extends StatelessWidget {
       listenable: BrandSlotService.instance,
       builder: (context, _) {
         final svg = BrandSlotService.instance.svgFor(slot);
+        final size = this.size ?? IconTheme.of(context).size ?? 24;
         if (svg == null) return fallback ?? SizedBox(width: size, height: size);
         return SvgPicture.string(
           svg,
