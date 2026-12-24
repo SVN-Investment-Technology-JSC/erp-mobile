@@ -314,7 +314,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 focusNode: _searchFocus,
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(LucideIcons.search, size: 20, color: WebPalette.neutral400),
+                  prefixIcon: BrandSlotIcon.lucide(MobileIconSlots.chatListSearch, LucideIcons.search, size: 20, color: WebPalette.neutral400),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _searchController,
@@ -339,7 +339,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(LucideIcons.checkCheck, color: WebPalette.neutral900, size: 20),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.chatListMarkAllRead, LucideIcons.checkCheck, color: WebPalette.neutral900, size: 20),
                 tooltip: 'Đánh dấu đã đọc tất cả',
                 onPressed: () async {
                   final count = await chatProvider.markAllRead();
@@ -388,7 +388,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
             child: IconButton(
               key: const Key('chatSettingsButton'),
-              icon: const Icon(LucideIcons.settings, color: WebPalette.neutral900, size: 20),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatListSettings, LucideIcons.settings, color: WebPalette.neutral900, size: 20),
               tooltip: 'Cài đặt chat',
               onPressed: () => showChatSettingsSheet(context),
             ),
@@ -402,7 +402,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconButton(
-                icon: const Icon(LucideIcons.usersRound, color: AppColors.emerald, size: 20),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupCreate, LucideIcons.usersRound, color: AppColors.emerald, size: 20),
                 tooltip: 'Tạo nhóm',
                 onPressed: () => _openCreateGroup(people),
               ),
@@ -660,7 +660,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(LucideIcons.sparkles, color: Colors.white, size: 22),
+              child: BrandSlotIcon.lucide(MobileIconSlots.moduleAssistant, LucideIcons.sparkles, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1052,14 +1052,14 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 ),
               ),
               if (isPinned)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(LucideIcons.pin, size: 13.5, color: AppColors.emerald),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.chatConversationPin, LucideIcons.pin, size: 13.5, color: AppColors.emerald),
                 ),
               if (isMuted)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(left: 4),
-                  child: Icon(LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.chatConversationMute, LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
                 ),
             ],
           ),
@@ -1216,7 +1216,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         trailing: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(8)),
-          child: const Icon(LucideIcons.messageCircle, size: 16, color: WebPalette.neutral500),
+          child: BrandSlotIcon.lucide(MobileIconSlots.chatListStartDirect, LucideIcons.messageCircle, size: 16, color: WebPalette.neutral500),
         ),
       ),
     );

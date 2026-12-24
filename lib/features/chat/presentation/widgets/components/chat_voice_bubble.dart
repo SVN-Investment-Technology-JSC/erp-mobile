@@ -9,6 +9,8 @@ import '../../../data/models/chat_models.dart';
 import '../../thread/chat_mine_colors.dart';
 import 'chat_attachment_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Phần hiển thị thuần của bong bóng tin nhắn thoại (play/tạm dừng · thanh tiến trình · thời lượng) — tách khỏi trình phát để test được.
 class VoiceBubbleView extends StatelessWidget {
@@ -71,7 +73,7 @@ class VoiceBubbleView extends StatelessWidget {
                 decoration: BoxDecoration(color: btnBg, shape: BoxShape.circle),
                 child: loading
                     ? Padding(padding: const EdgeInsets.all(9), child: CircularProgressIndicator(strokeWidth: 2, color: fg))
-                    : Icon(error ? LucideIcons.triangleAlert : (playing ? LucideIcons.pause : LucideIcons.play), size: 18, color: fg),
+                    : BrandSlotIcon.lucide(error ? null : MobileIconSlots.chatMessageVoicePlay, error ? LucideIcons.triangleAlert : (playing ? LucideIcons.pause : LucideIcons.play), size: 18, color: fg),
               ),
             ),
           ),

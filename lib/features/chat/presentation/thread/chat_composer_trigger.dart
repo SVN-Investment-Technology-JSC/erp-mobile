@@ -58,9 +58,12 @@ class ChatComposerTrigger {
 
 /// Mục thêm vào menu "⋯" ở đầu khung chat (vd. "Tin nhắn đã lưu"). [run] trả mã tin cần cuộn tới trong khung đang mở (null = không cuộn).
 class ChatThreadMenuAction {
-  const ChatThreadMenuAction({required this.id, required this.label, required this.icon, required this.run});
+  const ChatThreadMenuAction({required this.id, required this.label, required this.icon, required this.run, this.slot});
   final String id;
   final String label;
   final IconData icon;
+
+  /// Vị trí icon (MobileIconSlots) của mục; web gán icon thì vẽ icon web thay [icon].
+  final String? slot;
   final Future<String?> Function(BuildContext context) run;
 }

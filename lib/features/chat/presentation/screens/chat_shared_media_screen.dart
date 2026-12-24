@@ -9,6 +9,8 @@ import '../widgets/components/chat_attachment_widgets.dart';
 import '../widgets/components/chat_image_gallery_source.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Nạp một trang mục chia sẻ theo loại (`media`, `file`, `link`); `null` là lỗi. Bỏ trống thì dùng API chat nội bộ.
 typedef ChatSharedPageLoader = Future<ChatSharedPage?> Function(String kind, {String? before, String? after, required int limit});
@@ -164,20 +166,20 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
           selectedFontSize: 11.5,
           unselectedFontSize: 11.5,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-          items: const [
+          items: [
             BottomNavigationBarItem(
-              icon: Icon(LucideIcons.images),
-              activeIcon: Icon(LucideIcons.images),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaPhotos, LucideIcons.images),
+              activeIcon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaPhotos, LucideIcons.images),
               label: 'File phương tiện',
             ),
             BottomNavigationBarItem(
-              icon: Icon(LucideIcons.fileText),
-              activeIcon: Icon(LucideIcons.fileText),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaFiles, LucideIcons.fileText),
+              activeIcon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaFiles, LucideIcons.fileText),
               label: 'File',
             ),
             BottomNavigationBarItem(
-              icon: Icon(LucideIcons.link2),
-              activeIcon: Icon(LucideIcons.link2),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaLinks, LucideIcons.link2),
+              activeIcon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaLinks, LucideIcons.link2),
               label: 'Liên kết',
             ),
           ],
@@ -310,7 +312,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             style: const TextStyle(fontSize: 12, color: WebPalette.neutral500),
           ),
           trailing: IconButton(
-            icon: const Icon(LucideIcons.download, size: 20, color: WebPalette.neutral500),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.chatMessageDownload, LucideIcons.download, size: 20, color: WebPalette.neutral500),
             tooltip: 'Tải về',
             onPressed: () => downloadAndShareChatAttachment(context, att, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader),
           ),
@@ -340,7 +342,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(LucideIcons.link2, color: WebPalette.info500, size: 22),
+            child: BrandSlotIcon.lucide(MobileIconSlots.chatMediaLinks, LucideIcons.link2, color: WebPalette.info500, size: 22),
           ),
           title: Text(
             url,
@@ -348,7 +350,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: WebPalette.info500),
           ),
-          trailing: const Icon(LucideIcons.externalLink, size: 18, color: WebPalette.neutral400),
+          trailing: BrandSlotIcon.lucide(MobileIconSlots.chatMediaOpenLink, LucideIcons.externalLink, size: 18, color: WebPalette.neutral400),
           onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
         );
       },

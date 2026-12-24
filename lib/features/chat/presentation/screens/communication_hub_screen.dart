@@ -289,7 +289,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
         actions: [
           IconButton(
             tooltip: 'meeting.entry.tooltip'.tr(),
-            icon: const Icon(LucideIcons.video, color: WebPalette.neutral900),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.callMeetingEntry, LucideIcons.video, color: WebPalette.neutral900),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MeetingHubScreen())),
           ),
           if (showOnline)

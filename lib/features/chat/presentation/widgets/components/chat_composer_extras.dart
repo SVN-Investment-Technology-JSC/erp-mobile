@@ -5,6 +5,8 @@ import '../../thread/chat_composer_menu_logic.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Thanh hiển thị trạng thái "Đang nhập..." phía trên ô soạn tin nhắn.
 class ChatTypingIndicatorBar extends StatelessWidget {
@@ -218,6 +220,14 @@ class ChatComposerMenuSheet extends StatelessWidget {
     ChatComposerAction.location => LucideIcons.mapPin,
   };
 
+  static String _slotOf(ChatComposerAction action) => switch (action) {
+    ChatComposerAction.camera => MobileIconSlots.chatComposerCamera,
+    ChatComposerAction.image => MobileIconSlots.chatComposerImage,
+    ChatComposerAction.file => MobileIconSlots.chatComposerFile,
+    ChatComposerAction.contact => MobileIconSlots.chatComposerContactCard,
+    ChatComposerAction.location => MobileIconSlots.chatComposerLocation,
+  };
+
   static String _labelOf(ChatComposerAction action) => switch (action) {
     ChatComposerAction.camera => 'chat.composer.camera'.tr(),
     ChatComposerAction.image => 'Ảnh, video',
@@ -248,7 +258,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
                       CircleAvatar(
                         radius: 22,
                         backgroundColor: WebPalette.neutral100Xeff6ff,
-                        child: Icon(_iconOf(action), color: WebPalette.info500, size: 22),
+                        child: BrandSlotIcon.lucide(_slotOf(action), _iconOf(action), color: WebPalette.info500, size: 22),
                       ),
                       const SizedBox(height: 6),
                       Text(

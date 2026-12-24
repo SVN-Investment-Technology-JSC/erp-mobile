@@ -13,6 +13,8 @@ import '../../thread/chat_search_rank.dart';
 import '../components/chat_search_clear_button.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Màn "Thành viên nhóm" (như Zalo): tìm thành viên, nhãn Trưởng nhóm/Phó nhóm, thêm, mời ra theo cấp bậc,
 /// bổ nhiệm/gỡ phó nhóm và nhường trưởng nhóm (trưởng nhóm), mở chat 1-1.
@@ -267,7 +269,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                             ? null
                             : PopupMenuButton<String>(
                                 key: Key('groupMemberMenu-${member.userId}'),
-                                icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
+                                icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupMemberMenu, LucideIcons.ellipsis, color: WebPalette.neutral500),
                                 onSelected: (value) => _onMenu(value, member, name),
                                 itemBuilder: (_) => [
                                   for (final (id, text, danger) in actions)

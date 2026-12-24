@@ -8,6 +8,8 @@ import '../../thread/chat_thread_backend.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// BottomSheet tìm tin nhắn trong một hội thoại (`GET /conversations/:id/messages/search?q=`).
 /// Trả về `messageId` nếu người dùng chọn 1 kết quả để cuộn tới.
@@ -144,7 +146,7 @@ class _ChatThreadSearchSheetState extends State<_ChatThreadSearchSheet> {
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: 'Nhập từ khoá cần tìm...',
-                  prefixIcon: const Icon(LucideIcons.search, size: 18, color: WebPalette.neutral400),
+                  prefixIcon: BrandSlotIcon.lucide(MobileIconSlots.chatThreadSearch, LucideIcons.search, size: 18, color: WebPalette.neutral400),
                   suffixIcon: _queryCtrl.text.isNotEmpty
                       ? ChatSearchClearButton(
                           controller: _queryCtrl,

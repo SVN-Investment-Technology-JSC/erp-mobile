@@ -25,6 +25,7 @@ import 'chat_attachment_mime.dart';
 import 'chat_thread_backend.dart';
 import 'work_chat_mapper.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Thông tin kênh chat công việc / Trao đổi chung của dự án mà màn thread hiển thị.
 class WorkChatChannel {
@@ -454,6 +455,7 @@ class WorkChatThreadBackend extends ChatThreadBackend {
       ChatThreadMenuAction(
         id: 'workDetail',
         label: 'Chi tiết công việc',
+        slot: MobileIconSlots.chatWorkOpenDetail,
         icon: LucideIcons.clipboardList,
         run: (ctx) async {
           await openWorkItemDetail(ctx);

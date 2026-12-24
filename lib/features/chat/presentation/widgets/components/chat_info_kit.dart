@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../../core/theme/text_scale.dart';
 
@@ -50,7 +51,13 @@ class ChatInfoHero extends StatelessWidget {
     this.onTitleTap,
     this.titleKey,
     this.titleTextKey,
+    this.avatarEditSlot = MobileIconSlots.chatGroupChangeAvatar,
+    this.titleEditSlot = MobileIconSlots.chatGroupRename,
   });
+
+  /// Vị trí icon của huy hiệu máy ảnh / bút chì cạnh tên (1-1: tên gợi nhớ; ERP Connect: mã riêng của Connect).
+  final String? avatarEditSlot;
+  final String? titleEditSlot;
 
   final Widget avatar;
   final String title;
@@ -86,7 +93,7 @@ class ChatInfoHero extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: WebPalette.neutral200),
                     ),
-                    child: const Icon(LucideIcons.camera, size: 15, color: WebPalette.neutral900),
+                    child: BrandSlotIcon.lucide(avatarEditSlot, LucideIcons.camera, size: 15, color: WebPalette.neutral900),
                   ),
                 ),
             ],
@@ -110,7 +117,7 @@ class ChatInfoHero extends StatelessWidget {
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: WebPalette.neutral900),
                   ),
                 ),
-                if (titleEditable) ...[const SizedBox(width: 6), const Icon(LucideIcons.pencil, size: 17, color: WebPalette.neutral500)],
+                if (titleEditable) ...[const SizedBox(width: 6), BrandSlotIcon.lucide(titleEditSlot, LucideIcons.pencil, size: 17, color: WebPalette.neutral500)],
               ],
             ),
           ),

@@ -4,6 +4,8 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import '../../thread/chat_contact_card.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Xin quyền danh bạ rồi cho chọn một người + một số điện thoại để gửi danh thiếp.
 /// Trả null nếu huỷ hoặc chưa được cấp quyền.
@@ -124,7 +126,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
               ),
               for (final p in phones)
                 ListTile(
-                  leading: const Icon(LucideIcons.phone),
+                  leading: BrandSlotIcon.lucide(MobileIconSlots.chatContactCardPhone, LucideIcons.phone),
                   title: Text(p.number),
                   onTap: () => Navigator.pop(ctx, p),
                 ),
