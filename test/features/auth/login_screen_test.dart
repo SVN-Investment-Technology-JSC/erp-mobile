@@ -93,7 +93,9 @@ void main() {
     // Tiêu đề lớn đã bỏ khỏi thẻ đăng nhập (user 20/12).
     expect(find.text('Không gian làm việc số'), findsNothing);
     expect(find.text('SVN ERP', findRichText: true), findsOneWidget);
-    expect(find.text('Chưa có tài khoản? Liên hệ quản trị viên doanh nghiệp.'), findsOneWidget);
+    // Dòng cuối mặc định "Liên hệ quản trị viên…" đã bỏ (user 24/12); chữ Super admin đặt riêng vẫn hiện (test dưới).
+    expect(find.text('Chưa có tài khoản? Liên hệ quản trị viên doanh nghiệp.'), findsNothing);
+    expect(find.byKey(const Key('login.footer')), findsNothing);
     expect(find.text('Đăng nhập'), findsOneWidget);
     final surface = tester.widget<DecoratedBox>(find.byKey(const Key('login.submit.surface')));
     final gradient = (surface.decoration as BoxDecoration).gradient! as LinearGradient;
@@ -158,10 +160,9 @@ void main() {
     await tester.pump();
     expect(password().obscureText, isFalse);
 
+    // "Quên mật khẩu?" của nhân viên mở màn quên mật khẩu (test riêng: forgot_password_screen_test.dart), không còn ghi chú.
+    expect(find.byKey(const Key('login.forgot')), findsOneWidget);
     expect(find.byKey(const Key('login.forgot_note')), findsNothing);
-    await tester.tap(find.byKey(const Key('login.forgot')));
-    await tester.pump();
-    expect(find.text('login.form.forgot_note'.tr()), findsOneWidget);
 
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
     await tester.tap(find.byKey(const Key('login.remember')));
