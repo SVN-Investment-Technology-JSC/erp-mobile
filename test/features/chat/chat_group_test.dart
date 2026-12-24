@@ -82,8 +82,10 @@ Map<String, dynamic> _info({
   'joinRequests': requests,
 };
 
-Map<String, dynamic> _conv({String kind = 'group', String myRole = 'owner', bool muted = false}) => {
+Map<String, dynamic> _conv({String kind = 'group', String myRole = 'owner', bool muted = false, bool companyWide = false, bool canManage = false}) => {
   'id': 'c1',
+  if (companyWide) 'companyWide': true,
+  if (canManage) 'canManage': true,
   'kind': kind,
   'title': 'Nhóm thử',
   'peerUserId': kind == 'direct' ? 'u2' : null,
@@ -169,6 +171,33 @@ void main() {
       // Liên kết mời không bị nhầm là hội thoại có mã "join".
       expect(NotificationTargetResolver.extractCoreChatId('/dashboard#chat/join/abcdefghijklmnop1234'), isNull);
       expect(NotificationTargetResolver.extractCoreChatId('/dashboard#chat/c1'), 'c1');
+    });
+  });
+
+  group('Nhóm chung toàn công ty (companyWide)', () {
+    test('đọc companyWide; cuộc company cũ và nhóm chung đều là cuộc chung, nhóm thường thì không', () {
+      final company = ChatConversation.fromJson(_conv(companyWide: true));
+      expect(company.kind, 'group');
+      expect(company.companyWide, isTrue);
+      expect(company.isCompanyWide, isTrue);
+      expect(company.copyWith().companyWide, isTrue);
+      expect(ChatConversation.fromJson(_conv()).isCompanyWide, isFalse);
+      expect(ChatConversation.fromJson(_conv(kind: 'company')).isCompanyWide, isTrue);
+    });
+
+    test('vai trò hiệu lực: phó nhóm do máy chủ báo ở myRole chỉ áp cho nhóm chung', () {
+      expect(chatEffectiveRole(listedRole: 'member', conversationRole: 'deputy', companyWide: true), 'deputy');
+      expect(chatEffectiveRole(listedRole: 'member', conversationRole: 'deputy', companyWide: false), 'member');
+      expect(chatEffectiveRole(listedRole: 'owner', conversationRole: 'owner', companyWide: true), 'owner');
+      expect(chatEffectiveRole(listedRole: null, conversationRole: 'deputy', companyWide: true), 'deputy');
+    });
+
+    test('đổi tên/ảnh nhóm chung theo canManage, không theo thiết lập nhóm', () {
+      const open = ChatGroupSettings();
+      expect(chatMayEditGroupMeta(role: 'member', settings: open, companyWide: true, canManage: false), isFalse);
+      expect(chatMayEditGroupMeta(role: 'deputy', settings: open, companyWide: true, canManage: false), isFalse);
+      expect(chatMayEditGroupMeta(role: 'member', settings: open, companyWide: true, canManage: true), isTrue);
+      expect(chatMayEditGroupMeta(role: 'member', settings: open, companyWide: false, canManage: false), isTrue);
     });
   });
 
@@ -295,10 +324,17 @@ void main() {
   });
 
   group('Màn Thông tin hội thoại', () {
-    Future<void> pumpInfo(WidgetTester tester, {required String kind, required String myRole, Map<String, dynamic>? info}) async {
+    Future<void> pumpInfo(
+      WidgetTester tester, {
+      required String kind,
+      required String myRole,
+      Map<String, dynamic>? info,
+      bool companyWide = false,
+      bool canManage = false,
+    }) async {
       final adapter = _FakeAdapter({'GET $_root/c1/group-info': (200, info ?? _info(myRole: myRole))});
       ChatGroupService.instance = _service(adapter);
-      final conv = ChatConversation.fromJson(_conv(kind: kind, myRole: myRole));
+      final conv = ChatConversation.fromJson(_conv(kind: kind, myRole: myRole, companyWide: companyWide, canManage: canManage));
       await tester.pumpWidget(
         ChangeNotifierProvider<ChatProvider>(
           create: (_) => _FakeChat(),
@@ -371,6 +407,24 @@ void main() {
       expect(find.text('Giải tán nhóm'), findsNothing);
     });
 
+    testWidgets('nhóm chung công ty: nhãn, không ghim; người có quyền (myRole deputy, danh sách ghi member) có Quản lý nhóm', (tester) async {
+      await pumpInfo(tester, kind: 'group', myRole: 'deputy', info: _info(myRole: 'member'), companyWide: true, canManage: true);
+      expect(find.text('Nhóm chung công ty · 3 thành viên'), findsOneWidget);
+      expect(find.byKey(const Key('quickPin')), findsNothing);
+      expect(find.byKey(const Key('quickAdd')), findsOneWidget);
+      expect(find.byKey(const Key('quickManage')), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Rời nhóm'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Giải tán nhóm'), findsNothing);
+    });
+
+    testWidgets('nhóm chung công ty, thành viên thường: không đổi được tên dù thiết lập cho phép, không có Quản lý nhóm', (tester) async {
+      await pumpInfo(tester, kind: 'group', myRole: 'member', info: _info(myRole: 'member'), companyWide: true);
+      expect(find.byKey(const Key('quickManage')), findsNothing);
+      final hero = tester.widget<ChatInfoHero>(find.byType(ChatInfoHero));
+      expect(hero.titleEditable, isFalse);
+      expect(hero.avatarEditable, isFalse);
+    });
+
     testWidgets('chat 1-1: Tắt thông báo, Ghim hội thoại, Tạo nhóm trò chuyện; không có Thành viên/Ghi chú/Bình chọn', (tester) async {
       await pumpInfo(tester, kind: 'direct', myRole: 'member');
       expect(find.byKey(const Key('quickMute')), findsOneWidget);
@@ -411,6 +465,16 @@ void main() {
       expect(pinSwitch.value, isFalse);
       await tester.scrollUntilVisible(find.text('Giải tán nhóm'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Chuyển quyền trưởng nhóm'), findsOneWidget);
+    });
+
+    testWidgets('Quản lý nhóm chung công ty: không có công tắc "đổi tên và ảnh nhóm" cho thành viên', (tester) async {
+      await pumpInfo(tester, kind: 'group', myRole: 'owner', companyWide: true, canManage: true,
+          info: _info(settings: {'membersEditInfo': true, 'membersPin': true, 'membersPost': true, 'joinApproval': true}));
+      await tester.tap(find.byKey(const Key('quickManage')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('manageEditInfo')), findsNothing);
+      expect(find.byKey(const Key('managePin')), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('manageApproval'))).value, isTrue);
     });
   });
 }

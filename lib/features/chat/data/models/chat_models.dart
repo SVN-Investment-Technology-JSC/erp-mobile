@@ -227,6 +227,9 @@ class ChatConversation {
   final int memberCount;
   final String? myRole;
   final bool canManage;
+  /// Nhóm chung toàn công ty (máy chủ: migration 0080, cuộc 'company' cũ thành nhóm có thành viên). Vẫn là `kind == 'group'`
+  /// (thêm/xoá/duyệt như nhóm) nhưng ghim đầu danh sách, nhãn "Nhóm chung công ty"; đổi tên/ảnh chỉ khi `canManage`.
+  final bool companyWide;
   /// Nhóm: thiết lập quản lý nhóm (máy chủ cũ không gửi → mặc định cho phép hết).
   final ChatGroupSettings groupSettings;
   final int? avatarVersion;
@@ -242,6 +245,12 @@ class ChatConversation {
 
   bool get isPinned => (pinnedAt ?? '').isNotEmpty;
 
+  /// Nhãn của nhóm chung toàn công ty (giống web: `CHAT_COMPANY_GROUP_LABEL`).
+  static const String companyGroupLabel = 'Nhóm chung công ty';
+
+  /// Cuộc chung toàn công ty: cuộc 'company' cũ (máy chủ/tenant chưa chuyển) hoặc nhóm `companyWide`. Luôn đứng đầu danh sách.
+  bool get isCompanyWide => kind == 'company' || companyWide;
+
   /// Bản sao đổi vài trường (thông tin hội thoại cập nhật tại chỗ).
   ChatConversation copyWith({ChatGroupSettings? groupSettings}) => ChatConversation(
     id: id,
@@ -252,6 +261,7 @@ class ChatConversation {
     memberCount: memberCount,
     myRole: myRole,
     canManage: canManage,
+    companyWide: companyWide,
     groupSettings: groupSettings ?? this.groupSettings,
     avatarVersion: avatarVersion,
     muted: muted,
@@ -274,6 +284,7 @@ class ChatConversation {
     this.memberCount = 0,
     this.myRole,
     this.canManage = false,
+    this.companyWide = false,
     this.groupSettings = const ChatGroupSettings(),
     this.avatarVersion,
     this.muted = false,
@@ -302,6 +313,7 @@ class ChatConversation {
           : (json['member_count'] is int ? json['member_count'] as int : membersList.length),
       myRole: json['myRole']?.toString() ?? json['my_role']?.toString(),
       canManage: json['canManage'] == true || json['can_manage'] == true,
+      companyWide: json['companyWide'] == true || json['company_wide'] == true,
       groupSettings: ChatGroupSettings.fromJson(json['groupSettings']),
       avatarVersion: json['avatarVersion'] is int
           ? json['avatarVersion'] as int

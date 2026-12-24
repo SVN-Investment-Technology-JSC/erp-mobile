@@ -1405,7 +1405,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       displaySubtitle = 'Tin nhắn gửi đến toàn bộ ${widget.conversation.memberCount} người trong công ty';
     } else if (widget.conversation.kind == 'group') {
       final onlineCount = widget.conversation.memberIds.where((m) => chatProvider.isUserOnline(m)).length;
-      displaySubtitle = '${widget.conversation.memberCount} thành viên · $onlineCount đang trực tuyến';
+      final prefix = widget.conversation.companyWide ? '${ChatConversation.companyGroupLabel} · ' : '';
+      displaySubtitle = '$prefix${widget.conversation.memberCount} thành viên · $onlineCount đang trực tuyến';
     } else if (widget.conversation.kind == 'direct') {
       if (isPeerOnline) {
         displaySubtitle = 'Đang trực tuyến';

@@ -22,6 +22,9 @@ class GroupManageScreen extends StatefulWidget {
   /// Giải tán nhóm xong: màn thông tin đóng và về danh sách.
   final VoidCallback onDissolved;
 
+  /// Nhóm chung toàn công ty: tên/ảnh chỉ người có quyền quản lý cuộc chung hoặc trưởng nhóm đổi, nên không có công tắc cho thành viên.
+  final bool companyWide;
+
   const GroupManageScreen({
     super.key,
     required this.conversationId,
@@ -29,6 +32,7 @@ class GroupManageScreen extends StatefulWidget {
     required this.info,
     required this.onInfoChanged,
     required this.onDissolved,
+    this.companyWide = false,
   });
 
   @override
@@ -186,7 +190,8 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
           if (_busy) const LinearProgressIndicator(minHeight: 2),
           _label('Cho phép thành viên'),
           _card([
-            _switch('manageEditInfo', 'Thay đổi tên và ảnh nhóm', s.membersEditInfo, (v) => _setting('membersEditInfo', v)),
+            if (!widget.companyWide)
+              _switch('manageEditInfo', 'Thay đổi tên và ảnh nhóm', s.membersEditInfo, (v) => _setting('membersEditInfo', v)),
             _switch('managePin', 'Ghim tin nhắn, ghi chú, bình chọn', s.membersPin, (v) => _setting('membersPin', v)),
             _switch('managePost', 'Gửi tin nhắn', s.membersPost, (v) => _setting('membersPost', v)),
           ]),

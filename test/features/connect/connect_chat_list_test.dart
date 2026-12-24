@@ -33,6 +33,8 @@ void main() {
   );
 
   final internalChats = [
+    // Nhóm chung toàn công ty (máy chủ đã chạy migration 0080): thẻ ghim đầu danh sách Nội bộ.
+    ChatConversation(id: 'g-cty', kind: 'group', companyWide: true, title: 'Tất cả nội bộ', memberCount: 12, createdAt: '2026-10-01T00:00:00Z'),
     ChatConversation(id: 'g-kt', kind: 'group', title: 'Nhóm Kỹ thuật', createdAt: '2026-11-01T00:00:00Z', lastMessageAt: '2026-12-20T08:00:00Z', unreadCount: 2),
     ChatConversation(id: 'd-lan', kind: 'direct', title: 'Trần Thị Lan', createdAt: '2026-11-01T00:00:00Z', lastMessageAt: '2026-12-19T08:00:00Z'),
   ];
@@ -106,6 +108,16 @@ void main() {
     await tester.tap(row);
     await settle(tester, frames: 10);
     expect(find.byType(ChatThreadScreen), findsOneWidget);
+  });
+
+  testWidgets('nhóm chung công ty: thẻ ghim đầu có nhãn; chưa là thành viên (nhân viên mới) thì không dựng thẻ giả', (tester) async {
+    await setScreen(tester, width: 390, height: 900);
+    await pumpList(tester, const {});
+    expect(find.text('Tất cả nội bộ'), findsOneWidget);
+    expect(find.text('Nhóm chung công ty'), findsOneWidget);
+    await pumpList(tester, const {}, provider: SeededChatProvider(seededConversations: internalChats.where((c) => !c.isCompanyWide).toList(), seededUnread: 0));
+    expect(find.text('Tất cả nội bộ'), findsNothing);
+    expect(find.text('Nhóm Kỹ thuật'), findsOneWidget);
   });
 
   testWidgets('ô tìm chung: chỉ tìm trong tab đang chọn, placeholder đổi theo tab, đổi tab giữ chữ đang gõ', (tester) async {

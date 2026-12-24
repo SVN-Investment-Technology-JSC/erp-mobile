@@ -258,15 +258,19 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             names: (p) => [ChatNames.searchText(p.id, p.fullName), p.email],
           );
 
-    // Find "Tất cả nội bộ" (company channel)
-    final companyConv = conversations.firstWhere(
-      (c) => c.kind == 'company',
-      orElse: () => ChatConversation(id: 'company', kind: 'company', title: 'Tất cả nội bộ', createdAt: ''),
-    );
+    // Cuộc chung toàn công ty ghim đầu: nhóm chung (`companyWide`) hoặc cuộc 'company' cũ. Máy chủ không còn tự tạo cuộc chung và nhân
+    // viên mới không tự vào nhóm chung: không có thì không hiện thẻ (trước đây dựng thẻ giả id 'company' mở ra lỗi).
+    ChatConversation? companyConv;
+    for (final c in conversations) {
+      if (c.isCompanyWide) {
+        companyConv = c;
+        break;
+      }
+    }
     final recentConversations = sortConversationsByLatest(
       filteredConversations.where(
         (c) =>
-            c.kind != 'company' &&
+            !c.isCompanyWide &&
             (c.kind == 'group' ||
                 c.isPinned ||
                 c.markedUnread ||
@@ -435,10 +439,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     const SizedBox(height: 10),
                   ],
 
-                  // 3. Company Pinned Channel: "Tất cả nội bộ"
-                  _buildCompanyChannelCard(companyConv),
-
-                  const SizedBox(height: 16),
+                  // 3. Cuộc chung toàn công ty ghim đầu (nhóm chung hoặc cuộc 'company' cũ), chỉ khi mình là thành viên.
+                  if (companyConv != null) ...[
+                    _buildCompanyChannelCard(companyConv),
+                    const SizedBox(height: 16),
+                  ] else
+                    const SizedBox(height: 6),
                 ],
               ),
             ),
@@ -669,8 +675,14 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
   Widget _buildCompanyChannelCard(ChatConversation companyConv) {
     final companyTitle = (companyConv.title ?? '').trim().isNotEmpty ? companyConv.title!.trim() : 'Tất cả nội bộ';
+    // Nhóm chung: là nhóm có danh sách thành viên (thêm/xoá/duyệt trong thông tin nhóm), không còn "toàn bộ nhân sự".
+    final isGroup = companyConv.companyWide;
     return InkWell(
-      onTap: () => _openConversation(companyConv, companyTitle, subtitle: 'Kênh chat toàn thể công ty'),
+      onTap: () => _openConversation(
+        companyConv,
+        companyTitle,
+        subtitle: isGroup ? '${ChatConversation.companyGroupLabel} · ${companyConv.memberCount} thành viên' : 'Kênh chat toàn thể công ty',
+      ),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -710,7 +722,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
                         child: Text(
-                          'Công ty',
+                          isGroup ? ChatConversation.companyGroupLabel : 'Công ty',
                           style: TextStyle(fontSize: 10, color: Colors.amber.shade900, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -720,7 +732,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   Text(
                     _draftOf(companyConv) ??
                         companyConv.lastMessage?.excerpt ??
-                        'Tin nhắn gửi đến toàn bộ nhân sự trong công ty',
+                        (isGroup ? '${companyConv.memberCount} thành viên' : 'Tin nhắn gửi đến toàn bộ nhân sự trong công ty'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: Colors.amber.shade900.withValues(alpha: 0.8)),
