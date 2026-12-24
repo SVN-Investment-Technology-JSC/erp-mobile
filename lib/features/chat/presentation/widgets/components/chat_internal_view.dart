@@ -30,7 +30,7 @@ import '../../../../connect/domain/connect_models.dart';
 import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
 import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
-import '../../../../connect/presentation/inbox/connect_staff_actions.dart';
+import '../../../../connect/presentation/inbox/connect_staff_conversation_menu.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -61,6 +61,9 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   late final ConnectChatListController _customers = widget.customers ?? ConnectChatListController();
   bool get _ownsCustomers => widget.customers == null;
   bool get _onCustomers => widget.tab == ChatListTab.customers;
+  /// Khách CỦA MÌNH (ERP Connect): nằm ở tab con "Khách hàng" (thanh Nội bộ | Khách hàng đầu danh sách); chỉ chạy khi đủ quyền và
+  /// công ty bật tính năng, không đủ thì không có thanh tab, danh sách như cũ.
+  final ConnectChatListController _customers = ConnectChatListController();
 
   void _onCustomersChanged() {
     if (mounted) setState(() {});
@@ -136,8 +139,10 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     _rebindDrafts();
   }
 
-  /// Nhấn giữ dòng khách (như menu nhấn giữ của chat nội bộ): phụ trách, giao trao đổi, mời đồng nghiệp, tạo nhóm, cấp lại link vào, thông tin.
+  /// Nhấn giữ dòng khách: CÙNG menu nhấn giữ với chat nội bộ (đọc, ghim, tắt thông báo có hạn, tên gợi nhớ, thêm vào nhóm, ẩn, xoá)
+  /// gộp nhóm "Phụ trách & chia sẻ" (giao trao đổi, chuyển phụ trách, tạo nhóm, cấp lại link vào, thông tin khách).
   Future<void> _customerActions(ConnectInboxItem item) async {
+    if (_swipedConversationId != null) setState(() => _swipedConversationId = null);
     final auth = context.read<AuthProvider>();
     final canManage = ConnectInboxAccess.canManage(auth);
     Future<void> openById(String id) async {
@@ -147,9 +152,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       _rebindDrafts();
     }
 
-    await showConnectStaffActionsSheet(
+    final changed = await showConnectStaffConversationMenu(
       context,
       item: item,
+      all: _customers.items,
+      chat: _customers.chat,
       canManage: canManage,
       inbox: _customers.inbox,
       onOpenConversation: openById,
@@ -164,8 +171,14 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         chat: _customers.chat,
         selfId: auth.userId,
       ),
-      onChanged: () => unawaited(_customers.reload()),
     );
+    if (changed) unawaited(_customers.reload());
+  }
+
+  /// Vuốt "Xóa" dòng khách: hỏi lại rồi xoá hội thoại phía mình (như chat nội bộ).
+  Future<void> _deleteCustomerConversation(ConnectInboxItem item) async {
+    setState(() => _swipedConversationId = null);
+    if (await confirmDeleteConnectConversation(context, chat: _customers.chat, conversation: item.conversation)) unawaited(_customers.reload());
   }
 
   /// "Mời khách": nhập SĐT -> link/QR (Zalo OA tự gửi khi đã cấu hình); khách vào là hiện trong danh sách này.
@@ -569,14 +582,26 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
+                final id = item.conversation.id;
+                // Như dòng chat nội bộ: vuốt trái lộ nút Xóa, nhấn giữ mở menu.
+                return SwipeableConversationRow(
+                  conversationId: id,
+                  isOpen: _swipedConversationId == id,
+                  onOpenChanged: () => setState(() => _swipedConversationId = id),
+                  onDeleteTap: () => _deleteCustomerConversation(item),
+                  onLongPress: () => _customerActions(item),
                   child: ConnectChatListRow(
                     item: item,
                     selfId: myUserId,
+                    repository: _customers.chat,
                     timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
-                    onTap: () => _openCustomer(item),
-                    onLongPress: () => _customerActions(item),
+                    onTap: () {
+                      if (_swipedConversationId != null) {
+                        setState(() => _swipedConversationId = null);
+                        return;
+                      }
+                      _openCustomer(item);
+                    },
                   ),
                 );
               },

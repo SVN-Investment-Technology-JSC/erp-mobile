@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- Gọi thoại/video nội bộ (LiveKit/WebRTC): micro, camera, đổi loa, tai nghe Bluetooth, giữ cuộc gọi khi chuyển app -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Mở khoá tài khoản khách ERP Connect bằng vân tay / khuôn mặt (local_auth). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
@@ -89,7 +91,7 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="erp.svndts.com"/>
             </intent-filter>
-            <!-- Cổng khách SVN Connect: https://connect.svndts.com/<mã-dn>/moi/<mã> (link mời). Cần assetlinks.json trên subdomain này. -->
+            <!-- Cổng khách ERP Connect: https://connect.svndts.com/<mã-dn>/moi/<mã> (link mời). Cần assetlinks.json trên subdomain này. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

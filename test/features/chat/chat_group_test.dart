@@ -360,7 +360,7 @@ void main() {
       await pumpInfo(tester, kind: 'group', myRole: 'owner');
       expect(find.text('Thông tin hội thoại'), findsOneWidget);
       expect(find.text('3 thành viên'), findsWidgets);
-      // Dựng bằng bộ khối dùng chung với màn thông tin chat khách (SVN Connect).
+      // Dựng bằng bộ khối dùng chung với màn thông tin chat khách (ERP Connect).
       expect(find.byType(ChatInfoHero), findsOneWidget);
       expect(find.byType(ChatInfoQuickAction), findsNWidgets(4));
       expect(find.byType(ChatInfoCollapsible), findsWidgets);

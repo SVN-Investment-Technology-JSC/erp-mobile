@@ -10,7 +10,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// Tab "Cuộc gọi" của khách: nhật ký cuộc gọi với nhân viên (đến / đi / nhỡ, thoại / video, thời lượng). Bấm một dòng để mở lại
 /// hội thoại (gọi lại bằng nút ở đầu khung chat). Nhật ký lưu trên máy.
 class CustomerCallsTab extends StatefulWidget {
-  const CustomerCallsTab({super.key});
+  const CustomerCallsTab({super.key, this.showHeader = true});
+
+  /// Tiêu đề lớn "Cuộc gọi" ở đầu (false khi mở như một trang có thanh tiêu đề riêng, vd. từ Danh bạ).
+  final bool showHeader;
 
   @override
   State<CustomerCallsTab> createState() => _CustomerCallsTabState();
@@ -37,10 +40,11 @@ class _CustomerCallsTabState extends State<CustomerCallsTab> {
         maxWidth: 760,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Row(children: [Expanded(child: Text('connect.shell.calls'.tr(), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.ink)))]),
-            ),
+            if (widget.showHeader)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Row(children: [Expanded(child: Text('connect.shell.calls'.tr(), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.ink)))]),
+              ),
             Expanded(
               child: ValueListenableBuilder<List<ConnectCallLogEntry>>(
                 valueListenable: ConnectCallLog.instance.entries,

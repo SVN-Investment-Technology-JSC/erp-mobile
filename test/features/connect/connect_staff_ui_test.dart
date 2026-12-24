@@ -214,8 +214,8 @@ void main() {
     await auth.addWalletSession(kTestSession);
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    for (final tab in ['Tin nhắn', 'Cuộc gọi', 'Tôi']) {
-      await tester.tap(find.text(tab).last);
+    for (final tab in ['chat', 'orders', 'contacts', 'settings']) {
+      await tester.tap(find.byKey(Key('customerTab_$tab')));
       await settle(tester);
       expect(find.textContaining('Phụ trách'), findsNothing, reason: tab);
       expect(find.textContaining('Riêng tư'), findsNothing, reason: tab);

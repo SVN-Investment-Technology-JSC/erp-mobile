@@ -1,4 +1,8 @@
+import '../../chat/data/services/group_board_api.dart';
+import 'connect_crm_models.dart';
 import 'connect_models.dart';
+
+export '../../chat/data/services/group_board_api.dart' show GroupBoardApi;
 
 /// Vào kênh khách. CÁCH CHÍNH: mở link / quét QR mời -> tên điền sẵn -> "Bắt đầu" -> chat ngay, KHÔNG OTP. Mỗi lời mời của một doanh nghiệp
 /// cho một thẻ THEO DOANH NGHIỆP ([CustomerSession]) cất trong "ví phiên" trên máy. Tuỳ chọn: xác minh số điện thoại bằng OTP Zalo (khi OA đã
@@ -8,12 +12,17 @@ abstract class ConnectAuthRepository {
   /// Tuỳ chọn (OA Zalo đã cấu hình chưa -> hiện/ẩn "Xác minh số điện thoại").
   Future<ConnectLoginOptions> loginOptions({String? tenantCode});
 
+  /// Cấu hình giao diện (màu ERP) của doanh nghiệp cho màn khách: `theme.vars` của `GET portal/:mã` (`{"--ept-accent": "#8eceff", ...}`).
+  /// `{}` = công ty chưa chỉnh / máy chủ cũ chưa có `theme` (dùng mặc định ERP); `null` = không hỏi được (giữ bản đã lưu).
+  Future<Map<String, Object?>?> portalTheme(String tenantCode);
+
   /// Xem trước lời mời theo mã doanh nghiệp + mã mời (tên doanh nghiệp, tên khách điền sẵn). KHÔNG tạo gì.
   Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode});
 
   /// Bắt đầu bằng lời mời: tạo/nhận tài khoản khách trong doanh nghiệp và trả thẻ THEO DOANH NGHIỆP. Link cá nhân dùng một lần, gắn thiết bị
   /// đầu tiên; link chung của doanh nghiệp tạo hội thoại mới vào hộp thư chung. Lỗi luôn là [ConnectAuthError.invalidRequest] (chống dò).
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName});
+  /// [via]: lối vào để máy chủ lưu vết người mời (`qr` khi link có `?v=qr`, `code` khi gõ mã tay; null = link).
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName, String? via});
 
   /// Số tin chưa đọc của từng doanh nghiệp trong ví (hiện trên danh sách doanh nghiệp). Thẻ hết hạn bị bỏ khỏi kết quả.
   Future<Map<String, int>> unreadCounts(List<CustomerSession> wallet);
@@ -74,11 +83,25 @@ abstract class ConnectChatRepository {
   Future<List<ConnectConversation>> searchConversations(String query);
 
   Future<void> setConversationPinned(String conversationId, bool value);
-  Future<void> setConversationMuted(String conversationId, bool value);
+
+  /// Tắt/bật thông báo; [until] (tương lai) là tắt tạm thời tới lúc đó, null là vô thời hạn (như chat nội bộ).
+  Future<void> setConversationMuted(String conversationId, bool value, {DateTime? until});
 
   /// Ẩn hội thoại khỏi danh sách (hiện lại khi có tin mới).
   Future<void> hideConversation(String conversationId);
   Future<void> setConversationMarkedUnread(String conversationId, bool value);
+
+  /// Tên gợi nhớ (chỉ 1-1, ≤ 60 ký tự, chỉ mình thấy); null/rỗng là xoá.
+  Future<void> setConversationAlias(String conversationId, String? alias);
+
+  /// Xoá lịch sử phía mình (người khác vẫn thấy đủ).
+  Future<void> clearConversationHistory(String conversationId);
+
+  /// Xoá hội thoại phía mình: xoá lịch sử rồi ẩn khỏi danh sách (tin mới thì hiện lại). Không rời nhóm.
+  Future<void> deleteConversation(String conversationId);
+
+  /// Đánh dấu đã đọc mọi hội thoại (`POST chat/conversations/read-all`).
+  Future<void> markAllRead();
 
   // ---- tin nhắn
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId});
@@ -152,16 +175,34 @@ abstract class ConnectChatRepository {
   /// Danh bạ khách có thể thêm vào nhóm (CHỈ tên hiển thị).
   Future<List<ConnectParticipant>> listAddableContacts(String conversationId);
   Future<void> addGroupMembers(String conversationId, List<String> participantIds);
-  Future<void> removeGroupMember(String conversationId, String participantId);
+  /// [isStaff]: người bị bớt là nhân viên (máy chủ cần đúng loại thành viên).
+  Future<void> removeGroupMember(String conversationId, String participantId, {bool isStaff = false});
   Future<void> setGroupMemberRole(String conversationId, String participantId, ConnectRole role);
   /// Nhường quyền trưởng nhóm (chỉ trưởng nhóm) để rời được nhóm.
   Future<void> transferGroupOwner(String conversationId, String participantId);
 
   Future<void> leaveGroup(String conversationId);
 
-  /// Link/QR mời vào nhóm (có hạn, thu hồi được).
+  /// Giải tán nhóm (chỉ trưởng nhóm): còn xem lịch sử, không ai gửi tin được nữa.
+  Future<void> dissolveGroup(String conversationId);
+
+  /// Link/QR mời vào nhóm (có hạn, thu hồi được). Link đã tạo được nhớ trên máy (mã gốc chỉ trả một lần).
   Future<String> createGroupInviteLink(String conversationId);
   Future<void> revokeGroupInviteLink(String conversationId);
+
+  /// Thiết lập nhóm (trưởng/phó): chỉ gửi khoá cần đổi; trả thiết lập mới.
+  Future<ConnectGroupSettings> updateGroupSettings(String conversationId, Map<String, bool> patch);
+
+  /// Duyệt / từ chối người xin vào nhóm (trưởng/phó).
+  Future<void> decideJoinRequest(String conversationId, String participantId, {required bool approve});
+
+  /// Ảnh nhóm: đặt từ ảnh đã tải lên vào chính nhóm (trả phiên bản ảnh), gỡ ảnh, lấy URL xem (ký, có hạn; null khi chưa có ảnh).
+  Future<int?> setGroupAvatar(String conversationId, String attachmentId);
+  Future<void> removeGroupAvatar(String conversationId);
+  Future<String?> groupAvatarUrl(String conversationId);
+
+  /// Bảng tin nhóm (ghi chú, bình chọn) cùng giao diện với chat nội bộ.
+  GroupBoardApi groupBoard(String conversationId);
 
   // ---- thông báo trong app
   Future<List<ConnectNotification>> listNotifications();
@@ -224,7 +265,8 @@ abstract class ConnectInviteRepository {
 
   /// "Mời khách nhanh" (`POST customers/quick-invite`): SĐT và/hoặc tên -> khách do mình phụ trách + link 1 lần. Zalo OA tự gửi khi đã cấu hình.
   /// SĐT đã là khách: chưa vào -> link mới; đã vào -> chỉ mở trò chuyện; của đồng nghiệp khác -> lỗi 409 (thông báo của máy chủ).
-  Future<ConnectQuickInvite> quickInvite({String? phone, String? name});
+  /// [crm]: gắn sẵn khách hàng CRM + quyền cổng (mẫu màn 1 "Mã mời gắn sẵn với khách hàng trong ERP"; cần `connect.crm.link`).
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name, ConnectCrmLinkInput? crm});
 
   /// "Gửi qua Zalo tự động" có dùng được không (false khi OA chưa cấu hình / hết hạn mức): nút bị khoá/ẩn.
   Future<bool> isZaloAutoAvailable();

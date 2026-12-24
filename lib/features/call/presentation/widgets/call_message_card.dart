@@ -6,6 +6,7 @@ import '../../../chat/presentation/chat_call_hooks.dart';
 import '../../domain/call_card_logic.dart';
 import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
+import '../../../connect/call/connect_goi_hop.dart';
 import '../call_service.dart';
 import 'call_header_buttons.dart' show callConversationTitle;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -51,14 +52,36 @@ class CallMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final view = buildCallCardView(info, myUserId);
+    var view = buildCallCardView(info, myUserId);
+    String duration(int s) => formatCallCardDuration(s, (key, args) => AppI18n.instance.translate(key, args: args));
+    var subtitle = view.durationSeconds != null ? duration(view.durationSeconds!) : trCallCard(view.subtitle);
+    var title = trCallCard(view.title);
+    // Cuộc gọi NHÓM với khách ERP Connect: "Cuộc gọi nhóm · n người" (giống thẻ của web), kèm tên người trong cuộc.
+    final connectGroup = conversation.kind == 'connect' && (info.connectGroup || info.mode == 'room');
+    if (connectGroup) {
+      final g = connectGroupCallCardText(
+        media: info.media,
+        answered: info.answeredAt != null || info.talkSeconds > 0,
+        outgoing: view.outgoing,
+        joinedCount: info.joined,
+        durationSeconds: info.talkSeconds,
+        endReason: info.endReason,
+        durationText: duration(info.talkSeconds),
+      );
+      title = g.title;
+      subtitle = g.detail;
+      final names = info.names.values.take(4).join(', ');
+      if (names.isNotEmpty) subtitle = '$subtitle · $names';
+      if (g.missed != view.missed) {
+        view = CallCardView(outcome: view.outcome, title: view.title, subtitle: view.subtitle, durationSeconds: view.durationSeconds, media: view.media, outgoing: view.outgoing, missed: g.missed);
+      }
+    }
     final accent = view.missed ? _red : WebPalette.neutral600;
-    final subtitle = view.durationSeconds != null
-        ? formatCallCardDuration(view.durationSeconds!, (key, args) => AppI18n.instance.translate(key, args: args))
-        : trCallCard(view.subtitle);
     final directionIcon = view.missed
         ? LucideIcons.phoneMissed
-        : view.outgoing
+        : connectGroup
+            ? LucideIcons.users
+            : view.outgoing
             ? LucideIcons.phoneOutgoing
             : LucideIcons.phoneIncoming;
     final mediaIcon = view.media == CallMedia.video ? LucideIcons.video : LucideIcons.phone;
@@ -83,7 +106,7 @@ class CallMessageCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    trCallCard(view.title),
+                    title,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: view.missed ? _red : WebPalette.neutral900),
                   ),
                   const SizedBox(height: 5),
@@ -120,9 +143,10 @@ class _CallBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Kênh toàn công ty / trao đổi công việc không gọi được (như nút gọi ở đầu khung chat). Hội thoại SVN Connect: chỉ 1-1.
+    // Kênh toàn công ty / trao đổi công việc không gọi được (như nút gọi ở đầu khung chat). Hội thoại ERP Connect: chỉ 1-1.
     final connect = conversation.kind == 'connect';
-    final callable = conversation.kind == 'direct' || conversation.kind == 'group' || (connect && conversation.memberCount <= 2);
+    // Nhóm khách (đợt 23/12): gọi lại = gọi cả nhóm (máy chủ đổ chuông mọi người; công ty tắt gọi nhóm thì máy chủ báo lỗi).
+    final callable = conversation.kind == 'direct' || conversation.kind == 'group' || connect;
     final target = connect && !CallService.instance.isCustomer ? '$kConnectCallPrefix${conversation.id}' : conversation.id;
     return ValueListenableBuilder<CallController?>(
       valueListenable: CallService.instance.controller,

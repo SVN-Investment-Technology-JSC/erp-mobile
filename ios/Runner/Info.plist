@@ -12,6 +12,8 @@
 	<string>Ứng dụng cần đọc danh bạ để bạn chọn người gửi danh thiếp trong tin nhắn.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Ứng dụng cần camera để quét mã QR, bật hình trong cuộc gọi video và chụp ảnh đính kèm.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Ứng dụng dùng Face ID để bạn mở khoá tài khoản khách hàng ERP Connect thay cho mật khẩu.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ứng dụng cần micro để người khác nghe bạn nói trong cuộc gọi thoại/video nội bộ.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

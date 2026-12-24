@@ -15,6 +15,23 @@ class CustomerThread {
   String get tenantCode => session.tenantCode;
   String get key => '${session.tenantCode}/${conversation.id}';
 
+  /// Tên hiện ở danh sách / đầu khung chat: tên gợi nhớ (1-1, chỉ mình thấy), không thì nhóm là tên nhóm, 1-1 là tên NHÂN VIÊN
+  /// phụ trách/đang chat (máy chủ đặt người phụ trách đứng đầu); chưa có ai thì tên doanh nghiệp.
+  String get title {
+    final c = conversation;
+    if (c.isGroup) return c.title;
+    if (c.hasAlias) return c.alias!.trim();
+    return realName;
+  }
+
+  /// Tên thật của bên kia (1-1: nhân viên hoặc doanh nghiệp), dùng làm "tên gốc" khi đặt tên gợi nhớ.
+  String get realName {
+    final c = conversation;
+    if (c.isGroup) return c.title;
+    final s = staff;
+    return s?.isStaff == true ? s!.displayName : session.tenantName;
+  }
+
   /// Nhân viên đối diện (chat 1-1); nhóm: null.
   ConnectParticipant? get staff {
     if (conversation.isGroup) return null;
@@ -53,6 +70,9 @@ class CustomerInboxController extends ChangeNotifier {
   String get query => _query;
   int get unreadTotal => _items.fold(0, (sum, t) => sum + t.conversation.unreadCount);
 
+  /// Repository của doanh nghiệp chứa [t] (menu nhấn giữ, màn thông tin).
+  ConnectChatRepository repositoryOf(CustomerThread t) => repositoryFor(t.tenantCode);
+
   /// Số chưa đọc theo doanh nghiệp (chấm trên mục "Doanh nghiệp" ở tab Tôi).
   Map<String, int> get unreadByTenant {
     final out = <String, int>{};
@@ -68,6 +88,7 @@ class CustomerInboxController extends ChangeNotifier {
     return [
       for (final t in _items)
         if (t.conversation.title.toLowerCase().contains(q) ||
+            t.title.toLowerCase().contains(q) ||
             t.session.tenantName.toLowerCase().contains(q) ||
             (t.conversation.lastMessage?.body.toLowerCase().contains(q) ?? false))
           t,
@@ -95,7 +116,8 @@ class CustomerInboxController extends ChangeNotifier {
       _subs.remove(k)?.cancel();
     }
     for (final code in codes) {
-      _subs[code] ??= repositoryFor(code).events().listen((_) => _scheduleReload());
+      // "Đang nhập" không đổi danh sách: không tải lại theo từng nhịp gõ.
+      _subs[code] ??= repositoryFor(code).events().where((e) => e.kind != ConnectEventKind.typing).listen((_) => _scheduleReload());
     }
   }
 
@@ -131,13 +153,9 @@ class CustomerInboxController extends ChangeNotifier {
       for (final e in _byTenant.entries)
         if (sessions[e.key] != null)
           for (final c in e.value) CustomerThread(session: sessions[e.key]!, conversation: c),
-    ]..sort((a, b) {
-        if (a.conversation.pinned != b.conversation.pinned) return a.conversation.pinned ? -1 : 1;
-        final ta = a.conversation.lastMessageAt ?? a.conversation.lastMessage?.createdAt ?? DateTime(2000);
-        final tb = b.conversation.lastMessageAt ?? b.conversation.lastMessage?.createdAt ?? DateTime(2000);
-        return tb.compareTo(ta);
-      });
-    _items = list;
+    ];
+    // Như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo tin mới nhất.
+    _items = connectSortPinnedFirst(list, (t) => t.conversation, (t) => t.conversation.lastMessageAt ?? t.conversation.lastMessage?.createdAt);
     _safeNotify();
   }
 
@@ -165,7 +183,7 @@ class CustomerInboxController extends ChangeNotifier {
   }
 
   Future<void> setPinned(CustomerThread t, bool v) => _act(t, (r) => r.setConversationPinned(t.conversation.id, v));
-  Future<void> setMuted(CustomerThread t, bool v) => _act(t, (r) => r.setConversationMuted(t.conversation.id, v));
+  Future<void> setMuted(CustomerThread t, bool v, {DateTime? until}) => _act(t, (r) => r.setConversationMuted(t.conversation.id, v, until: until));
   Future<void> hide(CustomerThread t) => _act(t, (r) => r.hideConversation(t.conversation.id));
   Future<void> setMarkedUnread(CustomerThread t, bool v) => _act(t, (r) => r.setConversationMarkedUnread(t.conversation.id, v));
 

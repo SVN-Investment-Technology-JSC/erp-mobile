@@ -12,7 +12,7 @@ const String kCallStateEvent = 'call.state';
 /// Tên sự kiện client → máy chủ, mỗi sự kiện có ack trả [CallAck].
 const String kCallInviteEvent = 'call.invite';
 
-/// Tiền tố mã hội thoại khi NHÂN VIÊN gọi KHÁCH (hội thoại SVN Connect, không phải chat nội bộ): `connect:<id hội thoại Connect>`.
+/// Tiền tố mã hội thoại khi NHÂN VIÊN gọi KHÁCH (hội thoại ERP Connect, không phải chat nội bộ): `connect:<id hội thoại Connect>`.
 const String kConnectCallPrefix = 'connect:';
 const String kCallAcceptEvent = 'call.accept';
 const String kCallDeclineEvent = 'call.decline';
@@ -87,9 +87,17 @@ class CallState {
     this.meetingCode,
     this.meetingTitle,
     this.connect,
+    this.guests = const {},
+    this.connectGuests = const [],
   });
 
-  /// Cuộc gọi giữa KHÁCH và NHÂN VIÊN (SVN Connect, khối `connect` của máy chủ); `null` với cuộc gọi nội bộ.
+  /// Người ngoài trong phòng họp (khách vào bằng link, khách hàng ERP Connect): id → tên tự đặt. Rỗng với cuộc gọi thường.
+  final Map<String, String> guests;
+
+  /// Khách hàng ERP Connect đang/đã ở trong phòng họp này (mẫu màn 14; mỗi id cũng có tên trong [guests]).
+  final List<String> connectGuests;
+
+  /// Cuộc gọi giữa KHÁCH và NHÂN VIÊN (ERP Connect, khối `connect` của máy chủ); `null` với cuộc gọi nội bộ.
   final CallConnectInfo? connect;
 
   bool get isConnect => connect != null;
@@ -163,6 +171,8 @@ class CallState {
       meetingId: _nonEmpty(meeting?['id']) ?? _nonEmpty(json['meetingId']),
       meetingCode: _nonEmpty(meeting?['code']) ?? _nonEmpty(json['meetingCode']),
       meetingTitle: _nonEmpty(meeting?['title']) ?? _nonEmpty(json['meetingTitle']),
+      guests: _stringMap(json['guests']),
+      connectGuests: [for (final g in (json['connectGuests'] is List ? json['connectGuests'] as List : const [])) g.toString()],
     );
   }
 }
@@ -177,7 +187,32 @@ class CallConnectInfo {
     this.callerType = 'staff',
     this.tenantCode = '',
     this.businessName = '',
+    this.group = false,
+    this.conversationKind = 'direct',
+    this.customerIds = const [],
+    this.names = const {},
   });
+
+  /// Cuộc gọi NHÓM (đợt 23/12, mẫu màn 13 "👥 Thêm người"): gọi trong hội thoại nhóm Connect, hoặc cuộc 1-1 đã được thêm người.
+  final bool group;
+
+  /// `direct` | `group` (loại hội thoại Connect của cuộc gọi).
+  final String conversationKind;
+
+  /// MỌI tài khoản khách trong cuộc (gồm [customerId]).
+  final List<String> customerIds;
+
+  /// Tên hiển thị của người trong cuộc (khách + nhân viên) do máy chủ gửi; bản của khách chỉ có người khách được thấy.
+  final Map<String, String> names;
+
+  /// Tên của [id] (không phân biệt hoa thường), rỗng nếu máy chủ không gửi.
+  String nameOf(String id) => names[id] ?? names[id.toLowerCase()] ?? '';
+
+  /// [id] là một khách hàng trong cuộc (không phải nhân viên).
+  bool isCustomer(String id) {
+    final key = id.toLowerCase();
+    return key == customerId.toLowerCase() || customerIds.any((c) => c.toLowerCase() == key);
+  }
 
   final String conversationId;
   final String customerId;
@@ -206,8 +241,22 @@ class CallConnectInfo {
       callerType: raw['callerType']?.toString() == 'customer' ? 'customer' : 'staff',
       tenantCode: (_nonEmpty(raw['tenantCode']) ?? '').toLowerCase(),
       businessName: _nonEmpty(raw['businessName']) ?? '',
+      group: raw['group'] == true,
+      conversationKind: raw['conversationKind']?.toString() == 'group' ? 'group' : 'direct',
+      customerIds: [for (final c in (raw['customerIds'] is List ? raw['customerIds'] as List : const [])) c.toString()],
+      names: _stringMap(raw['names']),
     );
   }
+}
+
+Map<String, String> _stringMap(Object? raw) {
+  if (raw is! Map) return const {};
+  final out = <String, String>{};
+  raw.forEach((k, v) {
+    final name = v?.toString().trim() ?? '';
+    if (k != null && name.isNotEmpty) out[k.toString()] = name;
+  });
+  return out;
 }
 
 String? _nonEmpty(Object? v) {

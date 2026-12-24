@@ -1,0 +1,108 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/utils/avatar_image.dart';
+import '../../../../shared/widgets/avatar_crop_screen.dart';
+import '../../domain/connect_models.dart';
+import '../../domain/connect_repositories.dart';
+import '../connect_style.dart';
+
+/// Ảnh đại diện của hội thoại kênh khách: nhóm có ảnh ([ConnectConversation.avatarVersion]) thì tải ảnh qua URL ký của máy chủ
+/// (`GET chat/conversations/:id/group-avatar`), không có / lỗi thì chữ cái hoặc biểu tượng nhóm như [ConnectAvatar].
+class ConnectConversationAvatar extends StatefulWidget {
+  const ConnectConversationAvatar({super.key, required this.name, required this.conversationId, this.group = false, this.avatarVersion, this.repository, this.size = 44, this.online = false});
+  final String name;
+  final String conversationId;
+  final bool group;
+  final int? avatarVersion;
+  final ConnectChatRepository? repository;
+  final double size;
+  final bool online;
+
+  @override
+  State<ConnectConversationAvatar> createState() => _ConnectConversationAvatarState();
+
+  /// URL ảnh theo (nhóm, phiên bản) dùng chung giữa các dòng/màn (danh sách vẽ lại không gọi máy chủ lại). URL do máy chủ ký chỉ sống
+  /// ~120 giây (`GET group-avatar`), nên chỉ dùng lại trong 90 giây rồi xin URL mới.
+  static final Map<String, ({Future<String?> url, DateTime at})> _urls = {};
+  static const Duration _urlTtl = Duration(seconds: 90);
+
+  static Future<String?> _urlOf(ConnectChatRepository repo, String id, int version) {
+    final key = '$id:$version';
+    if (_urls.length > 300) _urls.clear();
+    final cached = _urls[key];
+    if (cached != null && DateTime.now().difference(cached.at) < _urlTtl) return cached.url;
+    final url = repo.groupAvatarUrl(id).catchError((Object _) => null);
+    _urls[key] = (url: url, at: DateTime.now());
+    return url;
+  }
+
+  /// Đổi/gỡ ảnh: quên URL cũ của nhóm.
+  static void forget(String conversationId) => _urls.removeWhere((k, _) => k.startsWith('$conversationId:'));
+}
+
+class _ConnectConversationAvatarState extends State<ConnectConversationAvatar> {
+  Future<String?>? _url;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant ConnectConversationAvatar old) {
+    super.didUpdateWidget(old);
+    if (old.avatarVersion != widget.avatarVersion || old.conversationId != widget.conversationId) _resolve();
+  }
+
+  void _resolve() {
+    final repo = widget.repository;
+    final v = widget.avatarVersion;
+    _url = widget.group && repo != null && v != null ? ConnectConversationAvatar._urlOf(repo, widget.conversationId, v) : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = ConnectAvatar(name: widget.name, group: widget.group, size: widget.size, online: widget.online);
+    final url = _url;
+    if (url == null) return fallback;
+    return FutureBuilder<String?>(
+      future: url,
+      builder: (context, snap) {
+        final u = snap.data;
+        if (u == null || u.isEmpty) return fallback;
+        return ClipOval(
+          child: Image.network(
+            u,
+            key: Key('groupAvatarImage_${widget.conversationId}'),
+            width: widget.size,
+            height: widget.size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => fallback,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Chọn ảnh, cắt tròn (như đổi ảnh nhóm chat nội bộ), nén JPEG rồi tải lên chính nhóm và đặt làm ảnh nhóm. Trả phiên bản ảnh mới;
+/// null nếu huỷ. Lỗi ném lên cho người gọi hiện câu.
+Future<int?> pickAndSetConnectGroupAvatar(BuildContext context, {required ConnectChatRepository repository, required String conversationId}) async {
+  final files = await FilePicker.pickFiles(type: FileType.image);
+  if (files.isEmpty || !context.mounted) return null;
+  final source = await files.first.readAsBytes();
+  if (source.isEmpty || !context.mounted) return null;
+  final crop = await showAvatarCropScreen(context, source);
+  if (crop == null || !context.mounted) return null;
+  final bytes = await prepareAvatarImage(source, crop: crop);
+  final att = await repository.uploadAttachment(conversationId: conversationId, bytes: bytes, fileName: 'group-avatar.jpg', contentType: 'image/jpeg');
+  final v = await repository.setGroupAvatar(conversationId, att.id);
+  ConnectConversationAvatar.forget(conversationId);
+  return v ?? 1;
+}
+
+/// Câu lỗi khi không xử lý được ảnh (ảnh hỏng, định dạng lạ).
+String connectAvatarErrorText(Object e) => e is AvatarImageException ? 'connect.group.avatar_bad'.tr() : 'connect.group.avatar_failed'.tr();

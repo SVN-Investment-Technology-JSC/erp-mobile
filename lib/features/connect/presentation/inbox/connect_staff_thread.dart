@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,11 +8,19 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../call/connect_call_buttons.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/connect_crm_services.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../../domain/connect_message_actions.dart';
 import '../chat/connect_chat_thread_backend.dart';
+import '../chat/connect_quick_replies.dart';
+import '../chat/connect_saved_messages.dart';
+import '../crm/connect_crm_dashboard_screen.dart';
+import '../crm/connect_erp_chat_binding.dart';
+import '../work/connect_work_thread.dart';
 import 'connect_case_banner.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_staff_actions.dart';
@@ -27,6 +37,7 @@ Future<void> openConnectStaffThread(
   ConnectChatRepository? chat,
   VoidCallback? onChanged,
   Future<void> Function(String conversationId)? onOpenConversation,
+  String? initialMessageId,
 }) async {
   final services = ConnectServices.instance..ensureReady();
   final repo = inbox ?? services.inbox;
@@ -35,25 +46,62 @@ Future<void> openConnectStaffThread(
   final selfId = auth.userId ?? '';
   final c = item.conversation;
   final open = onOpenConversation ?? (String id) => openConnectStaffThreadById(context, id, inbox: repo, chat: chatRepo, onChanged: onChanged);
-  final backend = ConnectChatThreadBackend(
+  final navigator = Navigator.of(context);
+  final canManage = ConnectInboxAccess.canManage(auth);
+  late final ConnectStaffWorkThreadBackend backend;
+  // Thông tin khách: đổi tên gợi nhớ / tắt thông báo thì đầu khung cập nhật; ẩn / xoá hội thoại thì đóng luôn khung chat.
+  Future<void> openInfo(BuildContext ctx) => showConnectInboxDetailSheet(
+    ctx,
+    item: item,
+    inbox: repo,
+    canManage: canManage,
+    onChanged: () {
+      onChanged?.call();
+      repo.conversation(c.id).then((fresh) => backend.applyConversation(fresh.conversation)).catchError((Object _) {});
+    },
+    directory: services.directory,
+    onOpenConversation: open,
+    chat: chatRepo,
+    selfId: selfId,
+    onHidden: () => navigator.maybePop(),
+  );
+  // Kênh khách phía nhân viên + "⚡ Biến thành…" (tự ẩn khi không có quyền `connect.work.create`).
+  backend = ConnectStaffWorkThreadBackend(
+    onOpenConversation: open,
     repository: chatRepo,
     conversationId: c.id,
-    title: c.title,
+    title: c.displayTitle,
     selfId: selfId,
     participants: c.participants,
     isGroup: c.isGroup,
+    initialConversation: c,
     // Đã đọc xong ở máy chủ: số chưa đọc ở huy hiệu chat, tab Nội bộ / Khách hàng và mục Khách hàng giảm ngay.
     onRead: ConnectInboxAccess.requestRefresh,
+    // Rời / giải tán / ẩn nhóm từ màn thông tin nhóm: đóng khung chat.
+    onLeftGroup: () => navigator.maybePop(),
+    // Chat 1-1: bấm tên ở đầu khung mở "Thông tin khách" (như bấm tên chat nội bộ).
+    onDirectInfo: (ctx, _) => openInfo(ctx),
+    // "Tin nhắn đã lưu" của hội thoại khác: mở hội thoại đó tại đúng tin.
+    onOpenMessage: (ctx, conversationId, messageId) =>
+        openConnectStaffThreadById(ctx, conversationId, inbox: repo, chat: chatRepo, onChanged: onChanged, initialMessageId: messageId),
+    // Thẻ nghiệp vụ ERP + "# để gắn chứng từ"; "Xem chi tiết" mở bảng điều khiển đơn hàng của khách (màn 28).
+    erp: ConnectErpChatBinding(
+      side: 'staff',
+      cards: ConnectCrmServices.instance.staffCards,
+      onOpenPath: (ctx, path) {
+        final crm = parseStaffCrmPath(path);
+        if (crm != null) unawaited(openCrmDashboard(ctx, crmCustomerId: crm.crmCustomerId, initialOrderId: crm.orderId, onOpenConversation: open));
+      },
+    ),
   );
-  final canManage = ConnectInboxAccess.canManage(auth);
-  void openInfo(BuildContext ctx) => showConnectInboxDetailSheet(ctx, item: item, inbox: repo, canManage: canManage, onChanged: () => onChanged?.call(), directory: services.directory, onOpenConversation: open, chat: chatRepo, selfId: selfId);
-  await Navigator.of(context).push<void>(
+  await navigator.push<void>(
     MaterialPageRoute(
       builder: (_) => ChatThreadScreen(
         conversation: connectConversationToChat(c),
-        title: c.title,
+        title: c.displayTitle,
         subtitle: c.isGroup ? 'connect.chat.members'.tr(args: {'n': c.participants.length}) : null,
         backend: backend,
+        initialMessageId: initialMessageId,
         toolsInMenu: true,
         topBanner: ConnectCaseBanner(
           item: item,
@@ -92,9 +140,8 @@ Future<void> openConnectStaffThread(
             ),
           ),
         ),
-        trailingActions: [
-          if (!c.isGroup) ConnectCallButtons(conversationId: c.id, title: c.title, staffSide: true),
-        ],
+        // Gọi 1-1 / gọi cả nhóm (khi công ty bật) và 📹 "Họp online" mời khách họp (đợt 23/12, mẫu màn 13–14).
+        trailingActions: staffConnectCallActions(conversationId: c.id, title: c.title, isGroup: c.isGroup),
       ),
     ),
   );
@@ -109,6 +156,7 @@ Future<void> openConnectStaffThreadById(
   ConnectInboxRepository? inbox,
   ConnectChatRepository? chat,
   VoidCallback? onChanged,
+  String? initialMessageId,
 }) async {
   final repo = inbox ?? (ConnectServices.instance..ensureReady()).inbox;
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -120,5 +168,28 @@ Future<void> openConnectStaffThreadById(
     return;
   }
   if (!context.mounted) return;
-  await openConnectStaffThread(context, item, inbox: repo, chat: chat, onChanged: onChanged);
+  await openConnectStaffThread(context, item, inbox: repo, chat: chat, onChanged: onChanged, initialMessageId: initialMessageId);
+}
+
+/// "Tin nhắn đã lưu" của nhân viên (menu "⋮" của hộp thư khách): mọi hội thoại khách trong phạm vi; "Xem trong cuộc trò chuyện" mở đúng tin.
+Future<void> openConnectStaffSavedMessages(BuildContext context, {ConnectInboxRepository? inbox, ConnectChatRepository? chat, VoidCallback? onChanged}) async {
+  final services = ConnectServices.instance..ensureReady();
+  final chatRepo = chat ?? services.staffChat;
+  if (chatRepo is! ConnectMessageActions) return;
+  final selfId = context.read<AuthProvider>().userId ?? '';
+  final navigator = Navigator.of(context);
+  final pick = await navigator.push<ConnectSavedPick>(
+    MaterialPageRoute(
+      builder: (_) => ConnectSavedMessagesScreen(sources: [ConnectSavedSource(key: 'staff', actions: chatRepo as ConnectMessageActions, meId: selfId)], customerSide: false),
+    ),
+  );
+  if (pick == null || !context.mounted) return;
+  await openConnectStaffThreadById(context, pick.conversationId, inbox: inbox, chat: chatRepo, onChanged: onChanged, initialMessageId: pick.messageId);
+}
+
+/// "Mẫu trả lời nhanh" của nhân viên (menu "⋮" của hộp thư khách).
+Future<void> openConnectStaffQuickReplies(BuildContext context, {ConnectChatRepository? chat}) async {
+  final chatRepo = chat ?? (ConnectServices.instance..ensureReady()).staffChat;
+  if (chatRepo is! ConnectMessageActions) return;
+  await openConnectQuickRepliesManager(context, chatRepo as ConnectMessageActions);
 }

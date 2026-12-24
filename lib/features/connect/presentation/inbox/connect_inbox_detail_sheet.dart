@@ -3,16 +3,25 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
+import '../../call/connect_goi_hop_api.dart';
+import '../../call/connect_staff_goi_hop.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../chat/connect_conversation_info_parts.dart';
+import '../chat/connect_conversation_menu.dart';
+import '../chat/connect_group_avatar.dart';
 import '../chat/connect_group_info_screen.dart';
 import '../chat/connect_shared_media.dart';
 import '../connect_style.dart';
+import '../crm/connect_erp_profile_section.dart';
+import '../work/connect_work_ticket_section.dart';
 import 'connect_inbox_view.dart' show connectStatusLabel;
 import 'connect_staff_actions.dart';
 import 'connect_staff_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../data/api/connect_w3_api.dart';
+import '../w3/connect_staff_w3.dart';
 
 /// Mở màn "Thông tin khách" (CHỈ nhân viên) toàn màn hình như "Thông tin hội thoại" của chat nội bộ. [chat] (kênh khách phía nhân viên)
 /// có thì thêm mục Ảnh/Video, Tệp, Liên kết và (nhóm) Thành viên nhóm.
@@ -26,6 +35,7 @@ Future<void> showConnectInboxDetailSheet(
   Future<void> Function(String conversationId)? onOpenConversation,
   ConnectChatRepository? chat,
   String? selfId,
+  VoidCallback? onHidden,
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -38,6 +48,7 @@ Future<void> showConnectInboxDetailSheet(
         onOpenConversation: onOpenConversation,
         chat: chat,
         selfId: selfId,
+        onHidden: onHidden,
       ),
     ),
   );
@@ -66,8 +77,16 @@ class ConnectInboxDetail extends StatefulWidget {
     this.onOpenConversation,
     this.chat,
     this.selfId,
+    this.onHidden,
+    this.w3Api,
   });
+
+  /// API phần W3 phía nhân viên (lưu vết người mời, duyệt đồng nghiệp); mặc định phiên ERP.
+  final ConnectStaffW3Api? w3Api;
   final ConnectCustomerDirectoryRepository? directory;
+
+  /// Đã ẩn / xoá hội thoại phía mình: màn thông tin đóng, người gọi đóng tiếp khung chat (như chat nội bộ).
+  final VoidCallback? onHidden;
   final Future<void> Function(String conversationId)? onOpenConversation;
   final ConnectInboxItem item;
   final ConnectInboxRepository inbox;
@@ -83,6 +102,7 @@ class ConnectInboxDetail extends StatefulWidget {
 }
 
 class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
+  late final ConnectStaffW3Api _w3 = widget.w3Api ?? ConnectStaffW3Api.standard();
   late ConnectInboxItem _item = widget.item;
   List<ConnectStaffMember> _staff = const [];
   List<String> _labels = const [];
@@ -194,6 +214,24 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Tắt thông báo / ghim / tên gợi nhớ / ẩn / xoá (cùng thao tác với menu nhấn giữ): thành công thì tải lại hội thoại và báo danh sách.
+  Future<void> _pref(Future<bool> Function(ConnectConversationActions a, ConnectConversation c) action, {bool close = false}) async {
+    final chat = widget.chat;
+    if (chat == null || _busy) return;
+    setState(() => _busy = true);
+    final changed = await action(ConnectConversationActions(chat), _item.conversation);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!changed) return;
+    widget.onChanged?.call();
+    if (close) {
+      Navigator.of(context).pop();
+      widget.onHidden?.call();
+      return;
+    }
+    await _refreshItem();
   }
 
   void _snack(String text) => ScaffoldMessenger.maybeOf(context)
@@ -328,17 +366,32 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     final c = _item.conversation;
     final enabled = widget.canManage && !_busy;
     final dir = widget.directory;
-    final actions = _quickActions();
+    final chat = widget.chat;
+    final actions = [
+      if (chat != null)
+        ...connectPrefsQuickActions(
+          c,
+          onMute: _busy ? null : () => _pref((a, x) => a.toggleMute(context, x)),
+          onPin: _busy ? null : () => _pref((a, x) => a.togglePin(context, x)),
+        ),
+      ..._quickActions(),
+    ];
+    final muteNote = chat == null ? null : connectMuteNote(c);
+    final canAlias = chat != null && !c.isGroup;
     final groupCustomers = c.isGroup && (dir?.caps.message ?? false) ? c.participants.where((p) => !p.isStaff).toList() : const <ConnectParticipant>[];
     return ChatInfoScaffold(
       title: 'connect.inbox.info.title'.tr(),
       children: [
         ChatInfoHero(
-          avatar: ConnectAvatar(name: c.title, group: c.isGroup, size: 84),
-          title: c.title,
-          subtitle: _subtitle(customer),
+          avatar: ConnectConversationAvatar(name: c.displayTitle, conversationId: c.id, group: c.isGroup, avatarVersion: c.avatarVersion, repository: chat, size: 84),
+          title: c.displayTitle,
+          titleTextKey: const Key('detailTitle'),
+          titleEditable: canAlias,
+          onTitleTap: canAlias && !_busy ? () => _pref((a, x) async => (await a.editAlias(context, x, personName: customer?.displayName ?? x.title)).saved) : null,
+          subtitle: c.hasAlias && customer != null ? '${customer.displayName} · ${_subtitle(customer)}' : _subtitle(customer),
         ),
         if (actions.isNotEmpty) ...[const SizedBox(height: 18), ChatInfoQuickActions(children: actions)],
+        ?muteNote,
         const SizedBox(height: 22),
         if (_error != null)
           Padding(
@@ -402,9 +455,18 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                   ],
                 ),
               ),
+            // Phần W3 "Ai mời ai": người mời khách này, khách đã mời ai, đồng nghiệp của khách chờ duyệt (tự ẩn khi không có gì).
+            if (customer != null)
+              ConnectStaffInviteTrace(api: _w3, customerId: customer.id, onChanged: widget.onChanged, frame: (c) => ChatInfoField(label: 'Người mời', child: c)),
           ],
         ),
         const SizedBox(height: 14),
+
+        // Hồ sơ ERP (mẫu màn 7): khách hàng CRM đã gắn, công nợ, đơn mở, Bảng đơn hàng, quyền khách; chưa gắn thì "Gắn khách hàng CRM".
+        if (_directCustomer != null)
+          ErpProfileSection(customerId: _directCustomer!.id, conversationId: _id, onOpenConversation: widget.onOpenConversation, onChanged: widget.onChanged),
+        // Hồ sơ ERP: bản ghi tạo từ chat này + nút "Tạo ticket từ chat" (mẫu màn 7); tự ẩn khi không có quyền.
+        ConnectWorkTicketSection(conversationId: c.id, onOpenConversation: widget.onOpenConversation),
 
         // Ghi chú nội bộ: chỉ nhân viên thấy.
         ChatInfoCollapsible(
@@ -451,6 +513,16 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           ],
         ),
 
+        // Lịch sử gọi (mẫu màn 13 "Lịch sử gọi được lưu vào hồ sơ khách hàng ERP"): 1-1 theo khách (mọi hội thoại), nhóm theo hội thoại.
+        if (ConnectGoiHop.staff() != null) ...[
+          const SizedBox(height: 14),
+          ChatInfoCollapsible(
+            toggleKey: const Key('infoCalls-toggle'),
+            title: 'Lịch sử gọi',
+            children: [ConnectCallHistorySection(customerId: c.isGroup ? null : customer?.id, conversationId: c.isGroup || customer == null ? _id : null)],
+          ),
+        ],
+
         // Nhóm: thành viên (màn thông tin nhóm) và khách trong nhóm (nhắn riêng).
         if (c.isGroup && widget.chat != null) ...[
           const SizedBox(height: 14),
@@ -493,6 +565,28 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
         if (widget.chat != null) ...[
           const SizedBox(height: 14),
           ConnectSharedMediaCard(repository: widget.chat!, conversationId: _id, isGroup: c.isGroup, people: c.participants),
+        ],
+
+        // Thiết lập của riêng mình (như chat nội bộ): tên gợi nhớ (1-1), ẩn, xoá lịch sử, xoá hội thoại phía mình.
+        if (chat != null) ...[
+          const SizedBox(height: 18),
+          ChatInfoSectionLabel('connect.chat.settings_section'.tr()),
+          ChatInfoCard(
+            children: [
+              if (canAlias)
+                ChatInfoTile(
+                  key: const Key('infoAlias'),
+                  icon: LucideIcons.idCard,
+                  title: c.hasAlias ? 'connect.chat.alias_edit'.tr() : 'connect.chat.alias_set'.tr(),
+                  onTap: _busy ? null : () => _pref((a, x) async => (await a.editAlias(context, x, personName: customer?.displayName ?? x.title)).saved),
+                ),
+              ...connectPrefsTiles(
+                onHide: _busy ? null : () => _pref((a, x) => a.hide(context, x, confirm: true), close: true),
+                onClear: _busy ? null : () => _pref((a, x) => a.clearHistory(context, x)),
+                onDelete: _busy ? null : () => _pref((a, x) => a.delete(context, x), close: true),
+              ),
+            ],
+          ),
         ],
 
         // Vùng nguy hiểm: chặn / bỏ chặn khách (1-1, người quản lý hộp thư).

@@ -1,4 +1,4 @@
-// Ảnh chụp màn SVN Connect (khách + nhân viên) ở 320 / 390 / 768 px, sáng và tối. Mặc định BỎ QUA (ảnh phụ thuộc font máy);
+// Ảnh chụp màn ERP Connect (khách + nhân viên) ở 320 / 390 / 768 px, sáng và tối. Mặc định BỎ QUA (ảnh phụ thuộc font máy);
 // chạy khi cần duyệt giao diện:
 //   flutter test test/features/connect/connect_screenshots_test.dart --dart-define=CONNECT_SCREENSHOTS=true --update-goldens
 // Ảnh ra ở test/features/connect/screenshots/ (không commit).

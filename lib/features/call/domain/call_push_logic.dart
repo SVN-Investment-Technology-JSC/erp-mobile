@@ -16,7 +16,7 @@ import 'call_models.dart';
 const String kCallPushIncomingType = 'call.incoming';
 const String kCallPushCancelledType = 'call.cancelled';
 
-/// Cuộc gọi của NHÂN VIÊN tới KHÁCH (SVN Connect, app khách): cùng các khoá, thêm `tenantCode`, `businessName`.
+/// Cuộc gọi của NHÂN VIÊN tới KHÁCH (ERP Connect, app khách): cùng các khoá, thêm `tenantCode`, `businessName`.
 const String kConnectCallPushIncomingType = 'connect.call.incoming';
 const String kConnectCallPushCancelledType = 'connect.call.cancelled';
 
@@ -67,7 +67,15 @@ class CallPushIncoming {
     this.tenantCode = '',
     this.businessName = '',
     this.connect = false,
+    this.connectGroup = false,
+    this.conversationTitle = '',
   });
+
+  /// Cuộc gọi NHÓM của ERP Connect (`group: true` ở gói `connect.call.incoming`, đợt 23/12): hội thoại nhóm hoặc được thêm vào cuộc đang gọi.
+  final bool connectGroup;
+
+  /// Tên hội thoại nhóm Connect (màn đổ chuông: `<người gọi> mời bạn vào cuộc gọi nhóm <tên>`).
+  final String conversationTitle;
 
   /// Cuộc gọi Connect: phía khách mang `tenantCode`/`businessName` (chọn thẻ doanh nghiệp, hiện tên doanh nghiệp); phía nhân viên
   /// mang `kind: connect` + `groupName: Khách hàng`.
@@ -88,15 +96,20 @@ class CallPushIncoming {
   final DateTime expiresAt;
   final String deepLink;
 
-  bool get isGroup => !connect && (groupName.isNotEmpty || participantCount > 2);
+  bool get isGroup => connect ? connectGroup : (groupName.isNotEmpty || participantCount > 2);
 
   /// Tên hiện ra: tên người gọi, thiếu thì chữ trung tính.
   String get callerLabel => fromName.isNotEmpty ? fromName : 'Có người';
 
-  String get title => '$callerLabel đang gọi';
+  String get title => connect && connectGroup ? '$callerLabel mời bạn vào cuộc gọi nhóm' : '$callerLabel đang gọi';
 
   String get body {
     final kind = media == CallMedia.video ? 'Cuộc gọi video đến' : 'Cuộc gọi thoại đến';
+    if (connect && connectGroup) {
+      final kindGroup = media == CallMedia.video ? 'Cuộc gọi video nhóm' : 'Cuộc gọi thoại nhóm';
+      final where = [if (conversationTitle.isNotEmpty) conversationTitle, if (businessName.isNotEmpty) businessName].join(' · ');
+      return where.isEmpty ? kindGroup : '$kindGroup · $where';
+    }
     if (connect) {
       final from = businessName.isNotEmpty ? businessName : groupName;
       return from.isEmpty ? kind : '$kind · $from';
@@ -146,6 +159,8 @@ class CallPushIncoming {
       tenantCode: _text(data, 'tenantCode').toLowerCase(),
       businessName: _text(data, 'businessName'),
       connect: _text(data, 'type') == kConnectCallPushIncomingType || _text(data, 'kind') == 'connect',
+      connectGroup: _text(data, 'type') == kConnectCallPushIncomingType && (data['group'] == true || _text(data, 'group') == 'true'),
+      conversationTitle: _text(data, 'conversationTitle'),
     );
   }
 }

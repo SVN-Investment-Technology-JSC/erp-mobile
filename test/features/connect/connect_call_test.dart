@@ -197,7 +197,8 @@ void main() {
       expect((await a.decline('call-1')).error, 'done');
       expect((await a.config())!.enabled, isTrue);
       expect((await a.ringing()).single.call.callId, 'call-1');
-      expect((await a.add('call-1', ['x'])).error, 'not_supported', reason: 'cuộc gọi khách không mời thêm người');
+      // "👥 Thêm người" (đợt 23/12): máy chủ cũ không có route `calls/:id/add` → không mời được (không ném).
+      expect((await a.add('call-1', ['x'])).ok, isFalse);
     });
 
     test('mất mạng: báo "chưa kết nối" để bộ điều khiển thử lại', () async {
@@ -260,7 +261,7 @@ void main() {
     });
   });
 
-  testWidgets('tab Cuộc gọi: nhật ký (nhỡ / thời lượng); bấm một dòng mở lại hội thoại', (tester) async {
+  testWidgets('nhật ký cuộc gọi (nút 📞 của tab Danh bạ): nhỡ / thời lượng; bấm một dòng mở lại hội thoại', (tester) async {
     await setScreen(tester, width: 360, height: 800);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
@@ -268,7 +269,9 @@ void main() {
     await ConnectCallLog.instance.add(ConnectCallLogEntry(callId: 'c2', tenantCode: 'demo', conversationId: 'conv-direct', name: 'Nguyễn Văn An', businessName: 'Công ty Demo', video: true, outgoing: true, answered: true, at: DateTime.now(), durationSeconds: 75));
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    await tester.tap(find.text('Cuộc gọi').last);
+    await tester.tap(find.byKey(const Key('customerTab_contacts')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('cxCallLog')));
     await settle(tester);
     expect(find.text('Thoại · Nhỡ'), findsOneWidget);
     expect(find.text('Video · 01:15'), findsOneWidget);
@@ -305,20 +308,22 @@ void main() {
       expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsWidgets);
     });
 
-    testWidgets('khách đã có doanh nghiệp: nút quét QR thêm doanh nghiệp mới -> màn "Trò chuyện với ..." -> Bắt đầu -> chat', (tester) async {
+    testWidgets('khách đã có doanh nghiệp: nút quét QR thêm doanh nghiệp mới -> màn mời -> xác nhận số + đặt mật khẩu -> chat', (tester) async {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('customerAddWorkspace')));
+      // Menu "＋" của thanh "Tin nhắn ＋" › Thêm doanh nghiệp (quét QR / nhập link).
+      await tester.tap(find.byKey(const Key('cxNewMenu')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('cxNewMenu_scan')));
       await settle(tester);
       expect(find.byKey(const Key('fakeCamera')), findsOneWidget);
       fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');
       await settle(tester, frames: 10);
-      expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('inviteStart')));
-      await settle(tester, frames: 14);
+      expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
+      await enterInviteAsNewAccount(tester);
       expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
       expect(find.text('Hàng của chị đã về kho ABC.'), findsWidgets, reason: 'vào thẳng chat doanh nghiệp mới');
       expect(find.byType(CustomerShell, skipOffstage: false), findsOneWidget, reason: 'không dựng vỏ thứ hai');
@@ -344,7 +349,7 @@ void main() {
     await tester.tap(find.byKey(const Key('entryClipboard')));
     await settle(tester, frames: 10);
     expect(reads, 1);
-    expect(find.text('Trò chuyện với Nguyễn Văn An'), findsOneWidget);
+    expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
   });
 
   test('giờ trong danh sách và xem trước tin', () {

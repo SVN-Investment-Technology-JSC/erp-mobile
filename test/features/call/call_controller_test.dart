@@ -95,6 +95,12 @@ class FakeApi implements CallApi {
   }
 
   @override
+  Future<CallAck> addPeople(String callId, {List<String> userIds = const [], List<String> customerIds = const []}) async {
+    calls.add('addPeople:${userIds.join(',')}|${customerIds.join(',')}');
+    return CallAck.ok(state(people: {me: 'joined', bob: 'joined', for (final u in [...userIds, ...customerIds]) u: 'invited'}));
+  }
+
+  @override
   Future<CallAck> moderate(String callId, String userId, String action) async {
     calls.add('moderate:$userId:$action');
     return CallAck.ok(state());

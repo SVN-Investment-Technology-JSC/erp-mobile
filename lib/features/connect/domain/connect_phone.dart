@@ -28,3 +28,12 @@ String connectPhoneLabel(String phone) {
   final local = '0${vn.group(1)}';
   return '${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}';
 }
+
+/// Số dạng che như máy chủ (`maskPhone`): giữ 3 số đầu và 3 số cuối của dạng nội địa (`0901 234 567` → `090••••567`).
+String connectMaskPhone(String phone) {
+  final e164 = connectPhoneE164(phone) ?? phone;
+  final vn = RegExp(r'^\+84(\d{9})$').firstMatch(e164);
+  final local = vn == null ? e164 : '0${vn.group(1)}';
+  if (local.length <= 6) return local;
+  return '${local.substring(0, 3)}${'•' * (local.length - 6)}${local.substring(local.length - 3)}';
+}

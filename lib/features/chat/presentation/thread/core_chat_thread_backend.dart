@@ -154,6 +154,16 @@ class CoreChatThreadBackend extends ChatThreadBackend {
     return (attachment: attachment, error: attachment == null ? 'Không tải được ảnh vừa dán.' : null);
   }
 
+  // Tin nhắn thoại: chat nội bộ nhận tệp âm thanh như mọi đính kèm.
+  @override
+  bool get supportsVoiceMessages => true;
+
+  @override
+  Future<({ChatAttachment? attachment, String? error})> uploadVoice({required List<int> bytes, required String fileName, required String contentType}) async {
+    final attachment = await _service.uploadAttachment(conversationId: conversation.id, bytes: bytes, fileName: fileName, contentType: contentType);
+    return (attachment: attachment, error: attachment == null ? 'Không gửi được tin nhắn thoại.' : null);
+  }
+
   @override
   void markRead(String lastMessageId) {
     // Bớt ngay số chưa đọc của lần mở đầu (giao diện phản hồi tức thì), một lần thôi: tin mới đến khi đang mở chat không trừ lặp.

@@ -93,7 +93,7 @@ CallMediaStage callMediaStageOf(CallState call, {required String me, required bo
 
 /* ------------------------------------------------------------------ gọi lại */
 
-/// Hội thoại để gọi lại cuộc [call] (sau khi không kết nối được): chat nội bộ → `conversationId`; gọi khách (SVN Connect) →
+/// Hội thoại để gọi lại cuộc [call] (sau khi không kết nối được): chat nội bộ → `conversationId`; gọi khách (ERP Connect) →
 /// phía nhân viên dùng `connect:<hội thoại>`, phía khách dùng thẳng hội thoại. Họp / thiếu hội thoại → `null`.
 String? callBackTarget(CallState call, {required String me}) {
   if (call.isMeeting) return null;

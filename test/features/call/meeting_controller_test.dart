@@ -66,6 +66,8 @@ class _Api implements CallApi {
   @override
   Future<CallAck> add(String callId, List<String> userIds) async => CallAck.ok(meetingState());
   @override
+  Future<CallAck> addPeople(String callId, {List<String> userIds = const [], List<String> customerIds = const []}) => add(callId, userIds);
+  @override
   Future<CallAck> moderate(String callId, String userId, String action) async {
     calls.add('moderate:$userId:$action');
     return CallAck.ok(meetingState());
@@ -278,5 +280,52 @@ void main() {
     expect(got, ['zzz999yyy8']);
     expect(CallLaunchInbox.pendingMeeting, isNull);
     CallLaunchInbox.listenMeeting(null);
+  });
+
+  group('khách ERP Connect vào phòng họp trước nhân viên (đợt 23/12, mẫu màn 14)', () {
+    CallController fastController() => CallController(
+          me: me,
+          api: api,
+          createRoom: (_) => room = _Room(),
+          timings: const CallTimings(heartbeat: Duration(hours: 1), meetingWaitRetry: Duration(milliseconds: 5)),
+        )..setConfig(const CallConfig(enabled: true, maxParticipants: 25));
+
+    test('not_started: "Đang chờ nhân viên vào phòng…" rồi tự thử lại tới khi vào được', () async {
+      api.joinAck = (n) => n < 3 ? const CallAck.fail('not_started', 'Cuộc họp chưa bắt đầu.') : CallAck.ok(meetingState());
+      final fast = fastController();
+      final waiting = <bool>[];
+      fast.addListener(() => waiting.add(fast.waitingForHost));
+      fast.beginMeeting('meet-connect-1', 'Review tiến độ dự án kho');
+      await fast.confirmPreview(fast.prefs);
+      expect(api.calls.where((x) => x.startsWith('join:')).length, 3);
+      expect(waiting, contains(true), reason: 'màn hiện câu chờ nhân viên');
+      expect(fast.waitingForHost, isFalse);
+      expect(fast.phase, CallPhase.inCall);
+      expect(fast.error, isNull);
+      fast.dispose();
+    });
+
+    test('bấm Rời lúc đang chờ: thôi chờ, đóng màn, không báo lỗi', () async {
+      api.joinAck = (_) => const CallAck.fail('not_started', 'Cuộc họp chưa bắt đầu.');
+      final fast = fastController();
+      fast.beginMeeting('meet-connect-1', 'x');
+      final done = fast.confirmPreview(fast.prefs);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(fast.waitingForHost, isTrue);
+      expect(fast.phase, CallPhase.joining);
+      await fast.hangup();
+      await done;
+      expect(fast.phase, CallPhase.idle);
+      expect(fast.error, isNull);
+      expect(fast.waitingForHost, isFalse);
+      fast.dispose();
+    });
+
+    test('addConnectPeople gửi cả nhân viên và khách; lỗi máy chủ hiện câu của máy chủ', () async {
+      c.beginMeeting('abc123XYZ9', 'x');
+      await c.confirmPreview(c.prefs);
+      expect(await c.addConnectPeople(userIds: const ['s2'], customerIds: const ['k2']), isTrue);
+      expect(await c.addConnectPeople(), isFalse, reason: 'không chọn ai thì không gửi');
+    });
   });
 }

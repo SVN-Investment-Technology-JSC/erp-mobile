@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Hai tab con của danh sách chat nội bộ: hội thoại nội bộ | hội thoại với khách (SVN Connect).
+/// Hai tab con của danh sách chat nội bộ: hội thoại nội bộ | hội thoại với khách (ERP Connect).
 enum ChatListTab { internal, customers }
 
 /// Tab con "Nội bộ / Khách hàng" người dùng chọn lần cuối (mở lại giữ nguyên, kể cả khởi động lại app).

@@ -1,8 +1,14 @@
 import 'dart:async';
 
 import '../../../../core/config/app_environment.dart';
+import '../../../chat/data/models/chat_group_models.dart';
+import '../../../chat/data/services/group_board_api.dart';
+import '../../domain/connect_crm_models.dart';
+import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
+import '../../domain/connect_phone.dart';
 import '../../domain/connect_repositories.dart';
+import '../api/connect_http.dart' show ConnectApiException;
 
 /// Dữ liệu của MỘT doanh nghiệp trong máy chủ giả: hội thoại, tin, ghi chú, thông báo... Doanh nghiệp này không thấy dữ liệu của doanh nghiệp kia.
 class MockTenantData {
@@ -23,9 +29,21 @@ class MockTenantData {
   final Map<String, ConnectReminder> reminders = {};
   final Map<String, String> inviteLinks = {};
   final Set<String> hidden = {};
+
+  /// Bảng tin nhóm (ghi chú, bình chọn) và người xin vào nhóm chờ duyệt, theo mã hội thoại.
+  final Map<String, List<ChatNote>> groupNotes = {};
+  final Map<String, List<ChatPoll>> polls = {};
+  final Map<String, List<ConnectJoinRequest>> joinRequests = {};
   final List<ConnectNotification> notifications = [];
   final List<ConnectParticipant> directory = [];
   final List<String> labels = ['Báo giá', 'Khiếu nại', 'VIP'];
+
+  /// Tin đã lưu và tin "Xoá với tôi" theo người xem (`customer:<id>` / `staff:<id>`).
+  final Map<String, Map<String, DateTime>> savedMessages = {};
+  final Map<String, Set<String>> hiddenMessages = {};
+
+  /// Mẫu trả lời nhanh (chỉ nhân viên): mẫu chung + mẫu riêng của từng người.
+  final List<({ConnectQuickReply reply, String? owner})> quickReplies = [];
 }
 
 /// Máy chủ giả trong bộ nhớ cho kênh khách (đa doanh nghiệp): dùng khi chạy dev/test, TRƯỚC khi backend chốt hợp đồng API.
@@ -59,6 +77,9 @@ class MockConnectBackend {
   /// Doanh nghiệp mà số điện thoại ĐÃ XÁC MINH (mock) đang là khách; ví trên máy chỉ có doanh nghiệp đã mở lời mời.
   final Set<String> memberships = {'demo', 'abc'};
 
+  /// `theme.vars` của portal theo doanh nghiệp (màu ERP công ty đã chỉnh); vắng = mặc định ERP.
+  final Map<String, Map<String, String>> brandThemes = {};
+
   /// Doanh nghiệp phía KHÁCH đang mở (gắn với phiên; mặc định `demo`). ConnectServices nối với AuthProvider.
   String Function() activeTenant = () => 'demo';
 
@@ -77,6 +98,13 @@ class MockConnectBackend {
   final Map<String, ConnectInvite> invites = {};
   final Map<String, String> inviteTenant = {};
   final Set<String> usedInvites = {};
+
+  /// Mã mời gõ tay và khách hàng CRM gắn sẵn của lời mời (màn 1 của mẫu).
+  final Map<String, String> inviteShortCodes = {'KH-ANH': 'ABC-7K2Q'};
+
+  /// Lời mời cá nhân GẮN SẴN số (mã mời → +84…): trang mời điền sẵn số dạng che, không đổi được (máy chủ thật: `invitation.phoneMasked`).
+  final Map<String, String> invitePhones = {};
+  final Map<String, String> inviteCrmLabels = {'KH-ANH': 'KH0123 – Cty Minh Phát'};
 
   /// OA Zalo đã cấu hình (cho phép xác minh số điện thoại) và yêu cầu đăng nhập QR / thiết bị.
   bool verificationAvailable = true;
@@ -101,6 +129,10 @@ class MockConnectBackend {
 
   /// Lời nhắn của lần "Giao trao đổi" (mời đồng nghiệp) gần nhất.
   String? lastColleagueNote;
+
+  /// Cấu hình tin nhắn của công ty (giả): thời hạn thu hồi (phút, 0 = không giới hạn), quyền quản lý mẫu dùng chung của nhân viên.
+  int recallWindowMinutes = 15;
+  bool staffManagesSharedQuickReplies = true;
 
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
   final List<String> calls = [];
@@ -211,9 +243,11 @@ class MockConnectBackend {
       ConnectReplyRef? replyTo,
       List<String> mentions = const [],
       String? sticker,
-      ConnectLocation? location}) {
+      ConnectLocation? location,
+      Map<String, dynamic>? erpCard}) {
     final t = tenant(code);
     final msg = ConnectMessage(
+      erpCard: erpCard,
       id: nextId('msg'),
       conversationId: conversationId,
       senderId: senderId,
@@ -282,6 +316,9 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
       backend.run('auth.options', () => ConnectLoginOptions(phoneVerificationAvailable: backend.verificationAvailable));
 
   @override
+  Future<Map<String, Object?>?> portalTheme(String tenantCode) async => <String, Object?>{...?backend.brandThemes[tenantCode.trim().toLowerCase()]};
+
+  @override
   Future<ConnectInvitePreview> resolveInvite(String tenantCode, {String? inviteCode}) => backend.run('auth.resolveInvite', () {
     final t = backend.tenants[tenantCode.trim().toLowerCase()];
     if (t == null) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
@@ -290,14 +327,19 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
       tenant: t.info,
       inviteeName: inv?.inviteeName,
       phone: inv?.phone,
+      phoneMasked: backend.invitePhones[inviteCode] == null ? null : connectMaskPhone(backend.invitePhones[inviteCode]!),
       captchaRequired: backend.captchaRequired,
       inviterName: inv == null ? null : 'Nguyễn Văn An',
       inviterTitle: inv == null ? null : 'Phòng Kinh doanh',
+      expiresAt: inv == null ? null : (inv.expiresAt ?? DateTime.now().add(const Duration(days: 7, minutes: 1))),
+      maxUses: inv == null ? null : 1,
+      shortCode: backend.inviteShortCodes[inviteCode],
+      crmCustomerLabel: backend.inviteCrmLabels[inviteCode],
     );
   });
 
   @override
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName}) =>
+  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName, String? via}) =>
       backend.run('auth.startWithInvite', () {
         final code = tenantCode.trim().toLowerCase();
         if (!backend.tenants.containsKey(code) || displayName.trim().isEmpty) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
@@ -482,7 +524,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
 
 enum MockConnectSide { customer, staff }
 
-class MockConnectChatRepository implements ConnectChatRepository {
+class MockConnectChatRepository implements ConnectChatRepository, ConnectMessageActions {
   MockConnectChatRepository(this.backend, {this.side = MockConnectSide.customer, this.tenantCode});
   final MockConnectBackend backend;
   final MockConnectSide side;
@@ -544,13 +586,49 @@ class MockConnectChatRepository implements ConnectChatRepository {
 
   void _pref(String id, ConnectConversation Function(ConnectConversation) f) {
     _t.conversations[id] = f(_conv(id));
+    // Danh sách của nhân viên (`chat-list`) giữ bản sao hội thoại riêng: đổi cùng lúc.
+    final item = _t.inbox[id];
+    if (item != null) _t.inbox[id] = item.copyWith(conversation: f(item.conversation));
   }
 
   @override
-  Future<void> setConversationPinned(String conversationId, bool value) => backend.run(_n('pin'), () => _pref(conversationId, (c) => c.copyWith(pinned: value)));
+  Future<void> setConversationPinned(String conversationId, bool value) =>
+      backend.run(_n('pin'), () => _pref(conversationId, (c) => c.copyWith(pinned: value, pinnedAt: value ? DateTime.now() : null)));
 
   @override
-  Future<void> setConversationMuted(String conversationId, bool value) => backend.run(_n('mute'), () => _pref(conversationId, (c) => c.copyWith(muted: value)));
+  Future<void> setConversationMuted(String conversationId, bool value, {DateTime? until}) => backend.run(
+    _n('mute'),
+    () => _pref(conversationId, (c) => c.copyWith(muted: value, mutedUntil: value ? until : null, clearMutedUntil: !value || until == null)),
+  );
+
+  @override
+  Future<void> setConversationAlias(String conversationId, String? alias) => backend.run(_n('alias'), () {
+    final v = (alias ?? '').trim();
+    if (_conv(conversationId).isGroup) throw StateError('direct only');
+    _pref(conversationId, (c) => v.isEmpty ? c.copyWith(clearAlias: true) : c.copyWith(alias: v.length > 60 ? v.substring(0, 60) : v));
+  });
+
+  @override
+  Future<void> clearConversationHistory(String conversationId) => backend.run(_n('clear'), () {
+    _conv(conversationId);
+    _t.messages[conversationId] = [];
+    _t.pins.remove(conversationId);
+  });
+
+  @override
+  Future<void> deleteConversation(String conversationId) => backend.run(_n('delete'), () {
+    _conv(conversationId);
+    _t.messages[conversationId] = [];
+    _t.pins.remove(conversationId);
+    _t.hidden.add(conversationId);
+  });
+
+  @override
+  Future<void> markAllRead() => backend.run(_n('readAll'), () {
+    for (final id in _t.conversations.keys.toList()) {
+      _pref(id, (c) => c.copyWith(unreadCount: 0, markedUnread: false));
+    }
+  });
 
   @override
   Future<void> hideConversation(String conversationId) => backend.run(_n('hide'), () => _t.hidden.add(conversationId));
@@ -562,7 +640,12 @@ class MockConnectChatRepository implements ConnectChatRepository {
   @override
   Future<ConnectMessagePage> loadMessages(String conversationId, {String? beforeId}) => backend.run(_n('messages'), () {
     final conv = _conv(conversationId);
-    final all = _t.messages[conversationId] ?? const <ConnectMessage>[];
+    final hidden = _t.hiddenMessages[_pk] ?? const <String>{};
+    final saved = _t.savedMessages[_pk] ?? const <String, DateTime>{};
+    final all = [
+      for (final m in _t.messages[conversationId] ?? const <ConnectMessage>[])
+        if (!hidden.contains(m.id)) saved.containsKey(m.id) ? m.copyWith(saved: true) : m,
+    ];
     var end = all.length;
     if (beforeId != null) {
       final i = all.indexWhere((m) => m.id == beforeId);
@@ -615,6 +698,9 @@ class MockConnectChatRepository implements ConnectChatRepository {
   Future<void> recallMessage(String messageId) => backend.run(_n('recall'), () {
     final m = _findMessage(messageId);
     if (m == null || m.senderId != _me) throw StateError('forbidden');
+    if (!connectWithinRecallWindow(m.createdAt, backend.recallWindowMinutes)) {
+      throw ConnectApiException(status: 409, message: 'Đã quá thời hạn thu hồi. ${connectRecallWindowText(backend.recallWindowMinutes)}.');
+    }
     _replace(m.copyWith(body: '', isDeleted: true, attachments: const [], updatedAt: DateTime.now()));
   });
 
@@ -779,8 +865,77 @@ class MockConnectChatRepository implements ConnectChatRepository {
   Future<ConnectGroupInfo> getGroup(String conversationId) => backend.run(_n('group'), () {
     final c = _conv(conversationId);
     if (!c.isGroup) throw StateError('not group');
-    return ConnectGroupInfo(id: c.id, title: c.title, members: c.participants, myRole: _roleOf(c), inviteLink: _t.inviteLinks[c.id]);
+    final role = _roleOf(c);
+    final link = _t.inviteLinks[c.id];
+    return ConnectGroupInfo(
+      id: c.id,
+      title: c.title,
+      members: c.participants,
+      myRole: role,
+      inviteLink: link,
+      invite: link == null ? null : ConnectGroupInvite(id: 'inv-${c.id}', link: link),
+      settings: c.groupSettings,
+      joinRequests: connectIsGroupAdmin(role) ? List.of(_t.joinRequests[c.id] ?? const []) : const [],
+      avatarVersion: c.avatarVersion,
+      dissolvedAt: c.dissolvedAt,
+      conversation: c.copyWith(myRole: role),
+    );
   });
+
+  @override
+  Future<void> dissolveGroup(String conversationId) => backend.run(_n('dissolve'), () {
+    final c = _conv(conversationId);
+    if (!c.isGroup || _roleOf(c) != ConnectRole.owner) throw StateError('forbidden');
+    _pref(conversationId, (x) => x.copyWith(dissolvedAt: DateTime.now()));
+    backend.events.add(ConnectEvent(ConnectEventKind.conversation, conversationId: conversationId, tenantCode: _code));
+  });
+
+  @override
+  Future<ConnectGroupSettings> updateGroupSettings(String conversationId, Map<String, bool> patch) => backend.run(_n('groupSettings'), () {
+    final c = _conv(conversationId);
+    _mustManage(c);
+    final s = c.groupSettings.copyWith(
+      membersEditInfo: patch['membersEditInfo'],
+      membersPin: patch['membersPin'],
+      membersPost: patch['membersPost'],
+      joinApproval: patch['joinApproval'],
+    );
+    _pref(conversationId, (x) => x.copyWith(groupSettings: s));
+    return s;
+  });
+
+  @override
+  Future<void> decideJoinRequest(String conversationId, String participantId, {required bool approve}) => backend.run(_n('decideJoin'), () {
+    final c = _conv(conversationId);
+    _mustManage(c);
+    final list = _t.joinRequests[conversationId] ?? <ConnectJoinRequest>[];
+    final r = list.where((x) => x.participantId == participantId).firstOrNull;
+    if (r == null) throw StateError('not found');
+    list.remove(r);
+    if (approve) _setParticipants(conversationId, [...c.participants, ConnectParticipant(id: r.participantId, displayName: r.name)]);
+  });
+
+  @override
+  Future<int?> setGroupAvatar(String conversationId, String attachmentId) => backend.run(_n('setAvatar'), () {
+    final c = _conv(conversationId);
+    if (!connectMayEditInfo(_roleOf(c), c.groupSettings) || _t.attachments[attachmentId]?.isImage != true) throw StateError('forbidden');
+    final v = (c.avatarVersion ?? 0) + 1;
+    _pref(conversationId, (x) => x.copyWith(avatarVersion: v));
+    return v;
+  });
+
+  @override
+  Future<void> removeGroupAvatar(String conversationId) => backend.run(_n('removeAvatar'), () {
+    final c = _conv(conversationId);
+    if (!connectMayEditInfo(_roleOf(c), c.groupSettings)) throw StateError('forbidden');
+    _pref(conversationId, (x) => x.copyWith(clearAvatar: true));
+  });
+
+  @override
+  Future<String?> groupAvatarUrl(String conversationId) async => null;
+
+  @override
+  GroupBoardApi groupBoard(String conversationId) => _MockGroupBoard(this, conversationId);
 
   @override
   Future<void> renameGroup(String conversationId, String title) => backend.run(_n('rename'), () {
@@ -805,7 +960,7 @@ class MockConnectChatRepository implements ConnectChatRepository {
   });
 
   @override
-  Future<void> removeGroupMember(String conversationId, String participantId) => backend.run(_n('removeMember'), () {
+  Future<void> removeGroupMember(String conversationId, String participantId, {bool isStaff = false}) => backend.run(_n('removeMember'), () {
     final c = _conv(conversationId);
     _mustManage(c);
     final target = c.participants.firstWhere((p) => p.id == participantId);
@@ -853,6 +1008,260 @@ class MockConnectChatRepository implements ConnectChatRepository {
       _t.notifications[i] = ConnectNotification(id: n.id, title: n.title, body: n.body, createdAt: n.createdAt, conversationId: n.conversationId, read: true);
     }
   });
+
+  // ---------------------------------------------------------------- Thao tác tin nhắn (mẫu màn 12)
+
+  String get _pk => '${side.name}:$_me';
+
+  ConnectMessageConversationRef _ref(String conversationId) {
+    final c = _t.conversations[conversationId];
+    return ConnectMessageConversationRef(id: conversationId, title: c?.title ?? '', isGroup: c?.isGroup ?? false);
+  }
+
+  @override
+  bool get messageActionsStaffSide => side == MockConnectSide.staff;
+
+  @override
+  Future<ConnectMessageSettingsView> messageSettings() => backend.run(_n('messageSettings'), () => ConnectMessageSettingsView(
+    recallWindowMinutes: backend.recallWindowMinutes,
+    canManageSharedQuickReplies: side == MockConnectSide.staff && backend.staffManagesSharedQuickReplies,
+  ));
+
+  @override
+  Future<bool> setMessageSaved(String messageId, bool saved) => backend.run(_n(saved ? 'save' : 'unsave'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.isDeleted || m.isSystem) throw const ConnectApiException(status: 409, message: 'Không lưu được tin này.');
+    final map = _t.savedMessages[_pk] ??= {};
+    if (saved) {
+      map[messageId] = DateTime.now();
+    } else {
+      map.remove(messageId);
+    }
+    return saved;
+  });
+
+  @override
+  Future<ConnectSavedMessagePage> savedMessages({String? conversationId, String? before, int? limit}) => backend.run(_n('savedList'), () {
+    final hidden = _t.hiddenMessages[_pk] ?? const <String>{};
+    final entries = (_t.savedMessages[_pk] ?? const <String, DateTime>{}).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final items = <ConnectSavedMessage>[];
+    for (final e in entries) {
+      final m = _findMessage(e.key);
+      if (m == null || m.isDeleted || hidden.contains(m.id)) continue;
+      if (conversationId != null && m.conversationId != conversationId) continue;
+      items.add(ConnectSavedMessage(message: m.copyWith(saved: true), conversation: _ref(m.conversationId), savedAt: e.value));
+    }
+    final start = before == null ? 0 : items.indexWhere((x) => x.message.id == before) + 1;
+    final size = limit ?? 30;
+    final page = items.skip(start).take(size).toList();
+    final more = start + page.length < items.length;
+    return ConnectSavedMessagePage(items: page, hasMore: more, nextBefore: more && page.isNotEmpty ? page.last.message.id : null);
+  });
+
+  @override
+  Future<void> hideMessage(String messageId) => backend.run(_n('hideMessage'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.isSystem) throw const ConnectApiException(status: 409, message: 'Không xoá được tin này.');
+    (_t.hiddenMessages[_pk] ??= {}).add(messageId);
+    _t.savedMessages[_pk]?.remove(messageId);
+  });
+
+  @override
+  Future<int> markUnreadFrom(String messageId) => backend.run(_n('unreadFrom'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.isSystem) throw const ConnectApiException(status: 409, message: 'Không đánh dấu được tin này.');
+    (_t.reads[m.conversationId] ??= {})[_me] = m.createdAt.subtract(const Duration(milliseconds: 1));
+    final unread = (_t.messages[m.conversationId] ?? const <ConnectMessage>[]).where((x) => x.senderId != _me && !x.isSystem && !x.createdAt.isBefore(m.createdAt)).length;
+    _pref(m.conversationId, (c) => c.copyWith(markedUnread: true, unreadCount: unread));
+    return unread;
+  });
+
+  @override
+  Future<ConnectMessageSearchPage> searchAllMessages(String query, {String? before, int? limit}) => backend.run(_n('searchAll'), () {
+    final q = foldVietnamese(query.trim());
+    if (q.length < kConnectSearchMinLength) return const ConnectMessageSearchPage();
+    final hidden = _t.hiddenMessages[_pk] ?? const <String>{};
+    final hits = <ConnectMessageSearchHit>[];
+    for (final e in _t.messages.entries) {
+      if (!_t.conversations.containsKey(e.key)) continue;
+      for (final m in e.value) {
+        if (m.isDeleted || m.isSystem || hidden.contains(m.id) || !foldVietnamese(m.body).contains(q)) continue;
+        hits.add(ConnectMessageSearchHit(message: m, conversation: _ref(e.key)));
+      }
+    }
+    hits.sort((a, b) => b.message.createdAt.compareTo(a.message.createdAt));
+    final page = hits.take(limit ?? 20).toList();
+    return ConnectMessageSearchPage(hits: page, hasMore: hits.length > page.length);
+  });
+
+  void _staffOnly() {
+    if (side != MockConnectSide.staff) throw UnsupportedError('quick replies: staff only');
+  }
+
+  @override
+  Future<ConnectQuickReplyList> quickReplies({String? query}) => backend.run(_n('quickReplies'), () {
+    _staffOnly();
+    final mine = [for (final r in _t.quickReplies) if (r.owner == _me) r.reply];
+    final shared = [for (final r in _t.quickReplies) if (r.owner == null) r.reply];
+    return ConnectQuickReplyList(items: [...mine, ...shared], canManageShared: backend.staffManagesSharedQuickReplies);
+  });
+
+  @override
+  Future<ConnectQuickReply> createQuickReply({required String title, required String body, String? shortcut, bool shared = false}) => backend.run(_n('quickReplyCreate'), () {
+    _staffOnly();
+    if (shared && !backend.staffManagesSharedQuickReplies) throw const ConnectApiException(status: 403, message: 'Bạn không có quyền quản lý mẫu dùng chung.');
+    final key = normalizeQuickReplyShortcut(shortcut);
+    if (key != null && _t.quickReplies.any((r) => r.reply.shortcut == key && r.owner == (shared ? null : _me))) {
+      throw ConnectApiException(status: 409, message: 'Từ gõ tắt "/$key" đã có.');
+    }
+    final r = ConnectQuickReply(id: backend.nextId('qr'), scope: shared ? QuickReplyScope.shared : QuickReplyScope.personal, title: title.trim(), body: body.trim(), shortcut: key, updatedAt: DateTime.now(), canEdit: true);
+    _t.quickReplies.add((reply: r, owner: shared ? null : _me));
+    return r;
+  });
+
+  @override
+  Future<ConnectQuickReply> updateQuickReply(String id, {String? title, String? body, String? shortcut}) => backend.run(_n('quickReplyUpdate'), () {
+    _staffOnly();
+    final i = _t.quickReplies.indexWhere((r) => r.reply.id == id && (r.owner == _me || (r.owner == null && backend.staffManagesSharedQuickReplies)));
+    if (i < 0) throw const ConnectApiException(status: 404, message: 'Không tìm thấy mẫu.');
+    final old = _t.quickReplies[i];
+    final r = ConnectQuickReply(
+      id: id,
+      scope: old.reply.scope,
+      title: (title ?? old.reply.title).trim(),
+      body: (body ?? old.reply.body).trim(),
+      shortcut: normalizeQuickReplyShortcut(shortcut),
+      updatedAt: DateTime.now(),
+      canEdit: true,
+    );
+    _t.quickReplies[i] = (reply: r, owner: old.owner);
+    return r;
+  });
+
+  @override
+  Future<void> deleteQuickReply(String id) => backend.run(_n('quickReplyDelete'), () {
+    _staffOnly();
+    _t.quickReplies.removeWhere((r) => r.reply.id == id && (r.owner == _me || (r.owner == null && backend.staffManagesSharedQuickReplies)));
+  });
+
+  @override
+  Future<String> companyName() async => side == MockConnectSide.staff ? _t.info.name : '';
+}
+
+/// Bảng tin nhóm giả trong bộ nhớ (ghi chú, bình chọn) cho dev/test.
+class _MockGroupBoard extends GroupBoardApi {
+  _MockGroupBoard(this.repo, this.conversationId);
+  final MockConnectChatRepository repo;
+  final String conversationId;
+
+  MockConnectBackend get _b => repo.backend;
+  MockTenantData get _t => repo._t;
+  String get _me => repo._me;
+  String get _now => DateTime.now().toUtc().toIso8601String();
+  List<ChatNote> get _notes => _t.groupNotes[conversationId] ??= [];
+  List<ChatPoll> get _polls => _t.polls[conversationId] ??= [];
+
+  @override
+  bool get canDeletePoll => false;
+
+  Future<GroupResult<T>> _run<T>(String op, T Function() body) async {
+    try {
+      return GroupResult.ok(await _b.run(repo._n(op), body));
+    } catch (_) {
+      return const GroupResult.fail('Không thực hiện được. Vui lòng thử lại.');
+    }
+  }
+
+  @override
+  Future<GroupResult<List<ChatNote>>> notes() => _run('notes', () => List.of(_notes));
+
+  @override
+  Future<GroupResult<ChatNote>> createNote({String title = '', required String body, bool pinned = false}) => _run('createNote', () {
+    final n = ChatNote(id: _b.nextId('note'), title: title, body: body, pinned: pinned, createdBy: _me, createdAt: _now, updatedBy: _me, updatedAt: _now);
+    _notes.insert(0, n);
+    return n;
+  });
+
+  @override
+  Future<GroupResult<ChatNote>> updateNote(String noteId, {String? title, String? body, bool? pinned}) => _run('updateNote', () {
+    final i = _notes.indexWhere((n) => n.id == noteId);
+    if (i < 0) throw StateError('not found');
+    final n = _notes[i];
+    return _notes[i] = ChatNote(id: n.id, title: title ?? n.title, body: body ?? n.body, pinned: pinned ?? n.pinned, createdBy: n.createdBy, createdAt: n.createdAt, updatedBy: _me, updatedAt: _now);
+  });
+
+  @override
+  Future<GroupResult<void>> deleteNote(String noteId) => _run('deleteNote', () => _notes.removeWhere((n) => n.id == noteId));
+
+  @override
+  Future<GroupResult<List<ChatPoll>>> polls() => _run('polls', () => List.of(_polls));
+
+  @override
+  Future<GroupResult<ChatPoll>> createPoll({
+    required String question,
+    required List<String> options,
+    bool multiple = false,
+    bool allowAddOptions = false,
+    bool anonymous = false,
+    DateTime? endsAt,
+  }) => _run('createPoll', () {
+    final p = ChatPoll(
+      id: _b.nextId('poll'),
+      question: question,
+      multiple: multiple,
+      allowAddOptions: allowAddOptions,
+      anonymous: anonymous,
+      endsAt: endsAt?.toUtc().toIso8601String(),
+      createdBy: _me,
+      createdAt: _now,
+      options: [for (final o in options) ChatPollOption(id: _b.nextId('opt'), label: o)],
+    );
+    _polls.insert(0, p);
+    return p;
+  });
+
+  ChatPoll _replace(String pollId, ChatPoll Function(ChatPoll) f) {
+    final i = _polls.indexWhere((p) => p.id == pollId);
+    if (i < 0) throw StateError('not found');
+    return _polls[i] = f(_polls[i]);
+  }
+
+  ChatPoll _copy(ChatPoll p, {List<ChatPollOption>? options, bool? closed, int? voterCount}) => ChatPoll(
+    id: p.id,
+    question: p.question,
+    multiple: p.multiple,
+    allowAddOptions: p.allowAddOptions,
+    anonymous: p.anonymous,
+    endsAt: p.endsAt,
+    closed: closed ?? p.closed,
+    createdBy: p.createdBy,
+    createdAt: p.createdAt,
+    voterCount: voterCount ?? p.voterCount,
+    options: options ?? p.options,
+  );
+
+  @override
+  Future<GroupResult<ChatPoll>> vote(String pollId, List<String> optionIds) => _run('vote', () => _replace(pollId, (p) {
+    if (p.closed) throw StateError('closed');
+    final options = [
+      for (final o in p.options)
+        () {
+          final voters = [...o.voterIds.where((v) => v != _me), if (optionIds.contains(o.id)) _me];
+          return ChatPollOption(id: o.id, label: o.label, voteCount: voters.length, voterIds: voters, voted: optionIds.contains(o.id));
+        }(),
+    ];
+    return _copy(p, options: options, voterCount: {for (final o in options) ...o.voterIds}.length);
+  }));
+
+  @override
+  Future<GroupResult<ChatPoll>> addOption(String pollId, String label) =>
+      _run('addOption', () => _replace(pollId, (p) => _copy(p, options: [...p.options, ChatPollOption(id: _b.nextId('opt'), label: label)])));
+
+  @override
+  Future<GroupResult<ChatPoll>> closePoll(String pollId) => _run('closePoll', () => _replace(pollId, (p) => _copy(p, closed: true)));
+
+  @override
+  Future<GroupResult<void>> deletePoll(String pollId) async => const GroupResult.fail('Kênh khách chưa hỗ trợ xoá bình chọn.');
 }
 
 // ------------------------------------------------------------------ Mặt tiền: Customer Inbox (nhân viên)
@@ -1007,7 +1416,7 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
 
   /// Giống máy chủ: SĐT đã là khách thì không tạo trùng (chưa vào -> link mới; đã vào -> chỉ mở trò chuyện); khách mới do mình phụ trách.
   @override
-  Future<ConnectQuickInvite> quickInvite({String? phone, String? name}) => backend.run('invite.quick', () {
+  Future<ConnectQuickInvite> quickInvite({String? phone, String? name, ConnectCrmLinkInput? crm}) => backend.run(crm == null ? 'invite.quick' : 'invite.quick.crm:${crm.crmCustomerId}', () {
     final p = (phone ?? '').replaceAll(RegExp(r'[\s.\-()]'), '');
     final n = (name ?? '').trim();
     if (p.isEmpty && n.isEmpty) throw StateError('phone or name required');

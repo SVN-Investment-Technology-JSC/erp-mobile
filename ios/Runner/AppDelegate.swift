@@ -586,7 +586,11 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
       value: !conversationId.isEmpty ? conversationId : (callId.isEmpty ? UUID().uuidString : callId)
     )
     let caller = fromName.isEmpty ? "Có người" : fromName
-    update.localizedCallerName = groupName.isEmpty ? caller : "\(caller) · \(groupName)"
+    // Cuộc gọi NHÓM của ERP Connect (`connect.call.incoming` + `group: true`, đợt 23/12): "<người mời> · <tên nhóm | doanh nghiệp>".
+    let connectGroup = (data["type"] as? String) == "connect.call.incoming" && ((data["group"] as? Bool) == true || (data["group"] as? String) == "true")
+    let connectWhere = ((data["conversationTitle"] as? String) ?? "").isEmpty ? ((data["businessName"] as? String) ?? "") : ((data["conversationTitle"] as? String) ?? "")
+    let label = connectGroup && !connectWhere.isEmpty ? connectWhere : groupName
+    update.localizedCallerName = label.isEmpty ? caller : "\(caller) · \(label)"
     update.hasVideo = isVideo
     update.supportsHolding = false
     update.supportsGrouping = false

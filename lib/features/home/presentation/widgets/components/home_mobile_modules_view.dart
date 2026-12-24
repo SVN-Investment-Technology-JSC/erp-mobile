@@ -102,7 +102,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     ConnectInboxAccess.unread.addListener(_onReportCapsChanged);
   }
 
-  /// Mục Khách hàng (SVN Connect, web `/customers`): chỉ hiện khi đủ quyền `connect.inbox.view` VÀ công ty đã bật tính năng.
+  /// Mục Khách hàng (ERP Connect, web `/customers`): chỉ hiện khi đủ quyền `connect.inbox.view` VÀ công ty đã bật tính năng.
   /// Đã biết kết quả (lần trước) thì vẽ ngay; chưa biết thì hỏi máy chủ một lần. Lỗi thì ẩn, không ảnh hưởng mục khác.
   bool _connectVisible = false;
   bool _connectConfigure = false;
@@ -891,7 +891,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
               ],
             ),
 
-            // 8b. KHÁCH HÀNG (SVN Connect): ứng dụng lõi "Khách hàng" (web `/customers`, mã KH) + điểm vào tìm nhanh `?view=`.
+            // 8b. KHÁCH HÀNG (ERP Connect): ứng dụng lõi "Khách hàng" (web `/customers`, mã KH) + điểm vào tìm nhanh `?view=`.
             _buildMenuSection(
               title: 'home.modules.sec_connect'.tr(),
               items: [

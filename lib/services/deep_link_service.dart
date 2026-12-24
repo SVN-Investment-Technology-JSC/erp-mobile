@@ -92,7 +92,7 @@ class DeepLinkService {
 
   /// Tiếp nhận URL đến từ hệ điều hành (Cold Start hoặc Warm Start).
   void handleIncomingLink(String rawLink, {required bool isLoggedIn}) {
-    // Link của kênh khách (SVN Connect) đi riêng, không vào bộ định tuyến ERP.
+    // Link của kênh khách (ERP Connect) đi riêng, không vào bộ định tuyến ERP.
     if (ConnectLinkRouter.handleIncomingLink(rawLink, auth: AuthProvider.instance)) return;
     // Quay về từ kết nối Google Drive (OAuth mở bằng trình duyệt trong app): giữ kết quả; chưa mở màn Google Drive thì mở.
     final gd = GoogleDriveReturn.tryParse(rawLink);
