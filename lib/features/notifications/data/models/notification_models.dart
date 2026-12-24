@@ -67,7 +67,13 @@ enum NotificationModule {
   calendar,
   mail,
   social,
-  chat;
+  chat,
+
+  /// Kinh doanh (CRM). Trước đây gộp vào [hrm].
+  crm,
+
+  /// Ứng dụng di động (cập nhật app...). Trước đây gộp vào [hrm].
+  app;
 
   static NotificationModule fromString(String? val) {
     switch (val?.toLowerCase()) {
@@ -94,6 +100,10 @@ enum NotificationModule {
         return NotificationModule.social;
       case 'chat':
         return NotificationModule.chat;
+      case 'crm':
+        return NotificationModule.crm;
+      case 'app':
+        return NotificationModule.app;
       case 'hrm':
       default:
         return NotificationModule.hrm;
@@ -126,6 +136,10 @@ enum NotificationModule {
         return 'Mạng nội bộ';
       case NotificationModule.chat:
         return 'Trò chuyện';
+      case NotificationModule.crm:
+        return 'Kinh doanh';
+      case NotificationModule.app:
+        return 'Ứng dụng di động';
     }
   }
 
@@ -155,6 +169,10 @@ enum NotificationModule {
         return LucideIcons.messagesSquare;
       case NotificationModule.chat:
         return LucideIcons.messageCircle;
+      case NotificationModule.crm:
+        return LucideIcons.handshake;
+      case NotificationModule.app:
+        return LucideIcons.smartphone;
     }
   }
 
@@ -185,6 +203,10 @@ enum NotificationModule {
         return MobileIconSlots.notificationSocial;
       case NotificationModule.chat:
         return MobileIconSlots.moduleChat;
+      case NotificationModule.crm:
+        return MobileIconSlots.notificationCrm;
+      case NotificationModule.app:
+        return MobileIconSlots.notificationApp;
     }
   }
 
@@ -214,6 +236,9 @@ enum NotificationModule {
         return const Color(0xFFEC4899);
       case NotificationModule.chat:
         return WebPalette.info500;
+      case NotificationModule.crm:
+      case NotificationModule.app:
+        return WebPalette.neutral700;
     }
   }
 }

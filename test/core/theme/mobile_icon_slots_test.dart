@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/notifications/data/models/notification_models.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
@@ -39,6 +42,18 @@ Map<String, Object?> _manifest(String hash, List<String> slots) => {
           },
       },
     };
+
+/// Phiên chỉ có tài khoản KHÁCH (ERP Connect).
+class _CustomerOnlyAuth extends AuthProvider {
+  @override
+  Future<void> init() async {}
+
+  @override
+  bool get isLoggedIn => false;
+
+  @override
+  bool get isCustomerSession => true;
+}
 
 int _hashSeq = 0;
 void _assign(List<String> slots) => BrandSlotService.instance.debugUseManifest(_manifest('h${_hashSeq++}', slots));
@@ -150,6 +165,68 @@ void main() {
       await tester.pump();
       expect(find.byType(SvgPicture), findsOneWidget);
     });
+  });
+
+  group('tải manifest', () {
+    test('máy chỉ có phiên KHÁCH vẫn tải manifest (đọc công khai), không qua máy khách API ERP (bị chặn ở phiên khách)', () async {
+      final previous = AuthProvider.instance;
+      _CustomerOnlyAuth();
+      addTearDown(() => AuthProvider.instance = previous);
+      final service = BrandSlotService.forTest();
+      var calls = 0;
+      service.fetcher = (etag) async {
+        calls++;
+        return (200, _manifest('hc', const [MobileIconSlots.connectPortalCall]), '"hc"');
+      };
+      await service.refresh(force: true);
+      expect(calls, 1);
+      expect(service.svgFor(MobileIconSlots.connectPortalCall), isNotNull);
+      final client = service.debugClientForCurrentSession();
+      expect(client.options.baseUrl, AuthProvider.authBaseUrl, reason: 'manifest chung toàn nền tảng, lấy ở máy chủ ERP');
+      expect(client.interceptors.whereType<InterceptorsWrapper>(), isEmpty, reason: 'không kèm cookie / lớp chặn của API ERP');
+    });
+  });
+
+  group('BrandSlotIcon.lucide không truyền size', () {
+    tearDown(() => _assign(const []));
+
+    testWidgets('lấy cỡ icon của theme như Icon (nút, chip…), cả khi web đã gán icon', (tester) async {
+      _assign(const []);
+      Widget host(Widget child) => MaterialApp(home: Scaffold(body: Center(child: IconTheme(data: const IconThemeData(size: 18), child: child))));
+      await tester.pumpWidget(host(BrandSlotIcon.lucide(MobileIconSlots.chatComposerSend, LucideIcons.send)));
+      expect(tester.getSize(find.byIcon(LucideIcons.send)), const Size(18, 18));
+      _assign(const [MobileIconSlots.chatComposerSend]);
+      await tester.pump();
+      expect(tester.getSize(find.byType(SvgPicture)), const Size(18, 18));
+    });
+  });
+
+  test('tên icon Connect: sự kiện nhóm / RSVP / thẻ khác có vị trí riêng', () {
+    expect(connectNamedSlot('package'), MobileIconSlots.connectCardOrder);
+    expect(connectNamedSlot('paperclip'), MobileIconSlots.connectCardOther);
+    expect(connectCardSlotByName('paperclip'), MobileIconSlots.connectCardOther);
+    expect(connectNamedSlot('cake'), MobileIconSlots.connectGroupEventBirthday);
+    expect(connectNamedSlot('handshake'), MobileIconSlots.connectGroupEventMeetup);
+    expect(connectNamedSlot('utensils'), MobileIconSlots.connectGroupEventParty);
+    expect(connectNamedSlot('plane'), MobileIconSlots.connectGroupEventTravel);
+    expect(connectNamedSlot('calendar'), MobileIconSlots.connectGroupEventOther);
+    expect(connectNamedSlot('thumbs-up'), MobileIconSlots.connectGroupRsvpYes);
+    expect(connectNamedSlot('help-circle'), MobileIconSlots.connectGroupRsvpMaybe);
+    expect(connectNamedSlot('thumbs-down'), MobileIconSlots.connectGroupRsvpNo);
+    expect(connectNamedSlot('party-popper'), isNull);
+    expect(connectNamedSlot(null), isNull);
+  });
+
+  test('nhóm thông báo Kinh doanh (crm) và Ứng dụng di động (app) như web, không còn gộp vào Nhân sự', () {
+    expect(NotificationModule.fromString('crm'), NotificationModule.crm);
+    expect(NotificationModule.crm.slot, MobileIconSlots.notificationCrm);
+    expect(NotificationModule.crm.icon, LucideIcons.handshake);
+    expect(NotificationModule.crm.displayName, 'Kinh doanh');
+    expect(NotificationModule.fromString('app'), NotificationModule.app);
+    expect(NotificationModule.app.slot, MobileIconSlots.notificationApp);
+    expect(NotificationModule.app.icon, LucideIcons.smartphone);
+    expect(NotificationModule.app.displayName, 'Ứng dụng di động');
+    expect(NotificationModule.fromString('la'), NotificationModule.hrm);
   });
 
   group('tab Khách hàng của khung Chat (mục Khách hàng ở màn hình chính đã bỏ)', () {

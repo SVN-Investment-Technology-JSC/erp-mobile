@@ -57,7 +57,8 @@ IconData? connectIconByName(String? name) {
 
 /// Vị trí icon web gán được (`MobileIconSlots`, nhóm ERP Connect) của thẻ nghiệp vụ theo TÊN icon kebab (cùng tên với `ConnectErpCard.icon`
 /// của web): package = đơn hàng, file-text = hợp đồng, receipt = đợt thanh toán, wrench = bảo hành, gift = khuyến mãi, bar-chart-3 = công
-/// nợ, folder = dự án, check-circle = công việc, headphones = sự cố. Tên khác (sự kiện nhóm, RSVP…) không có vị trí.
+/// nợ, folder = dự án, check-circle = công việc, headphones = sự cố, paperclip = thẻ khác (mặc định khi máy chủ không gửi tên). Tên sự kiện
+/// nhóm / RSVP không phải thẻ: xem [connectNamedSlot].
 String? connectCardSlotByName(String? name) => switch (name) {
   'package' => MobileIconSlots.connectCardOrder,
   'file-text' => MobileIconSlots.connectCardContract,
@@ -68,14 +69,31 @@ String? connectCardSlotByName(String? name) => switch (name) {
   'folder' => MobileIconSlots.connectCardProject,
   'check-circle' => MobileIconSlots.connectCardTask,
   'headphones' => MobileIconSlots.connectCardIncident,
+  'paperclip' => MobileIconSlots.connectCardOther,
   _ => null,
 };
 
-/// Icon theo TÊN (thẻ nghiệp vụ có vị trí icon web thì đổi theo icon web đã gán); null khi không nhận ra tên.
+/// Vị trí icon của mọi tên icon Connect: thẻ nghiệp vụ ([connectCardSlotByName]), loại sự kiện nhóm (sinh nhật, gặp mặt, tiệc, du lịch,
+/// khác) và lựa chọn RSVP (tham gia / có thể / không). null khi tên không có vị trí.
+String? connectNamedSlot(String? name) =>
+    connectCardSlotByName(name) ??
+    switch (name) {
+      'cake' => MobileIconSlots.connectGroupEventBirthday,
+      'handshake' => MobileIconSlots.connectGroupEventMeetup,
+      'utensils' => MobileIconSlots.connectGroupEventParty,
+      'plane' => MobileIconSlots.connectGroupEventTravel,
+      'calendar' => MobileIconSlots.connectGroupEventOther,
+      'thumbs-up' => MobileIconSlots.connectGroupRsvpYes,
+      'help-circle' => MobileIconSlots.connectGroupRsvpMaybe,
+      'thumbs-down' => MobileIconSlots.connectGroupRsvpNo,
+      _ => null,
+    };
+
+/// Icon theo TÊN (tên có vị trí icon web thì đổi theo icon web đã gán); null khi không nhận ra tên.
 Widget? connectNamedIcon(String? name, {double size = 16, Color? color, Key? key}) {
   final icon = connectIconByName(name);
   if (icon == null) return null;
-  return BrandSlotIcon.lucide(connectCardSlotByName(name), icon, key: key, size: size, color: color);
+  return BrandSlotIcon.lucide(connectNamedSlot(name), icon, key: key, size: size, color: color);
 }
 
 /// Tiền tố "icon + khoảng trắng" để chèn vào `Text.rich`/`TextSpan`: trả danh sách span rỗng
@@ -84,7 +102,7 @@ List<InlineSpan> connectIconPrefixSpans(String? name, {double size = 15, Color? 
   final icon = connectIconByName(name);
   if (icon == null) return const [];
   return [
-    WidgetSpan(alignment: PlaceholderAlignment.middle, child: BrandSlotIcon.lucide(connectCardSlotByName(name), icon, size: size, color: color)),
+    WidgetSpan(alignment: PlaceholderAlignment.middle, child: BrandSlotIcon.lucide(connectNamedSlot(name), icon, size: size, color: color)),
     const TextSpan(text: ' '),
   ];
 }
