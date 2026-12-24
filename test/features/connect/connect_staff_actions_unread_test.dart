@@ -166,8 +166,7 @@ void main() {
       expect(readsBefore, greaterThan(0), reason: 'mở khung chat thì đánh dấu đã đọc');
 
       // Mở màn Thông tin khách đè lên rồi khách nhắn: không đánh dấu đã đọc.
-      await tester.tap(find.byKey(const Key('inboxDetailButton')));
-      await settle(tester, frames: 12);
+      await tapChatTool(tester, 'chatTools-info', frames: 12);
       expect(find.byType(ConnectInboxDetail), findsOneWidget);
       backend.append('demo', 'conv-direct', 'cust-1', 'Anh ơi');
       await settle(tester, frames: 30);
@@ -189,8 +188,10 @@ void main() {
       await tester.tap(find.byKey(const Key('go')));
       await settle(tester, frames: 12);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const Key('staffActionsButton')));
-      await settle(tester, frames: 10);
+      // Thanh đầu chỉ còn tên + Gọi + Video + "⋯"; hàng trạng thái chỉ còn Xong: "Phụ trách & chia sẻ" ở "⋯".
+      expect(find.byKey(const Key('staffActionsButton')), findsNothing);
+      expect(find.byKey(const Key('inboxDetailButton')), findsNothing);
+      await tapChatTool(tester, 'chatTools-staffActions');
       expect(find.byKey(const Key('staffActionsSheet')), findsOneWidget);
       expect(find.byKey(const Key('staffActionsOwner')), findsOneWidget);
       for (final a in ['share', 'assign', 'createGroup', 'reentry', 'info']) {

@@ -52,6 +52,8 @@ class _CallHeaderButtonsState extends State<CallHeaderButtons> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(LucideIcons.phone, size: 21),
                   color: color,
                   disabledColor: WebPalette.neutral300,
@@ -59,6 +61,8 @@ class _CallHeaderButtonsState extends State<CallHeaderButtons> {
                   onPressed: busy || tooMany ? null : () => start(CallMedia.audio),
                 ),
                 IconButton(
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(LucideIcons.video, size: 23),
                   color: color,
                   disabledColor: WebPalette.neutral300,

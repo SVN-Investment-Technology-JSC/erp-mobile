@@ -240,6 +240,12 @@ Future<void> _openMenu(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// Nút "⋯" của ô soạn tin (bỏ nút "⋯" ở thanh đầu khung chat).
+Finder composerMoreButton() => find.byElementPredicate((e) {
+  final w = e.widget;
+  return w is IconButton && w.icon is Icon && (w.icon as Icon).icon == LucideIcons.ellipsis && e.findAncestorWidgetOfExactType<AppBar>() == null;
+});
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -399,16 +405,21 @@ void main() {
     expect(find.text('Chào cả nhà'), findsOneWidget);
   });
 
-  testWidgets('header: work chat has search + reminders but no info button; internal chat has info', (tester) async {
+  testWidgets('header: chỉ tên + (Gọi/Video) + "⋯"; work chat: Tìm + Nhắc hẹn trong "⋯", không Thông tin; chat nội bộ: có Thông tin', (tester) async {
     final work = _FakeBackend(work: true, messages: _thread());
     await _pump(tester, work);
-    expect(find.byIcon(LucideIcons.search), findsOneWidget);
-    expect(find.byIcon(LucideIcons.alarmClock), findsOneWidget);
+    expect(find.byIcon(LucideIcons.search), findsNothing, reason: 'Tìm nằm trong ⋯');
+    expect(find.byIcon(LucideIcons.alarmClock), findsNothing);
     expect(find.byIcon(LucideIcons.info), findsNothing);
-    // Ảnh / tệp / danh thiếp gom vào một nút ba chấm; mở menu: chat công việc không có mục Hình ảnh.
-    // (Nút ba chấm của từng tin cũng là LucideIcons.ellipsis: chỉ tìm nút của ô soạn tin.)
-    final composerMore = find.widgetWithIcon(IconButton, LucideIcons.ellipsis);
-    expect(composerMore, findsOneWidget);
+    await tester.tap(find.byKey(const Key('chatToolsMenu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chatToolsSearch')), findsOneWidget);
+    expect(find.byKey(const Key('chatToolsReminders')), findsOneWidget);
+    expect(find.byKey(const Key('chatToolsInfo')), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    // Ảnh / tệp / danh thiếp gom vào một nút ba chấm của ô soạn tin (không tính nút ⋯ của thanh đầu).
+    final composerMore = composerMoreButton();
     await tester.tap(composerMore);
     await tester.pumpAndSettle();
     expect(find.text('Tệp'), findsOneWidget);
@@ -419,8 +430,12 @@ void main() {
 
     final core = _FakeBackend(messages: _thread());
     await _pump(tester, core);
-    expect(find.byIcon(LucideIcons.info), findsOneWidget);
-    await tester.tap(find.widgetWithIcon(IconButton, LucideIcons.ellipsis));
+    await tester.tap(find.byKey(const Key('chatToolsMenu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chatToolsInfo')), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(composerMoreButton());
     await tester.pumpAndSettle();
     expect(find.text('Ảnh, video'), findsOneWidget);
     expect(find.text('Tệp'), findsOneWidget);
