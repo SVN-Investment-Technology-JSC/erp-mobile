@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../data/api/connect_http.dart';
 import '../../data/connect_work_api.dart';
 import '../../domain/connect_work.dart';
+import '../connect_icon_names.dart';
 import 'connect_work_style.dart';
 import 'connect_work_thread.dart' show openConnectWorkLink;
 
@@ -99,7 +100,7 @@ Future<ConnectWorkKind?> showConnectWorkChooser(BuildContext context, {required 
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                 decoration: BoxDecoration(border: k == allowed.last ? null : const Border(bottom: BorderSide(color: ConnectWorkStyle.line))),
                 child: Row(children: [
-                  SizedBox(width: 26, child: Text(workKindInfo(k).icon, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17))),
+                  SizedBox(width: 26, child: Icon(connectIconByName(workKindInfo(k).icon), size: 18)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -851,7 +852,13 @@ class _ConnectWorkFormScreenState extends State<ConnectWorkFormScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: ConnectWorkStyle.chipBackground(link.kind), borderRadius: BorderRadius.circular(10), border: Border.all(color: ConnectWorkStyle.chipOutline(link.kind))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${link.icon} ${link.code != null ? '${link.code} ' : ''}${link.title}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ConnectWorkStyle.ink)),
+            Text.rich(
+              TextSpan(children: [
+                ...connectIconPrefixSpans(link.icon, size: 15, color: ConnectWorkStyle.ink),
+                TextSpan(text: '${link.code != null ? '${link.code} ' : ''}${link.title}'),
+              ]),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ConnectWorkStyle.ink),
+            ),
             if (workLinkSubtitle(link).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(workLinkSubtitle(link), style: const TextStyle(fontSize: 13, color: ConnectWorkStyle.muted))),
           ]),
         ),

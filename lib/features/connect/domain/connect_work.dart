@@ -34,12 +34,12 @@ class ConnectWorkKindInfo {
 
 /// Đúng chữ của web `CONNECT_WORK_KIND_INFO` (mẫu không dịch các nhãn này: "Task – giao việc"…).
 const Map<ConnectWorkKind, ConnectWorkKindInfo> connectWorkKindInfo = {
-  ConnectWorkKind.task: ConnectWorkKindInfo(kind: ConnectWorkKind.task, icon: '✅', label: 'Task – giao việc', chip: 'Task', formTitle: 'Giao việc từ tin nhắn'),
-  ConnectWorkKind.project: ConnectWorkKindInfo(kind: ConnectWorkKind.project, icon: '📁', label: 'Project – dự án', chip: 'Project', formTitle: 'Tạo dự án từ tin nhắn'),
-  ConnectWorkKind.contract: ConnectWorkKindInfo(kind: ConnectWorkKind.contract, icon: '📄', label: 'Contract – hợp đồng', chip: 'Contract', formTitle: 'Lập hợp đồng từ tin nhắn'),
-  ConnectWorkKind.invoice: ConnectWorkKindInfo(kind: ConnectWorkKind.invoice, icon: '🧾', label: 'Invoice – hoá đơn', chip: 'Invoice', formTitle: 'Gửi hoá đơn (đợt thanh toán)'),
-  ConnectWorkKind.maintenance: ConnectWorkKindInfo(kind: ConnectWorkKind.maintenance, icon: '🛠', label: 'Maintenance – sự cố / bảo trì', chip: 'Maint.', formTitle: 'Phiếu sự cố mới'),
-  ConnectWorkKind.support: ConnectWorkKindInfo(kind: ConnectWorkKind.support, icon: '🎧', label: 'Customer Support – yêu cầu hỗ trợ', chip: 'Support', formTitle: 'Yêu cầu hỗ trợ mới'),
+  ConnectWorkKind.task: ConnectWorkKindInfo(kind: ConnectWorkKind.task, icon: 'check-circle', label: 'Task – giao việc', chip: 'Task', formTitle: 'Giao việc từ tin nhắn'),
+  ConnectWorkKind.project: ConnectWorkKindInfo(kind: ConnectWorkKind.project, icon: 'folder', label: 'Project – dự án', chip: 'Project', formTitle: 'Tạo dự án từ tin nhắn'),
+  ConnectWorkKind.contract: ConnectWorkKindInfo(kind: ConnectWorkKind.contract, icon: 'file-text', label: 'Contract – hợp đồng', chip: 'Contract', formTitle: 'Lập hợp đồng từ tin nhắn'),
+  ConnectWorkKind.invoice: ConnectWorkKindInfo(kind: ConnectWorkKind.invoice, icon: 'receipt', label: 'Invoice – hoá đơn', chip: 'Invoice', formTitle: 'Gửi hoá đơn (đợt thanh toán)'),
+  ConnectWorkKind.maintenance: ConnectWorkKindInfo(kind: ConnectWorkKind.maintenance, icon: 'wrench', label: 'Maintenance – sự cố / bảo trì', chip: 'Maint.', formTitle: 'Phiếu sự cố mới'),
+  ConnectWorkKind.support: ConnectWorkKindInfo(kind: ConnectWorkKind.support, icon: 'headphones', label: 'Customer Support – yêu cầu hỗ trợ', chip: 'Support', formTitle: 'Yêu cầu hỗ trợ mới'),
 };
 
 ConnectWorkKindInfo workKindInfo(ConnectWorkKind k) => connectWorkKindInfo[k]!;
@@ -658,10 +658,10 @@ List<ConnectWorkLinkView> sortHubRows(Iterable<ConnectWorkLinkView> items) {
 }
 
 /// Số bản ghi theo loại ở mục "Hồ sơ ERP" (mẫu màn 7): sự cố và hỗ trợ ghi là "Ticket" như web.
+/// Chỉ trả phần CHỮ ("Ticket: 1"); icon do nơi vẽ tự lấy qua [workKindInfo]`(kind).icon` + `connectIconByName`.
 String workCountLabel(ConnectWorkKind kind, int n) {
-  final info = workKindInfo(kind);
-  final name = connectTicketKinds.contains(kind) ? 'Ticket' : info.chip;
-  return '${info.icon} $name: $n';
+  final name = connectTicketKinds.contains(kind) ? 'Ticket' : workKindInfo(kind).chip;
+  return '$name: $n';
 }
 
 // --------------------------------------------------------- Phiếu sự cố trong chat (giai đoạn, SLA)

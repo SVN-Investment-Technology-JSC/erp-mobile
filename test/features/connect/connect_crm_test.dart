@@ -27,7 +27,7 @@ Map<String, dynamic> _cardJson({List<Map<String, dynamic>> actions = const [], M
   'recordId': 't1',
   'code': 'INV-2210',
   'title': 'Hoá đơn VAT',
-  'icon': '🧾',
+  'icon': 'receipt',
   'lines': ['45.600.000đ', 'Sau giao'],
   'status': {'label': 'Chờ xác nhận', 'tone': 'warning'},
   'progressPercent': null,

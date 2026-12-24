@@ -98,7 +98,7 @@ void main() {
         'contribution': {'count': 12, 'total': 32, 'mine': true},
         'createdBy': {'kind': 'customer', 'id': 'h', 'name': 'Nguyễn Hùng'},
       });
-      expect(e.icon, '🎂');
+      expect(e.icon, 'cake');
       expect(e.nextDay, '2027-03-15');
       expect(ConnectGroupEventView.dayOf(e.nextDay), '15/03');
       expect(e.reminderLabel, 'trước 3 ngày');

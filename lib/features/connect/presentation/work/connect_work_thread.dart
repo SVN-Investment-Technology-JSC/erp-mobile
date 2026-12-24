@@ -10,6 +10,7 @@ import '../../data/connect_chat_mapper.dart';
 import '../../data/connect_work_api.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_work.dart';
+import '../connect_icon_names.dart';
 import '../chat/connect_chat_thread_backend.dart';
 import 'connect_work_flow.dart';
 import 'connect_work_style.dart';
@@ -237,7 +238,14 @@ class ConnectWorkSuggestChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: ConnectWorkStyle.suggestBorder),
           ),
-          child: Text('⚡ Biến thành ${info.icon} ${info.chip}?', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ConnectWorkStyle.suggestInk)),
+          child: Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: '⚡ Biến thành '),
+              ...connectIconPrefixSpans(info.icon, size: 13, color: ConnectWorkStyle.suggestInk),
+              TextSpan(text: '${info.chip}?'),
+            ]),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ConnectWorkStyle.suggestInk),
+          ),
         ),
       ),
     );
@@ -276,7 +284,7 @@ class ConnectWorkLinkChips extends StatelessWidget {
                 ),
                 child: Text.rich(
                   TextSpan(children: [
-                    TextSpan(text: '${link.icon} '),
+                    ...connectIconPrefixSpans(link.icon, size: 13, color: ConnectWorkStyle.chipText(link.kind)),
                     TextSpan(text: link.code ?? workKindInfo(link.kind).chip, style: const TextStyle(fontWeight: FontWeight.w700)),
                     if (workLinkSubtitle(link).isNotEmpty) TextSpan(text: ' ${workLinkSubtitle(link)}'),
                   ]),

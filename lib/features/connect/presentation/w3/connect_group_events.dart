@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
+import '../connect_icon_names.dart';
 import 'connect_w3_look.dart';
 
 /// Nội dung thẻ sự kiện (màn 22): tên, "📅 24/02 · 🕗 Buổi sáng (8:30)", "📍 …", "Tạo bởi Hùng · ⏰ Nhắc trước 1 ngày", RSVP "👍 Tham gia 18 · 🤔 Có thể 5 · 👎 Không 3"
@@ -35,7 +36,13 @@ class ConnectGroupEventCardView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text.rich(TextSpan(children: [
-            TextSpan(text: '${e.icon} ${e.title}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            TextSpan(
+              style: const TextStyle(fontWeight: FontWeight.w700),
+              children: [
+                ...connectIconPrefixSpans(e.icon, size: 15),
+                TextSpan(text: e.title),
+              ],
+            ),
             if (pink) TextSpan(text: ' · $day'),
             if (e.isCancelled) TextSpan(text: ' (đã huỷ)', style: l.mutedStyle),
           ])),
@@ -52,9 +59,19 @@ class ConnectGroupEventCardView extends StatelessWidget {
             Text.rich(
               key: const Key('eventRsvpCounts'),
               TextSpan(children: [
-                TextSpan(text: '${connectRsvpLabels['yes']!.icon} ${connectRsvpLabels['yes']!.label} ${e.rsvpYes}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                TextSpan(text: ' · ${connectRsvpLabels['maybe']!.icon} ${connectRsvpLabels['maybe']!.label} ${e.rsvpMaybe}'),
-                TextSpan(text: ' · ${connectRsvpLabels['no']!.icon} ${connectRsvpLabels['no']!.label} ${e.rsvpNo}'),
+                TextSpan(
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  children: [
+                    ...connectIconPrefixSpans(connectRsvpLabels['yes']!.icon, size: 15),
+                    TextSpan(text: '${connectRsvpLabels['yes']!.label} ${e.rsvpYes}'),
+                  ],
+                ),
+                const TextSpan(text: ' · '),
+                ...connectIconPrefixSpans(connectRsvpLabels['maybe']!.icon, size: 15),
+                TextSpan(text: '${connectRsvpLabels['maybe']!.label} ${e.rsvpMaybe}'),
+                const TextSpan(text: ' · '),
+                ...connectIconPrefixSpans(connectRsvpLabels['no']!.icon, size: 15),
+                TextSpan(text: '${connectRsvpLabels['no']!.label} ${e.rsvpNo}'),
               ]),
             ),
             if (onRsvp != null)
@@ -291,7 +308,13 @@ class _ConnectGroupEventFormScreenState extends State<ConnectGroupEventFormScree
             for (final t in connectGroupEventTypes)
               ChoiceChip(
                 key: Key('eventType_$t'),
-                label: Text('${connectGroupEventTypeLabels[t]!.icon} ${connectGroupEventTypeLabels[t]!.label}', style: TextStyle(fontSize: 12.5, color: _type == t ? W3Look.tagBlueText : W3Look.tagGreenText)),
+                label: Text.rich(
+                  TextSpan(children: [
+                    ...connectIconPrefixSpans(connectGroupEventTypeLabels[t]!.icon, size: 13, color: _type == t ? W3Look.tagBlueText : W3Look.tagGreenText),
+                    TextSpan(text: connectGroupEventTypeLabels[t]!.label),
+                  ]),
+                  style: TextStyle(fontSize: 12.5, color: _type == t ? W3Look.tagBlueText : W3Look.tagGreenText),
+                ),
                 selected: _type == t,
                 showCheckmark: false,
                 selectedColor: W3Look.tagBlueBg,

@@ -109,8 +109,8 @@ void main() {
     test('Hub: "!" khi khẩn cấp/quá hạn chưa xong, lên đầu; dòng phụ "Đang xử lý · Dũng"; đếm theo loại', () {
       final page = ConnectWorkLinkPage.fromJson({
         'items': [
-          {'id': 'l1', 'kind': 'task', 'icon': '✅', 'recordId': 'r1', 'code': 'TASK-771', 'title': 'Gửi báo giá', 'conversationId': 'c1', 'createdAt': '2026-12-23T03:00:00Z', 'urgent': false, 'overdue': false, 'done': false},
-          {'id': 'l2', 'kind': 'maintenance', 'icon': '🛠', 'recordId': 'r2', 'code': 'MT-0381', 'title': 'Máy ép #3', 'statusLabel': 'Đang xử lý', 'ownerName': 'Dũng', 'conversationId': 'c1', 'messageId': 'm1', 'ticketConversationId': 't1', 'createdAt': '2026-12-23T01:00:00Z', 'urgent': true, 'done': false},
+          {'id': 'l1', 'kind': 'task', 'icon': 'check-circle', 'recordId': 'r1', 'code': 'TASK-771', 'title': 'Gửi báo giá', 'conversationId': 'c1', 'createdAt': '2026-12-23T03:00:00Z', 'urgent': false, 'overdue': false, 'done': false},
+          {'id': 'l2', 'kind': 'maintenance', 'icon': 'wrench', 'recordId': 'r2', 'code': 'MT-0381', 'title': 'Máy ép #3', 'statusLabel': 'Đang xử lý', 'ownerName': 'Dũng', 'conversationId': 'c1', 'messageId': 'm1', 'ticketConversationId': 't1', 'createdAt': '2026-12-23T01:00:00Z', 'urgent': true, 'done': false},
           {'id': 'l3', 'kind': 'support', 'recordId': 'r3', 'title': 'Hỏi bảo hành', 'conversationId': 'c1', 'createdAt': '2026-12-23T02:00:00Z', 'overdue': true, 'done': true},
         ],
         'counts': {'task': 4, 'maintenance': 2, 'support': 5},
@@ -125,9 +125,9 @@ void main() {
       expect(workLinkNeedsAttention(rows.first), isTrue);
       expect(workLinkNeedsAttention(page.items[2]), isFalse, reason: 'đã xong thì không "!"');
       expect(workLinkSubtitle(rows.first), 'Đang xử lý · Dũng');
-      expect(page.items[2].icon, '🎧', reason: 'thiếu icon thì theo loại');
-      expect(workCountLabel(ConnectWorkKind.maintenance, 1), '🛠 Ticket: 1');
-      expect(workCountLabel(ConnectWorkKind.task, 2), '✅ Task: 2');
+      expect(page.items[2].icon, 'headphones', reason: 'thiếu icon thì theo loại');
+      expect(workCountLabel(ConnectWorkKind.maintenance, 1), 'Ticket: 1');
+      expect(workCountLabel(ConnectWorkKind.task, 2), 'Task: 2');
     });
   });
 

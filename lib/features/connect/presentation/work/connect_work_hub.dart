@@ -7,6 +7,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/connect_work_api.dart';
 import '../../domain/connect_work.dart';
+import '../connect_icon_names.dart';
 import 'connect_work_flow.dart' show connectWorkError;
 import 'connect_work_style.dart';
 
@@ -209,7 +210,7 @@ class _ConnectWorkHubScreenState extends State<ConnectWorkHubScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: WebPalette.neutral100Xeef0f3))),
         child: Row(children: [
-          SizedBox(width: 26, child: Text(link.icon, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17))),
+          SizedBox(width: 26, child: Icon(connectIconByName(link.icon), size: 18)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
