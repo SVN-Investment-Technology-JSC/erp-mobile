@@ -17,8 +17,10 @@ import '../../../connect/presentation/shell/customer_shell.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../data/login_theme.dart';
 import '../../data/services/login_theme_service.dart';
+import '../../data/services/password_recovery_api.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/login_theme_widgets.dart';
+import 'forgot_password_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn đăng nhập DUY NHẤT của app, giao diện giống trang `/login` của web và theo cùng cấu hình giao diện đăng nhập của nền tảng
@@ -44,7 +46,9 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
   final _formKey = GlobalKey<FormState>();
   bool _obscurePassword = true;
   bool _rememberMe = true;
+  /// Ghi chú "Quên mật khẩu?" của khách (số điện thoại). Nhân viên mở thẳng màn quên mật khẩu.
   bool _showForgot = false;
+  bool _wasPhone = false;
   // Lối khách (số điện thoại): trạng thái riêng, hiện ở cùng ô lỗi với đăng nhập nhân viên.
   bool _customerBusy = false;
   String? _customerError;
@@ -64,13 +68,42 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
     super.initState();
     _themeService.load();
     _loadSavedCredentials();
-    // Ghi chú "Quên mật khẩu?" khác nhau cho nhân viên / khách: đổi theo ô tên đăng nhập khi ghi chú đang mở.
+    // "Quên mật khẩu?" khác nhau cho nhân viên / khách: đổi theo ô tên đăng nhập.
     _emailController.addListener(_onIdentifier);
   }
 
   void _onIdentifier() {
-    if (_showForgot && mounted) setState(() {});
+    final phone = _identifierIsPhone;
+    if (phone == _wasPhone || !mounted) return;
+    setState(() {
+      _wasPhone = phone;
+      if (!phone) _showForgot = false;
+    });
   }
+
+  /// Khách (số điện thoại): bật/tắt ghi chú như cũ. Nhân viên: màn quên mật khẩu (mã gửi tới email cá nhân đã xác nhận);
+  /// xong thì điền sẵn email vừa dùng.
+  Future<void> _openForgot() async {
+    if (_identifierIsPhone) {
+      setState(() => _showForgot = !_showForgot);
+      return;
+    }
+    final typed = _emailController.text.trim();
+    context.read<AuthProvider>().clearError();
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialEmail: typed.contains('@') ? typed : '')),
+    );
+    if (!mounted) return;
+    setState(() {
+      if (email != null && email.isNotEmpty) {
+        _emailController.text = email;
+        _passwordController.clear();
+      }
+    });
+  }
+
+  /// Máy chủ cũ chưa có quên mật khẩu (404 ở lần thử trước): ẩn lối của nhân viên, khách vẫn có ghi chú.
+  bool get _forgotVisible => _identifierIsPhone || !PasswordRecoveryApi.forgotUnsupported;
 
   Future<void> _loadSavedCredentials() async {
     try {
@@ -300,21 +333,18 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
               spacing: 16,
               children: [
                 _buildRememberMe(t),
-                LoginLink(
-                  key: const Key('login.forgot'),
-                  theme: t,
-                  label: 'login.form.forgot'.tr(),
-                  onTap: () => setState(() => _showForgot = !_showForgot),
-                ),
+                if (_forgotVisible)
+                  LoginLink(
+                    key: const Key('login.forgot'),
+                    theme: t,
+                    label: 'login.form.forgot'.tr(),
+                    onTap: _openForgot,
+                  ),
               ],
             ),
-            if (_showForgot) ...[
+            if (_showForgot && _identifierIsPhone) ...[
               const SizedBox(height: 4),
-              LoginNote(
-                key: const Key('login.forgot_note'),
-                theme: t,
-                text: (_identifierIsPhone ? 'connect.login.forgot_password' : 'login.form.forgot_note').tr(),
-              ),
+              LoginNote(key: const Key('login.forgot_note'), theme: t, text: 'connect.login.forgot_password'.tr()),
             ],
             if ((_customerError ?? authProvider.errorMessage) != null) ...[
               const SizedBox(height: 16),
@@ -333,7 +363,8 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
               busy: authProvider.isLoading || _customerBusy,
               onPressed: _handleLogin,
             ),
-            LoginCardFooter(theme: t, text: loginThemeText(t.texts.footer, d.footer, 'login.theme.footer')),
+            // Dòng cuối mặc định ("Liên hệ quản trị viên…") đã bỏ; chỉ hiện khi Super admin đặt chữ riêng.
+            if (t.texts.footer.trim().isNotEmpty && t.texts.footer != d.footer) LoginCardFooter(theme: t, text: t.texts.footer),
             // Khách LẦN ĐẦU (chưa có mật khẩu): nhận lời mời bằng QR / link (hoặc QR từ máy khác). Không phải ô đăng nhập thứ hai:
             // khách đã đặt mật khẩu đăng nhập ngay ở ô trên bằng số điện thoại.
             if (_customerChannel) ...[

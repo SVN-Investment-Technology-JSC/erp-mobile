@@ -150,7 +150,6 @@ abstract final class WebPalette {
   static const danger800X7f1d1d = EpColor(0xFF7F1D1D, EpFamily.danger, 800);
   static const neutral50 = EpColor(0xFFF8FAFC, EpFamily.neutral, 50);
   static const neutral50Xf3f8ff = EpColor(0xFFF3F8FF, EpFamily.neutral, 50);
-  static const neutral50Xf5f9ff = EpColor(0xFFF5F9FF, EpFamily.neutral, 50);
   static const neutral50Xf9fafb = EpColor(0xFFF9FAFB, EpFamily.neutral, 50);
   static const neutral50Xfaf5ff = EpColor(0xFFFAF5FF, EpFamily.neutral, 50);
   static const neutral50Xfafafa = EpColor(0xFFFAFAFA, EpFamily.neutral, 50);
