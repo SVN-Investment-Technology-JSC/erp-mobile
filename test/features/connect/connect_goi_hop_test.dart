@@ -405,7 +405,10 @@ void main() {
       expect(f.controller.prefs.speakerOn, !before, reason: 'đổi loa thật của điện thoại');
       expect(f.room.speakerCalls.last, !before);
       final container = tester.widget<Container>(find.byKey(const Key('connectCustomerCallView')));
-      expect(container.color, const Color(0xFF0F2A5C));
+      expect(container.color!.toARGB32(), 0xFF1B1E24, reason: 'màn gọi của khách: nền tối trung tính (kiểu ERP)');
+      final pill = tester.widgetList<Container>(find.descendant(of: find.byKey(const Key('connectCallSpeaker')), matching: find.byType(Container))).firstWhere((x) => x.decoration is BoxDecoration && (x.decoration as BoxDecoration).shape == BoxShape.circle);
+      final on = f.controller.prefs.speakerOn;
+      expect((pill.decoration as BoxDecoration).color!.toARGB32(), on ? 0xFFFFC90A : isNot(0xFFFFC90A), reason: 'nút đang bật nền màu nhấn của doanh nghiệp (ABC chưa chỉnh: mặc định ERP)');
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(() async {
         f.controller.dispose();

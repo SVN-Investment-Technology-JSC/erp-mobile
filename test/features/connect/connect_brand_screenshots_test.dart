@@ -9,7 +9,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/connect_customer_palette.dart';
 import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/call/domain/call_accept_logic.dart';
+import 'package:power_quality_analysis/features/call/domain/call_models.dart';
+import 'package:power_quality_analysis/features/call/domain/call_room.dart';
+import 'package:power_quality_analysis/features/call/presentation/call_service.dart';
+import 'package:power_quality_analysis/features/call/presentation/screens/call_screen.dart';
+import 'package:power_quality_analysis/features/connect/call/connect_customer_call_view.dart';
+import 'package:power_quality_analysis/features/connect/call/connect_goi_hop_api.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_brand_themes.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
@@ -18,6 +27,8 @@ import 'package:power_quality_analysis/features/connect/domain/connect_models.da
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:provider/provider.dart';
 
+import '../call/call_connect_flow_test.dart' show CallFlow, connectOk;
+import '../call/call_controller_test.dart' show me;
 import 'connect_brand_theme_test.dart' show kSavinaVars;
 import 'connect_test_support.dart';
 
@@ -150,6 +161,68 @@ void main() {
 
     await openChat('demo', 'Nguyễn Văn An', '02_savina');
     await openChat('abc', 'Lê Văn Kho', '03_posotec');
+    debugDisableShadows = true;
+  }, skip: !_enabled);
+
+  testWidgets('ảnh màn đang gọi của khách — SAVINA (390×844)', (tester) async {
+    await setUpConnectEnv();
+    ConnectBrandThemes.instance.seed('savina', CxPalette.fromVars(kSavinaVars));
+    ConnectBrandThemes.instance.fetcher = (_) async => kSavinaVars;
+    ConnectNetworkType.override = () => Stream.value('wifi');
+    ConnectGoiHop.customerOverride = null;
+    addTearDown(() {
+      ConnectNetworkType.override = null;
+      CallService.instance.debugUseController(null);
+    });
+    debugDisableShadows = false;
+    await setScreen(tester, width: 390, height: 844);
+    late CallFlow f;
+    await tester.runAsync(() async {
+      f = CallFlow(scripts: [connectOk])
+        ..nextRemotes = [const CallParticipantView(identity: 'staff-tai', name: 'Nguyễn Hữu Tài', isLocal: false, micOn: true, micPublished: true, mediaConnected: true, audioReceiving: true, quality: CallNetworkQuality.good)];
+      await f.startCall();
+      f.controller.onState(CallState.tryParse({
+        'callId': 'c1',
+        'media': 'audio',
+        'initiatorId': me,
+        'hostId': 'staff-tai',
+        'mode': 'pair',
+        'status': 'active',
+        'participants': [
+          {'userId': me, 'status': 'joined'},
+          {'userId': 'staff-tai', 'status': 'joined'},
+        ],
+        'maxParticipants': 8,
+        'startedAt': DateTime.now().toUtc().toIso8601String(),
+        'answeredAt': DateTime.now().subtract(const Duration(seconds: 24)).toUtc().toIso8601String(),
+        'connect': {
+          'conversationId': 'conv-1',
+          'customerId': me,
+          'customerName': 'Phạm Quốc Khách',
+          'staffName': 'Nguyễn Hữu Tài',
+          'callerType': 'customer',
+          'tenantCode': 'savina',
+          'businessName': 'SAVINA',
+          'group': false,
+          'conversationKind': 'direct',
+          'customerIds': [me],
+          'names': {'staff-tai': 'Nguyễn Hữu Tài'},
+        },
+      })!);
+    });
+    CallService.instance.debugUseController(f.controller, customer: true);
+    await tester.pumpWidget(_app(TestAuth(), const CallScreen()));
+    await tester.pump();
+    expect(find.byKey(const Key('connectCustomerCallView')), findsOneWidget);
+    // Bật loa ngoài để thấy nút đang bật theo màu nhấn của SAVINA.
+    if (!f.controller.prefs.speakerOn) await tester.tap(find.byKey(const Key('connectCallSpeaker')));
+    await settle(tester, frames: 4);
+    await expectLater(find.byType(MaterialApp).first, matchesGoldenFile('screenshots/brand/04_savina_dang_goi.png'));
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      f.controller.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
     debugDisableShadows = true;
   }, skip: !_enabled);
 }

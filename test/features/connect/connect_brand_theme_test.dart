@@ -8,6 +8,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/ep_color.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_brand_themes.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_account_models.dart';
+import 'package:power_quality_analysis/features/connect/call/connect_call_colors.dart';
 import 'package:power_quality_analysis/features/connect/presentation/crm/connect_cx_colors.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -194,6 +195,29 @@ void main() {
       expect(_argb(ConnectCx.tileBg), 0xFFEDF7FF);
       CxPaletteRuntime.remove(token);
       expect(_argb(ConnectCx.primary), 0xFFFFC90A);
+    });
+  });
+
+  group('màn gọi / họp (ConnectCallColors)', () {
+    test('nhân viên giữ màu cũ; khách theo công ty đang mở, chữ trên màu nhấn là màu tương phản', () {
+      CxPaletteRuntime.reset();
+      addTearDown(CxPaletteRuntime.reset);
+      expect(_argb(ConnectCallColors.primary), 0xFF0B5ED7, reason: 'phía nhân viên không đổi');
+      expect(_argb(ConnectCallColors.onPrimary), 0xFFFFFFFF);
+      expect(_argb(ConnectCallColors.navy), 0xFF0F2A5C);
+      expect(_argb(ConnectCallColors.cardBg), 0xFFEEF2FF);
+      final token = CxPaletteRuntime.push(CxPalette.fromVars(kSavinaVars));
+      expect(_argb(ConnectCallColors.primary), 0xFF8ECEFF);
+      expect(_argb(ConnectCallColors.onPrimary), 0xFF18181B, reason: 'nền xanh nhạt: chữ tối');
+      expect(_argb(ConnectCallColors.link), 0xFF003964);
+      expect(_argb(ConnectCallColors.navy), 0xFF1B1E24, reason: 'màn đang gọi giữ nền tối');
+      expect(_argb(ConnectCallColors.cardBg), 0xFFFFFFFF, reason: 'thẻ cuộc họp nền trắng kiểu ERP');
+      expect(_argb(ConnectCallColors.avatarBg), 0xFFEDF7FF);
+      CxPaletteRuntime.remove(token);
+      // Công ty có màu nhấn đậm: chữ trên nút đổi sang trắng.
+      final dark = CxPaletteRuntime.push(CxPalette.fromVars(const {'--ept-accent': '#1d4ed8'}));
+      expect(_argb(ConnectCallColors.onPrimary), 0xFFFFFFFF);
+      CxPaletteRuntime.remove(dark);
     });
   });
 }

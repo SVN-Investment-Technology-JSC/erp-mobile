@@ -151,12 +151,12 @@ class _ConnectAddPeoplePanelState extends State<ConnectAddPeoplePanel> {
       enabled: !inCall && !_sending,
       onTap: () => _toggle(c),
       leading: CircleAvatar(
-        backgroundColor: ConnectCallColors.softBlue,
+        backgroundColor: ConnectCallColors.avatarBg,
         child: Text(connectCallInitials(c.name), style: const TextStyle(color: ConnectCallColors.avatarText, fontWeight: FontWeight.w700, fontSize: 13)),
       ),
       title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: inCall ? const Text('Đang trong cuộc gọi') : (c.subtitle == null ? null : Text(c.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      trailing: on ? const Icon(LucideIcons.circleCheck, color: ConnectCallColors.primary) : const Icon(LucideIcons.circle, color: ConnectCallColors.cardBorder),
+      trailing: on ? const Icon(LucideIcons.circleCheck, color: ConnectCallColors.link) : const Icon(LucideIcons.circle, color: ConnectCallColors.cardBorder),
     );
   }
 
@@ -225,7 +225,7 @@ class _ConnectAddPeoplePanelState extends State<ConnectAddPeoplePanel> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: FilledButton(
               key: const Key('connectAddPeopleSubmit'),
-              style: FilledButton.styleFrom(backgroundColor: ConnectCallColors.primary, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
+              style: FilledButton.styleFrom(backgroundColor: ConnectCallColors.primary, foregroundColor: ConnectCallColors.onPrimary, minimumSize: const Size.fromHeight(48)),
               onPressed: _picked.isEmpty || _sending ? null : _submit,
               child: Text(_sending ? 'Đang mời…' : 'Mời${_picked.isEmpty ? '' : ' (${_picked.length})'}'),
             ),

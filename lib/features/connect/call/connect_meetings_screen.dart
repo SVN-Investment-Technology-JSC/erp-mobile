@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../call/presentation/call_service.dart';
 import '../data/connect_services.dart';
+import '../presentation/customer/cx_brand.dart';
 import 'connect_call_colors.dart';
 import 'connect_goi_hop.dart';
 import 'connect_goi_hop_api.dart';
@@ -68,11 +69,12 @@ Future<void> openConnectCustomerMeetings(BuildContext context, {required String 
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         settings: const RouteSettings(name: ConnectCustomerMeetingsScreen.routeName),
-        builder: (_) => ConnectCustomerMeetingsScreen(tenantCode: tenantCode, conversationId: conversationId, conversationTitle: conversationTitle),
+        // Màu ERP của doanh nghiệp [tenantCode] (như các màn khách khác).
+        builder: (_) => CxBrand(tenantCode: tenantCode, child: ConnectCustomerMeetingsScreen(tenantCode: tenantCode, conversationId: conversationId, conversationTitle: conversationTitle)),
       ),
     );
 
-/// Trang "Họp online" của KHÁCH đúng mẫu màn 14: đầu xanh "‹ Họp online ＋ Tạo", nút "📹 Họp ngay" và "🗓 Lên lịch họp" (khi công ty cho khách
+/// Trang "Họp online" của KHÁCH (mẫu màn 14, kiểu ERP theo màu doanh nghiệp): thanh trắng "‹ Họp online ＋ Tạo", nút "📹 Họp ngay" và "🗓 Lên lịch họp" (khi công ty cho khách
 /// tự tạo), mục "Sắp diễn ra" với thẻ ([Tham gia] [Sao chép link]), mục "Đã diễn ra", chân "Ghi hình, chia sẻ màn hình, biên bản họp tự gắn vào
 /// kênh/đơn hàng.". Phòng họp (lưới người, đang nói, nút) là màn cuộc gọi của khách khi vào.
 class ConnectCustomerMeetingsScreen extends StatefulWidget {
@@ -198,12 +200,15 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
     final canCreate = config != null && config.enabled && config.customerCanCreate;
     final upcoming = connectUpcomingMeetings(items ?? const [], now);
     final past = (items ?? const <ConnectMeetingView>[]).where((m) => !upcoming.contains(m)).take(20).toList();
-    final btn = FilledButton.styleFrom(backgroundColor: ConnectCallColors.primary, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)));
+    final btn = FilledButton.styleFrom(backgroundColor: ConnectCallColors.primary, foregroundColor: ConnectCallColors.onPrimary, minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)));
     return Scaffold(
       backgroundColor: ConnectCallColors.pageBg,
       appBar: AppBar(
-        backgroundColor: ConnectCallColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: ConnectCallColors.barBg,
+        foregroundColor: ConnectCallColors.barFg,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        shape: const Border(bottom: BorderSide(color: ConnectCallColors.barBorder)),
         elevation: 0,
         titleSpacing: 0,
         title: const Text('Họp online', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5)),
@@ -211,7 +216,7 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
           if (canCreate)
             TextButton.icon(
               key: const Key('connectMeetingsCreate'),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              style: TextButton.styleFrom(foregroundColor: ConnectCallColors.link),
               onPressed: () => unawaited(_openForm(true)),
               icon: const Icon(LucideIcons.plus, size: 18),
               label: const Text('Tạo'),
@@ -228,7 +233,7 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 key: const Key('connectMeetSchedule'),
-                style: OutlinedButton.styleFrom(foregroundColor: ConnectCallColors.primary, side: const BorderSide(color: ConnectCallColors.primary), minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                style: OutlinedButton.styleFrom(foregroundColor: ConnectCallColors.outlineFg, side: const BorderSide(color: ConnectCallColors.outlineBorder), minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                 onPressed: () => unawaited(_openForm(true)),
                 icon: const Icon(LucideIcons.calendarDays, size: 18),
                 label: const Text('Lên lịch họp'),
@@ -295,7 +300,7 @@ class ConnectMeetingHeaderButton extends StatelessWidget {
           key: const Key('connectMeetingHeader'),
           tooltip: 'Họp online',
           constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
-          icon: const Icon(LucideIcons.monitorPlay, size: 22, color: ConnectCallColors.primary),
+          icon: const Icon(LucideIcons.monitorPlay, size: 22, color: ConnectCallColors.barIcon),
           onPressed: () => unawaited(openConnectCustomerMeetings(context, tenantCode: tenantCode, conversationId: conversationId, conversationTitle: conversationTitle)),
         );
       },
@@ -315,7 +320,7 @@ class ConnectMeetingsEntryTile extends StatelessWidget {
     final code = tenantCode ?? AuthProvider.instance?.customerSession?.tenantCode ?? '';
     return ListTile(
       key: const Key('connectMeetingsEntry'),
-      leading: const Icon(LucideIcons.video, color: ConnectCallColors.primary),
+      leading: const Icon(LucideIcons.video, color: ConnectCallColors.link),
       title: const Text('Họp online'),
       subtitle: const Text('Họp ngay, lên lịch họp với doanh nghiệp'),
       trailing: const Icon(LucideIcons.chevronRight, size: 18),
