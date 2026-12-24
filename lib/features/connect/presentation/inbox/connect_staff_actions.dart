@@ -87,7 +87,7 @@ class ConnectStaffActionRunner {
     ConnectCustomerDirectoryRepository? directory,
     this.onOpenConversation,
     this.onInfo,
-    this.share,
+    this.saveQr,
     this.colleagueIds = const {},
     this.selfId,
   }) : inbox = inbox ?? (ConnectServices.instance..ensureReady()).inbox,
@@ -101,8 +101,8 @@ class ConnectStaffActionRunner {
   final Future<void> Function(String conversationId)? onOpenConversation;
   final VoidCallback? onInfo;
 
-  /// Bảng chia sẻ link (thay được khi test).
-  final ConnectShareFn? share;
+  /// Lưu ảnh mã QR của link (thay được khi test).
+  final ConnectQrSaveFn? saveQr;
 
   /// Đồng nghiệp đã cùng xem (không hiện lại khi mời).
   final Set<String> colleagueIds;
@@ -166,7 +166,7 @@ class ConnectStaffActionRunner {
                 reentry: true,
                 phone: customer.phone,
                 tenantName: _tenantName(context),
-                share: share ?? defaultConnectShare,
+                saveQr: saveQr,
                 onSendZalo: directory.caps.zalo && phone.isNotEmpty
                     ? () async {
                         final again = await directory.reentryLink(customer.id, sendZalo: true);
@@ -190,7 +190,7 @@ class ConnectStaffActionRunner {
                 relinked: true,
                 phone: customer.phone,
                 tenantName: _tenantName(context),
-                share: share ?? defaultConnectShare,
+                saveQr: saveQr,
               ),
             ),
           );
@@ -217,13 +217,13 @@ Future<void> showConnectStaffActionsSheet(
   Future<void> Function(String conversationId)? onOpenConversation,
   VoidCallback? onInfo,
   VoidCallback? onChanged,
-  ConnectShareFn? share,
+  ConnectQrSaveFn? saveQr,
 }) async {
   String? selfId;
   try {
     selfId = context.read<AuthProvider>().userId;
   } catch (_) {}
-  final runner = ConnectStaffActionRunner(item: item, inbox: inbox, directory: directory, onOpenConversation: onOpenConversation, onInfo: onInfo, share: share, selfId: selfId);
+  final runner = ConnectStaffActionRunner(item: item, inbox: inbox, directory: directory, onOpenConversation: onOpenConversation, onInfo: onInfo, saveQr: saveQr, selfId: selfId);
   final p = ConnectPalette.of(context);
   final action = await showModalBottomSheet<ConnectStaffAction>(
     context: context,

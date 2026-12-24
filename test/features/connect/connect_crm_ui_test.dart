@@ -326,11 +326,11 @@ void main() {
       expect(backend.tenant('demo').messages['conv-direct']!.last.erpCard!['code'], 'Công nợ T11');
     });
 
-    testWidgets('không có quyền gắn: chỉ báo chưa gắn; CRM chưa bật: ẩn', (tester) async {
+    testWidgets('chưa gắn mà không có quyền gắn: ẩn cả khối; CRM chưa bật: ẩn', (tester) async {
       crm.caps = const ConnectCrmCapabilities(crmAvailable: true);
       await tester.pumpWidget(_app(Scaffold(body: ListView(children: const [ErpProfileSection(customerId: 'cust-9')]))));
       await tester.pumpAndSettle();
-      expect(find.text('Khách chưa gắn với khách hàng CRM.'), findsOneWidget);
+      expect(find.text('Hồ sơ ERP'), findsNothing);
       expect(find.byKey(const Key('erpProfileLink')), findsNothing);
 
       crm.caps = const ConnectCrmCapabilities();
@@ -412,7 +412,7 @@ void main() {
 
     testWidgets('mời khách: "+ Gắn khách hàng CRM" → chọn → Mời gửi kèm crm; màn QR có nhãn gắn sẵn', (tester) async {
       await setScreen(tester, width: 420, height: 1400);
-      await tester.pumpWidget(_app(Builder(builder: (context) => Scaffold(body: Center(child: TextButton(onPressed: () => showConnectInviteSheet(context, share: (_, _) async {}), child: const Text('mở')))))));
+      await tester.pumpWidget(_app(Builder(builder: (context) => Scaffold(body: Center(child: TextButton(onPressed: () => showConnectInviteSheet(context, saveQr: (_, _) async => true), child: const Text('mở')))))));
       await tester.tap(find.text('mở'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('invitePhone')), '0912345678');
@@ -424,7 +424,7 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await tester.pumpAndSettle();
       expect(backend.calls, contains('invite.quick.crm:crm-kh0123'));
-      expect(find.text('Mã mời gắn sẵn với khách hàng trong ERP (KH0123 – Cty Minh Phát)'), findsOneWidget);
+      expect(find.text('CRM: KH0123 – Cty Minh Phát'), findsOneWidget);
     });
   });
 }

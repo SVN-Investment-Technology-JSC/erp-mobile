@@ -41,7 +41,7 @@ void main() {
 
   setUp(() async => backend = await setUpConnectEnv());
 
-  Future<void> pumpCustomers(WidgetTester tester, {ConnectCustomerDirectoryRepository? directory, List<String>? opened, List<String>? shared}) async {
+  Future<void> pumpCustomers(WidgetTester tester, {ConnectCustomerDirectoryRepository? directory, List<String>? opened, List<String>? shared, List<String>? savedQr}) async {
     await setScreen(tester, width: 400, height: 900);
     final s = ConnectServices.instance;
     await tester.pumpWidget(wrapApp(
@@ -52,6 +52,10 @@ void main() {
         chat: s.staffChat,
         onOpenConversation: (id) async => opened?.add(id),
         share: (text, subject) async => shared?.add(text),
+        saveQr: (png, name) async {
+          savedQr?.add(name);
+          return true;
+        },
         tenantName: 'Công ty Demo',
       ),
     ));
@@ -82,9 +86,9 @@ void main() {
     expect(shared.single, allOf(contains('Công ty Demo mời bạn trò chuyện'), contains('https://connect.svndts.com/demo/moi/'), contains('App Store'), contains('CH Play')));
   });
 
-  testWidgets('tạo khách TRƯỚC: tên + số + tin đầu -> khách "chờ tham gia", QR + link cá nhân; hai chạm tới chia sẻ', (tester) async {
-    final shared = <String>[];
-    await pumpCustomers(tester, shared: shared);
+  testWidgets('tạo khách TRƯỚC: tên + số + tin đầu -> khách "chờ tham gia", QR + link cá nhân; Tải mã QR lưu ảnh', (tester) async {
+    final savedQr = <String>[];
+    await pumpCustomers(tester, savedQr: savedQr);
     await tester.tap(find.byKey(const Key('addCustomer')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('newCreate')));
@@ -100,12 +104,18 @@ void main() {
     final conv = backend.tenant('demo').inbox.values.firstWhere((i) => i.customer?.displayName == 'Anh Hùng');
     expect(conv.customer!.pending, isTrue);
     expect(backend.tenant('demo').messages[conv.conversation.id]!.single.body, 'Chào anh, em gửi báo giá ạ', reason: 'tin đã soạn sẵn');
-    await tester.tap(find.byKey(const Key('newShare')));
+    expect(find.descendant(of: find.byType(ConnectCreateCustomerSheet), matching: find.textContaining('Zalo')), findsNothing);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('newQrDownload')));
+      for (var i = 0; i < 50 && savedQr.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
     await settle(tester);
-    expect(shared.single, contains('SVN ERP'));
+    expect(savedQr.single, 'QR-Anh-Hùng');
   });
 
-  testWidgets('tạo khách có số: "Gửi qua Zalo" gửi link mới; ẩn khi OA chưa cấu hình', (tester) async {
+  testWidgets('tạo khách có số: "Gửi tới số của khách" gửi link mới; ẩn khi chưa cấu hình kênh gửi', (tester) async {
     await pumpCustomers(tester);
     await tester.tap(find.byKey(const Key('addCustomer')));
     await settle(tester);

@@ -110,7 +110,7 @@ class _ConnectGroupW3SectionsState extends State<ConnectGroupW3Sections> {
             ),
           ),
         if (m?.archivedAt != null)
-          ChatInfoNotice('Nhóm đã được lưu trữ (${connectDayMonth(m!.archivedAt)}) vì đơn hàng đã đóng: chỉ còn xem lại tin nhắn.', key: const Key('groupArchivedNotice'), alert: true),
+          ChatInfoNotice('Đã lưu trữ · ${connectDayMonth(m!.archivedAt)}', key: const Key('groupArchivedNotice'), alert: true),
         ChatInfoCard(
           children: [
             ChatInfoTile(
@@ -141,8 +141,8 @@ class _ConnectGroupW3SectionsState extends State<ConnectGroupW3Sections> {
           const SizedBox(height: 10),
           ChatInfoCard(
             children: [
-              _switch('groupHideHistory', 'Ẩn lịch sử cũ với người mới', m.hideHistoryForNew, (v) => _patch(hideHistoryForNew: v)),
-              _switch('groupMembersInvite', 'Thành viên được tạo mã mời (luôn cần duyệt)', m.membersInvite, (v) => _patch(membersInvite: v)),
+              _switch('groupHideHistory', 'Ẩn lịch sử với người mới', m.hideHistoryForNew, (v) => _patch(hideHistoryForNew: v)),
+              _switch('groupMembersInvite', 'Thành viên tạo mã mời', m.membersInvite, (v) => _patch(membersInvite: v)),
               if (m.hasLinkedOrder) _switch('groupArchiveOnClose', 'Lưu trữ khi đóng đơn', m.archiveOnOrderClose, (v) => _patch(archiveOnOrderClose: v)),
             ],
           ),
