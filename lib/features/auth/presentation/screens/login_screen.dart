@@ -22,6 +22,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/login_theme_widgets.dart';
 import 'forgot_password_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Màn đăng nhập DUY NHẤT của app, giao diện giống trang `/login` của web và theo cùng cấu hình giao diện đăng nhập của nền tảng
 /// (Super admin chỉnh ở `/platform/login-theme`). Một ô "Email hoặc số điện thoại": email -> nhân viên như cũ; số điện thoại -> khách
@@ -273,6 +274,7 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
               controller: _emailController,
               label: (_customerChannel ? 'login.form.identifier' : 'login.form.email').tr(),
               hint: (_customerChannel ? 'login.form.identifier_hint' : 'login.form.email_hint').tr(),
+              slot: MobileIconSlots.authFieldIdentifier,
               icon: LucideIcons.user,
               // Bàn phím email gõ được cả chữ số (số điện thoại của khách).
               keyboardType: TextInputType.emailAddress,
@@ -300,6 +302,7 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
               focusNode: _passwordFocus,
               label: 'login.form.password'.tr(),
               hint: 'login.form.password_hint'.tr(),
+              slot: MobileIconSlots.authFieldPassword,
               icon: LucideIcons.lock,
               obscureText: _obscurePassword,
               keyboardType: TextInputType.visiblePassword,

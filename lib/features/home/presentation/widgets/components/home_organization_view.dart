@@ -10,6 +10,8 @@ import '../dialogs/home_org_appointment_dialog.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class HomeOrganizationView extends StatefulWidget {
   final OrganizationSnapshot? snapshot;
@@ -105,12 +107,14 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                 index: 0,
                 title: 'home.org.tab_trees'.tr(),
                 icon: LucideIcons.network,
+                slot: MobileIconSlots.organizationTabTrees,
               ),
               const SizedBox(width: 8),
               _buildOrgSubTabButton(
                 index: 1,
                 title: 'home.org.tab_assignments'.tr(),
                 icon: LucideIcons.userPlus,
+                slot: MobileIconSlots.organizationTabAssignments,
               ),
             ],
           ),
@@ -130,6 +134,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
     required int index,
     required String title,
     required IconData icon,
+    String? slot,
   }) {
     final isSelected = _orgStructureTab == index;
     return InkWell(
@@ -147,7 +152,8 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            BrandSlotIcon.lucide(
+              slot,
               icon,
               size: 16,
               color: isSelected ? WebPalette.info500 : AppColors.slate500,
@@ -244,7 +250,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           SnackBar(content: Text('home.org.add_tree_wip'.tr())),
                         );
                       },
-                      icon: const Icon(LucideIcons.plus, size: 16),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.organizationTreeCreate, LucideIcons.plus, size: 16),
                       label: Text('home.org.add_tree'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
@@ -429,7 +435,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                               ),
                             );
                           },
-                          icon: const Icon(LucideIcons.eye, size: 14),
+                          icon: BrandSlotIcon.lucide(MobileIconSlots.organizationTreeOpen, LucideIcons.eye, size: 14),
                           label: Text('common.view_detail'.tr(), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -440,14 +446,14 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                         const SizedBox(width: 8),
                         IconButton(
                           onPressed: () {},
-                          icon: const Icon(LucideIcons.pencil, size: 18, color: AppColors.slate500),
+                          icon: BrandSlotIcon.lucide(MobileIconSlots.organizationTreeEdit, LucideIcons.pencil, size: 18, color: AppColors.slate500),
                           tooltip: 'common.edit'.tr(),
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                           padding: EdgeInsets.zero,
                         ),
                         IconButton(
                           onPressed: () {},
-                          icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger400Xef4444),
+                          icon: BrandSlotIcon.lucide(MobileIconSlots.organizationTreeDelete, LucideIcons.trash2, size: 18, color: WebPalette.danger400Xef4444),
                           tooltip: 'common.delete'.tr(),
                           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                           padding: EdgeInsets.zero,
@@ -600,7 +606,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
                       onPressed: () => _showCreateAppointmentDialog(snapshot),
-                      icon: const Icon(LucideIcons.plus, size: 16),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.organizationAssignmentCreate, LucideIcons.plus, size: 16),
                       label: Text(
                         'home.org.assign_user'.tr(),
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
@@ -949,7 +955,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           // Edit & Delete actions
                           if (context.watch<AuthProvider>().canUpdateOrganization)
                           IconButton(
-                            icon: const Icon(LucideIcons.pencil, size: 17, color: WebPalette.neutral500),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.organizationAssignmentEdit, LucideIcons.pencil, size: 17, color: WebPalette.neutral500),
                             tooltip: 'home.org.edit_assignment'.tr(),
                             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                             padding: EdgeInsets.zero,
@@ -957,7 +963,7 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
                           ),
                           if (context.watch<AuthProvider>().canDeleteOrganization)
                           IconButton(
-                            icon: const Icon(LucideIcons.trash2, size: 17, color: WebPalette.danger400Xef4444),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.organizationAssignmentDelete, LucideIcons.trash2, size: 17, color: WebPalette.danger400Xef4444),
                             tooltip: 'home.org.delete_assignment'.tr(),
                             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                             padding: EdgeInsets.zero,

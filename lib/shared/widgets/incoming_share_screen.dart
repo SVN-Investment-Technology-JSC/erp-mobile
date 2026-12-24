@@ -24,6 +24,8 @@ import '../../features/workspace/data/datasources/workspace_chat_thread_api.dart
 import 'user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Màn hình chọn nơi nhận tệp / văn bản được chia sẻ từ ứng dụng khác vào SVN ERP:
 /// - **Chat nội bộ** (chọn một hoặc nhiều người/nhóm như Zalo, gửi kèm lời nhắn)
@@ -653,7 +655,8 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
             backgroundColor: selected
                 ? WebPalette.info500
                 : WebPalette.neutral200,
-            child: Icon(
+            child: BrandSlotIcon.lucide(
+              isProject ? MobileIconSlots.sidebarWorkspaceProjects : MobileIconSlots.sidebarWorkspaceTasks,
               isProject ? LucideIcons.folder : LucideIcons.clipboardList,
               color: selected ? Colors.white : AppColors.slate700,
               size: 20,
@@ -691,7 +694,7 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
               color: WebPalette.neutral100Xeff6ff,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: BrandSlotIcon.lucide(MobileIconSlots.incomingShareMail,
               LucideIcons.mail,
               size: 40,
               color: WebPalette.info500,
@@ -790,7 +793,8 @@ class _IncomingShareScreenState extends State<IncomingShareScreen>
                         color: Colors.white,
                       ),
                     )
-                  : Icon(
+                  : BrandSlotIcon.lucide(
+                      tabIndex == 2 ? MobileIconSlots.incomingShareMail : MobileIconSlots.incomingShareSend,
                       tabIndex == 2 ? LucideIcons.mail : LucideIcons.send,
                       size: 18,
                     ),

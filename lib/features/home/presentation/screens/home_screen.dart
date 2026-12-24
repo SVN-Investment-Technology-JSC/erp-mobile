@@ -1079,11 +1079,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
-                _buildDesktopMenuItem('Dashboard', LucideIcons.layoutDashboard),
-                _buildDesktopMenuItem('Ứng dụng', LucideIcons.layoutGrid),
-                if (auth.canViewOrganization) _buildDesktopMenuItem('Sơ đồ tổ chức', LucideIcons.network),
-                if (auth.canViewUsers) _buildDesktopMenuItem('Người dùng', LucideIcons.users),
-                if (auth.canViewRoles) _buildDesktopMenuItem('Vai trò & Phân quyền', LucideIcons.shieldCheck),
+                _buildDesktopMenuItem('Dashboard', LucideIcons.layoutDashboard, slot: MobileIconSlots.navDashboard),
+                _buildDesktopMenuItem('Ứng dụng', LucideIcons.layoutGrid, slot: MobileIconSlots.navApplications),
+                if (auth.canViewOrganization) _buildDesktopMenuItem('Sơ đồ tổ chức', LucideIcons.network, slot: MobileIconSlots.navOrganization),
+                if (auth.canViewUsers) _buildDesktopMenuItem('Người dùng', LucideIcons.users, slot: MobileIconSlots.navUsers),
+                if (auth.canViewRoles) _buildDesktopMenuItem('Vai trò & Phân quyền', LucideIcons.shieldCheck, slot: MobileIconSlots.navAuthorization),
 
                 const SizedBox(height: 8),
                 Padding(
@@ -1103,8 +1103,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 const Divider(color: AppColors.slate800, height: 1),
                 const SizedBox(height: 8),
 
-                _buildDesktopMenuItem('Báo cáo', LucideIcons.chartColumn),
-                _buildDesktopMenuItem('Cài đặt', LucideIcons.settings),
+                _buildDesktopMenuItem('Báo cáo', LucideIcons.chartColumn, slot: MobileIconSlots.navReports),
+                _buildDesktopMenuItem('Cài đặt', LucideIcons.settings, slot: MobileIconSlots.tabletSettings),
               ],
             ),
           ),
@@ -1132,7 +1132,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(LucideIcons.logOut, color: Colors.white60, size: 18),
+                    BrandSlotIcon.lucide(MobileIconSlots.shellLogout, LucideIcons.logOut, color: Colors.white60, size: 18),
                     SizedBox(width: 8),
                     Text(
                       'home_shell.logout'.tr(),
@@ -1169,13 +1169,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Widget _buildDesktopMenuItem(String title, IconData icon) {
+  Widget _buildDesktopMenuItem(String title, IconData icon, {String? slot}) {
     final isActive = _desktopTab == title;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2),
       child: ListTile(
         dense: true,
-        leading: Icon(icon, color: isActive ? Colors.white : AppColors.slate400, size: 18),
+        leading: BrandSlotIcon.lucide(slot, icon, color: isActive ? Colors.white : AppColors.slate400, size: 18),
         title: Text(
           _tabLabel(title),
           style: TextStyle(
@@ -1197,7 +1197,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       margin: const EdgeInsets.symmetric(vertical: 2),
       child: ListTile(
         dense: true,
-        leading: Icon(icon, color: AppColors.emerald, size: 18),
+        leading: BrandSlotIcon.lucide(MobileIconSlots.forModuleKey(moduleKey), icon, color: AppColors.emerald, size: 18),
         title: Text(title, style: const TextStyle(color: AppColors.slate300, fontSize: 12.5)),
         trailing: const Icon(LucideIcons.chevronRight, size: 10, color: AppColors.slate500),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1229,7 +1229,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Row(
             children: [
               IconButton(
-                icon: const Icon(LucideIcons.refreshCw, color: AppColors.slate600, size: 20),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.tabletRefresh, LucideIcons.refreshCw, color: AppColors.slate600, size: 20),
                 tooltip: 'home_shell.reload_data'.tr(),
                 onPressed: _loadAllPlatformData,
               ),

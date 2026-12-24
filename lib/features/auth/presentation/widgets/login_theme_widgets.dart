@@ -333,6 +333,7 @@ class LoginInput extends StatefulWidget {
     this.onSubmitted,
     this.focusNode,
     this.autocorrect = true,
+    this.slot,
   });
 
   final LoginThemeData theme;
@@ -340,6 +341,9 @@ class LoginInput extends StatefulWidget {
   final String label;
   final String hint;
   final IconData icon;
+
+  /// Vị trí icon (MobileIconSlots) của [icon] đầu ô.
+  final String? slot;
   final Key? fieldKey;
   final String? Function(String value)? validator;
   final bool obscureText;
@@ -415,7 +419,7 @@ class _LoginInputState extends State<LoginInput> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(left: 14, right: 10),
-                    child: Icon(widget.icon, size: 20, color: t.muted),
+                    child: BrandSlotIcon.lucide(widget.slot, widget.icon, size: 20, color: t.muted),
                   ),
                   Expanded(
                     child: TextField(
@@ -734,18 +738,19 @@ class LoginIntroPanel extends StatelessWidget {
   final double height;
   final double width;
 
-  static const List<(String, IconData)> _modules = [
-    ('login.module.hrm', LucideIcons.users),
-    ('login.module.workspace', LucideIcons.clipboardCheck),
-    ('login.module.correspondence', LucideIcons.fileText),
-    ('login.module.inventory', LucideIcons.package),
-    ('login.module.project', LucideIcons.layers),
-    ('login.module.sales', LucideIcons.chartColumn),
-    ('login.module.finance', LucideIcons.banknote),
-    ('login.module.report', LucideIcons.chartPie),
+  static const List<(String, IconData, String)> _modules = [
+    ('login.module.hrm', LucideIcons.users, MobileIconSlots.authIntroHrm),
+    ('login.module.workspace', LucideIcons.clipboardCheck, MobileIconSlots.authIntroWork),
+    ('login.module.correspondence', LucideIcons.fileText, MobileIconSlots.authIntroCorrespondence),
+    ('login.module.inventory', LucideIcons.package, MobileIconSlots.authIntroInventory),
+    ('login.module.project', LucideIcons.layers, MobileIconSlots.authIntroProject),
+    ('login.module.sales', LucideIcons.chartColumn, MobileIconSlots.authIntroSales),
+    ('login.module.finance', LucideIcons.banknote, MobileIconSlots.authIntroFinance),
+    ('login.module.report', LucideIcons.chartPie, MobileIconSlots.authIntroReport),
   ];
 
   static const List<IconData> _strengthIcons = [LucideIcons.zap, LucideIcons.shieldCheck, LucideIcons.cloud];
+  static const List<String> _strengthSlots = [MobileIconSlots.authIntroStrength1, MobileIconSlots.authIntroStrength2, MobileIconSlots.authIntroStrength3];
 
   @override
   Widget build(BuildContext context) {
@@ -755,7 +760,7 @@ class LoginIntroPanel extends StatelessWidget {
     final showIllustration = t.showIllustration;
     final columns = width >= 1840 ? 4 : 2;
 
-    Widget tile((String, IconData) m) => Container(
+    Widget tile((String, IconData, String) m) => Container(
       width: 112,
       padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
       decoration: BoxDecoration(
@@ -769,7 +774,7 @@ class LoginIntroPanel extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(m.$2, size: 26, color: t.icon),
+          BrandSlotIcon.lucide(m.$3, m.$2, size: 26, color: t.icon),
           const SizedBox(height: 8),
           Text(
             m.$1.tr(),
@@ -823,7 +828,7 @@ class LoginIntroPanel extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(_strengthIcons[i % _strengthIcons.length], size: 26, color: t.icon),
+                      BrandSlotIcon.lucide(_strengthSlots[i % _strengthSlots.length], _strengthIcons[i % _strengthIcons.length], size: 26, color: t.icon),
                       const SizedBox(width: 10),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

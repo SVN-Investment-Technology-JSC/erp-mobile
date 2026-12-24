@@ -249,7 +249,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: WebPalette.neutral200),
                           ),
-                          child: const Icon(LucideIcons.menu, size: 20, color: WebPalette.neutral800),
+                          child: BrandSlotIcon.lucide(MobileIconSlots.homeMenu, LucideIcons.menu, size: 20, color: WebPalette.neutral800),
                         ),
                       ),
                     ),
@@ -314,12 +314,14 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
                       id: 'APPS',
                       label: 'modules_menu.apps'.tr(),
                       icon: LucideIcons.layoutGrid,
+                      slot: MobileIconSlots.modulesViewGrid,
                     ),
                     const SizedBox(width: 8),
                     _buildCategoryPill(
                       id: 'LIST',
                       label: 'modules_menu.list'.tr(),
                       icon: LucideIcons.layoutList,
+                      slot: MobileIconSlots.modulesViewList,
                     ),
                   ],
                 ),
@@ -1119,6 +1121,7 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
     required String id,
     required String label,
     required IconData icon,
+    String? slot,
   }) {
     final isSelected = _selectedCategory == id;
     return InkWell(
@@ -1146,7 +1149,8 @@ class _HomeMobileModulesViewState extends State<HomeMobileModulesView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            BrandSlotIcon.lucide(
+              slot,
               icon,
               size: 14,
               color: isSelected ? Colors.white : WebPalette.neutral500,

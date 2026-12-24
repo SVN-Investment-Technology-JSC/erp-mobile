@@ -8,6 +8,8 @@ import 'package:video_player/video_player.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import '../../features/call/domain/call_controller.dart';
 import '../../features/call/presentation/call_activity.dart';
 import '../../features/call/presentation/call_service.dart';
@@ -275,7 +277,7 @@ class _InAppMediaPlayerState extends State<InAppMediaPlayer> {
         IconButton(
           tooltip: value.isPlaying ? 'Tạm dừng' : 'Phát',
           onPressed: _togglePlay,
-          icon: Icon(value.isPlaying ? LucideIcons.pause : LucideIcons.play, color: Colors.white, size: 30),
+          icon: BrandSlotIcon.lucide(MobileIconSlots.filePreviewPlay, value.isPlaying ? LucideIcons.pause : LucideIcons.play, color: Colors.white, size: 30),
         ),
         Text(InAppMediaPlayer.formatPosition(pos), style: const TextStyle(color: Colors.white70, fontSize: 12)),
         Expanded(

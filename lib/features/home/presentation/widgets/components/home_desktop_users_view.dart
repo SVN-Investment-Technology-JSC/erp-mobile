@@ -12,6 +12,8 @@ import '../../../../organization/presentation/screens/org_chart_workspace_screen
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class HomeDesktopUsersView extends StatefulWidget {
   final List<TenantUser> users;
@@ -66,7 +68,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
             if (canCreate)
               ElevatedButton.icon(
                 onPressed: _showAddUserDialog,
-                icon: const Icon(LucideIcons.userPlus, size: 14),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.usersCreate, LucideIcons.userPlus, size: 14),
                 label: Text('common.create'.tr(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.slate900,
@@ -336,7 +338,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                       color: Colors.transparent,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Icon(LucideIcons.ellipsisVertical, size: 16, color: AppColors.slate400),
+                                    child: BrandSlotIcon.lucide(MobileIconSlots.usersRowMenu, LucideIcons.ellipsisVertical, size: 16, color: AppColors.slate400),
                                   ),
                                   padding: EdgeInsets.zero,
                                   color: Colors.white,
@@ -418,7 +420,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                               color: WebPalette.neutral100Xf0fdf4,
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: const Icon(LucideIcons.network, size: 14, color: WebPalette.success600X059669),
+                                            child: BrandSlotIcon.lucide(MobileIconSlots.usersOrgProfile, LucideIcons.network, size: 14, color: WebPalette.success600X059669),
                                           ),
                                           const SizedBox(width: 10),
                                           Text(
@@ -445,7 +447,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 color: WebPalette.neutral100Xeff6ff,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(LucideIcons.pencil, size: 14, color: WebPalette.info500),
+                                              child: BrandSlotIcon.lucide(MobileIconSlots.usersActionEdit, LucideIcons.pencil, size: 14, color: WebPalette.info500),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -471,7 +473,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 color: WebPalette.neutral100Xf5f3ff,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(LucideIcons.shield, size: 14, color: Color(0xFF7C3AED)),
+                                              child: BrandSlotIcon.lucide(MobileIconSlots.usersActionAssignRole, LucideIcons.shield, size: 14, color: Color(0xFF7C3AED)),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -497,7 +499,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 color: isActive ? WebPalette.danger50Xfef2f2 : WebPalette.success50Xecfdf5,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: Icon(
+                                              child: BrandSlotIcon.lucide(MobileIconSlots.usersActionToggleActive,
                                                 isActive ? LucideIcons.ban : LucideIcons.circleCheck,
                                                 size: 14,
                                                 color: isActive ? WebPalette.danger500 : WebPalette.success600X059669,
@@ -530,7 +532,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                                                 color: WebPalette.danger50Xfef2f2,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
-                                              child: const Icon(LucideIcons.trash2, size: 14, color: WebPalette.danger500),
+                                              child: BrandSlotIcon.lucide(MobileIconSlots.usersActionDelete, LucideIcons.trash2, size: 14, color: WebPalette.danger500),
                                             ),
                                             const SizedBox(width: 10),
                                             Text(
@@ -687,7 +689,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: WebPalette.success50Xdcfce7),
                         ),
-                        child: const Icon(LucideIcons.network, color: WebPalette.success600X059669, size: 22),
+                        child: BrandSlotIcon.lucide(MobileIconSlots.usersOrgProfile, LucideIcons.network, color: WebPalette.success600X059669, size: 22),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -824,7 +826,7 @@ class _HomeDesktopUsersViewState extends State<HomeDesktopUsersView> {
                           );
                         }
                       },
-                      icon: const Icon(LucideIcons.network, size: 18),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.navOrganization, LucideIcons.network, size: 18),
                       label: Text(
                         'home.users.open_tree'.tr(),
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),

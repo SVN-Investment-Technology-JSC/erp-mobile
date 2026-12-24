@@ -169,7 +169,7 @@ class HomeMobileDashboardView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: WebPalette.neutral200),
                   ),
-                  child: const Icon(LucideIcons.menu, size: 20, color: WebPalette.neutral800),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.homeMenu, LucideIcons.menu, size: 20, color: WebPalette.neutral800),
                 ),
               ),
             ),
