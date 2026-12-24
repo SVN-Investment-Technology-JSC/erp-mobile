@@ -96,7 +96,7 @@ void main() {
         await shot('k6_cuoc_goi');
         await tester.tap(find.text('Tôi').last);
         await shot('k7_toi');
-        await tester.tap(find.text('Tin nhắn').last);
+        await tester.tap(find.text('Chat').last);
         await settle(tester);
         // KHÁCH 5: chat với nhân viên.
         await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));

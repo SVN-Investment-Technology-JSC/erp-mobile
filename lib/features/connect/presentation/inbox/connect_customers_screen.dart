@@ -11,6 +11,8 @@ import '../connect_style.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_staff_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Danh bạ khách của NHÂN VIÊN. Ít chạm nhất: "Nhắn tin" một chạm, "Thêm khách" tạo khách trước + link/QR, tạo nhóm từ danh bạ,
 /// thấy khả năng liên lạc (kênh báo tin) và người phụ trách. Nút nào backend/quyền chưa có thì ẨN (không hiện rồi báo lỗi).
@@ -388,8 +390,8 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                OutlinedButton.icon(key: const Key('newCopy'), style: _btn, icon: const Icon(LucideIcons.copy, size: 18), label: Text('connect.invite.sheet.copy'.tr()), onPressed: () => Clipboard.setData(ClipboardData(text: c.link))),
-                OutlinedButton.icon(key: const Key('newQrDownload'), style: _btn, icon: const Icon(LucideIcons.download, size: 18), label: Text('connect.invite.qr.download'.tr()), onPressed: () => _downloadQr(c)),
+                OutlinedButton.icon(key: const Key('newCopy'), style: _btn, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.copy, size: 18), label: Text('connect.invite.sheet.copy'.tr()), onPressed: () => Clipboard.setData(ClipboardData(text: c.link))),
+                OutlinedButton.icon(key: const Key('newQrDownload'), style: _btn, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionQrDownload, LucideIcons.download, size: 18), label: Text('connect.invite.qr.download'.tr()), onPressed: () => _downloadQr(c)),
                 if (widget.directory.caps.zalo && (c.customer.phone ?? '').isNotEmpty)
                   OutlinedButton.icon(
                     key: const Key('newZalo'),

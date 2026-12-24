@@ -17,6 +17,8 @@ import '../../data/api/connect_w3_api.dart';
 import '../w3/connect_group_w3_sections.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Thông tin nhóm của kênh khách, có VAI TRÒ như nhóm chat nội bộ: trưởng nhóm / phó nhóm / thành viên.
 /// - Trưởng & phó: đổi tên/ảnh, thêm/bớt thành viên, link mời nhóm, "Quản lý nhóm" (quyền thành viên, duyệt người mới). Chỉ trưởng nhóm:
@@ -490,7 +492,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     return PopupMenuButton<VoidCallback>(
       key: Key('memberMenu_${m.id}'),
       tooltip: 'connect.group.member_actions'.tr(),
-      icon: const Icon(LucideIcons.ellipsis, size: 20, color: WebPalette.neutral600),
+      icon: BrandSlotIcon.lucide(MobileIconSlots.connectMemberMenu, LucideIcons.ellipsis, size: 20, color: WebPalette.neutral600),
       constraints: const BoxConstraints(minWidth: 180),
       position: PopupMenuPosition.under,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

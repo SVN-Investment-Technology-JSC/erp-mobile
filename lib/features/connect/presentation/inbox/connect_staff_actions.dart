@@ -11,6 +11,8 @@ import '../connect_style.dart';
 import 'connect_invite_sheet.dart';
 import 'connect_staff_widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Thao tác CHỈ nhân viên với một hội thoại khách, dùng chung ở mọi chỗ (màn Thông tin khách, đầu khung chat khách, nhấn giữ dòng khách
 /// trong danh sách chat Nội bộ và tab Khách hàng), cùng bộ với web: giao trao đổi (thêm đồng nghiệp cùng xem + lời nhắn), chuyển phụ trách,
@@ -66,12 +68,12 @@ IconData connectStaffActionIcon(ConnectStaffAction a) => switch (a) {
   ConnectStaffAction.info => LucideIcons.info,
 };
 
-/// Dòng giải thích ngắn dưới tên thao tác (menu).
-String? connectStaffActionHint(ConnectStaffAction a) => switch (a) {
-  ConnectStaffAction.share => 'connect.actions.share_hint'.tr(),
-  ConnectStaffAction.assign => 'connect.actions.assign_hint'.tr(),
-  ConnectStaffAction.createGroup => 'connect.actions.create_group_hint'.tr(),
-  ConnectStaffAction.reentry => 'connect.actions.reentry_hint'.tr(),
+/// Vị trí icon web gán được cho từng thao tác (`MobileIconSlots`, nhóm ERP Connect); null = luôn vẽ [connectStaffActionIcon].
+String? connectStaffActionSlot(ConnectStaffAction a) => switch (a) {
+  ConnectStaffAction.share => MobileIconSlots.connectActionHandover,
+  ConnectStaffAction.assign => MobileIconSlots.connectActionTransfer,
+  ConnectStaffAction.createGroup => MobileIconSlots.connectActionCreateGroup,
+  ConnectStaffAction.reentry => MobileIconSlots.connectActionRelink,
   _ => null,
 };
 
@@ -304,11 +306,8 @@ class _ConnectStaffActionsSheetState extends State<_ConnectStaffActionsSheet> {
               ListTile(
                 key: Key('staffAction_${a.name}'),
                 minTileHeight: 52,
-                leading: Icon(connectStaffActionIcon(a), size: 22, color: p.ink),
+                leading: BrandSlotIcon.lucide(connectStaffActionSlot(a), connectStaffActionIcon(a), size: 22, color: p.ink),
                 title: Text(connectStaffActionLabel(a), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.ink)),
-                subtitle: connectStaffActionHint(a) == null
-                    ? null
-                    : Text(connectStaffActionHint(a)!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: p.muted)),
                 onTap: () => Navigator.of(context).pop(a),
               ),
           ],

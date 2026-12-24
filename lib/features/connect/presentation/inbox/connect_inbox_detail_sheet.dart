@@ -253,7 +253,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     };
     return [
       for (final a in actions)
-        if (keys[a] != null) ChatInfoQuickAction(key: keys[a], icon: connectStaffActionIcon(a), label: connectStaffActionLabel(a), onTap: () => _runAction(a)),
+        if (keys[a] != null) ChatInfoQuickAction(key: keys[a], icon: connectStaffActionIcon(a), slot: connectStaffActionSlot(a), label: connectStaffActionLabel(a), onTap: () => _runAction(a)),
     ];
   }
 

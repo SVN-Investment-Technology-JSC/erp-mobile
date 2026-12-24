@@ -10,6 +10,7 @@ import '../../domain/connect_crm_repository.dart';
 import 'connect_crm_dashboard_screen.dart';
 import 'connect_cx_colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Ô chọn quyền của khách trong cổng (mẫu màn 5 "Quyền người được mời"): luôn có "Chỉ xem & chat"; "Phê duyệt chứng từ" kéo theo "Xem đơn hàng / hóa đơn".
 class PortalPermissionChecks extends StatelessWidget {
@@ -461,7 +462,8 @@ class _ErpProfileSectionState extends State<ErpProfileSection> {
           children: [
             ChatInfoTile(
               key: const Key('erpProfileLink'),
-              icon: LucideIcons.link2,
+              icon: LucideIcons.briefcaseBusiness,
+              slot: MobileIconSlots.connectProfileErp,
               title: 'Gắn khách hàng CRM',
               subtitle: v.suggestions.isEmpty ? null : 'Gợi ý: ${v.suggestions.map((s) => '${s.crmCustomerCode} – ${s.crmCustomerName}').join('; ')}',
               onTap: _link,

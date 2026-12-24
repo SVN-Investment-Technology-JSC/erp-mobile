@@ -1,6 +1,7 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -123,9 +124,12 @@ enum ConversationMenuAction { viewDetail, toggleRead, togglePin, toggleMute, set
 
 /// Mục thêm của nguồn khác (vd. thao tác CHỈ nhân viên với hội thoại khách) gộp chung một menu nhấn giữ với các mục của chat nội bộ.
 class ConversationMenuExtra<T> {
-  const ConversationMenuExtra({required this.value, required this.icon, required this.label, this.key});
+  const ConversationMenuExtra({required this.value, required this.icon, required this.label, this.key, this.slot});
   final T value;
   final IconData icon;
+
+  /// Vị trí icon web gán được (`MobileIconSlots`); chưa gán thì vẽ [icon].
+  final String? slot;
   final String label;
   final Key? key;
 }
@@ -242,6 +246,7 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
                     _MenuActionTile(
                       key: e.key,
                       icon: e.icon,
+                      slot: e.slot,
                       label: e.label,
                       onTap: () => Navigator.pop(ctx, (action: null, extra: e.value)),
                     ),
@@ -542,6 +547,7 @@ class _ChatAliasDialogState extends State<_ChatAliasDialog> {
 
 class _MenuActionTile extends StatelessWidget {
   final IconData icon;
+  final String? slot;
   final String label;
   final Color color;
   final VoidCallback onTap;
@@ -552,6 +558,7 @@ class _MenuActionTile extends StatelessWidget {
     required this.label,
     this.color = WebPalette.neutral900,
     required this.onTap,
+    this.slot,
   });
 
   @override
@@ -562,7 +569,7 @@ class _MenuActionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 21, color: color),
+            BrandSlotIcon.lucide(slot, icon, size: 21, color: color),
             const SizedBox(width: 14),
             Expanded(
               child: Text(

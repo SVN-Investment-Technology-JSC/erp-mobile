@@ -17,6 +17,8 @@ import '../chat/connect_group_avatar.dart';
 import '../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Khách CỦA MÌNH ở tab con "Khách hàng" của danh sách chat nội bộ (web: tab Khách hàng của khung Chat): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
 /// (`GET chat-list`). Chỉ chạy khi đủ quyền (`connect.inbox.view` hoặc `connect.invite.manage`) VÀ máy chủ bật tính năng. Tải lại khi có sự kiện
@@ -273,6 +275,14 @@ String connectInboxScopeLabel(ConnectInboxScope s) => switch (s) {
   ConnectInboxScope.done => 'connect.case.done'.tr(),
 };
 
+/// Icon (và vị trí icon web gán được) của từng nhóm xem.
+({String slot, IconData icon}) connectInboxScopeIcon(ConnectInboxScope s) => switch (s) {
+  ConnectInboxScope.mine => (slot: MobileIconSlots.connectInboxMine, icon: LucideIcons.user),
+  ConnectInboxScope.waiting => (slot: MobileIconSlots.connectInboxWaiting, icon: LucideIcons.inbox),
+  ConnectInboxScope.all => (slot: MobileIconSlots.connectInboxAll, icon: LucideIcons.users),
+  ConnectInboxScope.done => (slot: MobileIconSlots.connectInboxDone, icon: LucideIcons.circleCheck),
+};
+
 /// Trạng thái trống (một dòng) của từng nhóm xem.
 String connectInboxScopeEmpty(ConnectInboxScope s) => switch (s) {
   ConnectInboxScope.mine => 'connect.inbox.empty_mine'.tr(),
@@ -295,9 +305,10 @@ class ConnectCustomerScopeBar extends StatelessWidget {
       final selected = controller.scope == s;
       final count = s == ConnectInboxScope.waiting ? controller.waitingCount : 0;
       return Padding(
-        padding: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.only(right: 5),
         child: ChoiceChip(
           key: Key('customerScope_${s.name}'),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
           selected: selected,
           showCheckmark: false,
           onSelected: (_) => controller.setScope(s),
@@ -306,17 +317,20 @@ class ConnectCustomerScopeBar extends StatelessWidget {
           side: BorderSide.none,
           shape: const StadiumBorder(),
           visualDensity: VisualDensity.compact,
-          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 2),
           materialTapTargetSize: MaterialTapTargetSize.padded,
           label: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              BrandSlotIcon.lucide(connectInboxScopeIcon(s).slot, connectInboxScopeIcon(s).icon, size: 14, color: selected ? Colors.white : WebPalette.neutral500),
+              const SizedBox(width: 4),
               Text(connectInboxScopeLabel(s), maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: selected ? Colors.white : WebPalette.neutral700)),
               if (count > 0) ...[
                 const SizedBox(width: 5),
                 Container(
                   key: const Key('customerScopeWaitingCount'),
-                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  height: 18,
+                  constraints: const BoxConstraints(minWidth: 18),
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: selected ? Colors.white : Colors.redAccent, borderRadius: BorderRadius.circular(9)),

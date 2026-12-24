@@ -8,6 +8,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
+import 'package:power_quality_analysis/features/connect/presentation/connect_icon_names.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_staff_actions.dart';
 
 import '../../features/connect/connect_test_support.dart';
 
@@ -173,6 +175,62 @@ void main() {
       expect(find.descendant(of: directory, matching: find.byIcon(LucideIcons.bookUser)), findsNothing);
       expect(svgIn(invite), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('vị trí icon ERP Connect (danh sách chung web / mobile / trợ lý)', () {
+    connectTestSetUpAll();
+    setUp(() async {
+      await setUpConnectEnv();
+      ConnectInboxAccess.resetCache();
+    });
+    tearDown(() => _assign(const []));
+
+    Finder svgIn(Finder f) => find.descendant(of: f, matching: find.byType(SvgPicture));
+    Finder iconIn(Finder f, IconData i) => find.descendant(of: f, matching: find.byIcon(i));
+
+    testWidgets('bộ lọc danh sách khách: mặc định icon Lucide, web gán connect.inbox.* thì đổi', (tester) async {
+      _assign(const []);
+      await setScreen(tester, width: 420, height: 900);
+      await pumpStaffCustomers(tester, TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'}));
+      final chips = {
+        'mine': LucideIcons.user,
+        'waiting': LucideIcons.inbox,
+        'all': LucideIcons.users,
+        'done': LucideIcons.circleCheck,
+      };
+      for (final e in chips.entries) {
+        final chip = find.byKey(Key('customerScope_${e.key}'));
+        expect(iconIn(chip, e.value), findsOneWidget, reason: e.key);
+        expect(svgIn(chip), findsNothing);
+      }
+      _assign(const [MobileIconSlots.connectInboxWaiting, MobileIconSlots.connectInboxDone]);
+      await tester.pump();
+      expect(svgIn(find.byKey(const Key('customerScope_waiting'))), findsOneWidget);
+      expect(svgIn(find.byKey(const Key('customerScope_done'))), findsOneWidget);
+      expect(svgIn(find.byKey(const Key('customerScope_mine'))), findsNothing, reason: 'chỉ đổi đúng vị trí được gán');
+      expect(tester.takeException(), isNull);
+    });
+
+    test('thao tác nhân viên + thẻ ERP: đúng mã vị trí của danh sách chung', () {
+      expect(connectStaffActionSlot(ConnectStaffAction.share), 'connect.action.handover');
+      expect(connectStaffActionSlot(ConnectStaffAction.assign), 'connect.action.transfer');
+      expect(connectStaffActionSlot(ConnectStaffAction.createGroup), 'connect.action.create-group');
+      expect(connectStaffActionSlot(ConnectStaffAction.reentry), 'connect.action.relink');
+      expect(connectCardSlotByName('package'), 'connect.card.order');
+      expect(connectCardSlotByName('bar-chart-3'), 'connect.card.receivable');
+      expect(connectCardSlotByName('headphones'), 'connect.card.incident');
+      expect(connectCardSlotByName('cake'), isNull, reason: 'icon sự kiện nhóm không phải thẻ');
+    });
+
+    testWidgets('icon thẻ ERP theo tên: mặc định Lucide, web gán connect.card.order thì đổi', (tester) async {
+      _assign(const []);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Row(children: [connectNamedIcon('package', key: const Key('k'))!]))));
+      expect(find.byIcon(LucideIcons.package), findsOneWidget);
+      _assign(const [MobileIconSlots.connectCardOrder]);
+      await tester.pump();
+      expect(find.byIcon(LucideIcons.package), findsNothing);
+      expect(find.byType(SvgPicture), findsOneWidget);
     });
   });
 }

@@ -52,6 +52,51 @@ abstract final class MobileIconSlots {
   static const workspaceCustomers = 'mobile.workspace.customers';
   static const workspaceReports = 'mobile.workspace.reports';
 
+  // ---- ERP Connect (web: nhóm "ERP Connect", dùng chung web + mobile; danh sách chung với web/trợ lý) ----
+  static const connectInboxMine = 'connect.inbox.mine';
+  static const connectInboxWaiting = 'connect.inbox.waiting';
+  static const connectInboxAll = 'connect.inbox.all';
+  static const connectInboxDone = 'connect.inbox.done';
+  static const connectActionDone = 'connect.action.done';
+  static const connectActionHandover = 'connect.action.handover';
+  static const connectActionTransfer = 'connect.action.transfer';
+  static const connectActionCreateGroup = 'connect.action.create-group';
+  static const connectActionRelink = 'connect.action.relink';
+  static const connectActionQrDownload = 'connect.action.qr-download';
+  static const connectActionCopyLink = 'connect.action.copy-link';
+  static const connectProfileErp = 'connect.profile.erp';
+  static const connectProfileCallHistory = 'connect.profile.call-history';
+  static const connectMemberMenu = 'connect.member.menu';
+  static const connectPortalTabChat = 'connect.portal.tab.chat';
+  static const connectPortalTabOrders = 'connect.portal.tab.orders';
+  static const connectPortalTabContacts = 'connect.portal.tab.contacts';
+  static const connectPortalTabSettings = 'connect.portal.tab.settings';
+  static const connectPortalSpaceWork = 'connect.portal.space.work';
+  static const connectPortalSpacePersonal = 'connect.portal.space.personal';
+  static const connectPortalCall = 'connect.portal.call';
+  static const connectPortalVideo = 'connect.portal.video';
+  static const connectPortalSettingsProfile = 'connect.portal.settings.profile';
+  static const connectPortalSettingsSecurity = 'connect.portal.settings.security';
+  static const connectPortalSettingsPrivacy = 'connect.portal.settings.privacy';
+  static const connectPortalSettingsCalls = 'connect.portal.settings.calls';
+  static const connectPortalSettingsNotify = 'connect.portal.settings.notify';
+  static const connectPortalSettingsStorage = 'connect.portal.settings.storage';
+  static const connectPortalSettingsLanguage = 'connect.portal.settings.language';
+  static const connectPortalSettingsTerms = 'connect.portal.settings.terms';
+  static const connectPortalSettingsMethods = 'connect.portal.settings.methods';
+  static const connectPortalSettingsDelete = 'connect.portal.settings.delete';
+  static const connectPortalSettingsClaim = 'connect.portal.settings.claim';
+  static const connectPortalSettingsCompanies = 'connect.portal.settings.companies';
+  static const connectCardOrder = 'connect.card.order';
+  static const connectCardContract = 'connect.card.contract';
+  static const connectCardPaymentTerm = 'connect.card.payment-term';
+  static const connectCardWarranty = 'connect.card.warranty';
+  static const connectCardPromotion = 'connect.card.promotion';
+  static const connectCardReceivable = 'connect.card.receivable';
+  static const connectCardProject = 'connect.card.project';
+  static const connectCardTask = 'connect.card.task';
+  static const connectCardIncident = 'connect.card.incident';
+
   // ---- Vị trí web có sẵn, mobile dùng lại cho cùng chức năng (web: nhãn Web + Mobile) ----
   static const brandLogo = 'brand.logo';
   static const dashboardApprovals = 'dashboard.approvals';
@@ -184,6 +229,49 @@ abstract final class MobileIconSlots {
 
   /// Vị trí web dùng chung với mobile.
   static const Set<String> shared = {
+    connectPortalSettingsProfile,
+    connectPortalSettingsSecurity,
+    connectPortalSettingsPrivacy,
+    connectPortalSettingsCalls,
+    connectPortalSettingsNotify,
+    connectPortalSettingsStorage,
+    connectPortalSettingsLanguage,
+    connectPortalSettingsTerms,
+    connectPortalSettingsMethods,
+    connectPortalSettingsDelete,
+    connectPortalSettingsClaim,
+    connectPortalSettingsCompanies,
+    connectInboxMine,
+    connectInboxWaiting,
+    connectInboxAll,
+    connectInboxDone,
+    connectActionDone,
+    connectActionHandover,
+    connectActionTransfer,
+    connectActionCreateGroup,
+    connectActionRelink,
+    connectActionQrDownload,
+    connectActionCopyLink,
+    connectProfileErp,
+    connectProfileCallHistory,
+    connectMemberMenu,
+    connectPortalTabChat,
+    connectPortalTabOrders,
+    connectPortalTabContacts,
+    connectPortalTabSettings,
+    connectPortalSpaceWork,
+    connectPortalSpacePersonal,
+    connectPortalCall,
+    connectPortalVideo,
+    connectCardOrder,
+    connectCardContract,
+    connectCardPaymentTerm,
+    connectCardWarranty,
+    connectCardPromotion,
+    connectCardReceivable,
+    connectCardProject,
+    connectCardTask,
+    connectCardIncident,
     brandLogo,
     dashboardApprovals,
     dashboardMaintenanceIncidents,

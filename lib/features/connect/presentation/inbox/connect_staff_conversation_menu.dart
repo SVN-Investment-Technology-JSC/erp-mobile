@@ -81,7 +81,7 @@ Future<bool> showConnectStaffConversationMenu(
     canAddToGroup: customer != null && dir.caps.group && !customer.blocked,
     onAddToGroup: addToGroup,
     extras: [
-      for (final a in staffActions) ConversationMenuExtra(value: a, icon: connectStaffActionIcon(a), label: connectStaffActionLabel(a), key: Key('staffAction_${a.name}')),
+      for (final a in staffActions) ConversationMenuExtra(value: a, icon: connectStaffActionIcon(a), slot: connectStaffActionSlot(a), label: connectStaffActionLabel(a), key: Key('staffAction_${a.name}')),
     ],
     extrasTitle: staffActions.isEmpty ? null : 'connect.actions.title'.tr(),
     onExtra: (a) => runner.run(context, a),

@@ -18,6 +18,8 @@ import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import '../crm/connect_erp_profile_section.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Chia sẻ link mời qua bảng chia sẻ của hệ thống (thay được khi test).
 typedef ConnectShareFn = Future<void> Function(String text, String subject);
@@ -487,7 +489,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     FilledButton.icon(
                       key: const Key('inviteCopy'),
                       style: p.primary(height: 52),
-                      icon: Icon(_copied ? LucideIcons.check : LucideIcons.copy),
+                      icon: _copied ? const Icon(LucideIcons.check) : BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.copy, size: 18),
                       label: Text((_copied ? 'connect.invite.sheet.copied' : 'connect.invite.sheet.copy').tr(), maxLines: 1, overflow: TextOverflow.ellipsis),
                       onPressed: _copy,
                     ),
@@ -495,7 +497,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     OutlinedButton.icon(
                       key: const Key('inviteQrDownload'),
                       style: p.secondary(height: 52),
-                      icon: _saving ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : const Icon(LucideIcons.download),
+                      icon: _saving ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionQrDownload, LucideIcons.download, size: 18),
                       label: Text('connect.invite.qr.download'.tr(), maxLines: 1, overflow: TextOverflow.ellipsis),
                       onPressed: _saving ? null : _download,
                     ),

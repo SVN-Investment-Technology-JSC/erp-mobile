@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 import '../../../../../core/theme/text_scale.dart';
@@ -169,9 +170,12 @@ class ChatInfoQuickActions extends StatelessWidget {
 
 /// Một nút nhanh: vòng tròn trắng có biểu tượng (xanh nhạt khi [isActive]) và nhãn hai dòng.
 class ChatInfoQuickAction extends StatelessWidget {
-  const ChatInfoQuickAction({super.key, required this.icon, required this.label, this.isActive = false, this.onTap});
+  const ChatInfoQuickAction({super.key, required this.icon, required this.label, this.isActive = false, this.onTap, this.slot});
 
   final IconData icon;
+
+  /// Vị trí icon web gán được (`MobileIconSlots`); chưa gán thì vẽ [icon].
+  final String? slot;
   final String label;
   final bool isActive;
   final VoidCallback? onTap;
@@ -194,7 +198,7 @@ class ChatInfoQuickAction extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
               ),
-              child: Icon(icon, size: 21, color: isActive ? WebPalette.info500 : WebPalette.neutral900),
+              child: BrandSlotIcon.lucide(slot, icon, size: 21, color: isActive ? WebPalette.info500 : WebPalette.neutral900),
             ),
             const SizedBox(height: 6),
             Text(
@@ -322,7 +326,11 @@ class ChatInfoTile extends StatelessWidget {
     this.showChevron = true,
     this.onTap,
     this.titleMaxLines,
+    this.slot,
   });
+
+  /// Vị trí icon web gán được cho [icon] (`MobileIconSlots`); chưa gán thì vẽ [icon].
+  final String? slot;
 
   /// Giới hạn dòng của tiêu đề (vd. 1 cho tên thành viên: cắt "…" thay vì xuống dòng từng chữ); null = không giới hạn.
   final int? titleMaxLines;
@@ -349,7 +357,7 @@ class ChatInfoTile extends StatelessWidget {
             if (leading != null)
               leading!
             else if (icon != null)
-              Icon(icon, size: 22, color: isDanger ? Colors.redAccent : WebPalette.neutral700),
+              BrandSlotIcon.lucide(slot, icon!, size: 22, color: isDanger ? Colors.redAccent : WebPalette.neutral700),
             if (leading != null || icon != null) const SizedBox(width: 14),
             Expanded(
               child: Column(

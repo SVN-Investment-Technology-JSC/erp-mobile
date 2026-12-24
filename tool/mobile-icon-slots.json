@@ -6,6 +6,178 @@
       "kind": "shared"
     },
     {
+      "id": "connect.action.copy-link",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.action.create-group",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.action.done",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.action.handover",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.action.qr-download",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.action.relink",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.action.transfer",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.contract",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.incident",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.order",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.payment-term",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.project",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.promotion",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.receivable",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.task",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.card.warranty",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.inbox.all",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.inbox.done",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.inbox.mine",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.inbox.waiting",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.member.menu",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.calls",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.claim",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.companies",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.delete",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.language",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.methods",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.notify",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.privacy",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.profile",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.security",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.storage",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.terms",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.space.personal",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.space.work",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.tab.chat",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.tab.contacts",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.tab.orders",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.tab.settings",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.video",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.profile.call-history",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.profile.erp",
+      "kind": "shared"
+    },
+    {
       "id": "dashboard.approvals",
       "kind": "shared"
     },
