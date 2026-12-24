@@ -1,4 +1,4 @@
-/// Mô hình dữ liệu kênh khách hàng SVN Connect (không phụ thuộc ERP/CRM).
+/// Mô hình dữ liệu kênh khách hàng ERP Connect (không phụ thuộc ERP/CRM).
 ///
 /// Quy ước an toàn: DTO phía KHÁCH ([ConnectConversation], [ConnectMessage], [ConnectParticipant]) KHÔNG có
 /// số điện thoại của người khác, không có ghi chú nội bộ, không có thông tin phân công. Các trường đó chỉ nằm ở
@@ -24,8 +24,36 @@ class ConnectTenant {
 
 /// Xem trước lời mời (mở link mời): doanh nghiệp + tên nhân viên đã nhập sẵn (điền sẵn cho khách).
 class ConnectInvitePreview {
-  const ConnectInvitePreview({required this.tenant, this.inviteeName, this.phone, this.captchaRequired = false, this.inviterName, this.inviterTitle});
+  const ConnectInvitePreview({
+    required this.tenant,
+    this.inviteeName,
+    this.phone,
+    this.phoneMasked,
+    this.captchaRequired = false,
+    this.inviterName,
+    this.inviterTitle,
+    this.isGroup = false,
+    this.label,
+    this.expiresAt,
+    this.maxUses,
+    this.shortCode,
+    this.crmCustomerLabel,
+  });
   final ConnectTenant tenant;
+
+  /// Lời mời vào NHÓM (`invitation.kind == 'group'`): màn 1 nói "mời bạn tham gia nhóm <[label]>".
+  final bool isGroup;
+  final String? label;
+
+  /// Hạn và số lượt tối đa của lời mời (màn 1 "hết hạn sau 7 ngày, dùng 1 lần"); null = không nói.
+  final DateTime? expiresAt;
+  final int? maxUses;
+
+  /// Mã mời gõ tay của lời mời ("ABC-7K2Q"); null khi lời mời không có mã ngắn.
+  final String? shortCode;
+
+  /// Khách hàng CRM gắn sẵn ("KH0123 – Cty Minh Phát").
+  final String? crmCustomerLabel;
 
   /// Nhân viên tạo lời mời và đơn vị/chức danh (máy chủ trả thì hiện "Hồ Thọ · Phòng Kinh doanh"; không có thì ẩn dòng này).
   final String? inviterName;
@@ -35,6 +63,9 @@ class ConnectInvitePreview {
   final bool captchaRequired;
   final String? inviteeName;
   final String? phone;
+
+  /// Lời mời cá nhân gắn sẵn số (dạng che, `invitation.phoneMasked`): bước "Xác nhận số điện thoại" điền sẵn, khách không đổi được.
+  final String? phoneMasked;
 }
 
 /// Kênh nhận thông báo của khách: app (push) hoặc Zalo (cần đã xác minh số). Không có email.
@@ -213,6 +244,7 @@ class CustomerSession {
     this.verified = false,
     this.logoUrl,
     this.joinedConversationId,
+    this.viaAccount = false,
   });
 
   /// Mã người tham gia của khách TRONG doanh nghiệp này.
@@ -231,16 +263,22 @@ class CustomerSession {
   /// Hội thoại vừa được mở sẵn khi bắt đầu bằng lời mời (không lưu): app mở thẳng hội thoại này.
   final String? joinedConversationId;
 
-  CustomerSession copyWith({String? accessToken, String? refreshToken, DateTime? expiresAt, String? displayName, bool? verified}) => CustomerSession(
+  /// Thẻ sinh từ PHIÊN TÀI KHOẢN (`account/companies/:mã/token`, đăng ký, liên kết, nhận tài khoản): là con của phiên tài khoản, hết hạn thì
+  /// đổi lại từ tài khoản; đăng xuất tài khoản thì bỏ theo. `false` = khách vào nhanh bằng link (thẻ riêng của doanh nghiệp).
+  final bool viaAccount;
+
+  CustomerSession copyWith({String? accessToken, String? refreshToken, DateTime? expiresAt, String? displayName, bool? verified, bool? viaAccount, String? tenantCode, String? joinedConversationId}) => CustomerSession(
     accountId: accountId,
     displayName: displayName ?? this.displayName,
-    tenantCode: tenantCode,
+    tenantCode: tenantCode ?? this.tenantCode,
     tenantName: tenantName,
     accessToken: accessToken ?? this.accessToken,
     refreshToken: refreshToken ?? this.refreshToken,
     expiresAt: expiresAt ?? this.expiresAt,
     verified: verified ?? this.verified,
     logoUrl: logoUrl,
+    joinedConversationId: joinedConversationId,
+    viaAccount: viaAccount ?? this.viaAccount,
   );
 
   bool get isExpired => expiresAt != null && DateTime.now().isAfter(expiresAt!);
@@ -255,6 +293,7 @@ class CustomerSession {
     if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
     'verified': verified,
     if (logoUrl != null) 'logoUrl': logoUrl,
+    if (viaAccount) 'viaAccount': true,
   };
 
   static CustomerSession? tryParse(Object? raw) {
@@ -272,6 +311,7 @@ class CustomerSession {
       expiresAt: DateTime.tryParse(raw['expiresAt']?.toString() ?? ''),
       verified: raw['verified'] == true,
       logoUrl: raw['logoUrl']?.toString(),
+      viaAccount: raw['viaAccount'] == true,
     );
   }
 }
@@ -381,7 +421,32 @@ class ConnectMessage {
     this.isEdited = false,
     this.isDeleted = false,
     this.call,
+    this.expiresAt,
+    this.autoDeleted = false,
+    this.saved = false,
+    this.senderName,
+    this.systemEvent,
+    this.erpCard,
   });
+
+  /// Hạn tự xoá của tin (khách bật "Tự xoá tin nhắn sau…" lúc gửi); null = không tự xoá.
+  final DateTime? expiresAt;
+
+  /// Tin đã quá hạn tự xoá: phía nhân viên còn dòng "Tin đã tự xoá" (không nội dung/tệp), phía khách bị ẩn hẳn.
+  final bool autoDeleted;
+
+  /// Người xem đã lưu tin này ("⭐ Lưu tin nhắn", máy chủ trả `saved: true`).
+  final bool saved;
+
+  /// Tên người gửi như người xem thấy (tin đã lưu / kết quả tìm); null ở trang tin thường.
+  final String? senderName;
+
+  /// `systemEvent` của tin hệ thống (vd. `{type: 'group.event', eventId}` = thẻ sự kiện nhóm, thẻ cuộc họp `connect.meeting`:
+  /// mời / nhắc giờ / huỷ / biên bản, `{type: 'group.archived', orderId}`).
+  final Map<String, dynamic>? systemEvent;
+
+  /// Thẻ nghiệp vụ ERP (tin `kind: erp_card`, `ConnectMessageView.erpCard`): JSON thô của `ConnectErpCard`, đọc bằng `ConnectErpCardData.tryParse`.
+  final Map<String, dynamic>? erpCard;
 
   /// Thẻ cuộc gọi (tin `kind: call` máy chủ ghi khi cuộc gọi khách ↔ nhân viên kết thúc): `callId`, `media`, `durationSeconds`...
   final Map<String, dynamic>? call;
@@ -412,6 +477,7 @@ class ConnectMessage {
     bool? isEdited,
     bool? isDeleted,
     List<ConnectAttachment>? attachments,
+    bool? saved,
   }) => ConnectMessage(
     id: id,
     conversationId: conversationId,
@@ -430,6 +496,12 @@ class ConnectMessage {
     isEdited: isEdited ?? this.isEdited,
     isDeleted: isDeleted ?? this.isDeleted,
     call: call,
+    expiresAt: expiresAt,
+    autoDeleted: autoDeleted,
+    saved: saved ?? this.saved,
+    senderName: senderName,
+    systemEvent: systemEvent,
+    erpCard: erpCard,
   );
 }
 
@@ -455,6 +527,7 @@ class ConnectMessagePage {
     this.readMarkers = const [],
     this.pins = const [],
     this.hasMore = false,
+    this.conversation,
   });
 
   /// Cũ -> mới.
@@ -463,6 +536,19 @@ class ConnectMessagePage {
   final List<ConnectReadMarker> readMarkers;
   final List<ConnectPinned> pins;
   final bool hasMore;
+
+  /// Hội thoại kèm trang (giải tán, thiết lập nhóm, vai trò của mình, tên gợi nhớ); null ở nguồn cũ.
+  final ConnectConversation? conversation;
+
+  /// Bỏ tin đã tự xoá (phía khách: tin quá hạn ẩn hẳn, kể cả ở danh sách ghim).
+  ConnectMessagePage withoutAutoDeleted() => ConnectMessagePage(
+    messages: [for (final m in messages) if (!m.autoDeleted) m],
+    participants: participants,
+    readMarkers: readMarkers,
+    pins: [for (final p in pins) if (!p.message.autoDeleted) p],
+    hasMore: hasMore,
+    conversation: conversation,
+  );
 }
 
 class ConnectSearchPage {
@@ -470,6 +556,47 @@ class ConnectSearchPage {
   final List<ConnectMessage> messages;
   final bool hasMore;
 }
+
+/// Thiết lập quản lý nhóm (như chat nội bộ `ChatGroupSettings`): mặc định cho phép hết, không duyệt.
+class ConnectGroupSettings {
+  const ConnectGroupSettings({this.membersEditInfo = true, this.membersPin = true, this.membersPost = true, this.joinApproval = false});
+
+  /// Thành viên đổi tên, ảnh nhóm.
+  final bool membersEditInfo;
+
+  /// Thành viên ghim tin, tạo ghi chú, bình chọn.
+  final bool membersPin;
+
+  /// Thành viên gửi tin (tắt = chỉ trưởng/phó nhóm gửi).
+  final bool membersPost;
+
+  /// Người mới (thêm bởi thành viên thường / vào bằng link) phải được trưởng/phó nhóm duyệt.
+  final bool joinApproval;
+
+  factory ConnectGroupSettings.fromJson(Object? raw) {
+    if (raw is! Map) return const ConnectGroupSettings();
+    bool pick(String k, bool fallback) => raw[k] is bool ? raw[k] as bool : fallback;
+    return ConnectGroupSettings(
+      membersEditInfo: pick('membersEditInfo', true),
+      membersPin: pick('membersPin', true),
+      membersPost: pick('membersPost', true),
+      joinApproval: pick('joinApproval', false),
+    );
+  }
+
+  ConnectGroupSettings copyWith({bool? membersEditInfo, bool? membersPin, bool? membersPost, bool? joinApproval}) => ConnectGroupSettings(
+    membersEditInfo: membersEditInfo ?? this.membersEditInfo,
+    membersPin: membersPin ?? this.membersPin,
+    membersPost: membersPost ?? this.membersPost,
+    joinApproval: joinApproval ?? this.joinApproval,
+  );
+}
+
+/// Quyền trong nhóm theo vai trò + thiết lập (như `chat_group_logic.dart` của chat nội bộ).
+bool connectIsGroupAdmin(ConnectRole role) => role == ConnectRole.owner || role == ConnectRole.deputy;
+bool connectMayEditInfo(ConnectRole role, ConnectGroupSettings s) => connectIsGroupAdmin(role) || s.membersEditInfo;
+bool connectMayPin(ConnectRole role, ConnectGroupSettings s) => connectIsGroupAdmin(role) || s.membersPin;
+bool connectMayPost(ConnectRole role, ConnectGroupSettings s) => connectIsGroupAdmin(role) || s.membersPost;
 
 /// Hội thoại nhìn từ phía KHÁCH.
 class ConnectConversation {
@@ -486,6 +613,13 @@ class ConnectConversation {
     this.muted = false,
     this.markedUnread = false,
     this.myRole = ConnectRole.member,
+    this.mutedUntil,
+    this.pinnedAt,
+    this.alias,
+    this.dissolvedAt,
+    this.avatarVersion,
+    this.groupSettings = const ConnectGroupSettings(),
+    this.isMainChannel = false,
   });
 
   final String id;
@@ -503,7 +637,35 @@ class ConnectConversation {
   final bool markedUnread;
   final ConnectRole myRole;
 
+  /// Tắt thông báo tạm thời đến lúc này; null là vô thời hạn (khi [muted]) hoặc không tắt.
+  final DateTime? mutedUntil;
+
+  /// Lúc ghim (ghim sau đứng trên); null khi không ghim hoặc máy chủ cũ.
+  final DateTime? pinnedAt;
+
+  /// 1-1: tên gợi nhớ CHỈ người xem đặt và thấy; giao diện hiện `alias ?? title`.
+  final String? alias;
+
+  /// Nhóm đã giải tán: còn xem lịch sử, không ai gửi tin được nữa.
+  final DateTime? dissolvedAt;
+
+  /// Nhóm có ảnh đại diện: phiên bản ảnh (đổi ảnh thì tăng); null là chưa có ảnh.
+  final int? avatarVersion;
+  final ConnectGroupSettings groupSettings;
+
+  /// Hội thoại 1-1 CHÍNH của khách với doanh nghiệp (`ConnectConversationView.isMainChannel`, mẫu màn 3 "Kênh chính"): mang tên doanh nghiệp.
+  final bool isMainChannel;
+
   bool get isGroup => kind == ConnectConversationKind.group;
+  bool get isDissolved => dissolvedAt != null;
+  bool get hasAlias => (alias ?? '').trim().isNotEmpty;
+
+  /// Tên hiện ở danh sách, đầu khung chat, màn thông tin: tên gợi nhớ (1-1) rồi mới tới tên thật.
+  String get displayTitle => !isGroup && hasAlias ? alias!.trim() : title;
+
+  /// Đang tắt thông báo (tắt vô thời hạn, hoặc còn trong hạn [mutedUntil]).
+  bool isMutedAt(DateTime now) => muted && (mutedUntil == null || mutedUntil!.isAfter(now));
+  bool get isMutedNow => isMutedAt(DateTime.now());
 
   ConnectConversation copyWith({
     String? title,
@@ -514,6 +676,16 @@ class ConnectConversation {
     bool? pinned,
     bool? muted,
     bool? markedUnread,
+    DateTime? mutedUntil,
+    bool clearMutedUntil = false,
+    DateTime? pinnedAt,
+    String? alias,
+    bool clearAlias = false,
+    DateTime? dissolvedAt,
+    int? avatarVersion,
+    bool clearAvatar = false,
+    ConnectGroupSettings? groupSettings,
+    ConnectRole? myRole,
   }) => ConnectConversation(
     id: id,
     kind: kind,
@@ -526,8 +698,39 @@ class ConnectConversation {
     pinned: pinned ?? this.pinned,
     muted: muted ?? this.muted,
     markedUnread: markedUnread ?? this.markedUnread,
-    myRole: myRole,
+    myRole: myRole ?? this.myRole,
+    mutedUntil: clearMutedUntil ? null : (mutedUntil ?? this.mutedUntil),
+    pinnedAt: pinned == false ? null : (pinnedAt ?? this.pinnedAt),
+    alias: clearAlias ? null : (alias ?? this.alias),
+    dissolvedAt: dissolvedAt ?? this.dissolvedAt,
+    avatarVersion: clearAvatar ? null : (avatarVersion ?? this.avatarVersion),
+    groupSettings: groupSettings ?? this.groupSettings,
+    isMainChannel: isMainChannel,
   );
+}
+
+/// Xếp hội thoại như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo hoạt động mới nhất ([activityOf]); cùng mốc giữ thứ tự cũ.
+List<T> connectSortPinnedFirst<T>(List<T> items, ConnectConversation Function(T) conversationOf, DateTime? Function(T) activityOf) {
+  final indexed = [for (final (i, item) in items.indexed) (i: i, item: item)];
+  int desc(DateTime? a, DateTime? b) {
+    if (a == null && b == null) return 0;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    return b.compareTo(a);
+  }
+
+  indexed.sort((a, b) {
+    final x = conversationOf(a.item);
+    final y = conversationOf(b.item);
+    if (x.pinned != y.pinned) return x.pinned ? -1 : 1;
+    if (x.pinned) {
+      final pin = desc(x.pinnedAt?.toUtc(), y.pinnedAt?.toUtc());
+      if (pin != 0) return pin;
+    }
+    final t = desc(activityOf(a.item)?.toUtc(), activityOf(b.item)?.toUtc());
+    return t != 0 ? t : a.i.compareTo(b.i);
+  });
+  return [for (final e in indexed) e.item];
 }
 
 /// Loại mục chia sẻ trong hội thoại (như chat nội bộ).
@@ -556,16 +759,84 @@ class ConnectSharedPage {
   final String? nextAfter;
 }
 
+/// Người xin vào nhóm đang chờ trưởng/phó nhóm duyệt (chỉ trưởng/phó nhóm thấy).
+class ConnectJoinRequest {
+  const ConnectJoinRequest({required this.participantId, required this.name, this.requestedAt});
+  final String participantId;
+  final String name;
+  final DateTime? requestedAt;
+}
+
+/// Link mời vào nhóm còn hiệu lực (`GET invitations` lọc theo nhóm). Mã gốc chỉ trả một lần lúc tạo nên [link] chỉ có khi máy này
+/// đã tạo/lưu link đó; tạo ở máy khác thì chỉ biết là có link ([hint] = 4 ký tự cuối) và thu hồi được.
+class ConnectGroupInvite {
+  const ConnectGroupInvite({required this.id, this.link, this.hint, this.expiresAt});
+  final String id;
+  final String? link;
+  final String? hint;
+  final DateTime? expiresAt;
+}
+
 /// Thông tin nhóm cho màn quản lý nhóm.
 class ConnectGroupInfo {
-  const ConnectGroupInfo({required this.id, required this.title, required this.members, required this.myRole, this.inviteLink});
+  const ConnectGroupInfo({
+    required this.id,
+    required this.title,
+    required this.members,
+    required this.myRole,
+    this.inviteLink,
+    this.invite,
+    this.settings = const ConnectGroupSettings(),
+    this.joinRequests = const [],
+    this.avatarVersion,
+    this.dissolvedAt,
+    this.conversation,
+    this.actualOwner,
+  });
   final String id;
   final String title;
   final List<ConnectParticipant> members;
+
+  /// Vai trò HIỆU LỰC để vẽ nút: nhân viên có quyền quản lý nhóm (`connect.group.manage`) được máy chủ coi như trưởng nhóm khi
+  /// đổi vai trò/nhường quyền/thiết lập (group-info `isOwner`), dù không phải trưởng nhóm thật.
   final ConnectRole myRole;
+
+  /// Mình có đúng là TRƯỞNG NHÓM trong danh sách thành viên không (vai trò thật, không phải quyền quản lý nhóm của nhân viên);
+  /// null = nguồn không phân biệt được (dùng [myRole]). Giải tán nhóm và luật "trưởng nhóm phải nhường quyền trước khi rời" theo vai trò thật.
+  final bool? actualOwner;
   final String? inviteLink;
 
+  /// Link mời đang hiệu lực (kể cả khi không biết chữ link vì tạo ở máy khác).
+  final ConnectGroupInvite? invite;
+  final ConnectGroupSettings settings;
+  final List<ConnectJoinRequest> joinRequests;
+  final int? avatarVersion;
+  final DateTime? dissolvedAt;
+
+  /// Hội thoại (tắt thông báo, ghim...) để màn thông tin vẽ nút nhanh; null ở nguồn cũ.
+  final ConnectConversation? conversation;
+
   bool get canManage => myRole == ConnectRole.owner || myRole == ConnectRole.deputy;
+  bool get isOwner => myRole == ConnectRole.owner;
+  bool get isDissolved => dissolvedAt != null;
+
+  /// Chỉ TRƯỞNG NHÓM THẬT giải tán được (máy chủ trả 403 cho người khác, kể cả nhân viên quản lý nhóm).
+  bool get canDissolve => actualOwner ?? (myRole == ConnectRole.owner);
+
+  ConnectGroupInfo copyWith({ConnectGroupSettings? settings}) => ConnectGroupInfo(
+    id: id,
+    title: title,
+    members: members,
+    myRole: myRole,
+    inviteLink: inviteLink,
+    invite: invite,
+    settings: settings ?? this.settings,
+    joinRequests: joinRequests,
+    avatarVersion: avatarVersion,
+    dissolvedAt: dissolvedAt,
+    conversation: conversation,
+    actualOwner: actualOwner,
+  );
 }
 
 class ConnectReminder {
@@ -580,12 +851,20 @@ class ConnectReminder {
 enum ConnectEventKind { message, read, typing, conversation }
 
 class ConnectEvent {
-  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode});
+  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode, this.actorType, this.actorName});
   final ConnectEventKind kind;
   final String conversationId;
   final String? messageId;
+
+  /// Người gây ra sự kiện (đang nhập: `actorId` của `ConnectTypingSignal`). Null khi nhân viên gõ mà khách chưa được biết nhân viên đó.
   final String? participantId;
   final bool typing;
+
+  /// Đang nhập: `'customer'` | `'staff'` (máy chủ cũ không gửi = khách).
+  final String? actorType;
+
+  /// Đang nhập: tên người gõ máy chủ gửi kèm (rỗng/null khi không được lộ).
+  final String? actorName;
 
   /// Doanh nghiệp phát sinh sự kiện (lọc theo doanh nghiệp đang mở, không lẫn).
   final String? tenantCode;
@@ -813,7 +1092,15 @@ class ConnectChatCapabilities {
     this.groupMembers = true,
     this.searchConversations = true,
     this.calls = false,
+    this.groupBoard = true,
+    this.groupAvatar = true,
   });
+
+  /// Bảng tin nhóm: ghi chú, bình chọn.
+  final bool groupBoard;
+
+  /// Đổi / gỡ ảnh đại diện nhóm.
+  final bool groupAvatar;
   final bool reminders;
   final bool stickers;
   final bool location;

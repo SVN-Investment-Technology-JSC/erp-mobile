@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/i18n/app_i18n.dart';
 import '../domain/connect_models.dart';
 import 'connect_style.dart';
+import 'customer/cx_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Dòng danh sách kiểu Zalo: avatar, tên + giờ, xem trước + số chưa đọc. Dùng cho "Tin nhắn" của khách và "Khách hàng" của nhân viên.
@@ -21,7 +22,11 @@ class ConnectThreadTile extends StatelessWidget {
     this.trailing,
     required this.onTap,
     this.onLongPress,
+    this.titleTag,
   });
+
+  /// Nhãn ngay sau tên (phía khách theo mẫu: "Kênh chính", "Nhóm của tôi").
+  final Widget? titleTag;
 
   final Widget avatar;
   final String title;
@@ -41,6 +46,9 @@ class ConnectThreadTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
     final bold = unread > 0 || markedUnread;
+    // Phía khách (ERP): giờ xám, chấm "chưa đọc" đỏ; màu nhấn của công ty chỉ làm nền, không làm chữ trên nền trắng.
+    final cx = CxScope.of(context);
+    final emphasis = cx ? p.muted : p.brand;
     return Material(
       color: p.card,
       child: InkWell(
@@ -61,18 +69,25 @@ class ConnectThreadTile extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: p.ink),
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, color: p.ink),
+                                ),
+                              ),
+                              ?titleTag,
+                            ],
                           ),
                         ),
                         if (pinned) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(LucideIcons.pin, size: 14, color: p.muted)),
                         if (muted) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(LucideIcons.bellOff, size: 14, color: p.muted)),
                         if (time != null) ...[
                           const SizedBox(width: 8),
-                          Text(connectListTime(time), style: TextStyle(fontSize: 12.5, color: bold ? p.brand : p.muted, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+                          Text(connectListTime(time), style: TextStyle(fontSize: 12.5, color: bold ? emphasis : p.muted, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
                         ],
                       ],
                     ),
@@ -88,7 +103,7 @@ class ConnectThreadTile extends StatelessWidget {
                           ),
                         ),
                         if (trailing != null) ...[const SizedBox(width: 6), trailing!],
-                        if (unread > 0) ...[const SizedBox(width: 8), ConnectCountBadge(unread)] else if (markedUnread) ...[const SizedBox(width: 8), Icon(Icons.circle, size: 10, color: p.brand)],
+                        if (unread > 0) ...[const SizedBox(width: 8), ConnectCountBadge(unread)] else if (markedUnread) ...[const SizedBox(width: 8), Icon(Icons.circle, size: 10, color: cx ? p.danger : p.brand)],
                       ],
                     ),
                   ],

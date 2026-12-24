@@ -11,7 +11,7 @@ import 'incoming_share_models.dart';
 
 /// Dịch vụ nhận tệp / văn bản chia sẻ từ ứng dụng khác (Android Share Sheet, iOS Share Extension qua kênh `ep_share/incoming`).
 ///
-/// Chỉ mở màn chọn người nhận khi: đã đăng nhập bằng tài khoản NHÂN VIÊN (phiên khách SVN Connect không có chat nội bộ) và
+/// Chỉ mở màn chọn người nhận khi: đã đăng nhập bằng tài khoản NHÂN VIÊN (phiên khách ERP Connect không có chat nội bộ) và
 /// Trang chủ đã dựng xong ([homeReady]). Chưa đủ điều kiện thì giữ lại gói chia sẻ, đủ thì tự mở. Cùng một lần chia sẻ (cùng
 /// `id` do phần native gán) chỉ mở một lần.
 class IncomingShareService {

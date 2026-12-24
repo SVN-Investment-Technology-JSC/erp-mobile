@@ -9,6 +9,8 @@ import 'package:power_quality_analysis/features/auth/presentation/providers/auth
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/connect_customer_palette.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_brand_themes.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
 import 'package:power_quality_analysis/features/call/domain/call_api.dart';
@@ -17,7 +19,11 @@ import 'package:power_quality_analysis/features/call/domain/call_models.dart';
 import 'package:power_quality_analysis/features/call/presentation/call_service.dart';
 import 'package:power_quality_analysis/features/connect/call/connect_call_log.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_account_api.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_biometric.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/connect_qr_scanner.dart';
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_biometric_offer.dart';
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_claim.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_case_banner.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -124,6 +130,57 @@ const CustomerSession kTestSessionAbc = CustomerSession(
   accessToken: 'tok-abc',
 );
 
+/// Sinh trắc học giả: [available] = máy có Face ID / vân tay; [accept] = người dùng xác thực thành công.
+class FakeBiometric implements ConnectBiometricAuthenticator {
+  FakeBiometric({this.available = false, this.accept = true, this.kind = ConnectBiometricKind.fingerprint});
+  bool available;
+  bool accept;
+  ConnectBiometricKind kind;
+  int prompts = 0;
+
+  @override
+  Future<ConnectBiometricSupport> support() async => ConnectBiometricSupport(available: available, kind: kind);
+
+  @override
+  Future<bool> authenticate(String reason) async {
+    prompts++;
+    return accept;
+  }
+}
+
+Finder _inner(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField), matchRoot: true);
+
+Future<void> _tapKey(WidgetTester tester, String key, {int frames = 8}) async {
+  final f = find.byKey(Key(key));
+  await tester.ensureVisible(f);
+  await tester.pump();
+  await tester.tap(f);
+  await settle(tester, frames: frames);
+}
+
+int _invitePhoneSeq = 0;
+
+/// Số di động giả chưa có tài khoản (mỗi lần gọi một số mới).
+String freshInvitePhone() => '09${(12000000 + ++_invitePhoneSeq).toString().padLeft(8, '0')}';
+
+/// Từ màn mời (màn 1): "Tiếp tục" → "Xác nhận số điện thoại" ([phone], bỏ qua khi lời mời gắn sẵn số).
+Future<void> openPasswordStep(WidgetTester tester, {String? phone}) async {
+  await _tapKey(tester, 'inviteContinue');
+  if (find.byKey(const Key('invitePhone')).evaluate().isNotEmpty) await tester.enterText(_inner('invitePhone'), phone ?? freshInvitePhone());
+  await _tapKey(tester, 'invitePhoneSubmit', frames: 10);
+}
+
+/// Luồng vào bằng link (24/12): xác nhận số → số MỚI: đặt mật khẩu 2 lần (+ tên khi lời mời chưa điền sẵn) + đồng ý thoả thuận → vào chat.
+/// Không còn đường "vào nhanh không cần tài khoản".
+Future<void> enterInviteAsNewAccount(WidgetTester tester, {String? phone, String? name, String password = 'matkhau123', int frames = 14}) async {
+  await openPasswordStep(tester, phone: phone);
+  if (name != null && find.byKey(const Key('regName')).evaluate().isNotEmpty) await tester.enterText(_inner('regName'), name);
+  await tester.enterText(_inner('regPassword'), password);
+  await tester.enterText(_inner('regConfirm'), password);
+  await _tapKey(tester, 'accountTerms');
+  await _tapKey(tester, 'regSubmit', frames: frames);
+}
+
 /// Hàm nhận mã của ô camera giả đang hiện (gọi để giả lập quét QR).
 ValueChanged<String>? fakeCameraScan;
 
@@ -148,8 +205,18 @@ Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}
     return const ColoredBox(key: Key('fakeCamera'), color: Colors.black);
   };
   ConnectCaseBanner.actionsUnsupported = false;
+  // Lời nhắc "Tạo tài khoản…" và gợi ý Face ID / vân tay có test riêng; các luồng khác vào thẳng như cũ (máy test "không có" sinh trắc học).
+  ConnectClaimBanner.enabled = false;
+  ConnectAccountApis.debugOverride = null;
+  ConnectAccountBiometric.authenticator = FakeBiometric();
+  ConnectBiometricOffer.cancelPending();
   ConnectCallLog.instance.resetForTest();
   ChatListTabMemory.resetForTest();
+  // Màu ERP theo doanh nghiệp (màn khách): bắt đầu mỗi test từ mặc định ERP, không mang bảng màu của test trước.
+  ConnectBrandThemes.instance
+    ..clear()
+    ..fetcher = null;
+  CxPaletteRuntime.reset();
   return backend;
 }
 

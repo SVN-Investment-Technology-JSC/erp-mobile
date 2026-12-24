@@ -11,7 +11,8 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_list_tile.dart';
 import '../../../chat/presentation/thread/chat_search_rank.dart';
-import '../connect_style.dart' show ConnectAvatar;
+import '../chat/connect_group_avatar.dart';
+import '../../../../core/theme/colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -74,7 +75,8 @@ class ConnectChatListController extends ChangeNotifier {
     }
     _enabled = true;
     notifyListeners();
-    _sub = _chat.events().listen((_) => _scheduleReload(), onError: (_) {});
+    // "Đang nhập" không đổi danh sách: bỏ qua (không tải lại theo từng nhịp gõ).
+    _sub = _chat.events().where((e) => e.kind != ConnectEventKind.typing).listen((_) => _scheduleReload(), onError: (_) {});
     ConnectInboxAccess.refreshPulse.addListener(_scheduleReload);
     _poll = PollingController(name: 'connect_chat_list', interval: pollInterval, onTick: reload)..start();
     await reload();
@@ -147,13 +149,14 @@ class ConnectUnreadWatcher {
 }
 
 /// Số tin chưa đọc của khách cộng vào biểu tượng chat / tab Nội bộ, đúng như `unreadTotal` của máy chủ và web: cộng tin chưa đọc của từng
-/// hội thoại, bỏ hội thoại đã tắt thông báo, mỗi hội thoại chỉ tính một lần.
-int connectChatListUnread(List<ConnectInboxItem> items) {
+/// hội thoại, bỏ hội thoại đang tắt thông báo (tắt có hạn đã hết hạn thì tính lại), mỗi hội thoại chỉ tính một lần.
+int connectChatListUnread(List<ConnectInboxItem> items, {DateTime? now}) {
+  final at = now ?? DateTime.now();
   final seen = <String>{};
   var total = 0;
   for (final i in items) {
     final c = i.conversation;
-    if (c.muted || !seen.add(c.id)) continue;
+    if (c.isMutedAt(at) || !seen.add(c.id)) continue;
     total += c.unreadCount;
   }
   return total;
@@ -169,7 +172,7 @@ bool connectChatListMatches(ConnectInboxItem item, String query) {
   if (q.isEmpty) return true;
   final needle = foldVietnamese(q);
   final customer = item.customer;
-  final names = [item.conversation.title, customer?.displayName ?? '', ...?customer?.groupTitles];
+  final names = [item.conversation.title, item.conversation.alias ?? '', customer?.displayName ?? '', ...?customer?.groupTitles];
   if (names.any((n) => foldVietnamese(n).contains(needle))) return true;
   final digits = q.replaceAll(RegExp(r'\D'), '');
   final phone = (customer?.phone ?? '').replaceAll(RegExp(r'\D'), '');
@@ -178,19 +181,9 @@ bool connectChatListMatches(ConnectInboxItem item, String query) {
   return phone.contains(digits) || local.contains(digits);
 }
 
-/// Xếp hội thoại khách theo hoạt động mới nhất (tin cuối, chưa có tin thì lúc mời); cùng mốc giữ thứ tự máy chủ.
-List<ConnectInboxItem> sortConnectChatItemsByLatest(List<ConnectInboxItem> items) {
-  final indexed = [for (final (i, item) in items.indexed) (i: i, at: connectChatActivityAt(item), item: item)];
-  indexed.sort((a, b) {
-    final x = a.at;
-    final y = b.at;
-    if (x != null && y != null && x != y) return y.compareTo(x);
-    if (x == null && y != null) return 1;
-    if (x != null && y == null) return -1;
-    return a.i.compareTo(b.i);
-  });
-  return [for (final e in indexed) e.item];
-}
+/// Xếp hội thoại khách như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo hoạt động mới nhất (tin cuối, chưa có tin thì lúc
+/// mời); cùng mốc giữ thứ tự máy chủ.
+List<ConnectInboxItem> sortConnectChatItemsByLatest(List<ConnectInboxItem> items) => connectSortPinnedFirst(items, (i) => i.conversation, connectChatActivityAt);
 
 /// Dòng phụ: tin cuối ("Bạn: ..."), chưa có tin thì trạng thái lời mời.
 String connectChatListPreview(ConnectInboxItem item, {required String selfId}) {
@@ -201,10 +194,13 @@ String connectChatListPreview(ConnectInboxItem item, {required String selfId}) {
 
 /// Dòng hội thoại khách trong tab con "Khách hàng" của danh sách chat: cùng khung với dòng chat nội bộ (đã nằm riêng một tab nên không cần nhãn "Khách").
 class ConnectChatListRow extends StatelessWidget {
-  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText});
+  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText, this.repository});
   final ConnectInboxItem item;
   final String selfId;
   final VoidCallback onTap;
+
+  /// Kênh chat để tải ảnh nhóm (nhóm có ảnh); null thì vẽ biểu tượng.
+  final ConnectChatRepository? repository;
 
   /// Nhấn giữ: menu thao tác với khách (phụ trách, giao trao đổi, mời đồng nghiệp, tạo nhóm...), như menu nhấn giữ của chat nội bộ.
   final VoidCallback? onLongPress;
@@ -216,32 +212,59 @@ class ConnectChatListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = item.conversation;
     final unread = c.unreadCount > 0 || c.markedUnread;
+    final title = c.displayTitle;
     return Container(
       key: Key('connectChatRow_${c.id}'),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: WebPalette.neutral100),
+        // Ghim: viền xanh như dòng chat nội bộ đã ghim.
+        border: Border.all(color: c.pinned ? AppColors.emerald.withValues(alpha: 0.35) : WebPalette.neutral100),
       ),
       child: ListTile(
         onTap: onTap,
         onLongPress: onLongPress,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        leading: ConnectAvatar(name: c.title, size: 40),
+        leading: ConnectConversationAvatar(name: title, conversationId: c.id, group: c.isGroup, avatarVersion: c.avatarVersion, repository: repository, size: 40),
         title: Row(
           children: [
             Flexible(
               child: Text(
-                c.title,
+                title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14, fontWeight: unread ? FontWeight.w800 : FontWeight.w600, color: WebPalette.neutral900),
               ),
             ),
-            if (c.muted)
-              const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: Icon(LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
+            // Dòng NHÓM (web trả `kind:'group'` trong chat-list): nhãn "Nhóm" + biểu tượng nhóm (avatar bên trái đã là nhóm).
+            if (c.isGroup)
+              Padding(
+                key: Key('connectChatGroup_${c.id}'),
+                padding: const EdgeInsets.only(left: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(6)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.users, size: 11, color: WebPalette.neutral500),
+                      const SizedBox(width: 3),
+                      Text('Nhóm', style: TextStyle(fontSize: 10.5, color: WebPalette.neutral500, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+            if (c.pinned)
+              Padding(
+                key: Key('connectChatPinned_${c.id}'),
+                padding: const EdgeInsets.only(left: 4),
+                child: const Icon(LucideIcons.pin, size: 13.5, color: AppColors.emerald),
+              ),
+            if (c.isMutedNow)
+              Padding(
+                key: Key('connectChatMuted_${c.id}'),
+                padding: const EdgeInsets.only(left: 4),
+                child: const Icon(LucideIcons.bellOff, size: 13.5, color: WebPalette.neutral400),
               ),
           ],
         ),

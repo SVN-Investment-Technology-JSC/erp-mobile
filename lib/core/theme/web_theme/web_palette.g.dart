@@ -28,6 +28,7 @@ abstract final class WebPalette {
   static const primary600Xe8b400 = EpColor(0xFFE8B400, EpFamily.primary, 600);
   static const primary600Xeab308 = EpColor(0xFFEAB308, EpFamily.primary, 600);
   static const primary700Xca8a04 = EpColor(0xFFCA8A04, EpFamily.primary, 700);
+  static const primary950X3b2f0b = EpColor(0xFF3B2F0B, EpFamily.primary, 950);
   static const info50Xe6f0ff = EpColor(0xFFE6F0FF, EpFamily.info, 50);
   static const info50Xe8f0fe = EpColor(0xFFE8F0FE, EpFamily.info, 50);
   static const info50Xeaf2ff = EpColor(0xFFEAF2FF, EpFamily.info, 50);
@@ -57,6 +58,7 @@ abstract final class WebPalette {
   static const info500X4338ca = EpColor(0xFF4338CA, EpFamily.info, 500);
   static const info500X4f46e5 = EpColor(0xFF4F46E5, EpFamily.info, 500);
   static const info600X06b6d4 = EpColor(0xFF06B6D4, EpFamily.info, 600);
+  static const info600X0b5ed7 = EpColor(0xFF0B5ED7, EpFamily.info, 600);
   static const info600X0ea5e9 = EpColor(0xFF0EA5E9, EpFamily.info, 600);
   static const info600X1a56c4 = EpColor(0xFF1A56C4, EpFamily.info, 600);
   static const info600X1d4ed8 = EpColor(0xFF1D4ED8, EpFamily.info, 600);
@@ -101,6 +103,7 @@ abstract final class WebPalette {
   static const success700X047857 = EpColor(0xFF047857, EpFamily.success, 700);
   static const success700X166534 = EpColor(0xFF166534, EpFamily.success, 700);
   static const success800X065f46 = EpColor(0xFF065F46, EpFamily.success, 800);
+  static const success800X14532d = EpColor(0xFF14532D, EpFamily.success, 800);
   static const success900X064e3b = EpColor(0xFF064E3B, EpFamily.success, 900);
   static const warning50Xffede3 = EpColor(0xFFFFEDE3, EpFamily.warning, 50);
   static const warning50Xfff4e6 = EpColor(0xFFFFF4E6, EpFamily.warning, 50);
@@ -166,6 +169,7 @@ abstract final class WebPalette {
   static const neutral100Xf4f6fa = EpColor(0xFFF4F6FA, EpFamily.neutral, 100);
   static const neutral100Xf5f3ff = EpColor(0xFFF5F3FF, EpFamily.neutral, 100);
   static const neutral100Xf6f7f9 = EpColor(0xFFF6F7F9, EpFamily.neutral, 100);
+  static const neutral100Xfdf2f8 = EpColor(0xFFFDF2F8, EpFamily.neutral, 100);
   static const neutral200 = EpColor(0xFFE2E8F0, EpFamily.neutral, 200);
   static const neutral200Xe5e7eb = EpColor(0xFFE5E7EB, EpFamily.neutral, 200);
   static const neutral200Xe8edf3 = EpColor(0xFFE8EDF3, EpFamily.neutral, 200);

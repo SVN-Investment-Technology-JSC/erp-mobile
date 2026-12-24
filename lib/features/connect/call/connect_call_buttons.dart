@@ -1,17 +1,27 @@
+import '../../../core/theme/web_theme/connect_customer_palette.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
 import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/presentation/call_service.dart';
+import '../presentation/customer/cx_scope.dart';
 import '../presentation/shell/customer_inbox_controller.dart';
+import 'connect_goi_hop.dart';
+import 'connect_goi_hop_api.dart';
+import 'connect_meetings_screen.dart';
+import 'connect_staff_goi_hop.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Nút gọi thoại / gọi video ở đầu khung chat SVN Connect (hội thoại riêng 1-1; nhóm chưa gọi được theo hợp đồng).
+/// Nút gọi thoại / gọi video ở đầu khung chat ERP Connect: hội thoại riêng 1-1, và (đợt 23/12) hội thoại NHÓM khi công ty bật gọi nhóm — gọi nhóm
+/// đổ chuông mọi khách đang hoạt động + nhân viên thành viên (máy chủ quyết, trong trần `groupCallMax`).
 /// Ẩn khi máy chủ tắt gọi (`calls/config.enabled = false`) hoặc chưa có phiên cuộc gọi; khoá khi đang trong cuộc khác.
 class ConnectCallButtons extends StatelessWidget {
-  const ConnectCallButtons({super.key, required this.conversationId, required this.title, required this.staffSide, this.expectMe});
+  const ConnectCallButtons({super.key, required this.conversationId, required this.title, required this.staffSide, this.expectMe, this.group = false});
+
+  /// Gọi cả nhóm (hội thoại nhóm): loa ngoài mặc định như gọi nhóm nội bộ.
+  final bool group;
 
   /// Mã hội thoại Connect.
   final String conversationId;
@@ -38,8 +48,9 @@ class ConnectCallButtons extends StatelessWidget {
             if (!controller.enabled) return const SizedBox.shrink();
             final ready = !controller.busy && (expectMe == null || controller.me.toLowerCase() == expectMe!.toLowerCase());
             void start(CallMedia media) =>
-                CallService.instance.startCallTo(staffSide ? '$kConnectCallPrefix$conversationId' : conversationId, media, title);
-            const color = WebPalette.info800X0f766e;
+                CallService.instance.startCallTo(staffSide ? '$kConnectCallPrefix$conversationId' : conversationId, media, title, group: group);
+            // Phía khách kiểu ERP (thanh tiêu đề trắng): biểu tượng xám `neutral-600` như `.icbtn` của mẫu.
+            final color = CxScope.of(context) ? ConnectCustomerPalette.n600 : WebPalette.info800X0f766e;
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -70,16 +81,45 @@ class ConnectCallButtons extends StatelessWidget {
   }
 }
 
-/// Nút gọi trên khung chat của KHÁCH (gắn vào `CustomerShell.callActions` ở `main.dart`).
+/// Nút gọi trên khung chat của KHÁCH (gắn vào `CustomerShell.callActions` ở `main.dart`): gọi thoại/video (nhóm: khi công ty bật gọi nhóm)
+/// và 📹 "Họp online" (trang họp online của cuộc trò chuyện, mẫu màn 14).
 List<Widget> customerCallActions(BuildContext context, CustomerThread thread) {
-  if (thread.conversation.isGroup) return const [];
-  final staff = thread.staff;
+  final c = thread.conversation;
+  final buttons = ConnectCallButtons(
+    conversationId: c.id,
+    title: c.isGroup ? thread.title : (thread.staff?.displayName ?? thread.session.tenantName),
+    staffSide: false,
+    expectMe: thread.session.accountId,
+    group: c.isGroup,
+  );
   return [
-    ConnectCallButtons(
-      conversationId: thread.conversation.id,
-      title: staff?.displayName ?? thread.session.tenantName,
-      staffSide: false,
-      expectMe: thread.session.accountId,
-    ),
+    if (c.isGroup)
+      FutureBuilder<ConnectMeetingConfig>(
+        future: ConnectGoiHop.customerConfig(thread.tenantCode),
+        builder: (context, snap) => snap.data?.groupCallsEnabled == true ? buttons : const SizedBox.shrink(),
+      )
+    else
+      buttons,
+    ConnectMeetingHeaderButton(tenantCode: thread.tenantCode, conversationId: c.id, conversationTitle: thread.title),
   ];
 }
+
+/// Nút gọi trên khung chat VÙNG CÁ NHÂN (bạn bè / nhóm cá nhân): gọi thoại/video bằng thẻ cá nhân, KHÔNG có "Họp online".
+/// Chỉ dùng khi vùng cá nhân bật gọi (`ConnectPersonalSettings.callsEnabled`) và nơi mở khung đã gắn phiên gọi cá nhân vào [CallService].
+List<Widget> personalConnectCallActions({required String conversationId, required String title, required bool isGroup, String? expectMe}) => [
+  ConnectCallButtons(conversationId: conversationId, title: title, staffSide: false, group: isGroup, expectMe: expectMe),
+];
+
+/// Nút gọi trên khung chat khách của NHÂN VIÊN: 1-1 luôn; nhóm khi công ty bật gọi nhóm (`call-settings.groupCallsEnabled`); kèm 📹 "Họp online".
+List<Widget> staffConnectCallActions({required String conversationId, required String title, required bool isGroup}) => [
+  if (isGroup)
+    FutureBuilder<ConnectCallSettings?>(
+      future: ConnectGoiHop.staffSettings(),
+      builder: (context, snap) => snap.data?.groupCallsEnabled == true
+          ? ConnectCallButtons(conversationId: conversationId, title: title, staffSide: true, group: true)
+          : const SizedBox.shrink(),
+    )
+  else
+    ConnectCallButtons(conversationId: conversationId, title: title, staffSide: true),
+  ConnectStaffMeetingButton(conversationId: conversationId, customerName: title),
+];

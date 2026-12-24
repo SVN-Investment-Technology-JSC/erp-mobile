@@ -1,38 +1,56 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../call/presentation/call_service.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../call/connect_call_buttons.dart';
+import '../../call/connect_meetings_screen.dart';
+import '../../data/account/connect_account_gateway.dart';
+import '../../data/account/connect_device_prefs.dart';
+import '../../data/account/connect_media_autosave.dart';
+import '../../data/connect_brand_themes.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/connect_crm_services.dart';
 import '../../data/connect_push_registrar.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
+import '../../domain/connect_account_models.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_links.dart';
+import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
+import '../auth/connect_biometric_offer.dart';
 import '../auth/customer_entry_screen.dart';
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
+import '../chat/connect_direct_info_screen.dart';
+import '../chat/connect_saved_messages.dart';
 import '../connect_list_tile.dart';
-import '../connect_style.dart';
+import '../crm/connect_erp_chat_binding.dart';
+import '../crm/customer_orders_tab.dart';
+import '../customer/cx_theme.dart';
+import '../settings/customer_settings_tab.dart';
 import 'connect_device_approval.dart';
-import 'connect_notify_prompt.dart';
-import 'customer_account_tab.dart';
-import 'customer_calls_tab.dart';
+import 'customer_chat_tab.dart';
+import 'customer_contacts_tab.dart';
 import 'customer_inbox_controller.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'customer_shell_slots.dart';
 
 /// Nút gọi thoại/video trên đầu khung chat của KHÁCH (nối ở `features/connect/call`); null = chưa có gọi.
 typedef CustomerCallActions = List<Widget> Function(BuildContext context, CustomerThread thread);
 
-/// Vỏ app cho phiên KHÁCH. Phiên khách luôn vào đây, KHÔNG BAO GIỜ dựng `HomeScreen` ERP. Không dùng provider/dịch vụ ERP nào.
+/// Vỏ app cho phiên KHÁCH kiểu ERP (màn 3): thanh tab dưới Chat / Đơn hàng / Danh bạ / Cài đặt, màu theo doanh nghiệp đang mở ([CxBrand]).
+/// Phiên khách luôn vào đây, KHÔNG BAO GIỜ dựng `HomeScreen` ERP. Không dùng provider/dịch vụ ERP nào.
 ///
-/// Ba tab: Tin nhắn (mọi doanh nghiệp/nhóm đã kết nối chung MỘT danh sách) · Cuộc gọi · Tôi. Mỗi hội thoại mở bằng thẻ của đúng doanh
-/// nghiệp chứa nó, nên dữ liệu các doanh nghiệp không lẫn dù nằm chung danh sách.
+/// Chat: "Công việc | Cá nhân". Công việc: tài khoản ≥ 2 doanh nghiệp → mỗi dòng một doanh nghiệp (số chưa đọc), bấm để vào danh sách kênh
+/// của doanh nghiệp đó; 1 doanh nghiệp → danh sách kênh luôn. Mỗi hội thoại mở bằng thẻ của đúng doanh nghiệp chứa nó, dữ liệu không lẫn.
+/// Nhật ký cuộc gọi (trước là tab "Cuộc gọi") ở nút 📞 của tab Danh bạ.
 class CustomerShell extends StatefulWidget {
   const CustomerShell({super.key, this.pushTokenProvider, this.pollInterval = const Duration(seconds: 45)});
 
@@ -49,13 +67,24 @@ class CustomerShell extends StatefulWidget {
   State<CustomerShell> createState() => _CustomerShellState();
 }
 
+/// Bốn tab của vỏ khách (web `CONNECT_CUSTOMER_TABS`).
+enum CustomerTab { chat, orders, contacts, settings }
+
 class _CustomerShellState extends State<CustomerShell> {
   late final CustomerInboxController _inbox;
   late final AuthProvider _auth;
+  late final ConnectMediaAutoSave _autoSave;
   String _walletKey = '';
-  int _index = 0;
+  CustomerTab _tab = CustomerTab.chat;
+  int _space = 0;
+  String? _openTenant;
+  String? _openingTenant;
   bool _handlingLink = false;
   bool _opening = false;
+  ConnectAccountMe? _account;
+  List<ConnectAccountCompany> _accountCompanies = const [];
+
+  ConnectAccountGateway get _gateway => ConnectAccountGateways.current;
 
   @override
   void initState() {
@@ -67,12 +96,21 @@ class _CustomerShellState extends State<CustomerShell> {
     _inbox = CustomerInboxController(wallet: () => _auth.customerWallet, repositoryFor: services.customerChatFor, pollInterval: widget.pollInterval);
     _inbox.start();
     _inbox.addListener(_onInbox);
+    _autoSave = ConnectMediaAutoSave(wallet: () => _auth.customerWallet, repositoryFor: services.customerChatFor)..sync();
     _auth.addListener(_onAuth);
+    ConnectBrandThemes.instance.addListener(_onBrand);
+    _prefetchBrands();
     ConnectLinkInbox.pending.addListener(_onLink);
+    // "Đổ chuông khi có cuộc gọi đến" (Cài đặt › Cuộc gọi & họp online) chỉ áp cho phiên khách.
+    CallService.ringInAppAllowed = () => !CallService.instance.isCustomer || ConnectDevicePrefs.ringtone;
+    unawaited(ConnectDevicePrefs.load());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _ensureActive();
       unawaited(_registerPush());
+      unawaited(_loadAccount());
+      // Gợi ý bật Face ID / vân tay một lần sau khi có tài khoản (mẫu màn 10); tự ẩn khi máy không hỗ trợ / đã bật / đã từ chối.
+      unawaited(ConnectBiometricOffer.showIfPending(context));
       _onLink();
     });
   }
@@ -81,10 +119,23 @@ class _CustomerShellState extends State<CustomerShell> {
   void dispose() {
     CustomerShell.mounted--;
     _auth.removeListener(_onAuth);
+    ConnectBrandThemes.instance.removeListener(_onBrand);
     ConnectLinkInbox.pending.removeListener(_onLink);
     _inbox.removeListener(_onInbox);
     _inbox.dispose();
+    _autoSave.dispose();
     super.dispose();
+  }
+
+  void _onBrand() {
+    if (mounted) setState(() {});
+  }
+
+  /// Màu của các doanh nghiệp trong ví (ô logo ở danh sách doanh nghiệp; mở doanh nghiệp không phải chờ).
+  void _prefetchBrands() {
+    for (final s in _auth.customerWallet) {
+      unawaited(ConnectBrandThemes.instance.ensure(s.tenantCode));
+    }
   }
 
   static String _keyOf(List<CustomerSession> wallet) => (wallet.map((s) => s.tenantCode).toList()..sort()).join(',');
@@ -93,23 +144,53 @@ class _CustomerShellState extends State<CustomerShell> {
     final key = _keyOf(_auth.customerWallet);
     if (key == _walletKey) return;
     _walletKey = key;
+    _prefetchBrands();
     _inbox.walletChanged();
+    _autoSave.sync();
+    if (_openTenant != null && !_auth.customerWallet.any((s) => s.tenantCode == _openTenant)) _openTenant = null;
     _ensureActive();
     unawaited(_registerPush());
+    unawaited(_loadAccount());
   }
 
   void _onInbox() {
     if (!mounted) return;
     setState(() {});
-    // Số chưa đọc theo doanh nghiệp (đọc ở tab Tôi, thông báo) lấy luôn từ danh sách, không gọi thêm máy chủ.
+    // Số chưa đọc theo doanh nghiệp (thông báo, danh sách doanh nghiệp) lấy luôn từ danh sách, không gọi thêm máy chủ.
     if (!_inbox.loading) unawaited(_auth.updateCustomerWallet(unread: _inbox.unreadByTenant));
   }
 
-  /// Luôn có MỘT doanh nghiệp "đang mở" (thẻ mặc định cho tab Tôi, push, duyệt thiết bị).
+  /// Luôn có MỘT doanh nghiệp "đang mở" (thẻ mặc định cho Danh bạ, Cài đặt, push, duyệt thiết bị).
   void _ensureActive() {
     if (_auth.customerSession == null && _auth.customerWallet.isNotEmpty) {
       unawaited(_auth.setActiveWorkspace(_auth.customerWallet.first.tenantCode));
     }
+  }
+
+  /// Phiên tài khoản (nếu có): hồ sơ cho Cài đặt + doanh nghiệp đã nối nhưng chưa mở trên máy này.
+  Future<void> _loadAccount() async {
+    if (!_gateway.hasAccount) {
+      if (_account != null && mounted) {
+        setState(() {
+          _account = null;
+          _accountCompanies = const [];
+        });
+      }
+      return;
+    }
+    try {
+      final me = await _gateway.me();
+      var companies = me?.companies ?? const <ConnectAccountCompany>[];
+      if (me != null && companies.isEmpty) companies = await _gateway.companies();
+      if (!mounted) return;
+      setState(() {
+        _account = me;
+        _accountCompanies = companies;
+      });
+      if (me != null && me.account.language != context.read<AppI18n>().locale.languageCode) {
+        unawaited(context.read<AppI18n>().setLocale(Locale(me.account.language)));
+      }
+    } catch (_) {}
   }
 
   Future<void> _registerPush() async {
@@ -139,7 +220,15 @@ class _CustomerShellState extends State<CustomerShell> {
         return;
       }
       if (link.tenantCode.isNotEmpty && !inWallet) return;
-      setState(() => _index = 0);
+      // Link phòng họp `/<mã-dn>/hop/<id>` (Sao chép link của cuộc họp): vào phòng họp luôn (mẫu màn 14).
+      if (link.isMeeting) {
+        await joinConnectCustomerMeeting(context, tenantCode: link.tenantCode, meetingId: link.meetingId!);
+        return;
+      }
+      setState(() {
+        _tab = CustomerTab.chat;
+        _space = 0;
+      });
       final id = link.conversationId;
       CustomerThread? t = id == null ? _inbox.latestOf(link.tenantCode) : _findAny(link.tenantCode, id);
       if (t == null) {
@@ -176,6 +265,8 @@ class _CustomerShellState extends State<CustomerShell> {
     _opening = true;
     try {
       if (_auth.customerSession?.tenantCode != t.tenantCode) await _auth.setActiveWorkspace(t.tenantCode);
+      // Mở từ thông báo / tìm kiếm: danh sách kênh của doanh nghiệp đó hiện khi quay lại.
+      if (_companies.length >= 2 && mounted) setState(() => _openTenant = t.tenantCode);
       if (!mounted) return;
       await openCustomerThread(context, t);
     } finally {
@@ -184,101 +275,369 @@ class _CustomerShellState extends State<CustomerShell> {
     }
   }
 
-  Future<void> _confirmLeave(CustomerSession s) async {
-    final p = ConnectPalette.of(context);
+  Future<void> _openConversation(String tenantCode, String conversationId) async {
+    var t = _inbox.find(tenantCode, conversationId);
+    if (t == null) {
+      await _inbox.reload(silent: true);
+      t = _inbox.find(tenantCode, conversationId);
+    }
+    if (t != null && mounted) await _open(t);
+  }
+
+  /// Vào một doanh nghiệp ở vùng Công việc: có thẻ trong ví thì mở luôn; chưa có (doanh nghiệp của tài khoản) thì đổi thẻ tài khoản lấy
+  /// thẻ doanh nghiệp (`account/companies/:mã/token`) rồi cất vào ví.
+  Future<void> _openCompany(String tenantCode) async {
+    if (_openingTenant != null) return;
+    final inWallet = _auth.customerWallet.any((s) => s.tenantCode == tenantCode);
+    if (!inWallet) {
+      setState(() => _openingTenant = tenantCode);
+      try {
+        final session = await _gateway.exchange(tenantCode);
+        await _auth.addWalletSession(session, activate: true);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('connect.shell.open_company_failed'.tr())));
+          setState(() => _openingTenant = null);
+        }
+        return;
+      }
+    } else if (_auth.customerSession?.tenantCode != tenantCode) {
+      await _auth.setActiveWorkspace(tenantCode);
+    }
+    if (mounted) {
+      setState(() {
+        _openingTenant = null;
+        _openTenant = tenantCode;
+      });
+    }
+  }
+
+  Future<void> _confirmLeave(String tenantCode) async {
+    CustomerSession? s;
+    for (final x in _auth.customerWallet) {
+      if (x.tenantCode == tenantCode) s = x;
+    }
+    if (s == null) return;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('connect.workspaces.leave_title'.tr(args: {'name': s.tenantName})),
-        actions: [
-          TextButton(style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => Navigator.pop(ctx, false), child: Text('connect.common.cancel'.tr())),
-          TextButton(
-            key: const Key('confirmLeaveWorkspace'),
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: p.danger),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('connect.workspaces.leave'.tr()),
-          ),
-        ],
+      builder: (ctx) => cxThemed(
+        ctx,
+        AlertDialog(
+          backgroundColor: Cx.surface,
+          title: Text('connect.workspaces.leave_title'.tr(args: {'name': s!.tenantName})),
+          actions: [
+            TextButton(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Cx.muted), onPressed: () => Navigator.pop(ctx, false), child: Text('connect.common.cancel'.tr())),
+            TextButton(
+              key: const Key('confirmLeaveWorkspace'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Cx.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('connect.workspaces.leave'.tr()),
+            ),
+          ],
+        ),
       ),
     );
     if (ok == true) await ConnectWorkspaceActions(_auth).leave(s);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final p = ConnectPalette.of(context);
-    final unread = _inbox.unreadTotal;
-    final tabs = [
-      _MessagesTab(inbox: _inbox, onOpen: _open, onAdd: _addBusiness),
-      const CustomerCallsTab(),
-      _MeTab(onAdd: _addBusiness, onLeave: _confirmLeave, unread: _inbox.unreadByTenant),
-    ];
-    final labels = ['connect.shell.chats'.tr(), 'connect.shell.calls'.tr(), 'connect.shell.me'.tr()];
-    final icons = [
-      (LucideIcons.messageCircle, LucideIcons.messageCircle),
-      (LucideIcons.phone, LucideIcons.phone),
-      (LucideIcons.user, LucideIcons.user),
-    ];
-    Widget badge(int i, Widget icon) => i == 0 ? Badge(isLabelVisible: unread > 0, label: Text(unread > 99 ? '99+' : '$unread'), child: icon) : icon;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final wide = c.maxWidth >= 720;
-        final body = IndexedStack(index: _index, children: tabs);
-        if (wide) {
-          return Scaffold(
-            backgroundColor: p.bg,
-            body: Row(
-              children: [
-                SafeArea(
-                  right: false,
-                  child: NavigationRail(
-                    key: const Key('customerNav'),
-                    backgroundColor: p.card,
-                    indicatorColor: p.brandSoft,
-                    selectedIndex: _index,
-                    labelType: NavigationRailLabelType.all,
-                    onDestinationSelected: (i) => setState(() => _index = i),
-                    destinations: [
-                      for (var i = 0; i < 3; i++)
-                        NavigationRailDestination(icon: badge(i, Icon(icons[i].$1)), selectedIcon: badge(i, Icon(icons[i].$2, color: p.brand)), label: Text(labels[i])),
-                    ],
-                  ),
-                ),
-                VerticalDivider(width: 1, color: p.line),
-                Expanded(child: body),
-              ],
-            ),
-          );
-        }
-        return Scaffold(
-          backgroundColor: p.bg,
-          body: body,
-          bottomNavigationBar: NavigationBar(
-            key: const Key('customerNav'),
-            selectedIndex: _index,
-            backgroundColor: p.card,
-            surfaceTintColor: Colors.transparent,
-            indicatorColor: p.brandSoft,
-            height: 64,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              for (var i = 0; i < 3; i++)
-                NavigationDestination(icon: badge(i, Icon(icons[i].$1)), selectedIcon: badge(i, Icon(icons[i].$2, color: p.brand)), label: labels[i]),
-            ],
+  /// Dòng vùng Công việc: ví trên máy (số liệu trực tiếp) + doanh nghiệp của tài khoản chưa mở trên máy (số liệu máy chủ).
+  List<CustomerCompanyRow> get _companies {
+    final unread = _inbox.unreadByTenant;
+    final latest = <String, CustomerThread>{};
+    for (final t in _inbox.items) {
+      final at = t.conversation.lastMessageAt ?? t.conversation.lastMessage?.createdAt;
+      final cur = latest[t.tenantCode];
+      final curAt = cur?.conversation.lastMessageAt ?? cur?.conversation.lastMessage?.createdAt;
+      if (cur == null || (at != null && (curAt == null || at.isAfter(curAt)))) latest[t.tenantCode] = t;
+    }
+    final byCode = {for (final c in _accountCompanies) c.tenantCode: c};
+    final rows = <CustomerCompanyRow>[
+      for (final s in _auth.customerWallet)
+        CustomerCompanyRow(
+          tenantCode: s.tenantCode,
+          name: s.tenantName,
+          logoUrl: s.logoUrl ?? byCode[s.tenantCode]?.logoUrl,
+          unread: unread[s.tenantCode] ?? byCode[s.tenantCode]?.unread ?? 0,
+          preview: latest[s.tenantCode] == null
+              ? (byCode[s.tenantCode]?.lastMessagePreview ?? '')
+              : connectPreviewText(latest[s.tenantCode]!.conversation, selfId: s.accountId, alwaysSender: true),
+          at: latest[s.tenantCode]?.conversation.lastMessageAt ?? byCode[s.tenantCode]?.lastMessageAt,
+          accent: _accentOf(s.tenantCode, byCode[s.tenantCode]?.accent),
+        ),
+      for (final c in _accountCompanies)
+        if (c.status == 'active' && !_auth.customerWallet.any((s) => s.tenantCode == c.tenantCode))
+          CustomerCompanyRow(
+            tenantCode: c.tenantCode,
+            name: c.tenantName,
+            logoUrl: c.logoUrl,
+            unread: c.unread,
+            preview: c.lastMessagePreview ?? '',
+            at: c.lastMessageAt,
+            inWallet: false,
+            accent: _accentOf(c.tenantCode, c.accent),
           ),
-        );
-      },
+    ];
+    rows.sort((a, b) {
+      final x = a.at;
+      final y = b.at;
+      if (x == null && y == null) return 0;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return y.compareTo(x);
+    });
+    return rows;
+  }
+
+  /// Màu nhấn của doanh nghiệp cho ô logo: `accent` của máy chủ, không có thì bảng màu đã lưu của doanh nghiệp đó; null = mặc định ERP.
+  static Color? _accentOf(String tenantCode, String? accent) {
+    final fromServer = CxPalette.parseCssHex(accent);
+    if (fromServer != null) return fromServer;
+    final cached = ConnectBrandThemes.instance.cached(tenantCode);
+    return cached == null || cached.isDefault ? null : cached.accent;
+  }
+
+  /// Doanh nghiệp "đang làm việc" cho Danh bạ / Đơn hàng / Cài đặt: đang mở ở tab Chat, hoặc doanh nghiệp duy nhất.
+  String? _currentTenant(List<CustomerCompanyRow> rows) {
+    if (_openTenant != null) return _openTenant;
+    if (rows.length == 1) return rows.single.tenantCode;
+    return null;
+  }
+
+  Future<int> _readAll(String? tenant) async {
+    if (tenant == null) return 0;
+    final n = _inbox.items.where((t) => t.tenantCode == tenant && (t.conversation.unreadCount > 0 || t.conversation.markedUnread)).length;
+    await _inbox.repositoryFor(tenant).markAllRead();
+    await _inbox.reload(silent: true);
+    return n;
+  }
+
+  Future<void> _logout() async {
+    await _gateway.logout();
+    await _auth.logout();
+  }
+
+  Future<void> _deleted() async {
+    await _gateway.forget();
+    await _auth.logout();
+  }
+
+  Widget _ordersTab(String? tenant) {
+    final slot = CustomerShellSlots.instance.ordersTab;
+    CustomerSession? s;
+    for (final x in _auth.customerWallet) {
+      if (x.tenantCode == tenant) s = x;
+    }
+    final body = slot != null
+        ? slot(context, CustomerSlotContext(session: s, query: '', openConversation: _openConversation))
+        : CxEmpty(key: const Key('cxOrdersPlaceholder'), icon: '📦', text: 'connect.shell.orders_empty'.tr());
+    return Scaffold(
+      backgroundColor: Cx.surface,
+      appBar: CxTopBar(key: const Key('cxOrdersBar'), title: 'connect.shell.tab_orders'.tr(), subtitle: s?.tenantName, showBack: false),
+      body: body,
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _companies;
+    final tenant = _currentTenant(rows);
+    CustomerSession? session = _auth.customerSession;
+    if (tenant != null) {
+      for (final x in _auth.customerWallet) {
+        if (x.tenantCode == tenant) session = x;
+      }
+    }
+    final settings = CustomerSettingsContext(
+      account: _account,
+      session: session,
+      threads: [for (final t in _inbox.items) if (t.tenantCode == session?.tenantCode) t],
+      companies: rows,
+      onAccountChanged: _loadAccount,
+      onReadAll: () => _readAll(session?.tenantCode),
+      onCleared: () => unawaited(_inbox.reload(silent: true)),
+      onLogout: _logout,
+      onDeleted: _deleted,
+      onAddBusiness: _addBusiness,
+      onLeave: _confirmLeave,
+    );
+    final tabs = <Widget>[
+      CustomerChatTab(
+        inbox: _inbox,
+        companies: rows,
+        openTenant: _openTenant,
+        openingTenant: _openingTenant,
+        onOpenCompany: _openCompany,
+        onBackToCompanies: () => setState(() => _openTenant = null),
+        onOpenThread: _open,
+        onAddBusiness: _addBusiness,
+        space: _space,
+        onSpace: (i) => setState(() => _space = i),
+        openConversation: _openConversation,
+      ),
+      _ordersTab(tenant),
+      CustomerContactsTab(inbox: _inbox, companies: rows, tenant: tenant, onPickCompany: _openCompany, onOpenThread: _open, openConversation: _openConversation),
+      CustomerSettingsTab(settings: settings),
+    ];
+    final unread = _inbox.unreadTotal;
+    // Màu theo doanh nghiệp đang hiện: tab Chat đang ở trong một doanh nghiệp (vùng Công việc), hoặc doanh nghiệp đang làm việc của
+    // Đơn hàng / Danh bạ / Cài đặt. Danh sách doanh nghiệp, vùng Cá nhân, chưa chọn doanh nghiệp = mặc định ERP.
+    final brandTenant = _tab == CustomerTab.chat ? (_space == 1 ? null : _chatTenant(rows)) : tenant;
+    return CxBrand(
+      tenantCode: brandTenant,
+      child: cxThemed(
+        context,
+        LayoutBuilder(
+          builder: (context, c) {
+            final wide = c.maxWidth >= 720;
+            final body = IndexedStack(index: _tab.index, children: tabs);
+            if (wide) {
+              return Scaffold(
+                backgroundColor: Cx.surface,
+                body: Row(children: [_CxRail(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
+              );
+            }
+            return Scaffold(backgroundColor: Cx.surface, body: body, bottomNavigationBar: _CxTabBar(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)));
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Doanh nghiệp có danh sách kênh đang hiện ở tab Chat (null = danh sách doanh nghiệp).
+  String? _chatTenant(List<CustomerCompanyRow> rows) => _openTenant ?? (rows.length == 1 ? rows.single.tenantCode : null);
 }
 
-/// Mở khung chat của KHÁCH cho [t]: đầu khung là ảnh + tên NHÂN VIÊN (chat 1-1) kèm "(Doanh nghiệp) · đang hoạt động", nút gọi
-/// (khi có), khung tin dùng chung với chat nội bộ (bong bóng, đã xem, tệp dạng thẻ, ảnh, trả lời, cảm xúc...).
-Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
+const Map<CustomerTab, IconData> _tabIcon = {
+  CustomerTab.chat: LucideIcons.messageCircle,
+  CustomerTab.orders: LucideIcons.package,
+  CustomerTab.contacts: LucideIcons.users,
+  CustomerTab.settings: LucideIcons.settings,
+};
+const Map<CustomerTab, String> _tabLabel = {
+  CustomerTab.chat: 'connect.shell.tab_chat',
+  CustomerTab.orders: 'connect.shell.tab_orders',
+  CustomerTab.contacts: 'connect.shell.tab_contacts',
+  CustomerTab.settings: 'connect.shell.tab_settings',
+};
+
+/// Một nút tab kiểu ERP (mẫu `.navbtn`): biểu tượng trong "viên" 44×28, đang chọn nền màu nhấn chữ tối; nhãn dưới; số chưa đọc đỏ trên Chat.
+class _CxNavButton extends StatelessWidget {
+  const _CxNavButton({required this.tab, required this.selected, required this.unread, required this.onTap, this.fontSize = 11.5});
+  final CustomerTab tab;
+  final bool selected;
+  final int unread;
+  final VoidCallback onTap;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: InkWell(
+      key: Key('customerTab_${tab.name}'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    key: selected ? Key('customerTabPill_${tab.name}') : null,
+                    width: 44,
+                    height: 28,
+                    decoration: BoxDecoration(color: selected ? Cx.accent : null, borderRadius: BorderRadius.circular(14)),
+                    alignment: Alignment.center,
+                    child: Icon(_tabIcon[tab], size: 19, color: selected ? Cx.onAccent : Cx.textSub),
+                  ),
+                  if (tab == CustomerTab.chat && unread > 0) Positioned(right: -8, top: -5, child: CxBadge(unread)),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _tabLabel[tab]!.tr(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: fontSize, color: selected ? Cx.text : Cx.textSub, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Thanh tab dưới kiểu ERP (mẫu `.tabbar`): nền trắng, gạch trên mảnh, tab đang chọn có "viên" màu nhấn của công ty.
+class _CxTabBar extends StatelessWidget {
+  const _CxTabBar({required this.tab, required this.unread, required this.onTab});
+  final CustomerTab tab;
+  final int unread;
+  final ValueChanged<CustomerTab> onTab;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('customerNav'),
+    decoration: const BoxDecoration(color: Cx.surface, border: Border(top: BorderSide(color: Cx.borderStrong))),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
+        child: Row(
+          children: [
+            for (final t in CustomerTab.values) Expanded(child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t))),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Máy tính bảng / màn rộng (mẫu `.rail`): cột trắng 72px gạch phải mảnh, nút tab như thanh dưới.
+class _CxRail extends StatelessWidget {
+  const _CxRail({required this.tab, required this.unread, required this.onTab});
+  final CustomerTab tab;
+  final int unread;
+  final ValueChanged<CustomerTab> onTab;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('customerNav'),
+    width: 72,
+    decoration: const BoxDecoration(color: Cx.surface, border: Border(right: BorderSide(color: Cx.borderStrong))),
+    child: SafeArea(
+      right: false,
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          for (final t in CustomerTab.values)
+            Tooltip(
+              message: _tabLabel[t]!.tr(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t), fontSize: 10.5),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Mở khung chat của KHÁCH cho [t]: đầu khung là ảnh + tên NHÂN VIÊN (chat 1-1, hoặc tên gợi nhớ mình đặt) kèm "(Doanh nghiệp) · đang
+/// hoạt động", nút gọi (khi có), khung tin dùng chung với chat nội bộ (bong bóng, đã xem, tệp dạng thẻ, ảnh, trả lời, cảm xúc...).
+/// Bấm tên: nhóm -> thông tin nhóm; 1-1 -> "Thông tin hội thoại" (tên gợi nhớ, tắt thông báo, ghim, Ảnh/Video - Tệp - Liên kết, ẩn, xoá).
+Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String? initialMessageId}) async {
   final c = t.conversation;
   final repo = (ConnectServices.instance..ensureReady()).customerChatFor(t.tenantCode);
   final staff = t.staff;
-  final title = c.isGroup ? c.title : (staff?.displayName ?? c.title);
+  final title = customerChannelName(t);
   final subtitle = c.isGroup
       ? 'connect.chat.members'.tr(args: {'n': c.participants.length})
       : (staff?.online == true ? 'connect.chat.online'.tr(args: {'tenant': t.session.tenantName}) : t.session.tenantName);
@@ -286,323 +645,102 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t) async {
   final backend = ConnectChatThreadBackend(
     repository: repo,
     conversationId: c.id,
-    title: title,
+    title: c.isGroup ? title : t.realName,
     selfId: t.session.accountId,
     participants: c.participants,
     isGroup: c.isGroup,
+    initialConversation: c,
+    // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) + "gõ # để gắn đơn"; "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách.
+    erp: ConnectErpChatBinding(
+      side: 'customer',
+      cards: ConnectCrmServices.instance.customerCards(t.tenantCode),
+      onOpenPath: (ctx, path) {
+        final order = parseCustomerOrderPath(path);
+        if (order != null) unawaited(openCustomerOrderDetail(ctx, tenantCode: t.tenantCode, orderId: order.orderId));
+      },
+    ),
     onLeftGroup: () => navigator.maybePop(),
+    onDirectInfo: (ctx, b) async {
+      final closed = await Navigator.of(ctx).push<bool>(
+        cxRoute(
+          (_) => ConnectDirectInfoScreen(
+            repository: repo,
+            conversation: b.state ?? c,
+            personName: t.realName,
+            subtitle: t.session.tenantName,
+            reload: () async {
+              for (final x in await repo.listConversations()) {
+                if (x.id == c.id) return x;
+              }
+              return null;
+            },
+            onConversationChanged: b.applyConversation,
+          ),
+        ),
+      );
+      if (closed == true) await navigator.maybePop();
+    },
+    // "Tin nhắn đã lưu" của hội thoại khác (cùng doanh nghiệp): mở hội thoại đó tại đúng tin.
+    onOpenMessage: (ctx, conversationId, messageId) => openCustomerConversationAt(ctx, t.tenantCode, conversationId, messageId: messageId),
   );
   await navigator.push<void>(
-    MaterialPageRoute(
-      builder: (ctx) => ChatThreadScreen(
+    cxRoute(
+      tenantCode: t.tenantCode,
+      (ctx) => ChatThreadScreen(
         conversation: connectConversationToChat(c.copyWith(title: title)),
         title: title,
         subtitle: subtitle,
         backend: backend,
         toolsInMenu: true,
+        look: kCxThreadLook,
+        initialMessageId: initialMessageId,
         trailingActions: CustomerShell.callActions?.call(ctx, t) ?? const [],
       ),
     ),
   );
 }
 
-// ------------------------------------------------------------------ Tin nhắn
-
-class _MessagesTab extends StatefulWidget {
-  const _MessagesTab({required this.inbox, required this.onOpen, required this.onAdd});
-  final CustomerInboxController inbox;
-  final Future<void> Function(CustomerThread) onOpen;
-  final VoidCallback onAdd;
-
-  @override
-  State<_MessagesTab> createState() => _MessagesTabState();
-}
-
-class _MessagesTabState extends State<_MessagesTab> {
-  final _searchCtl = TextEditingController();
-
-  @override
-  void dispose() {
-    _searchCtl.dispose();
-    super.dispose();
+/// Mở hội thoại [conversationId] của doanh nghiệp [tenantCode] trong ví, cuộn tới tin [messageId] (tin đã lưu, kết quả tìm).
+Future<void> openCustomerConversationAt(BuildContext context, String tenantCode, String conversationId, {String? messageId}) async {
+  final auth = context.read<AuthProvider>();
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  CustomerSession? session;
+  for (final s in auth.customerWallet) {
+    if (s.tenantCode.toLowerCase() == tenantCode.toLowerCase()) session = s;
   }
-
-  /// Giữ lâu: ghim, tắt tiếng, đánh dấu chưa đọc, ẩn (như danh sách chat nội bộ).
-  Future<void> _menu(CustomerThread t) {
-    final c = widget.inbox;
-    final conv = t.conversation;
-    final p = ConnectPalette.of(context);
-    return showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: p.card,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _item(ctx, 'convPin', conv.pinned ? LucideIcons.pin : LucideIcons.pin, conv.pinned ? 'connect.chat.unpin' : 'connect.chat.pin', () => c.setPinned(t, !conv.pinned)),
-            _item(ctx, 'convMute', conv.muted ? LucideIcons.bellRing : LucideIcons.bellOff, conv.muted ? 'connect.chat.unmute' : 'connect.chat.mute', () => c.setMuted(t, !conv.muted)),
-            _item(ctx, 'convUnread', LucideIcons.messageSquareDot, conv.markedUnread ? 'connect.chat.mark_read' : 'connect.chat.mark_unread', () => c.setMarkedUnread(t, !conv.markedUnread)),
-            _item(ctx, 'convHide', LucideIcons.eyeOff, 'connect.chat.hide', () => c.hide(t)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _item(BuildContext ctx, String key, IconData icon, String label, Future<void> Function() action) => ListTile(
-    key: Key(key),
-    minTileHeight: 52,
-    leading: Icon(icon),
-    title: Text(label.tr()),
-    onTap: () {
-      Navigator.pop(ctx);
-      action();
-    },
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final p = ConnectPalette.of(context);
-    final c = widget.inbox;
-    final list = c.visible;
-    Widget content;
-    if (c.loading) {
-      content = Center(child: CircularProgressIndicator(color: p.brand));
-    } else if (c.failed && c.items.isEmpty) {
-      content = _Empty(icon: LucideIcons.wifiOff, text: 'connect.chat.load_failed'.tr(), action: 'connect.common.retry'.tr(), actionIcon: LucideIcons.refreshCw, onAction: () => c.reload());
-    } else if (c.items.isEmpty) {
-      content = _Empty(icon: LucideIcons.messageCircle, text: 'connect.chat.empty'.tr(), action: 'connect.workspaces.add'.tr(), onAction: widget.onAdd, actionKey: const Key('emptyAddWorkspace'));
-    } else {
-      content = RefreshIndicator(
-        color: p.brand,
-        onRefresh: () => c.reload(silent: true),
-        child: list.isEmpty
-            ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [Padding(padding: const EdgeInsets.all(32), child: Text('connect.chat.no_match'.tr(), textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 15)))])
-            : ListView.separated(
-                key: const Key('customerThreads'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => Divider(height: 1, indent: 76, color: p.line),
-                itemBuilder: (context, i) {
-                  final t = list[i];
-                  final conv = t.conversation;
-                  final staff = t.staff;
-                  // Chat 1-1: tên NHÂN VIÊN phụ trách/đang chat (máy chủ đặt người phụ trách đứng đầu); chưa có ai thì tên doanh nghiệp.
-                  final title = conv.isGroup ? conv.title : (staff?.isStaff == true ? staff!.displayName : t.session.tenantName);
-                  return ConnectThreadTile(
-                    key: Key('thread_${t.key}'),
-                    avatar: conv.isGroup ? ConnectAvatar(name: conv.title, group: true, size: 52) : ConnectTenantLogo(name: t.session.tenantName, logoUrl: t.session.logoUrl, size: 52),
-                    title: title,
-                    preview: connectPreviewText(conv, selfId: t.session.accountId, alwaysSender: true),
-                    time: conv.lastMessageAt ?? conv.lastMessage?.createdAt,
-                    unread: conv.unreadCount,
-                    markedUnread: conv.markedUnread,
-                    pinned: conv.pinned,
-                    muted: conv.muted,
-                    onTap: () => widget.onOpen(t),
-                    onLongPress: () => _menu(t),
-                  );
-                },
-              ),
-      );
+  if (session == null) return;
+  ConnectConversation? conv;
+  try {
+    for (final c in await (ConnectServices.instance..ensureReady()).customerChatFor(session.tenantCode).listConversations()) {
+      if (c.id == conversationId) conv = c;
     }
-    return SafeArea(
-      bottom: false,
-      child: ConnectMaxWidth(
-        maxWidth: 760,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 4, 4),
-              child: Row(
-                children: [
-                  Expanded(child: Text('connect.shell.chats'.tr(), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.ink))),
-                  IconButton(
-                    key: const Key('customerAddWorkspace'),
-                    tooltip: 'connect.workspaces.add'.tr(),
-                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    icon: Icon(LucideIcons.scanQrCode, color: p.ink, size: 26),
-                    onPressed: widget.onAdd,
-                  ),
-                ],
-              ),
-            ),
-            if (c.items.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
-                  key: const Key('convSearch'),
-                  controller: _searchCtl,
-                  textInputAction: TextInputAction.search,
-                  style: TextStyle(color: p.ink, fontSize: 15),
-                  decoration: p.search('connect.chat.search'.tr()),
-                  onChanged: c.search,
-                ),
-              ),
-            const ConnectNotifyBanner(),
-            Expanded(child: content),
-          ],
-        ),
-      ),
-    );
+  } catch (_) {}
+  if (conv == null) {
+    messenger?.showSnackBar(SnackBar(content: Text('connect.chat.load_failed'.tr()), behavior: SnackBarBehavior.floating));
+    return;
   }
+  if (auth.customerSession?.tenantCode != session.tenantCode) await auth.setActiveWorkspace(session.tenantCode);
+  if (!context.mounted) return;
+  await openCustomerThread(context, CustomerThread(session: session, conversation: conv), initialMessageId: messageId);
 }
 
-// ------------------------------------------------------------------ Tôi
-
-class _MeTab extends StatelessWidget {
-  const _MeTab({required this.onAdd, required this.onLeave, required this.unread});
-  final VoidCallback onAdd;
-  final Future<void> Function(CustomerSession) onLeave;
-  final Map<String, int> unread;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = ConnectPalette.of(context);
-    final wallet = context.watch<AuthProvider>().customerWallet;
-    final businesses = Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(padding: const EdgeInsets.fromLTRB(14, 14, 14, 6), child: Text('connect.workspaces.title'.tr(), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: p.ink))),
-          for (final s in wallet)
-            InkWell(
-              key: Key('workspace_${s.tenantCode}'),
-              onLongPress: () => onLeave(s),
-              onTap: () => _showBusiness(context, s),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 60),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                child: Row(
-                  children: [
-                    ConnectTenantLogo(name: s.tenantName, logoUrl: s.logoUrl, size: 40),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(s.tenantName, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: p.ink))),
-                    ConnectCountBadge(unread[s.tenantCode] ?? 0),
-                    Icon(LucideIcons.chevronRight, color: p.muted),
-                  ],
-                ),
-              ),
-            ),
-          InkWell(
-            key: const Key('workspaceAdd'),
-            onTap: onAdd,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 56),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                children: [
-                  Container(width: 40, height: 40, decoration: BoxDecoration(color: p.brandSoft, borderRadius: BorderRadius.circular(12)), child: Icon(LucideIcons.scanQrCode, color: p.brand)),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text('connect.workspaces.add'.tr(), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: p.brand))),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return SafeArea(
-      bottom: false,
-      child: ConnectMaxWidth(
-        maxWidth: 640,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(children: [Expanded(child: Text('connect.shell.me'.tr(), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.ink)))]),
-            ),
-            Expanded(child: CustomerAccountTab(businesses: businesses)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showBusiness(BuildContext context, CustomerSession s) {
-    final p = ConnectPalette.of(context);
-    return showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: p.card,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Row(
-                children: [
-                  ConnectTenantLogo(name: s.tenantName, logoUrl: s.logoUrl, size: 44),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(s.tenantName, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.ink))),
-                ],
-              ),
-            ),
-            ListTile(
-              key: const Key('workspaceLeave'),
-              minTileHeight: 52,
-              leading: Icon(LucideIcons.logOut, color: p.danger),
-              title: Text('connect.workspaces.leave'.tr(), style: TextStyle(color: p.danger, fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.pop(ctx);
-                onLeave(s);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+/// Nguồn thao tác tin (lưu, tìm) của mọi doanh nghiệp trong ví khách.
+List<({CustomerSession session, ConnectMessageActions actions})> customerMessageSources(List<CustomerSession> wallet) {
+  final services = ConnectServices.instance..ensureReady();
+  return [
+    for (final s in wallet)
+      if (services.customerChatFor(s.tenantCode) case final ConnectMessageActions a) (session: s, actions: a),
+  ];
 }
 
-class _Empty extends StatelessWidget {
-  const _Empty({required this.icon, required this.text, this.action, this.onAction, this.actionKey, this.actionIcon = LucideIcons.scanQrCode});
-  final IconData icon;
-  final IconData actionIcon;
-  final String text;
-  final String? action;
-  final VoidCallback? onAction;
-  final Key? actionKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = ConnectPalette.of(context);
-    return LayoutBuilder(
-      builder: (context, c) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: c.maxHeight),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 52, color: p.muted),
-                  const SizedBox(height: 12),
-                  Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: p.muted, height: 1.4)),
-                  if (action != null) ...[
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      key: actionKey,
-                      style: p.primary().copyWith(minimumSize: const WidgetStatePropertyAll(Size(48, 48))),
-                      icon: Icon(actionIcon),
-                      onPressed: onAction,
-                      label: Text(action!),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+/// "Tin nhắn đã lưu" của KHÁCH (menu ⋮ của danh sách tin; điểm vào cho màn Cài đặt): tin đã lưu của mọi doanh nghiệp trong ví,
+/// "Xem trong cuộc trò chuyện" mở đúng hội thoại và cuộn tới tin.
+Future<void> openCustomerSavedMessages(BuildContext context) async {
+  final wallet = context.read<AuthProvider>().customerWallet;
+  final sources = [
+    for (final x in customerMessageSources(wallet)) ConnectSavedSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+  ];
+  final pick = await Navigator.of(context).push<ConnectSavedPick>(MaterialPageRoute(builder: (_) => ConnectSavedMessagesScreen(sources: sources)));
+  if (pick == null || !context.mounted) return;
+  await openCustomerConversationAt(context, pick.sourceKey, pick.conversationId, messageId: pick.messageId);
 }

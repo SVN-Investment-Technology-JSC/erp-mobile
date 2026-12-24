@@ -32,7 +32,22 @@ class CallCardInfo {
     required this.durationSeconds,
     required this.endReason,
     required this.participants,
+    this.connectGroup = false,
+    this.joinedCount,
+    this.names = const {},
   });
+
+  /// Thẻ cuộc gọi NHÓM của ERP Connect (`group` / `mode: room` trong meta `ConnectCallCardMeta`, đợt 23/12): "Cuộc gọi nhóm · n người".
+  final bool connectGroup;
+
+  /// Số người đã vào cuộc (cuộc nhóm Connect); null = đếm theo [participants].
+  final int? joinedCount;
+
+  /// Tên người trong thẻ (cuộc nhóm Connect), theo `participants[].userId`.
+  final Map<String, String> names;
+
+  /// Số người đã nói chuyện (đã vào rồi rời).
+  int get joined => joinedCount ?? participants.where((p) => p.answered).length;
 
   final String callId;
   final CallMedia media;
@@ -99,6 +114,13 @@ class CallCardInfo {
       durationSeconds: duration is num ? duration.toInt().clamp(0, 1 << 30) : 0,
       endReason: raw['endReason']?.toString().trim() ?? '',
       participants: participants,
+      connectGroup: raw['group'] == true,
+      joinedCount: raw['joinedCount'] is num ? (raw['joinedCount'] as num).toInt() : null,
+      names: {
+        if (raw['names'] is Map)
+          for (final e in (raw['names'] as Map).entries)
+            if ((e.value?.toString().trim() ?? '').isNotEmpty) e.key.toString(): e.value.toString().trim(),
+      },
     );
   }
 

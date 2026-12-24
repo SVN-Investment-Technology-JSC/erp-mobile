@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:power_quality_analysis/core/config/app_environment.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/auth/data/login_theme.dart';
 import 'package:power_quality_analysis/features/auth/data/services/login_theme_service.dart';
@@ -100,7 +99,12 @@ void main() {
     final gradient = (surface.decoration as BoxDecoration).gradient! as LinearGradient;
     expect(gradient.colors, [parseLoginColor('#2563eb'), parseLoginColor('#1b47a9')]);
     expect(find.byKey(const Key('login.app_version')), findsOneWidget);
-    expect(find.byKey(const Key('loginCustomerLink')), AppEnvironment.connectStaffEnabled ? findsOneWidget : findsNothing);
+    // Khách lần đầu: lối nhận lời mời (QR / link) ngay dưới thẻ, mọi bản build.
+    expect(find.byKey(const Key('loginCustomerLink')), LoginScreen.customerLoginEnabled ? findsOneWidget : findsNothing);
+    if (LoginScreen.customerLoginEnabled) {
+      expect(find.text('Khách hàng lần đầu? Quét QR, dán link hoặc nhập mã mời'), findsOneWidget);
+      expect(find.text('Email hoặc số điện thoại'), findsOneWidget, reason: 'một ô chung cho nhân viên (email) và khách (số điện thoại)');
+    }
     // Khung hẹp: không có cột giới thiệu.
     expect(find.byKey(const Key('login.intro')), findsNothing);
   });
@@ -121,12 +125,13 @@ void main() {
     expect(prefs.getString(LoginThemeService.cacheKey), contains('#7c3aed'));
   });
 
-  testWidgets('kiểm tra ô nhập như cũ: trống, email sai, rồi gửi đúng email đã cắt khoảng trắng', (tester) async {
+  testWidgets('kiểm tra ô nhập: trống, không phải email/số điện thoại, rồi gửi đúng email đã cắt khoảng trắng', (tester) async {
     final auth = FakeLoginAuth();
+    final customer = LoginScreen.customerLoginEnabled;
     await pumpLogin(tester, auth);
     await tester.tap(find.byKey(const Key('login.submit')));
     await tester.pump();
-    expect(find.text('login.error.email_required'.tr()), findsOneWidget);
+    expect(find.text((customer ? 'login.error.identifier_required' : 'login.error.email_required').tr()), findsOneWidget);
     expect(find.text('login.error.password_required'.tr()), findsOneWidget);
     expect(auth.calls, isEmpty);
 
@@ -135,7 +140,7 @@ void main() {
     await tester.enterText(find.descendant(of: find.byKey(const Key('login.password')), matching: find.byType(TextField)), 'pw');
     await tester.tap(find.byKey(const Key('login.submit')));
     await tester.pump();
-    expect(find.text('login.error.email_invalid'.tr()), findsOneWidget);
+    expect(find.text((customer ? 'login.error.identifier_invalid' : 'login.error.email_invalid').tr()), findsOneWidget);
     expect(auth.calls, isEmpty);
 
     await tester.enterText(fields, '  an@demo.com ');

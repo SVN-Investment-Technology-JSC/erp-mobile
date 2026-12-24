@@ -74,18 +74,20 @@ void main() {
     expect(find.textContaining('Khách quan trọng'), findsNothing);
   });
 
-  testWidgets('menu tin nhắn đủ như chat nội bộ: cảm xúc, trả lời, sao chép, ghim, chuyển tiếp, nhắc hẹn; cảm xúc + ghim chạy', (tester) async {
+  testWidgets('menu tin nhắn theo mẫu màn 12: cảm xúc, trả lời, lưu, ghim, chuyển tiếp, chưa đọc, sao chép, nhắc hẹn, xoá với tôi; cảm xúc + ghim chạy', (tester) async {
     await openThread(tester, 'conv-group');
     await menu(tester, 'Mai mấy giờ giao hàng vậy anh?');
-    for (final t in ['Trả lời', 'Sao chép', 'Ghim tin', 'Chuyển tiếp', 'Nhắc về tin này', '❤️']) {
+    for (final t in ['Trả lời', 'Lưu tin nhắn', 'Ghim', 'Chuyển tiếp', 'Đánh dấu chưa đọc', 'Sao chép', 'Nhắc về tin này', 'Xoá với tôi', '❤️']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
+    // Tin của người khác: không có "Thu hồi với mọi người".
+    expect(find.text('Thu hồi với mọi người'), findsNothing);
     await tester.tap(find.text('❤️'));
     await tester.pumpAndSettle();
     expect(backend.tenant('demo').messages['conv-group']!.firstWhere((m) => m.id == 'm3').reactions['love'], ['cust-1']);
 
     await menu(tester, 'Mai mấy giờ giao hàng vậy anh?');
-    await tester.tap(find.text('Ghim tin'));
+    await tester.tap(find.text('Ghim'));
     await tester.pumpAndSettle();
     expect(backend.tenant('demo').pins['conv-group']!.single.message.id, 'm3');
     expect(find.byIcon(LucideIcons.pin), findsWidgets);
@@ -114,7 +116,7 @@ void main() {
     expect(find.text('Tin cần sửa'), findsWidgets);
 
     await menu(tester, 'Tin cần sửa');
-    await tester.tap(find.text('Chỉnh sửa'));
+    await tester.tap(find.text('Sửa tin'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Tin đã sửa xong');
     // Dấu đã gửi của tin cũng là LucideIcons.check (web: Check): bấm nút xác nhận sửa của ô soạn tin.
@@ -125,12 +127,13 @@ void main() {
     expect(edited.isEdited, isTrue);
 
     await menu(tester, 'Tin đã sửa xong');
-    await tester.tap(find.text('Xóa / Thu hồi'));
+    await tester.tap(find.text('Thu hồi với mọi người'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Thu hồi').last);
+    expect(find.text('Thu hồi với mọi người?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('msgConfirm')));
     await tester.pumpAndSettle();
     expect(backend.tenant('demo').messages['conv-direct']!.last.isDeleted, isTrue);
-    expect(find.text('Tin nhắn đã được thu hồi'), findsOneWidget);
+    expect(find.text('Tin nhắn đã bị thu hồi'), findsOneWidget);
   });
 
   testWidgets('chuyển tiếp CHỈ trong kênh khách: hộp chọn chỉ có hội thoại khách của doanh nghiệp, không có chat nội bộ', (tester) async {

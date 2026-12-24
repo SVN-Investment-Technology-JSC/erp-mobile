@@ -55,7 +55,7 @@ class CallApiClient implements CallApi, CallTelemetrySink {
   /// Thẻ vào phòng trả kèm khi gọi khách (`{ok, call, token}`): dùng ngay ở [token] thay vì xin lại.
   static final Map<String, CallTokenResponse> _inviteTokens = {};
 
-  /// NHÂN VIÊN gọi KHÁCH (SVN Connect): REST `POST /calls/connect {conversationId, media}` -> `{ok, call, token}` | lỗi nghiệp vụ.
+  /// NHÂN VIÊN gọi KHÁCH (ERP Connect): REST `POST /calls/connect {conversationId, media}` -> `{ok, call, token}` | lỗi nghiệp vụ.
   Future<CallAck> _inviteConnect(String conversationId, CallMedia media) async {
     try {
       final res = await _dio.post(
@@ -205,6 +205,11 @@ class CallApiClient implements CallApi, CallTelemetrySink {
 
   @override
   Future<CallAck> add(String callId, List<String> userIds) => _send(kCallAddEvent, {'callId': callId, 'userIds': userIds});
+
+  /// Cuộc gọi Connect: nhân viên đang trong cuộc mời thêm đồng nghiệp và/hoặc khách của hội thoại (`call.add {customerIds}`).
+  @override
+  Future<CallAck> addPeople(String callId, {List<String> userIds = const [], List<String> customerIds = const []}) =>
+      _send(kCallAddEvent, {'callId': callId, 'userIds': userIds, if (customerIds.isNotEmpty) 'customerIds': customerIds});
 
   @override
   Future<CallAck> moderate(String callId, String userId, String action) =>

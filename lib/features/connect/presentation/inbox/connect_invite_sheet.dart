@@ -6,11 +6,14 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/api/connect_http.dart';
+import '../../data/connect_crm_services.dart';
 import '../../data/connect_services.dart';
+import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_phone.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import '../crm/connect_erp_profile_section.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Chia sẻ link mời (thay được khi test; mặc định bảng chia sẻ của hệ thống: Zalo, Messenger, SMS cá nhân...).
@@ -68,6 +71,7 @@ Future<void> showConnectInviteSheet(
         reentry: quick?.outcome == ConnectQuickInviteOutcome.reentry,
         zalo: quick?.zalo ?? ConnectZaloSend.off,
         phone: quick?.phone,
+        crmLabel: result.crmLabel,
         tenantName: connectTenantLabel(tenantName),
         share: share ?? defaultConnectShare,
         onOpenChat: quick == null || onOpenConversation == null
@@ -83,8 +87,11 @@ Future<void> showConnectInviteSheet(
 }
 
 class _InviteResult {
-  const _InviteResult({required this.link, this.quick});
+  const _InviteResult({required this.link, this.quick, this.crmLabel});
   final String link;
+
+  /// Lời mời gắn sẵn khách hàng CRM: "KH0123 – Cty Minh Phát".
+  final String? crmLabel;
 
   /// null = QR chung của công ty.
   final ConnectQuickInvite? quick;
@@ -106,12 +113,21 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
   bool _busy = false;
   String? _error;
 
+  // "+ Gắn khách hàng CRM" (mẫu màn 1 "Mã mời gắn sẵn với khách hàng trong ERP"): chỉ người có quyền `connect.crm.link`.
+  bool _canLink = false;
+  bool _crmOpen = false;
+  CrmPick _crm = (customer: null, contactId: null);
+  List<String> _perms = List.of(connectLinkedDefaultPermissions);
+
   @override
   void initState() {
     super.initState();
     _nameCtl.addListener(_clearError);
     _phoneCtl.addListener(_clearError);
     _loadOrg();
+    ConnectCrmServices.instance.staff.capabilities().then((c) {
+      if (mounted) setState(() => _canLink = c.crmAvailable && c.canLink);
+    }).catchError((Object _) {});
   }
 
   void _clearError() {
@@ -146,8 +162,10 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
     }
     setState(() { _busy = true; _error = null; });
     try {
-      final q = await widget.repository.quickInvite(phone: phone, name: name);
-      if (mounted) Navigator.of(context).pop(_InviteResult(link: q.link ?? '', quick: q));
+      final c = _crm.customer;
+      final crm = c == null ? null : ConnectCrmLinkInput(crmCustomerId: c.id, crmContactId: _crm.contactId, portalPermissions: _perms, label: c.label);
+      final q = await widget.repository.quickInvite(phone: phone, name: name, crm: crm);
+      if (mounted) Navigator.of(context).pop(_InviteResult(link: q.link ?? '', quick: q, crmLabel: crm?.label));
     } catch (e) {
       // Lỗi nghiệp vụ của máy chủ (vd. số của khách do đồng nghiệp khác phụ trách) hiện đúng câu của máy chủ.
       final message = e is ConnectApiException && !e.network && (e.status ?? 500) < 500 && (e.message ?? '').isNotEmpty ? e.message! : 'connect.inbox.error'.tr();
@@ -194,6 +212,22 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
                 decoration: p.input('connect.invite.sheet.name'.tr(), hint: 'connect.invite.sheet.optional'.tr()),
                 onSubmitted: (_) => _create(),
               ),
+              if (_canLink) ...[
+                const SizedBox(height: 8),
+                if (_crmOpen || _crm.customer != null) ...[
+                  Text('Khách hàng CRM', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink)),
+                  CrmCustomerPicker(value: _crm, onChanged: (v) => setState(() => _crm = v)),
+                  if (_crm.customer != null) ...[
+                    const SizedBox(height: 6),
+                    Text('Quyền người được mời', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink)),
+                    PortalPermissionChecks(value: _perms, onChanged: (v) => setState(() => _perms = v)),
+                  ],
+                ] else
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(key: const Key('inviteCrmOpen'), onPressed: () => setState(() => _crmOpen = true), child: const Text('+ Gắn khách hàng CRM')),
+                  ),
+              ],
               const SizedBox(height: 16),
               FilledButton(
                 key: const Key('inviteCreate'),
@@ -235,9 +269,13 @@ class ConnectInviteQrScreen extends StatefulWidget {
     this.phone,
     this.onOpenChat,
     this.onSendZalo,
+    this.crmLabel,
   });
 
   final String link;
+
+  /// Lời mời gắn sẵn khách hàng CRM ("KH0123 – Cty Minh Phát"): hiện "Mã mời gắn sẵn với khách hàng trong ERP (…)".
+  final String? crmLabel;
   final String? inviteeName;
   final DateTime? expiresAt;
 
@@ -366,6 +404,10 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _zalo == ConnectZaloSend.sent ? p.ok : p.danger),
                       ),
+                    ],
+                    if ((widget.crmLabel ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text('Mã mời gắn sẵn với khách hàng trong ERP (${widget.crmLabel})', key: const Key('inviteCrmLabel'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: p.muted)),
                     ],
                     const SizedBox(height: 20),
                     Center(

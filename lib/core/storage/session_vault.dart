@@ -14,6 +14,9 @@ class SessionVault {
   static const String cookiesKey = 'session_cookies';
   static const String customerWalletKey = 'connect_customer_wallet';
 
+  /// Thẻ làm mới của PHIÊN TÀI KHOẢN khách khi bật Face ID / vân tay: nằm riêng ngoài ví, app chỉ đọc sau khi mở khoá sinh trắc học.
+  static const String customerBiometricKey = 'connect_account_biometric';
+
   /// Khoá SharedPreferences cũ của bản trước khi có secure storage.
   static const String legacyCookiesKey = 'session_cookies';
   static const List<String> legacySecretPrefsKeys = ['saved_login_password', 'saved_login_portal'];
@@ -89,10 +92,30 @@ class SessionVault {
     }
   }
 
-  /// Đăng xuất khách: xoá MỌI thẻ.
+  /// Đăng xuất khách: xoá MỌI thẻ (cả thẻ làm mới đặt sau sinh trắc học).
   static Future<void> clearAllCustomer() async {
     try {
       await store.delete(customerWalletKey);
+    } catch (_) {}
+    await clearCustomerBiometric();
+  }
+
+  /// Thẻ làm mới của tài khoản khách đặt sau Face ID / vân tay (CHỈ gọi sau khi đã mở khoá sinh trắc học).
+  static Future<String?> readCustomerBiometric() => _safeRead(customerBiometricKey);
+
+  static Future<bool> writeCustomerBiometric(String refreshToken) async {
+    try {
+      await store.write(customerBiometricKey, refreshToken);
+      return true;
+    } catch (e) {
+      debugPrint('[SessionVault] write biometric secret failed: $e');
+      return false;
+    }
+  }
+
+  static Future<void> clearCustomerBiometric() async {
+    try {
+      await store.delete(customerBiometricKey);
     } catch (_) {}
   }
 

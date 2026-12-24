@@ -244,7 +244,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
             assetCode: o['assetCode']?.toString() ?? '',
             assetName: o['assetName']?.toString() ?? o['assetCode']?.toString() ?? '',
             title: o['title']?.toString() ?? '',
-            severity: o['priority']?.toString() == 'High' ? 'CRITICAL' : 'MEDIUM',
+            severity: const {'Emergency', 'High'}.contains(o['priority']?.toString()) ? 'CRITICAL' : 'MEDIUM',
             reportedAt: o['createdAt']?.toString() ?? '',
             status: 'OPEN',
             reportedBy: o['createdByName']?.toString(),

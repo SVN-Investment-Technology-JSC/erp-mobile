@@ -35,8 +35,10 @@ import 'app_root.dart';
 import 'core/share/incoming_share_service.dart';
 import 'features/connect/domain/connect_links.dart';
 import 'features/connect/call/connect_call_binding.dart';
+import 'features/connect/connect_customer_integration.dart';
 import 'features/auth/data/services/login_theme_service.dart';
 import 'features/connect/presentation/chat_list/connect_chat_list.dart';
+import 'features/connect/data/connect_brand_themes.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
 
@@ -49,6 +51,8 @@ Future<void> main() async {
   // Giao diện công ty (màu, font, cỡ chữ) đã lưu lần trước: áp trước màn đầu tiên, rồi hỏi máy chủ khi đăng nhập.
   await WebThemeController.instance.init();
   await BrandSlotService.instance.init();
+  // Màu ERP của từng doanh nghiệp cho màn khách ERP Connect (đã lưu lần trước): vào doanh nghiệp không nháy màu mặc định.
+  await ConnectBrandThemes.instance.init();
   await LoginThemeService.instance.init();
 
   // 1. Initialize Firebase Core safely
@@ -79,8 +83,10 @@ Future<void> main() async {
   ChatThreadScreen.headerActionsHook = callHeaderActions;
   // Thẻ cuộc gọi trong khung chat và dòng xem trước ở danh sách hội thoại.
   installCallChatHooks();
-  // Gọi thoại/video giữa KHÁCH và nhân viên (SVN Connect): phiên cuộc gọi của khách (nút gọi ở khung chat khách có sẵn trong CustomerShell).
+  // Gọi thoại/video giữa KHÁCH và nhân viên (ERP Connect): phiên cuộc gọi của khách (nút gọi ở khung chat khách có sẵn trong CustomerShell).
   CallService.customerBindingFactory = ConnectCallBinding.forActive;
+  // ERP Connect phía khách (gộp 23/12): nối các ô cắm vỏ khách (M1) với nội dung M3/M4/M7 và gắn bản thật M0 (tài khoản, sinh trắc học).
+  installConnectCustomerIntegration();
   // Cầu nối Apple Watch cục bộ (chỉ hoạt động ở bản Debug).
   DevWatchBridge.instance.init();
   // Nhận tệp / văn bản chia sẻ từ ứng dụng khác (Android Share Sheet).
@@ -203,7 +209,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             // Tin chưa đọc của khách (Connect) vào bong bóng chat ngay cả khi chưa mở màn Chat.
             ConnectUnreadWatcher.bind(authProvider);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
-            // Chia sẻ tệp vào app chỉ dành cho tài khoản nhân viên (phiên khách SVN Connect không có chat nội bộ).
+            // Chia sẻ tệp vào app chỉ dành cho tài khoản nhân viên (phiên khách ERP Connect không có chat nội bộ).
             IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: !authProvider.isCustomerSession);
           });
         } else {

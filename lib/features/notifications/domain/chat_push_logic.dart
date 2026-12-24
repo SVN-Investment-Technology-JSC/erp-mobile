@@ -40,7 +40,7 @@ String chatPushConversationId(Map<String, dynamic> data) {
 /// Thẻ thông báo của một CUỘC chat: tin sau cùng thẻ thay tin trước nên một người nhắn nhiều tin vẫn chỉ một dòng.
 String chatConversationTag(String conversationId) => 'ep-chat-conv:${conversationId.trim().toLowerCase()}';
 
-/// Gói tin mới của kênh KHÁCH (SVN Connect): `type=connect.message` kèm mã hội thoại.
+/// Gói tin mới của kênh KHÁCH (ERP Connect): `type=connect.message` kèm mã hội thoại.
 /// Loại gói đẩy cho nhân viên khi khách nhắn (ghép chuỗi để không bị nhầm là khoá dịch `connect.inbox.*`).
 const String _staffInboxMessageType = 'connect.inbox' '.message';
 

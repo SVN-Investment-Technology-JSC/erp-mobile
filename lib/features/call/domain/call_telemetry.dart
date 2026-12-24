@@ -1,6 +1,6 @@
 /// Đo đạc cuộc gọi phía app: gửi mốc thời gian lên máy chủ để lần sau biết chính xác cuộc gọi chậm/hỏng ở bước nào.
 ///
-/// Hợp đồng (máy chủ làm song song): `POST /api/realtime/v1/calls/:callId/events` (khách SVN Connect:
+/// Hợp đồng (máy chủ làm song song): `POST /api/realtime/v1/calls/:callId/events` (khách ERP Connect:
 /// `/api/connect/v1/calls/:callId/events`), cùng cách xác thực như các lời gọi cuộc gọi khác, thân JSON
 /// `{ platform: ios|android, appVersion, network: wifi|cellular|ethernet|none|unknown, events: [{ stage, at, detail? }] }`, tối đa
 /// [kCallTelemetryMaxBatch] mốc một lần. Máy chủ trả 204; 404 = bản máy chủ chưa có → im lặng tắt đo đạc tới khi mở lại app.

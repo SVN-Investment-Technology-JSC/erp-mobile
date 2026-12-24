@@ -3,12 +3,16 @@ import 'package:provider/provider.dart';
 import '../../../../../core/theme/text_scale.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../data/models/chat_group_models.dart';
-import '../../../data/services/chat_group_service.dart';
+import '../../../data/services/group_board_api.dart';
 import '../../providers/chat_provider.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-String _personName(BuildContext context, String userId) {
+/// Tên người (tạo ghi chú, bình chọn): nguồn ngoài ERP (kênh khách) truyền [nameOf] riêng, không dùng danh bạ ERP.
+typedef GroupBoardNameOf = String Function(String userId);
+
+String _personName(BuildContext context, String userId, [GroupBoardNameOf? nameOf]) {
+  if (nameOf != null) return nameOf(userId);
   final p = context.read<ChatProvider>().personById(userId);
   if (p != null && p.fullName.isNotEmpty) return p.fullName;
   final r = UserResolver.resolveName(userId, fallback: '');
@@ -57,14 +61,18 @@ class GroupNotesScreen extends StatefulWidget {
   final bool canWrite;
   final bool isAdmin;
 
-  const GroupNotesScreen({super.key, required this.conversationId, required this.myUserId, required this.canWrite, required this.isAdmin});
+  /// Nguồn dữ liệu (mặc định chat nội bộ) và cách tra tên (mặc định danh bạ ERP).
+  final GroupBoardApi? api;
+  final GroupBoardNameOf? nameOf;
+
+  const GroupNotesScreen({super.key, required this.conversationId, required this.myUserId, required this.canWrite, required this.isAdmin, this.api, this.nameOf});
 
   @override
   State<GroupNotesScreen> createState() => _GroupNotesScreenState();
 }
 
 class _GroupNotesScreenState extends State<GroupNotesScreen> {
-  final _service = ChatGroupService.instance;
+  late final GroupBoardApi _service = widget.api ?? InternalGroupBoardApi(widget.conversationId);
   List<ChatNote> _notes = const [];
   bool _loading = true;
   String? _error;
@@ -76,7 +84,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
   }
 
   Future<void> _load() async {
-    final res = await _service.notes(widget.conversationId);
+    final res = await _service.notes();
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -94,15 +102,15 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
     );
     if (result == null || !mounted) return;
     final res = note == null
-        ? await _service.createNote(widget.conversationId, title: result.title, body: result.body)
-        : await _service.updateNote(widget.conversationId, note.id, title: result.title, body: result.body);
+        ? await _service.createNote(title: result.title, body: result.body)
+        : await _service.updateNote(note.id, title: result.title, body: result.body);
     if (!mounted) return;
     if (!res.ok) return _snack(context, res.error!, error: true);
     await _load();
   }
 
   Future<void> _togglePin(ChatNote note) async {
-    final res = await _service.updateNote(widget.conversationId, note.id, pinned: !note.pinned);
+    final res = await _service.updateNote(note.id, pinned: !note.pinned);
     if (!mounted) return;
     if (!res.ok) return _snack(context, res.error!, error: true);
     await _load();
@@ -110,7 +118,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
 
   Future<void> _delete(ChatNote note) async {
     if (!await _confirm(context, 'Xóa ghi chú này?', 'Xóa') || !mounted) return;
-    final res = await _service.deleteNote(widget.conversationId, note.id);
+    final res = await _service.deleteNote(note.id);
     if (!mounted) return;
     if (!res.ok) return _snack(context, res.error!, error: true);
     await _load();
@@ -193,7 +201,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  '${_personName(context, note.updatedBy)} · ${_dateTime(note.updatedAt)}',
+                                  '${_personName(context, note.updatedBy, widget.nameOf)} · ${_dateTime(note.updatedAt)}',
                                   style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
                                 ),
                               ],
@@ -297,14 +305,18 @@ class GroupPollsScreen extends StatefulWidget {
   final bool canCreate;
   final bool isAdmin;
 
-  const GroupPollsScreen({super.key, required this.conversationId, required this.myUserId, required this.canCreate, required this.isAdmin});
+  /// Nguồn dữ liệu (mặc định chat nội bộ) và cách tra tên (mặc định danh bạ ERP).
+  final GroupBoardApi? api;
+  final GroupBoardNameOf? nameOf;
+
+  const GroupPollsScreen({super.key, required this.conversationId, required this.myUserId, required this.canCreate, required this.isAdmin, this.api, this.nameOf});
 
   @override
   State<GroupPollsScreen> createState() => _GroupPollsScreenState();
 }
 
 class _GroupPollsScreenState extends State<GroupPollsScreen> {
-  final _service = ChatGroupService.instance;
+  late final GroupBoardApi _service = widget.api ?? InternalGroupBoardApi(widget.conversationId);
   List<ChatPoll> _polls = const [];
   bool _loading = true;
   String? _error;
@@ -317,7 +329,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
   }
 
   Future<void> _load() async {
-    final res = await _service.polls(widget.conversationId);
+    final res = await _service.polls();
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -340,7 +352,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
         ..addAll(already ? const <String>[] : [option.id]);
     }
     setState(() => _busy.add(poll.id));
-    final res = await _service.vote(widget.conversationId, poll.id, mine.toList());
+    final res = await _service.vote(poll.id, mine.toList());
     if (!mounted) return;
     setState(() => _busy.remove(poll.id));
     if (res.ok && res.data != null) {
@@ -354,7 +366,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
   Future<void> _addOption(ChatPoll poll) async {
     final label = await _askText(context, 'Thêm lựa chọn', 'Nhập lựa chọn');
     if (label == null || label.isEmpty || !mounted) return;
-    final res = await _service.addOption(widget.conversationId, poll.id, label);
+    final res = await _service.addOption(poll.id, label);
     if (!mounted) return;
     if (res.ok && res.data != null) {
       _replace(res.data!);
@@ -364,7 +376,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
   }
 
   Future<void> _close(ChatPoll poll) async {
-    final res = await _service.closePoll(widget.conversationId, poll.id);
+    final res = await _service.closePoll(poll.id);
     if (!mounted) return;
     if (res.ok && res.data != null) {
       _replace(res.data!);
@@ -375,7 +387,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
 
   Future<void> _delete(ChatPoll poll) async {
     if (!await _confirm(context, 'Xóa bình chọn này?', 'Xóa') || !mounted) return;
-    final res = await _service.deletePoll(widget.conversationId, poll.id);
+    final res = await _service.deletePoll(poll.id);
     if (!mounted) return;
     if (!res.ok) return _snack(context, res.error!, error: true);
     await _load();
@@ -384,7 +396,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
   Future<void> _create() async {
     final created = await Navigator.of(
       context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => GroupPollCreateScreen(conversationId: widget.conversationId)));
+    ).push<bool>(MaterialPageRoute(builder: (_) => GroupPollCreateScreen(conversationId: widget.conversationId, api: _service)));
     if (created == true) await _load();
   }
 
@@ -400,7 +412,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
             shrinkWrap: true,
             children: [
               for (final id in option.voterIds)
-                Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(_personName(ctx, id))),
+                Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(_personName(ctx, id, widget.nameOf))),
             ],
           ),
         ),
@@ -466,7 +478,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                 ),
               ),
-              if (owner || widget.isAdmin)
+              if ((owner || widget.isAdmin) && (!poll.closed || _service.canDeletePoll))
                 PopupMenuButton<String>(
                   icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral500),
                   onSelected: (v) {
@@ -475,10 +487,11 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                   },
                   itemBuilder: (_) => [
                     if (!poll.closed) const PopupMenuItem(value: 'close', child: Text('Khóa bình chọn')),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Xóa', style: TextStyle(color: Colors.redAccent)),
-                    ),
+                    if (_service.canDeletePoll)
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Xóa', style: TextStyle(color: Colors.redAccent)),
+                      ),
                   ],
                 ),
             ],
@@ -487,7 +500,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
             padding: const EdgeInsets.only(right: 8, bottom: 8),
             child: Text(
               [
-                '${_personName(context, poll.createdBy)} · ${_dateTime(poll.createdAt)}',
+                '${_personName(context, poll.createdBy, widget.nameOf)} · ${_dateTime(poll.createdAt)}',
                 if (poll.closed) 'Đã khóa' else if (poll.endsAt != null) 'Hạn ${_dateTime(poll.endsAt!)}',
                 if (poll.multiple) 'Chọn nhiều',
                 if (poll.anonymous) 'Ẩn danh',
@@ -597,7 +610,10 @@ Future<String?> _askText(BuildContext context, String title, String hint) {
 /// Màn "Tạo bình chọn": câu hỏi, các lựa chọn (tối thiểu 2), chọn nhiều, cho thêm lựa chọn, ẩn danh, hạn.
 class GroupPollCreateScreen extends StatefulWidget {
   final String conversationId;
-  const GroupPollCreateScreen({super.key, required this.conversationId});
+
+  /// Nguồn dữ liệu (mặc định chat nội bộ).
+  final GroupBoardApi? api;
+  const GroupPollCreateScreen({super.key, required this.conversationId, this.api});
 
   @override
   State<GroupPollCreateScreen> createState() => _GroupPollCreateScreenState();
@@ -643,8 +659,7 @@ class _GroupPollCreateScreenState extends State<GroupPollCreateScreen> {
     if (_question.text.trim().isEmpty) return _snack(context, 'Nhập câu hỏi bình chọn.', error: true);
     if (options.length < 2) return _snack(context, 'Cần ít nhất 2 lựa chọn.', error: true);
     setState(() => _saving = true);
-    final res = await ChatGroupService.instance.createPoll(
-      widget.conversationId,
+    final res = await (widget.api ?? InternalGroupBoardApi(widget.conversationId)).createPoll(
       question: _question.text.trim(),
       options: options,
       multiple: _multiple,

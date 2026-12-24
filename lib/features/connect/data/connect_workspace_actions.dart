@@ -4,22 +4,15 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../call/connect_call_log.dart';
 import '../domain/connect_models.dart';
 import '../domain/connect_repositories.dart';
+import 'connect_account_service.dart';
 import 'connect_services.dart';
 
-/// Thao tác "ví phiên" của khách: bắt đầu bằng lời mời, chuyển doanh nghiệp, số tin chưa đọc, gom doanh nghiệp sau khi xác minh số.
+/// Thao tác "ví phiên" của khách (vào bằng lời mời: `ConnectAccountService` — số + mật khẩu), chuyển doanh nghiệp, số tin chưa đọc, gom doanh nghiệp sau khi xác minh số.
 class ConnectWorkspaceActions {
   ConnectWorkspaceActions(this.auth);
   final AuthProvider auth;
 
   ConnectAuthRepository get _repo => (ConnectServices.instance..ensureReady()).auth;
-
-  /// Bắt đầu bằng lời mời (link/QR): tên + "Bắt đầu" -> thẻ doanh nghiệp vào ví và mở luôn. Ném [ConnectAuthException] khi lời mời không hợp lệ.
-  Future<CustomerSession> startWithInvite({required String tenantCode, String? inviteCode, required String displayName}) async {
-    final session = await _repo.startWithInvite(tenantCode: tenantCode, inviteCode: inviteCode, displayName: displayName);
-    final ok = await auth.addWalletSession(session);
-    if (!ok) throw const ConnectAuthException(ConnectAuthError.notAvailable);
-    return session;
-  }
 
   /// Làm mới số tin chưa đọc của các doanh nghiệp trong ví. Lỗi mạng thì giữ số cũ.
   Future<void> refreshUnread() async {
@@ -48,12 +41,17 @@ class ConnectWorkspaceActions {
     await auth.updateCustomerWallet(verifiedIdentity: identity);
   }
 
-  /// Rời một doanh nghiệp: thu hồi thẻ phía máy chủ rồi bỏ khỏi ví.
+  /// Rời một doanh nghiệp: thu hồi thẻ phía máy chủ rồi bỏ khỏi ví. Doanh nghiệp của tài khoản: rời hẳn ở tài khoản
+  /// (`account/companies/:mã/leave`), không thì lần đồng bộ sau doanh nghiệp lại hiện.
   Future<void> leave(CustomerSession session) async {
-    try {
-      await _repo.leaveWorkspace(session);
-    } catch (_) {}
-    await auth.removeWalletSession(session.tenantCode);
+    if (session.viaAccount && auth.customerAccount != null) {
+      await ConnectAccountService(auth: auth).leaveCompany(session.tenantCode);
+    } else {
+      try {
+        await _repo.leaveWorkspace(session);
+      } catch (_) {}
+      await auth.removeWalletSession(session.tenantCode);
+    }
     await ConnectCallLog.instance.clear(tenantCode: session.tenantCode);
   }
 }

@@ -87,7 +87,7 @@ class WebThemeController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _load() async {
     final tenant = _tenantId;
-    // Phiên khách (SVN Connect) không có cấu hình giao diện nhân viên.
+    // Phiên khách (ERP Connect) không có cấu hình giao diện nhân viên.
     if (tenant == null || AuthProvider.instance?.isCustomerSession == true) return;
     final body = await (fetcher ?? _fetch)();
     if (tenant != _tenantId) return;

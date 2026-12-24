@@ -21,6 +21,20 @@ ConnectAttachment parseAttachment(Object? raw) {
   );
 }
 
+/// `systemEvent.type` của tin hệ thống khi trưởng nhóm giải tán nhóm (web `CONNECT_GROUP_DISSOLVED_SYSTEM_EVENT`).
+const String connectGroupDissolvedSystemEvent = 'group.dissolved';
+
+/// Nội dung tin hệ thống: máy chủ ghi sẵn câu (`<tên> đã giải tán nhóm`) vào `body`; thiếu thì dựng câu theo loại sự kiện.
+String _systemBody(Map<String, dynamic> j, String? body) {
+  if (body != null && body.trim().isNotEmpty) return body;
+  if (j['kind'] != 'system') return body ?? '';
+  final type = str(asMap(j['systemEvent'])['type']);
+  if (type == connectGroupDissolvedSystemEvent) return 'Nhóm đã được giải tán';
+  if (type == 'group.archived') return 'Nhóm đã được lưu trữ vì đơn hàng đã đóng';
+  if (type == 'group.event') return '📅 Sự kiện mới trong nhóm';
+  return body ?? '';
+}
+
 ConnectMessage parseMessage(Object? raw) {
   final j = asMap(raw);
   final reply = j['replyTo'] is Map ? asMap(j['replyTo']) : null;
@@ -36,7 +50,7 @@ ConnectMessage parseMessage(Object? raw) {
     id: str(j['id']) ?? '',
     conversationId: str(j['conversationId']) ?? '',
     senderId: str(j['senderId']) ?? '',
-    body: str(j['body']) ?? '',
+    body: _systemBody(j, str(j['body'])),
     createdAt: created,
     updatedAt: date(j['updatedAt']),
     attachments: [for (final a in asList(j['attachments'])) parseAttachment(a)],
@@ -65,6 +79,13 @@ ConnectMessage parseMessage(Object? raw) {
     isEdited: j['isEdited'] == true,
     isDeleted: j['isDeleted'] == true,
     call: j['kind'] == 'call' && j['call'] is Map ? asMap(j['call']) : null,
+    expiresAt: date(j['expiresAt']),
+    autoDeleted: j['autoDeleted'] == true,
+    saved: j['saved'] == true,
+    senderName: str(j['senderName']),
+    systemEvent: j['systemEvent'] is Map ? asMap(j['systemEvent']) : null,
+    // Thẻ nghiệp vụ ERP (web `isErpCardMessage`: `kind == 'erp_card'` hoặc có `erpCard`).
+    erpCard: j['erpCard'] is Map ? asMap(j['erpCard']) : null,
   );
 }
 
@@ -115,9 +136,11 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
             id: str(lm['id']) ?? '',
             conversationId: str(j['id']) ?? '',
             senderId: str(lm['senderId']) ?? '',
-            body: lm['isDeleted'] == true ? '' : (str(lm['excerpt']) ?? ''),
+            body: lm['isDeleted'] == true ? '' : _systemBody(lm, str(lm['excerpt'])),
             createdAt: date(lm['createdAt']) ?? lastAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
             isDeleted: lm['isDeleted'] == true,
+            // Tin hệ thống (vd. "<tên> đã giải tán nhóm"): xem trước không kèm "Bạn:" / tên người gửi.
+            isSystem: lm['kind'] == 'system',
             attachments: (lm['attachmentCount'] is num && (lm['attachmentCount'] as num) > 0)
                 ? [ConnectAttachment(id: '', fileName: '', contentType: lm['hasImage'] == true ? 'image/*' : 'application/octet-stream', isImage: lm['hasImage'] == true)]
                 : const [],
@@ -126,10 +149,55 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     unreadCount: j['unreadCount'] is num ? (j['unreadCount'] as num).toInt() : 0,
     canLeave: kind == ConnectConversationKind.group,
     pinned: str(j['pinnedAt']) != null,
+    pinnedAt: date(j['pinnedAt']),
     muted: j['muted'] == true,
+    mutedUntil: date(j['mutedUntil']),
     markedUnread: j['markedUnread'] == true,
     myRole: myRole,
+    alias: str(j['alias']),
+    dissolvedAt: date(j['dissolvedAt']),
+    avatarVersion: j['avatarVersion'] is num ? (j['avatarVersion'] as num).toInt() : null,
+    groupSettings: ConnectGroupSettings.fromJson(j['groupSettings']),
+    isMainChannel: j['isMainChannel'] == true,
   );
+}
+
+/// `GET chat/conversations/:id/group-info` (kênh khách): vai trò từng thành viên, thiết lập, yêu cầu chờ duyệt (chỉ trưởng/phó thấy).
+({Map<String, ConnectRole> roles, ConnectGroupSettings settings, List<ConnectJoinRequest> requests, bool owner, bool admin}) parseGroupInfo(Object? raw) {
+  final g = asMap(raw);
+  return (
+    roles: {for (final m in asList(g['members'])) str(asMap(m)['userId']) ?? '': roleOf(asMap(m)['role'])},
+    settings: ConnectGroupSettings.fromJson(g['settings']),
+    requests: [
+      for (final r in asList(g['joinRequests']))
+        if (str(asMap(r)['userId']) != null)
+          ConnectJoinRequest(participantId: str(asMap(r)['userId'])!, name: str(asMap(r)['name']) ?? str(asMap(r)['displayName']) ?? 'Khách', requestedAt: date(asMap(r)['requestedAt'])),
+    ],
+    owner: g['isOwner'] == true,
+    admin: g['canManage'] == true,
+  );
+}
+
+/// Link mời nhóm còn hiệu lực của [conversationId] trong `GET invitations` (mới nhất trước); [linkOf] tra chữ link đã lưu theo mã lời mời.
+ConnectGroupInvite? parseActiveGroupInvite(Object? raw, String conversationId, {String? Function(String invitationId)? linkOf, String Function(String path)? pathToLink, DateTime? now}) {
+  final rows = raw is Map ? asList(raw['items'] ?? raw['invitations']) : asList(raw);
+  final at = now ?? DateTime.now();
+  ConnectGroupInvite? best;
+  DateTime? bestAt;
+  for (final r in rows) {
+    final m = asMap(r);
+    final id = str(m['id']);
+    if (id == null || m['kind'] != 'group' || str(m['groupConversationId']) != conversationId) continue;
+    final state = str(m['state']);
+    final expires = date(m['expiresAt']);
+    if ((state != null && state != 'active') || str(m['revokedAt']) != null || (expires != null && !expires.isAfter(at))) continue;
+    final created = date(m['createdAt']);
+    if (best != null && created != null && bestAt != null && !created.isAfter(bestAt)) continue;
+    final path = str(m['path']);
+    best = ConnectGroupInvite(id: id, link: linkOf?.call(id) ?? (path != null && pathToLink != null ? pathToLink(path) : null), hint: str(m['codeHint']), expiresAt: expires);
+    bestAt = created;
+  }
+  return best;
 }
 
 ConnectMessagePage parsePage(Object? raw, {required String selfId}) {
@@ -138,6 +206,7 @@ ConnectMessagePage parsePage(Object? raw, {required String selfId}) {
   final people = j['people'] ?? convo['people'];
   final participants = parsePeople(people, members: j['members']);
   return ConnectMessagePage(
+    conversation: convo.isEmpty ? null : parseConversation({...convo, if (convo['people'] == null && people != null) 'people': people}, selfId: selfId),
     messages: [for (final m in asList(j['messages'])) parseMessage(m)],
     participants: participants,
     readMarkers: [

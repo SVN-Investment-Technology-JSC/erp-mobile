@@ -68,7 +68,7 @@ void main() {
         await check(tester, 'DeviceLogin $tag');
       });
 
-      testWidgets('không tràn ở $tag: vỏ khách (Tin nhắn chung, Cuộc gọi, Tôi), khung chat khách, Mời khách + màn QR, tab Khách hàng', (tester) async {
+      testWidgets('không tràn ở $tag: vỏ khách (Chat: doanh nghiệp / kênh / Cá nhân, Đơn hàng, Danh bạ, Cài đặt + các trang), khung chat khách, Mời khách + màn QR, tab Khách hàng', (tester) async {
         await setUpConnectEnv();
         await setScreen(tester, width: w, height: 760, keyboard: keyboard);
         final auth = TestAuth();
@@ -77,12 +77,30 @@ void main() {
 
         await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
         await settle(tester);
-        await check(tester, 'Messages $tag');
-        for (final tab in ['Cuộc gọi', 'Tôi', 'Tin nhắn']) {
-          await tester.tap(find.text(tab).last);
+        await check(tester, 'Companies $tag');
+        await tester.tap(find.byKey(const Key('cxSegment_1')));
+        await settle(tester);
+        await check(tester, 'Personal $tag');
+        await tester.tap(find.byKey(const Key('cxSegment_0')));
+        await settle(tester);
+        for (final tab in ['orders', 'contacts', 'settings']) {
+          await tester.tap(find.byKey(Key('customerTab_$tab')));
           await settle(tester);
           await check(tester, '$tab $tag');
         }
+        for (final page in ['cxSet_profile', 'cxSet_security', 'cxSet_privacy', 'cxSet_calls', 'cxSet_notify', 'cxSet_storage', 'cxSet_language', 'cxSet_companies']) {
+          await tester.ensureVisible(find.byKey(Key(page)));
+          await tester.tap(find.byKey(Key(page)));
+          await settle(tester);
+          await check(tester, '$page $tag');
+          await tester.tap(find.byKey(const Key('cxBack')).last);
+          await settle(tester, frames: 12);
+        }
+        await tester.tap(find.byKey(const Key('customerTab_chat')));
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('company_demo')));
+        await settle(tester);
+        await check(tester, 'Channels $tag');
         await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
         await settle(tester, frames: 10);
         await check(tester, 'CustomerChat $tag');
@@ -152,10 +170,18 @@ void main() {
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
       await check(tester, 'Shell ${scale}x');
-      for (final tab in ['Cuộc gọi', 'Tôi']) {
-        await tester.tap(find.text(tab).last);
+      for (final tab in ['contacts', 'settings']) {
+        await tester.tap(find.byKey(Key('customerTab_$tab')));
         await settle(tester);
         await check(tester, '$tab ${scale}x');
+      }
+      for (final page in ['cxSet_security', 'cxSet_privacy']) {
+        await tester.ensureVisible(find.byKey(Key(page)));
+        await tester.tap(find.byKey(Key(page)));
+        await settle(tester);
+        await check(tester, '$page ${scale}x');
+        await tester.tap(find.byKey(const Key('cxBack')).last);
+        await settle(tester, frames: 12);
       }
       final staff = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
       await tester.pumpWidget(wrapApp(auth: staff, home: const Scaffold(body: ConnectInboxView())));

@@ -9,9 +9,10 @@ import 'package:power_quality_analysis/core/storage/secure_key_value_store.dart'
 import 'package:power_quality_analysis/core/storage/session_vault.dart';
 import 'package:power_quality_analysis/features/auth/domain/session_kind.dart';
 import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/auth/presentation/screens/login_screen.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_links.dart';
-import 'package:power_quality_analysis/features/connect/presentation/auth/login_choice_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/customer/cx_theme.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:power_quality_analysis/features/home/presentation/screens/home_screen.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_router.dart';
@@ -49,13 +50,15 @@ void main() {
 
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(find.byType(HomeScreen), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    // Vỏ khách theo mẫu (màn 3): thanh tab dưới Chat / Đơn hàng / Danh bạ / Cài đặt, thanh "Tin nhắn ＋".
+    expect(find.byKey(const Key('customerNav')), findsOneWidget);
+    for (final label in ['Chat', 'Đơn hàng', 'Danh bạ', 'Cài đặt']) {
+      expect(find.descendant(of: find.byKey(const Key('customerNav')), matching: find.text(label)), findsOneWidget, reason: label);
+    }
     expect(find.text('Tin nhắn'), findsWidgets);
-    expect(find.text('Cuộc gọi'), findsWidgets);
-    expect(find.text('Tôi'), findsWidgets);
     expect(rootScreenFor(auth), isA<CustomerShell>());
     await auth.logout();
-    expect(rootScreenFor(auth), isA<LoginChoiceScreen>());
+    expect(rootScreenFor(auth), isA<LoginScreen>(), reason: 'một màn đăng nhập chung cho nhân viên và khách');
     expect(rootScreenFor(auth), isNot(isA<HomeScreen>()));
   });
 
@@ -67,11 +70,17 @@ void main() {
 
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    await tester.tap(find.text('Cuộc gọi').last);
+    for (final tab in ['orders', 'contacts', 'settings', 'chat']) {
+      await tester.tap(find.byKey(Key('customerTab_$tab')));
+      await settle(tester);
+    }
+    // Cá nhân (vùng giữ chỗ khi chưa cắm phần M7) và nhật ký cuộc gọi ở Danh bạ cũng không gọi ERP.
+    await tester.tap(find.byKey(const Key('cxSegment_1')));
     await settle(tester);
-    await tester.tap(find.text('Tôi').last);
+    await tester.tap(find.byKey(const Key('cxSegment_0')));
+    await tester.tap(find.byKey(const Key('customerTab_contacts')));
     await settle(tester);
-    await tester.tap(find.text('Tin nhắn').last);
+    await tester.tap(find.byKey(const Key('cxCallLog')));
     await settle(tester);
 
     expect(http.requests, isEmpty, reason: 'phiên khách không được mở kết nối tới ERP: ${http.requests}');
@@ -171,7 +180,7 @@ void main() {
     expect(prefs.getString('saved_login_email'), 'a@demo.vn');
   });
 
-  testWidgets('(multi) nhiều doanh nghiệp chung MỘT danh sách tin nhắn (tên doanh nghiệp, số chưa đọc); mở chat mỗi doanh nghiệp KHÔNG lẫn dữ liệu', (tester) async {
+  testWidgets('(multi) ≥ 2 doanh nghiệp: Công việc là danh sách DOANH NGHIỆP (số chưa đọc), bấm vào là danh sách kênh; mở chat mỗi doanh nghiệp KHÔNG lẫn dữ liệu', (tester) async {
     final backend = await setUpConnectEnv();
     await setScreen(tester, width: 360, height: 900);
     final auth = TestAuth();
@@ -180,13 +189,22 @@ void main() {
 
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    // Không phải chọn doanh nghiệp: mọi hội thoại nằm chung danh sách.
+    // Sơ đồ (POSO / SAVINA): mỗi dòng một doanh nghiệp + số chưa đọc; chưa hiện hội thoại.
+    expect(find.byKey(const Key('cxCompanies')), findsOneWidget);
+    expect(find.byKey(const Key('company_demo')), findsOneWidget);
+    expect(find.byKey(const Key('company_abc')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('company_abc')), matching: find.text('ABC Logistics')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('company_abc')), matching: find.byType(CxBadge)), findsOneWidget, reason: 'ABC có tin chưa đọc');
+    expect(find.byKey(const Key('customerThreads')), findsNothing);
+    expect(find.text('Lê Văn Kho'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('company_abc')));
+    await settle(tester);
     expect(find.byKey(const Key('customerThreads')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')), findsOneWidget, reason: 'chat 1-1 hiện tên nhân viên phụ trách');
+    expect(find.descendant(of: find.byKey(const Key('cxChatBar')), matching: find.text('ABC Logistics')), findsOneWidget, reason: 'thanh xanh: ‹ tên doanh nghiệp');
     expect(find.text('Lê Văn Kho'), findsOneWidget);
-    expect(find.text('Nhóm dự án ABC'), findsOneWidget, reason: 'nhóm hiện tên nhóm');
-    expect(find.text('2'), findsWidgets, reason: 'ABC có 2 tin chưa đọc');
-    expect(find.byKey(const Key('workspaceSwitcher')), findsNothing, reason: 'không còn bộ chuyển doanh nghiệp');
+    expect(find.text('Nhóm dự án ABC'), findsNothing, reason: 'nhóm của Demo không lẫn sang ABC');
+    expect(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')), findsNothing, reason: 'chỉ kênh của ABC');
 
     await tester.tap(find.text('Lê Văn Kho'));
     await settle(tester, frames: 10);
@@ -197,6 +215,13 @@ void main() {
     Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
     await settle(tester);
 
+    // ‹ về danh sách doanh nghiệp rồi vào Demo.
+    await tester.tap(find.byKey(const Key('cxBack')).last);
+    await settle(tester, frames: 12);
+    expect(find.byKey(const Key('cxCompanies')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('company_demo')));
+    await settle(tester);
+    expect(find.text('Nhóm dự án ABC'), findsOneWidget, reason: 'nhóm hiện tên nhóm');
     await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
     await settle(tester, frames: 10);
     expect(auth.customerSession!.tenantCode, 'demo');
@@ -216,7 +241,7 @@ void main() {
     await auth.setActiveWorkspace('demo');
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    expect(find.text('Nhóm dự án ABC'), findsWidgets);
+    expect(find.byKey(const Key('company_abc')), findsOneWidget);
 
     NotificationRouter.handleAppNotificationTap({'type': 'connect.message', 'conversationId': 'conv-abc-1', 'tenantCode': 'abc'});
     await settle(tester, frames: 12);

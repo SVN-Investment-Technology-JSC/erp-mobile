@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import 'chat_composer_trigger.dart';
+
+export 'chat_composer_trigger.dart';
 
 /// Kết quả ghim / bỏ ghim: danh sách ghim mới hoặc lời nhắn lỗi.
 typedef ChatPinResult = ({List<ChatPinnedMessage>? pins, String? error});
@@ -62,7 +65,7 @@ abstract class ChatThreadBackend {
   /// Có "Nhắc về tin này" trong menu tin nhắn.
   bool get hasMessageReminder => true;
 
-  // ---- Điểm tiêm phụ thuộc cho nguồn KHÔNG thuộc ERP (kênh khách SVN Connect). Mặc định giữ nguyên hành vi chat nội bộ.
+  // ---- Điểm tiêm phụ thuộc cho nguồn KHÔNG thuộc ERP (kênh khách ERP Connect). Mặc định giữ nguyên hành vi chat nội bộ.
 
   /// Dùng danh bạ nhân viên của ERP (`ChatProvider.people`, biệt danh, hiện diện). Nguồn kênh khách đặt `false`:
   /// khung chat không gọi API ERP nào để tải danh bạ/biệt danh.
@@ -152,6 +155,13 @@ abstract class ChatThreadBackend {
   Future<({ChatAttachment? attachment, String? error})> uploadPasted(List<int> bytes, String mimeType) async =>
       (attachment: null, error: 'Khung chat này chưa nhận dán ảnh.');
 
+  /// Có ghi âm tin nhắn thoại (nút 🎤 nhấn giữ ở ô soạn) không.
+  bool get supportsVoiceMessages => false;
+
+  /// Tải một đoạn ghi âm (m4a/aac) lên để gửi như tệp đính kèm thoại. Chỉ gọi khi [supportsVoiceMessages].
+  Future<({ChatAttachment? attachment, String? error})> uploadVoice({required List<int> bytes, required String fileName, required String contentType}) async =>
+      (attachment: null, error: 'Khung chat này chưa hỗ trợ tin nhắn thoại.');
+
   /// Bỏ một tệp đã tải lên mà chưa gửi (chat công việc dọn tệp mồ côi).
   Future<void> discardAttachment(ChatAttachment attachment) async {}
 
@@ -166,6 +176,10 @@ abstract class ChatThreadBackend {
 
   /// Báo "đang nhập".
   void emitTyping(bool typing);
+
+  /// Tên hiện ở dòng "… đang nhập" cho mã người gõ [userId] (nguồn biết tên kèm tín hiệu); null là để khung chat tự tra.
+  /// Chuỗi RỖNG = người gõ không được lộ tên (kênh khách: nhân viên khách chưa biết) — khung chat hiện "Đang soạn tin...".
+  String? typingNameOf(String userId) => null;
 
   /// Cập nhật mốc đọc theo tín hiệu `read`; mặc định không đổi.
   List<ChatMember> applyRead(List<ChatMember> members, List<ChatMessage> messages, ChatThreadSignal signal) => members;
@@ -199,6 +213,62 @@ abstract class ChatThreadBackend {
   /// Nút phụ trên thanh tiêu đề (vd. "Chi tiết công việc").
   List<Widget> headerActions(BuildContext context) => const [];
 
+  /// Thẻ riêng cho một tin hệ thống (vd. thẻ sự kiện nhóm `systemEvent.type == 'group.event'` hoặc thẻ cuộc họp online của kênh khách);
+  /// null là vẽ dòng chữ hệ thống như cũ.
+  Widget? systemCard(BuildContext context, ChatMessage message) => null;
+
+  /// Báo khung chat vẽ lại khi [liveTitle] / [composerLockedReason] đổi (vd. đổi tên gợi nhớ, nhóm vừa giải tán); null là không đổi.
+  Listenable? get uiChanges => null;
+
+  /// Tên hiện ở đầu khung (thay tên lúc mở); null là giữ tên đang có.
+  String? get liveTitle => null;
+
+  /// Khoá ô soạn tin kèm lý do (vd. "Nhóm đã giải tán"); null là gửi được bình thường.
+  String? get composerLockedReason => null;
+
+  // ---- Thao tác tin mở rộng (kênh khách ERP Connect, mẫu màn 12). Mặc định TẮT: chat nội bộ / công việc giữ nguyên hành vi và menu cũ.
+
+  /// Bật menu nhấn giữ theo mẫu màn 12 (nền tối; Trả lời · Lưu tin nhắn · Ghim · Chuyển tiếp · Đánh dấu chưa đọc · Xoá với tôi ·
+  /// Thu hồi với mọi người). Khi bật, các hàm dưới đây được dùng.
+  bool get extendedMessageMenu => false;
+
+  /// Tin đã được người xem lưu chưa ("⭐ Lưu tin nhắn" / "Bỏ lưu tin nhắn").
+  bool isMessageSaved(String messageId) => false;
+
+  /// Lưu / bỏ lưu; trả lời nhắn lỗi hoặc null khi xong.
+  Future<String?> setMessageSaved(String messageId, bool saved) async => 'Khung chat này chưa hỗ trợ lưu tin nhắn.';
+
+  /// Xoá với tôi (chỉ ẩn phía mình); trả lời nhắn lỗi hoặc null.
+  Future<String?> hideForMe(String messageId) async => 'Khung chat này chưa hỗ trợ xoá với tôi.';
+
+  /// Đánh dấu chưa đọc TỪ tin này; trả lời nhắn lỗi hoặc null (khung chat đóng lại để dấu chưa đọc còn đó).
+  Future<String?> markUnreadFrom(String messageId) async => 'Khung chat này chưa hỗ trợ đánh dấu chưa đọc.';
+
+  /// Thời hạn thu hồi (phút, 0 = không giới hạn) và quyền thu hồi quá hạn: tắt mục "Thu hồi với mọi người" kèm "Quá hạn".
+  int get recallWindowMinutes => 0;
+  bool get canRecallLate => false;
+
+  /// Thu hồi kèm lời nhắn lỗi của máy chủ (vd. 409 quá hạn); mặc định gọi [remove].
+  Future<String?> recall(String messageId) async => await remove(messageId) ? null : 'Không thể thu hồi tin nhắn.';
+
+  /// Chữ thay cho tin đã thu hồi.
+  String get recalledText => 'Tin nhắn đã được thu hồi';
+
+  /// Trạng thái ngay trong bong bóng tin CỦA MÌNH ("10:42 ✔✔ Đã xem") thay cho giờ; null là như cũ (giờ + dòng "Đã xem" dưới tin cuối).
+  String? bubbleReceipt(ChatMessage message, List<ChatMember> members, String myUserId) => null;
+
+  /// Có vẽ trạng thái trong bong bóng ([bubbleReceipt]) thay cho dòng "Đã xem / Đã nhận / Đã gửi" dưới tin cuối.
+  bool get receiptsInBubble => false;
+
+  /// Gợi ý ô soạn tin (vd. "Nhắn tin, gõ # để gắn đơn…"); null là gợi ý mặc định.
+  String? get composerHint => null;
+
+  /// Bảng chọn theo ký tự gợi mở ("/" mẫu trả lời, "#" chứng từ); rỗng là không có.
+  List<ChatComposerTrigger> get composerTriggers => const [];
+
+  /// Mục thêm vào menu "⋯" ở đầu khung (vd. "Tin nhắn đã lưu", "Mẫu trả lời nhanh"); chỉ hiện khi khung dùng menu công cụ.
+  List<ChatThreadMenuAction> threadMenuActions(BuildContext context) => const [];
+
   void dispose() {}
 }
 
@@ -223,5 +293,7 @@ List<ChatMessage> mergeChatMessages(List<ChatMessage> current, List<ChatMessage>
 String chatMessageSignature(ChatMessage m) {
   final reactions = [for (final r in m.reactions) '${r.reaction}:${(List<String>.of(r.userIds)..sort()).join(",")}']
     ..sort();
-  return '${m.id}|${m.updatedAt}|${m.body}|${m.isDeleted}|${m.isEdited}|${m.attachments.length}|${reactions.join(";")}';
+  // Thẻ ERP được máy chủ cập nhật tại chỗ (cùng mã tin): so cả mốc cập nhật và trạng thái đã chốt của thẻ.
+  final card = m.erpCard == null ? '' : '|${m.erpCard!['updatedAt']}|${m.erpCard!['resolved'] != null}|${m.erpCard!['status']}';
+  return '${m.id}|${m.updatedAt}|${m.body}|${m.isDeleted}|${m.isEdited}|${m.attachments.length}|${reactions.join(";")}$card';
 }

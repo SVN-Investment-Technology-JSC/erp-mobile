@@ -13,6 +13,7 @@ import '../../../../../core/theme/colors.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
 import 'chat_image_gallery_screen.dart';
 import 'chat_image_gallery_source.dart';
+import 'chat_voice_bubble.dart';
 
 export 'chat_image_gallery_screen.dart' show showChatImageGallery;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -442,7 +443,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       );
     }
 
-    // Kênh khách (SVN Connect): chữ viết tắt trên nền tĩnh, không tải ảnh đại diện nào từ ERP.
+    // Kênh khách (ERP Connect): chữ viết tắt trên nền tĩnh, không tải ảnh đại diện nào từ ERP.
     if (conv.kind == 'connect') {
       return Container(
         width: widget.size,
@@ -575,7 +576,11 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     if (attachments.isEmpty) return const SizedBox.shrink();
     final images = attachments.where((a) => a.isImage).toList();
     final videos = attachments.where((a) => !a.isImage && chatAttachmentKind(a) == InAppFileKind.video).toList();
-    final files = attachments.where((a) => !a.isImage && chatAttachmentKind(a) != InAppFileKind.video).toList();
+    // Tin nhắn thoại (và mọi tệp âm thanh): bong bóng có nút Phát + thời lượng thay cho dòng tệp chung (mẫu composer 🎤).
+    final audios = attachments.where((a) => !a.isImage && chatAttachmentKind(a) == InAppFileKind.audio).toList();
+    final files = attachments
+        .where((a) => !a.isImage && chatAttachmentKind(a) != InAppFileKind.video && chatAttachmentKind(a) != InAppFileKind.audio)
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -629,7 +634,17 @@ class ChatAttachmentBubbleList extends StatelessWidget {
               ),
             ),
           ),
-        if ((images.isNotEmpty || videos.isNotEmpty) && files.isNotEmpty) const SizedBox(height: 6),
+        for (final audio in audios)
+          Padding(
+            padding: EdgeInsets.only(top: images.isNotEmpty || videos.isNotEmpty || audio != audios.first ? 6 : 0),
+            child: _ChatAttachmentFlash(
+              highlighted: audio.id == highlightAttachmentId,
+              attachmentId: audio.id,
+              radius: 10,
+              child: ChatVoiceBubble(attachment: audio, isMe: isMe, urlLoader: urlLoader),
+            ),
+          ),
+        if ((images.isNotEmpty || videos.isNotEmpty || audios.isNotEmpty) && files.isNotEmpty) const SizedBox(height: 6),
         ...files.map(
           (att) => _ChatAttachmentFlash(
             highlighted: att.id == highlightAttachmentId,

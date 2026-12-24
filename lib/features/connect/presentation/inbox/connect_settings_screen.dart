@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../call/connect_staff_goi_hop.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'connect_staff_widgets.dart';
+import '../../data/api/connect_w3_api.dart';
+import '../w3/connect_staff_w3.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Cài đặt Khách hàng của công ty (`GET|PUT settings`, chỉ quản trị): mức chia sẻ mặc định của khách mới và vài công tắc.
 /// Mặc định đã chạy được; mỗi lần đổi lưu ngay, lỗi thì trả về giá trị cũ.
 class ConnectSettingsScreen extends StatefulWidget {
-  const ConnectSettingsScreen({super.key, this.inbox});
+  const ConnectSettingsScreen({super.key, this.inbox, this.w3Api});
   final ConnectInboxRepository? inbox;
+
+  /// API cài đặt mời/nhóm/sự kiện (phần W3); mặc định phiên ERP.
+  final ConnectStaffW3Api? w3Api;
 
   @override
   State<ConnectSettingsScreen> createState() => _ConnectSettingsScreenState();
@@ -20,6 +26,7 @@ class ConnectSettingsScreen extends StatefulWidget {
 
 class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
   late final ConnectInboxRepository _inbox = widget.inbox ?? (ConnectServices.instance..ensureReady()).inbox;
+  late final ConnectStaffW3Api _w3 = widget.w3Api ?? ConnectStaffW3Api.standard();
   ConnectCompanySettings? _value;
   String? _error;
   bool _saving = false;
@@ -100,6 +107,10 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
                 _toggle('settingsGroupDm', 'connect.settings.group_dm', v.allowGroupDm, 'allowGroupDm'),
                 _toggle('settingsNotifyOwner', 'connect.settings.notify_owner', v.notifyOwnerOnDm, 'notifyOwnerOnDm'),
                 _toggle('settingsPreview', 'connect.settings.push_preview', v.customerPushPreview, 'customerPushPreview'),
+                // Phần W3: khách mời đồng nghiệp, tạo nhóm, sự kiện (mọi bật/tắt, hạn, số lượt theo công ty).
+                ConnectInviteGroupSettingsBox(api: _w3),
+                // Cuộc gọi & họp online với khách (đợt 23/12): gọi nhóm, khách thêm người, họp online, nhắc giờ, biên bản, CRM.
+                const ConnectStaffCallSettingsSection(),
               ],
             ),
     );

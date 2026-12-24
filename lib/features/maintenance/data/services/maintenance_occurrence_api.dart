@@ -129,6 +129,13 @@ class MaintenanceOccurrenceApi {
   Future<MaintOccurrence> resubmit(String id, String note) async =>
       _occurrence(await _send('POST', '/occurrences/${_enc(id)}/resubmit', data: {'note': note}));
 
+  /// Người được giao báo đã tới hiện trường (sự cố từ chat khách); [note] là nơi check-in ("Line B").
+  Future<MaintOccurrence> checkIn(String id, {String? note}) async => _occurrence(await _send(
+        'POST',
+        '/occurrences/${_enc(id)}/check-in',
+        data: {if ((note ?? '').trim().isNotEmpty) 'note': note!.trim()},
+      ));
+
   Future<MaintOccurrence> redispatch(String id) async =>
       _occurrence(await _send('POST', '/occurrences/${_enc(id)}/redispatch'));
 

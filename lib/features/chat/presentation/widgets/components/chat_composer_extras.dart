@@ -15,11 +15,15 @@ class ChatTypingIndicatorBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (typingNames.isEmpty) return const SizedBox.shrink();
-    final label = typingNames.length == 1
-        ? '${typingNames.first} đang nhập...'
-        : (typingNames.length == 2
-              ? '${typingNames[0]} và ${typingNames[1]} đang nhập...'
-              : '${typingNames.first} và ${typingNames.length - 1} người khác đang nhập...');
+    // Tên rỗng = người gõ không được lộ (kênh khách: nhân viên khách chưa biết): chỉ báo "Đang soạn tin...".
+    final named = [for (final n in typingNames) if (n.trim().isNotEmpty) n];
+    final label = named.isEmpty
+        ? 'Đang soạn tin...'
+        : (typingNames.length == 1
+              ? '${named.first} đang nhập...'
+              : (typingNames.length == 2 && named.length == 2
+                    ? '${named[0]} và ${named[1]} đang nhập...'
+                    : '${named.first} và ${typingNames.length - 1} người khác đang nhập...'));
 
     return Container(
       width: double.infinity,

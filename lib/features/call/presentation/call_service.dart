@@ -60,6 +60,10 @@ class CallService with WidgetsBindingObserver {
 
   static const String _prefsKey = 'ep_call_prefs_v1';
 
+  /// Tuỳ chọn "Đổ chuông khi có cuộc gọi đến" (Cài đặt › Cuộc gọi & họp online của khách ERP Connect): trả false thì cuộc gọi đến lúc
+  /// app đang mở chỉ hiện màn gọi, không phát chuông/rung. Null = luôn đổ chuông.
+  static bool Function()? ringInAppAllowed;
+
   /// Bộ điều khiển của người đang đăng nhập (`null` khi chưa đăng nhập).
   final ValueNotifier<CallController?> controller = ValueNotifier<CallController?>(null);
 
@@ -144,7 +148,7 @@ class CallService with WidgetsBindingObserver {
     attach(loggedIn: loggedIn, userId: userId, tenant: tenant, navigatorKey: navigatorKey, chat: chat);
   }
 
-  /// Gắn với phiên KHÁCH (SVN Connect) của doanh nghiệp đang mở; [binding] null = không còn phiên khách. Cùng khoá thì không làm gì.
+  /// Gắn với phiên KHÁCH (ERP Connect) của doanh nghiệp đang mở; [binding] null = không còn phiên khách. Cùng khoá thì không làm gì.
   /// Không gắn khi đang có phiên nhân viên.
   void attachCustomer(CallBinding? binding, {required GlobalKey<NavigatorState> navigatorKey}) {
     _navigatorKey = navigatorKey;
@@ -640,12 +644,16 @@ class CallService with WidgetsBindingObserver {
   /// Cuộc gọi khách ↔ nhân viên: khách không có trong danh bạ nhân viên, nhân viên không có trong "danh bạ" của khách: lấy tên
   /// từ khối `connect` của máy chủ.
   void _rememberConnectNames(CallState state) {
+    // Phòng họp: khách (link khách / khách hàng Connect) mang tên tự đặt.
+    state.guests.forEach((id, name) => _pushNames[id] = name);
     final info = state.connect;
     if (info == null) return;
     if (info.customerName.isNotEmpty) _pushNames[info.customerId] = info.customerName;
-    if (info.staffName.isNotEmpty) {
+    // Cuộc gọi nhóm (đợt 23/12): máy chủ gửi tên từng người; 1-1 cũ chỉ có tên nhân viên.
+    info.names.forEach((id, name) => _pushNames[id] = name);
+    if (info.staffName.isNotEmpty && !info.group) {
       for (final p in state.participants) {
-        if (p.userId.toLowerCase() != info.customerId.toLowerCase()) _pushNames[p.userId] = info.staffName;
+        if (!info.isCustomer(p.userId) && !info.names.containsKey(p.userId)) _pushNames[p.userId] = info.staffName;
       }
     }
   }
@@ -679,7 +687,11 @@ class CallService with WidgetsBindingObserver {
     if (saved != null && saved.isNotEmpty) return saved;
     final info = call.connect;
     if (info != null) {
-      final customerSide = info.customerId.toLowerCase() == c.me.toLowerCase();
+      final customerSide = info.isCustomer(c.me);
+      if (info.group) {
+        if (customerSide) return info.businessName.isNotEmpty ? 'Cuộc gọi nhóm – ${info.businessName}' : 'Cuộc gọi nhóm';
+        return 'Cuộc gọi nhóm';
+      }
       if (customerSide) return info.staffName.isNotEmpty ? info.staffName : (info.businessName.isNotEmpty ? info.businessName : 'Cuộc gọi');
       return info.customerName.isNotEmpty ? info.customerName : 'Khách hàng';
     }
@@ -734,13 +746,36 @@ class CallService with WidgetsBindingObserver {
     return c.phase == CallPhase.preview;
   }
 
+  /// KHÁCH ERP Connect vào phòng họp của cuộc họp [meetingId] gắn hội thoại (mẫu màn 14): mở màn xem trước mic/camera (theo thiết bị mặc định
+  /// trong Cài đặt của khách), rồi vào phòng qua `POST calls/meetings/:id/join` (phòng chưa có nhân viên: "Đang chờ nhân viên vào phòng…").
+  Future<bool> openConnectMeeting(String meetingId, String title, {bool? micOn, bool? cameraOn}) async {
+    final c = controller.value;
+    if (c == null || !isCustomer) {
+      _toast('Chưa vào được phòng họp, vui lòng thử lại.', isError: true);
+      return false;
+    }
+    if (c.busy) {
+      if (c.isMeeting && (c.meetingCode ?? '') == meetingId) {
+        openCallScreen();
+        return true;
+      }
+      _toast('Bạn đang trong một cuộc gọi khác.', isError: true);
+      return false;
+    }
+    if (!c.enabled) await refreshConfig(force: true);
+    if (controller.value != c || c.busy) return false;
+    if (micOn != null || cameraOn != null) c.setPrefs(c.prefs.copyWith(micOn: micOn, cameraOn: cameraOn));
+    c.beginMeeting(meetingId, title);
+    return c.phase == CallPhase.preview;
+  }
+
   /// Gọi lại từ lịch sử cuộc gọi: mở màn xem trước tới hội thoại [conversationId]. `false` nếu không gọi được lúc này
   /// (chưa đăng nhập, tính năng gọi tắt, đang bận) — khi đó đã báo lỗi bằng toast.
-  bool startCallTo(String conversationId, CallMedia media, String title) {
+  bool startCallTo(String conversationId, CallMedia media, String title, {bool group = false}) {
     final c = controller.value;
     if (c == null || conversationId.isEmpty) return false;
     _titles[conversationId] = title;
-    c.beginStart(conversationId, media, title);
+    c.beginStart(conversationId, media, title, group: group);
     return c.phase == CallPhase.preview;
   }
 
@@ -934,7 +969,7 @@ class CallService with WidgetsBindingObserver {
       unawaited(_coordinator.finishRinging(callId));
       // Màn trong app đã đổ chuông: tắt màn hình CallKit của cùng cuộc (nếu push VoIP đã hiện nó) để khỏi kêu hai nơi.
       unawaited(CallVoipIos.ringingInApp(callId));
-      unawaited(_ringer.start());
+      if (ringInAppAllowed?.call() != false) unawaited(_ringer.start());
     } else if (CallVoipIos.ringsViaCallKit) {
       // iPhone đã đăng ký VoIP: máy chủ đổ chuông bằng CallKit, app ở nền không hiện thêm thông báo (tránh kêu hai lần).
       unawaited(_ringer.stop());
