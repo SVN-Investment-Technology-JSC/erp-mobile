@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../data/api/connect_http.dart';
 import '../../presentation/connect_style.dart';
@@ -112,7 +114,7 @@ class _PersonalDiaryState extends State<PersonalDiary> with SingleTickerProvider
       key: const Key('diaryCompose'),
       backgroundColor: p.brand,
       onPressed: _compose,
-      child: const Icon(LucideIcons.penLine, color: Colors.white),
+      child: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalDiaryCompose, LucideIcons.penLine, color: Colors.white),
     );
     if (widget.embedded) {
       return Stack(children: [body, Positioned(right: 16, bottom: 16, child: fab)]);
@@ -138,7 +140,7 @@ class _PersonalDiaryState extends State<PersonalDiary> with SingleTickerProvider
                 ConnectAvatar(name: post.authorName, size: 36),
                 const SizedBox(width: 10),
                 Expanded(child: Text(post.authorName, style: TextStyle(fontWeight: FontWeight.w700, color: p.ink))),
-                Icon(post.visibility == DiaryVisibility.private ? LucideIcons.lock : LucideIcons.users, size: 14, color: p.muted),
+                BrandSlotIcon.lucide(post.visibility == DiaryVisibility.private ? MobileIconSlots.connectPortalPersonalVisibilityPrivate : MobileIconSlots.connectPortalPersonalVisibilityFriends, post.visibility == DiaryVisibility.private ? LucideIcons.lock : LucideIcons.users, size: 14, color: p.muted),
                 const SizedBox(width: 4),
                 Text(connectShortTime(post.createdAt), style: TextStyle(fontSize: 11, color: p.muted)),
               ],
@@ -163,13 +165,13 @@ class _PersonalDiaryState extends State<PersonalDiary> with SingleTickerProvider
                 TextButton.icon(
                   key: Key('diaryLike_${post.id}'),
                   onPressed: () => _toggleLike(post),
-                  icon: Icon(post.liked ? LucideIcons.heart : LucideIcons.heart, size: 16, color: post.liked ? p.danger : p.muted),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalDiaryLike, post.liked ? LucideIcons.heart : LucideIcons.heart, size: 16, color: post.liked ? p.danger : p.muted),
                   label: Text('${post.likeCount}', style: TextStyle(color: p.muted)),
                 ),
                 TextButton.icon(
                   key: Key('diaryComment_${post.id}'),
                   onPressed: () => _openComments(post),
-                  icon: Icon(LucideIcons.messageCircle, size: 16, color: p.muted),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalDiaryComment, LucideIcons.messageCircle, size: 16, color: p.muted),
                   label: Text('${post.commentCount}', style: TextStyle(color: p.muted)),
                 ),
               ],
@@ -379,7 +381,7 @@ class _DiaryCommentsSheetState extends State<_DiaryCommentsSheet> {
               IconButton(
                 key: const Key('commentSend'),
                 onPressed: _sending ? null : _send,
-                icon: Icon(LucideIcons.send, color: p.brand),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalCommentSend, LucideIcons.send, color: p.brand),
               ),
             ],
           ),

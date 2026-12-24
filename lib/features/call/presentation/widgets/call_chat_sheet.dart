@@ -10,6 +10,8 @@ import '../../domain/call_files.dart';
 import '../../domain/call_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Chat trong cuộc gọi (giống `call-chat.tsx` của web): tin chữ, biểu tượng cảm xúc (bảng chọn emoji của chat thường), gửi
 /// tệp (tối đa 20 MB/tệp, 5 tệp/lượt) qua LiveKit, xem trước tệp nhận được. Chỉ người đang trong cuộc thấy, không lưu lại:
@@ -181,12 +183,12 @@ class _CallChatPanelState extends State<CallChatPanel> {
                       setState(() => _emojiOpen = !_emojiOpen);
                       if (_emojiOpen) _focus.unfocus();
                     },
-                    icon: Icon(_emojiOpen ? LucideIcons.keyboard : LucideIcons.smile, color: WebPalette.neutral600),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.chatComposerEmoji, _emojiOpen ? LucideIcons.keyboard : LucideIcons.smile, color: WebPalette.neutral600),
                   ),
                   IconButton(
                     tooltip: 'Gửi tệp cho mọi người trong cuộc gọi (tối đa 20 MB mỗi tệp, 5 tệp mỗi lượt)',
                     onPressed: c.phase == CallPhase.inCall ? _pickFiles : null,
-                    icon: const Icon(LucideIcons.paperclip, color: WebPalette.neutral600),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.chatComposerFile, LucideIcons.paperclip, color: WebPalette.neutral600),
                   ),
                   Expanded(
                     child: TextField(
@@ -214,7 +216,7 @@ class _CallChatPanelState extends State<CallChatPanel> {
                   IconButton(
                     tooltip: 'Gửi tin nhắn',
                     onPressed: c.phase == CallPhase.inCall ? _send : null,
-                    icon: const Icon(LucideIcons.send, color: WebPalette.info500),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.chatComposerSend, LucideIcons.send, color: WebPalette.info500),
                   ),
                 ],
               )),

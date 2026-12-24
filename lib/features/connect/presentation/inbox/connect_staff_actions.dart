@@ -68,13 +68,14 @@ IconData connectStaffActionIcon(ConnectStaffAction a) => switch (a) {
   ConnectStaffAction.info => LucideIcons.info,
 };
 
-/// Vị trí icon web gán được cho từng thao tác (`MobileIconSlots`, nhóm ERP Connect); null = luôn vẽ [connectStaffActionIcon].
+/// Vị trí icon web gán được cho từng thao tác (`MobileIconSlots`, nhóm ERP Connect); web chưa gán thì vẽ [connectStaffActionIcon].
 String? connectStaffActionSlot(ConnectStaffAction a) => switch (a) {
   ConnectStaffAction.share => MobileIconSlots.connectActionHandover,
   ConnectStaffAction.assign => MobileIconSlots.connectActionTransfer,
   ConnectStaffAction.createGroup => MobileIconSlots.connectActionCreateGroup,
   ConnectStaffAction.reentry => MobileIconSlots.connectActionRelink,
-  _ => null,
+  ConnectStaffAction.resend => MobileIconSlots.connectActionResendInvite,
+  ConnectStaffAction.info => MobileIconSlots.connectActionInfo,
 };
 
 /// Câu lỗi hiện cho người dùng: lỗi nghiệp vụ của máy chủ (4xx có câu) giữ nguyên, còn lại câu chung.

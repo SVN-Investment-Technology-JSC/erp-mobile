@@ -5,6 +5,8 @@ import '../../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../../../../../core/utils/app_toast.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Bảng nhắc hẹn của kênh chat công việc / dự án (`entityType`: `work_item` | `project`).
 Future<void> showWorkspaceChatRemindersSheet(
@@ -133,7 +135,7 @@ class WorkspaceChatRemindersSheetState extends State<WorkspaceChatRemindersSheet
               children: [
                 OutlinedButton.icon(
                   onPressed: _pickDateTime,
-                  icon: const Icon(LucideIcons.clock, size: 15),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderPickTime, LucideIcons.clock, size: 15),
                   label: Text(_fmtDateTime(_remindAt), style: const TextStyle(fontSize: 12)),
                 ),
                 const SizedBox(width: 8),
@@ -176,14 +178,14 @@ class WorkspaceChatRemindersSheetState extends State<WorkspaceChatRemindersSheet
                         return ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(LucideIcons.alarmClock, color: WebPalette.info500, size: 20),
+                          leading: BrandSlotIcon.lucide(MobileIconSlots.chatReminderList, LucideIcons.alarmClock, color: WebPalette.info500, size: 20),
                           title: Text(r.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                           subtitle: Text(
                             '${dt != null ? _fmtDateTime(dt) : r.remindAt} · ${r.scope == 'self' ? 'Chỉ mình tôi' : 'Cả kênh'}',
                             style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500),
                           ),
                           trailing: IconButton(
-                            icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderDelete, LucideIcons.trash2, size: 18, color: WebPalette.danger500),
                             onPressed: () async {
                               await _api.deleteReminder(r.id);
                               await _load();

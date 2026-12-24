@@ -10,6 +10,8 @@ import '../../../data/services/chat_service.dart';
 import 'chat_attachment_widgets.dart';
 import 'chat_image_gallery_source.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Trình xem ảnh toàn màn hình của chat: vuốt ngang hoặc bấm mũi tên để xem ảnh trước (cũ hơn) / sau (mới hơn) trong CẢ cuộc trò chuyện,
 /// "3 / 12", người gửi + giờ gửi, nạp thêm ảnh khi tới đầu/cuối, nạp trước ảnh kề; có đặt ảnh nhóm, tải xuống, chia sẻ.
@@ -318,7 +320,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                     widget.onSetGroupAvatar!(currentAtt.id);
                   },
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  icon: const Icon(LucideIcons.circleUser, size: 18),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaSetGroupAvatar, LucideIcons.circleUser, size: 18),
                   label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
                 ),
               IconButton(
@@ -327,7 +329,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                 onPressed: _downloading ? null : _saveCurrentImage,
                 icon: _downloading
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(LucideIcons.download, color: Colors.white),
+                    : BrandSlotIcon.lucide(MobileIconSlots.chatMessageDownload, LucideIcons.download, color: Colors.white),
               ),
             ],
           ),
@@ -343,6 +345,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   if ((widget.onReplyImage != null || widget.onReply != null) && ownsMessage)
                     GalleryAction(
                       key: const Key('galleryReply'),
+                      slot: MobileIconSlots.chatMessageReply,
                       icon: LucideIcons.reply,
                       label: 'Trả lời',
                       onTap: () {
@@ -358,6 +361,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   if (widget.onForward != null && ownsMessage)
                     GalleryAction(
                       key: const Key('galleryForward'),
+                      slot: MobileIconSlots.chatMessageForward,
                       icon: LucideIcons.forward,
                       label: 'Chuyển tiếp',
                       onTap: () {
@@ -367,12 +371,14 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                     ),
                   GalleryAction(
                     key: const Key('galleryDownload'),
+                    slot: MobileIconSlots.chatMessageDownload,
                     icon: LucideIcons.download,
                     label: 'Tải xuống',
                     onTap: _downloading ? null : _saveCurrentImage,
                   ),
                   GalleryAction(
                     key: const Key('galleryShare'),
+                    slot: MobileIconSlots.chatShareOut,
                     icon: LucideIcons.share,
                     label: 'Chia sẻ',
                     onTap: _downloading ? null : _shareCurrentImage,
@@ -513,9 +519,12 @@ class _BrokenImage extends StatelessWidget {
 
 /// Nút có chữ ở thanh dưới của màn xem ảnh.
 class GalleryAction extends StatelessWidget {
-  const GalleryAction({super.key, required this.icon, required this.label, required this.onTap});
+  const GalleryAction({super.key, required this.icon, required this.label, required this.onTap, this.slot});
 
   final IconData icon;
+
+  /// Vị trí icon (MobileIconSlots) của nút; web gán icon thì vẽ icon web thay [icon].
+  final String? slot;
   final String label;
   final VoidCallback? onTap;
 
@@ -529,7 +538,7 @@ class GalleryAction extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: onTap == null ? Colors.white38 : Colors.white, size: 22),
+            BrandSlotIcon.lucide(slot, icon, color: onTap == null ? Colors.white38 : Colors.white, size: 22),
             const SizedBox(height: 2),
             Text(label, style: TextStyle(color: onTap == null ? Colors.white38 : Colors.white, fontSize: 12)),
           ],

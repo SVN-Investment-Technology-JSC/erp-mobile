@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/presentation/screens/chat_shared_media_screen.dart';
@@ -50,9 +51,9 @@ class ConnectSharedMediaCard extends StatelessWidget {
     void open(int tab) => openConnectSharedMedia(context, repository: repository, conversationId: conversationId, tab: tab, isGroup: isGroup, people: people);
     return ChatInfoCard(
       children: [
-        ChatInfoTile(key: const Key('infoMedia'), icon: LucideIcons.images, title: 'connect.chat.shared_media'.tr(), onTap: () => open(0)),
-        ChatInfoTile(key: const Key('infoFiles'), icon: LucideIcons.file, title: 'connect.chat.shared_files'.tr(), onTap: () => open(1)),
-        ChatInfoTile(key: const Key('infoLinks'), icon: LucideIcons.link2, title: 'connect.chat.shared_links'.tr(), onTap: () => open(2)),
+        ChatInfoTile(key: const Key('infoMedia'), slot: MobileIconSlots.connectConversationMedia, icon: LucideIcons.images, title: 'connect.chat.shared_media'.tr(), onTap: () => open(0)),
+        ChatInfoTile(key: const Key('infoFiles'), slot: MobileIconSlots.connectConversationFiles, icon: LucideIcons.file, title: 'connect.chat.shared_files'.tr(), onTap: () => open(1)),
+        ChatInfoTile(key: const Key('infoLinks'), slot: MobileIconSlots.connectConversationLinks, icon: LucideIcons.link2, title: 'connect.chat.shared_links'.tr(), onTap: () => open(2)),
       ],
     );
   }

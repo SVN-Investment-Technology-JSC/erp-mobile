@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
@@ -291,5 +293,65 @@ void main() {
     await pumpList(tester, {'connect.invite.manage'}, provider: chat(unread: 345));
     expect(tabLabels(tester), ['internal', 'customers', 'work']);
     expect(tester.takeException(), isNull);
+  });
+
+  group('thanh đầu màn Chat chỉ MỘT hàng: ‹ | tab | Họp (bỏ chữ "Chat", bỏ viên "Trực tuyến")', () {
+    for (final tabs in [2, 3]) {
+      for (final width in [320.0, 360.0, 390.0, 430.0]) {
+        for (final scale in [1.0, 1.3, 1.5]) {
+          testWidgets('$tabs tab · ${width.toInt()}px · chữ ${scale}x: một hàng, nhãn đủ chữ trên một dòng, hẹp thì bỏ icon trước, huy hiệu không đè chữ', (tester) async {
+            await setScreen(tester, width: width, height: 800);
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            await pumpList(tester, tabs == 3 ? {'connect.invite.manage'} : const {}, provider: chat(unread: 345));
+            expect(tester.takeException(), isNull);
+            final names = tabLabels(tester);
+            expect(names, tabs == 3 ? ['internal', 'customers', 'work'] : ['internal', 'work']);
+
+            final appBar = find.byType(AppBar);
+            expect(tester.widget<AppBar>(appBar).bottom, isNull, reason: 'không còn hàng tab thứ hai dưới AppBar');
+            expect(find.descendant(of: appBar, matching: find.text('Chat')), findsNothing);
+            expect(find.text('Trực tuyến'), findsNothing);
+            final bar = tester.getRect(find.byKey(const Key('chatHubTabs')));
+            final back = tester.getRect(find.byKey(const Key('chatHubBack')));
+            final meeting = tester.getRect(find.byKey(const Key('chatHubMeeting')));
+            expect((back.center.dy - bar.center.dy).abs(), lessThan(1), reason: 'nút quay lại cùng hàng với tab');
+            expect((meeting.center.dy - bar.center.dy).abs(), lessThan(1), reason: 'nút Họp cùng hàng với tab');
+            expect(back.right, lessThanOrEqualTo(bar.left + 0.5));
+            expect(bar.right, lessThanOrEqualTo(meeting.left + 0.5));
+            expect(meeting.right, lessThanOrEqualTo(width + 0.5));
+            expect(tester.getRect(appBar).height, lessThan(bar.height + 20), reason: 'AppBar chỉ cao bằng một hàng tab');
+
+            for (final name in names) {
+              final cell = tester.getRect(find.byKey(Key('chatListTab_$name')));
+              final textFinder = find.byKey(Key('chatListTabText_$name'));
+              final text = tester.getRect(textFinder);
+              final paragraph = tester.renderObject<RenderParagraph>(textFinder);
+              expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+              expect(paragraph.size.height, lessThan(12.5 * scale * 1.6), reason: '$name: một dòng');
+              expect(text.left, greaterThanOrEqualTo(cell.left - 0.5), reason: name);
+              expect(text.right, lessThanOrEqualTo(cell.right + 0.5), reason: '$name: không mất chữ');
+              final iconInCell = find.descendant(of: find.byKey(Key('chatListTab_$name')), matching: find.byWidgetPredicate((w) => w is Icon || w is SvgPicture));
+              if (text.width < paragraph.size.width - 0.5) {
+                expect(iconInCell, findsNothing, reason: '$name: phải bỏ icon trước khi thu nhỏ chữ');
+              }
+              final badge = find.byKey(Key('chatListTabBadge_$name'));
+              if (badge.evaluate().isNotEmpty) {
+                expect(tester.getRect(badge).left, greaterThanOrEqualTo(text.right - 0.5), reason: '$name: huy hiệu không đè chữ');
+              }
+            }
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+
+    testWidgets('màn rộng chữ thường: tab giữ icon', (tester) async {
+      await setScreen(tester, width: 430, height: 800);
+      await pumpList(tester, const {}, provider: chat(unread: 0));
+      for (final name in tabLabels(tester)) {
+        expect(find.descendant(of: find.byKey(Key('chatListTab_$name')), matching: find.byType(Icon)), findsOneWidget, reason: name);
+      }
+    });
   });
 }

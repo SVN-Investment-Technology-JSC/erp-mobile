@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/login_theme_widgets.dart';
 import 'login_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Bước nhập đường dẫn/slug doanh nghiệp, cùng khung giao diện với màn đăng nhập (giống trang `/login` của web).
 class TenantInputScreen extends StatefulWidget {
@@ -82,6 +83,7 @@ class _TenantInputScreenState extends State<TenantInputScreen> {
             controller: _urlController,
             label: 'tenant.form.url_label'.tr(),
             hint: 'tenant.form.url_hint'.tr(),
+            slot: MobileIconSlots.authFieldTenant,
             icon: LucideIcons.building2,
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.go,

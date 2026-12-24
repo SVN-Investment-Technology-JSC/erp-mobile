@@ -8,6 +8,8 @@ import 'app_update_checker.dart';
 import 'app_update_logic.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 const _blue = WebPalette.info500;
 const _slate900 = WebPalette.neutral900;
@@ -132,7 +134,7 @@ class AppUpdateBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Icon(LucideIcons.smartphone, size: 20, color: _blue),
+              BrandSlotIcon.lucide(MobileIconSlots.appUpdateNotice, LucideIcons.smartphone, size: 20, color: _blue),
               const SizedBox(width: 8),
               Expanded(child: title),
             ]),
@@ -282,7 +284,7 @@ class AppUpdateBlockingScreen extends StatelessWidget {
                     width: 64,
                     height: 64,
                     decoration: const BoxDecoration(color: WebPalette.neutral100Xeff6ff, shape: BoxShape.circle),
-                    child: const Icon(LucideIcons.smartphone, size: 34, color: _blue),
+                    child: BrandSlotIcon.lucide(MobileIconSlots.appUpdateNotice, LucideIcons.smartphone, size: 34, color: _blue),
                   ),
                   const SizedBox(height: 16),
                   HelpToggle(
@@ -314,7 +316,7 @@ class AppUpdateBlockingScreen extends StatelessWidget {
                       onPressed: downloading ? null : () => unawaited(controller.startUpdate()),
                       icon: downloading
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(LucideIcons.download),
+                          : BrandSlotIcon.lucide(MobileIconSlots.appUpdateInstall, LucideIcons.download),
                       label: Text('app_update.update'.tr()),
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                     ),
@@ -350,9 +352,9 @@ class AppUpdateVersionTile extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 1),
-                    child: Icon(LucideIcons.info, size: 18, color: WebPalette.neutral400),
+                    child: BrandSlotIcon.lucide(MobileIconSlots.accountVersion, LucideIcons.info, size: 18, color: WebPalette.neutral400),
                   ),
                   const SizedBox(width: 12),
                   Text('home.profile.version'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.neutral700)),

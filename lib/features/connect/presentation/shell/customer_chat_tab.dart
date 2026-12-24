@@ -20,6 +20,7 @@ import 'customer_shell.dart';
 import 'customer_shell_slots.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 
 /// Một dòng vùng "Công việc" khi tài khoản làm việc với ≥ 2 doanh nghiệp (sơ đồ: POSO "Hệ thống điện mặt trời mái nhà…", SAVINA "Thí nghiệm…").
 /// Gộp từ ví phiên trên máy (số chưa đọc / tin cuối lấy trực tiếp từ danh sách hội thoại) và `account/companies` (doanh nghiệp đã nối với
@@ -226,12 +227,22 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     return PopupMenuButton<String>(
       key: const Key('customerListMore'),
       tooltip: 'Thêm',
-      icon: const Icon(LucideIcons.ellipsisVertical, size: 21, color: Cx.n600),
+      icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalMore, LucideIcons.ellipsisVertical, size: 21, color: Cx.n600),
       onSelected: (v) {
         if (v == 'saved') unawaited(openCustomerSavedMessages(context));
       },
-      itemBuilder: (_) => const [
-        PopupMenuItem(key: Key('customerSavedMessages'), value: 'saved', child: Text('⭐  Tin nhắn đã lưu')),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          key: const Key('customerSavedMessages'),
+          value: 'saved',
+          child: Row(
+            children: [
+              BrandSlotIcon.lucide(MobileIconSlots.connectToolsSavedMessages, LucideIcons.star, size: 16),
+              const SizedBox(width: 10),
+              const Text('Tin nhắn đã lưu'),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -254,7 +265,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     return PopupMenuButton<String>(
       key: const Key('cxNewMenu'),
       tooltip: 'connect.shell.new'.tr(),
-      icon: const Icon(LucideIcons.squarePen, size: 20, color: Cx.n600),
+      icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalNew, LucideIcons.squarePen, size: 20, color: Cx.n600),
       onSelected: (v) => _newMenu(v),
       itemBuilder: (_) => [
         if (inCompany) PopupMenuItem(key: const Key('cxNewMenu_staff'), value: 'staff', child: Text('💬  ${'connect.shell.message_staff'.tr()}')),

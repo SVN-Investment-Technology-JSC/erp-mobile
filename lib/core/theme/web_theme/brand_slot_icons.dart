@@ -33,6 +33,7 @@ class BrandSlotService extends ChangeNotifier {
   DateTime? _fetchedAt;
   Future<void>? _loading;
   Dio? _dio;
+  Dio? _publicDio;
 
   /// SVG của vị trí [slot] (null: web chưa gán icon cho vị trí đó).
   String? svgFor(String? slot) => slot == null ? null : _svg[slot];
@@ -58,7 +59,6 @@ class BrandSlotService extends ChangeNotifier {
   }
 
   Future<void> _load() async {
-    if (AuthProvider.instance?.isCustomerSession == true) return;
     final (status, body, etag) = await (fetcher ?? _fetch)(_etag);
     _fetchedAt = DateTime.now();
     if (status != 200 || body is! Map) return; // 304: giữ nguyên
@@ -69,17 +69,29 @@ class BrandSlotService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Máy khách gọi manifest. Manifest dùng chung toàn nền tảng (không theo doanh nghiệp) và đọc công khai, nên phiên KHÁCH (ERP Connect)
+  /// cũng tải: gọi thẳng máy chủ ERP (`authBaseUrl`; host cổng khách chỉ phục vụ `/api/connect/*`), KHÔNG kèm cookie hay lớp chặn của
+  /// API ERP. Phiên nhân viên giữ máy khách ERP như cũ (cookie, làm mới phiên).
+  Dio _client() {
+    BaseOptions options() => BaseOptions(
+      baseUrl: AuthProvider.authBaseUrl,
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 20),
+    );
+    if (AuthProvider.instance?.isCustomerSession == true) return _publicDio ??= Dio(options());
+    return _dio ??= () {
+      final d = Dio(options());
+      ApiClientHelper.configureDio(d);
+      return d;
+    }();
+  }
+
+  @visibleForTesting
+  Dio debugClientForCurrentSession() => _client();
+
   Future<(int, Object?, String?)> _fetch(String? etag) async {
     try {
-      final dio = _dio ??= () {
-        final d = Dio(BaseOptions(
-          baseUrl: AuthProvider.authBaseUrl,
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 20),
-        ));
-        ApiClientHelper.configureDio(d);
-        return d;
-      }();
+      final dio = _client();
       final res = await dio.get<Object?>(
         '/api/platform/v1/brand/slots/manifest',
         options: Options(
@@ -187,14 +199,15 @@ String _esc(String v) =>
 /// Icon chế độ `mono` của web dùng `currentColor`: lấy [color] hoặc màu icon của theme; chế độ `brand` giữ màu của icon.
 /// Vẽ lại ngay khi manifest đổi (BrandSlotService là Listenable).
 class BrandSlotIcon extends StatelessWidget {
-  const BrandSlotIcon({super.key, required this.slot, this.size = 24, this.color, this.fallback});
+  const BrandSlotIcon({super.key, required this.slot, double this.size = 24, this.color, this.fallback});
 
   /// Icon Lucide mặc định của vị trí: `BrandSlotIcon.lucide(slot, LucideIcons.x, size: .., color: ..)`.
-  BrandSlotIcon.lucide(this.slot, IconData icon, {super.key, this.size = 24, this.color})
+  /// Không truyền [size] thì giống `Icon` không có size: lấy cỡ icon của theme (nút, chip, thanh tab… mỗi chỗ một cỡ).
+  BrandSlotIcon.lucide(this.slot, IconData icon, {super.key, this.size, this.color})
       : fallback = Icon(icon, size: size, color: color);
 
   final String? slot;
-  final double size;
+  final double? size;
   final Color? color;
   final Widget? fallback;
 
@@ -204,6 +217,7 @@ class BrandSlotIcon extends StatelessWidget {
       listenable: BrandSlotService.instance,
       builder: (context, _) {
         final svg = BrandSlotService.instance.svgFor(slot);
+        final size = this.size ?? IconTheme.of(context).size ?? 24;
         if (svg == null) return fallback ?? SizedBox(width: size, height: size);
         return SvgPicture.string(
           svg,

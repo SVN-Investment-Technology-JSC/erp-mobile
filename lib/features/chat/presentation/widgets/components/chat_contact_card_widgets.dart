@@ -6,6 +6,8 @@ import '../../thread/chat_contact_card.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../thread/chat_mine_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Thẻ danh thiếp trong bong bóng chat: tên, số điện thoại, nút Gọi và Sao chép.
 class ChatContactCardView extends StatelessWidget {
@@ -79,13 +81,13 @@ class ChatContactCardView extends StatelessWidget {
             children: [
               TextButton.icon(
                 onPressed: () => _call(context),
-                icon: const Icon(LucideIcons.phone, size: 16),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.chatContactCardCall, LucideIcons.phone, size: 16),
                 label: const Text('Gọi'),
                 style: TextButton.styleFrom(foregroundColor: isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),
               TextButton.icon(
                 onPressed: () => _copy(context),
-                icon: const Icon(LucideIcons.copy, size: 16),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.chatContactCardCopy, LucideIcons.copy, size: 16),
                 label: const Text('Sao chép'),
                 style: TextButton.styleFrom(foregroundColor: isMe ? ChatMine.fg(context) : WebPalette.info500),
               ),

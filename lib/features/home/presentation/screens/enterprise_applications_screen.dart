@@ -426,8 +426,8 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                children: const [
-                                  Icon(LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
+                                children: [
+                                  BrandSlotIcon.lucide(MobileIconSlots.applicationsValue, LucideIcons.sparkles, size: 16, color: WebPalette.warning600Xd97706),
                                   SizedBox(width: 6),
                                   Text(
                                     'Giá trị mang lại cho doanh nghiệp',
@@ -544,7 +544,7 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                               );
                               _loadCatalog();
                             },
-                            icon: const Icon(LucideIcons.send, size: 15, color: WebPalette.info500),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.applicationsRequestActivation, LucideIcons.send, size: 15, color: WebPalette.info500),
                             label: const Text('Gửi yêu cầu kích hoạt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: WebPalette.info500)),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: WebPalette.info300X93c5fd),
@@ -636,8 +636,8 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(LucideIcons.award, size: 14, color: WebPalette.warning600Xd97706),
+              children: [
+                BrandSlotIcon.lucide(MobileIconSlots.applicationsPlanBadge, LucideIcons.award, size: 14, color: WebPalette.warning600Xd97706),
                 SizedBox(width: 4),
                 Text(
                   'Enterprise',

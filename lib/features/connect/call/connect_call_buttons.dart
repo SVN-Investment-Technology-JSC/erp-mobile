@@ -62,7 +62,7 @@ class ConnectCallButtons extends StatelessWidget {
                   tooltip: 'connect.chat.call_audio'.tr(),
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
                   padding: EdgeInsets.zero,
-                  icon: BrandSlotIcon.lucide(staffSide ? null : MobileIconSlots.connectPortalCall, LucideIcons.phone, size: 23),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalCall, LucideIcons.phone, size: 23),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.audio) : null,
@@ -72,7 +72,7 @@ class ConnectCallButtons extends StatelessWidget {
                   tooltip: 'connect.chat.call_video'.tr(),
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
                   padding: EdgeInsets.zero,
-                  icon: BrandSlotIcon.lucide(staffSide ? null : MobileIconSlots.connectPortalVideo, LucideIcons.video, size: 24),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalVideo, LucideIcons.video, size: 24),
                   color: color,
                   disabledColor: WebPalette.neutral300,
                   onPressed: ready ? () => start(CallMedia.video) : null,
@@ -116,6 +116,7 @@ Future<List<ChatThreadMenuAction>> customerThreadMenuActions(CustomerThread thre
     ChatThreadMenuAction(
       id: 'meeting',
       label: 'Họp online',
+      slot: MobileIconSlots.connectMeetingOpen,
       icon: LucideIcons.monitorPlay,
       run: (ctx) async {
         await openConnectCustomerMeetings(ctx, tenantCode: thread.tenantCode, conversationId: thread.conversation.id, conversationTitle: thread.title);
@@ -151,6 +152,7 @@ List<ChatThreadMenuAction> staffConnectMenuActions({required String conversation
     ChatThreadMenuAction(
       id: 'meeting',
       label: 'Họp online',
+      slot: MobileIconSlots.connectMeetingOpen,
       icon: LucideIcons.monitorPlay,
       run: (ctx) async {
         await showConnectStaffMeetingSheet(ctx, conversationId: conversationId, customerName: customerName);

@@ -4,6 +4,8 @@ import '../../../data/models/chat_models.dart';
 import '../../../data/services/chat_service.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// BottomSheet quản lý nhắc hẹn của hội thoại (GET/POST/PATCH/DELETE `/reminders/...` — 1:1 Web).
 Future<void> showChatRemindersSheet(
@@ -137,7 +139,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.alarmClock, size: 19, color: WebPalette.info500),
+                  BrandSlotIcon.lucide(MobileIconSlots.chatReminderList, LucideIcons.alarmClock, size: 19, color: WebPalette.info500),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
@@ -147,7 +149,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                   ),
                   FilledButton.icon(
                     onPressed: () => _openEditor(),
-                    icon: const Icon(LucideIcons.plus, size: 16),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderCreate, LucideIcons.plus, size: 16),
                     label: const Text('Tạo nhắc', style: TextStyle(fontSize: 12)),
                     style: FilledButton.styleFrom(
                       visualDensity: VisualDensity.compact,
@@ -217,12 +219,12 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                               ),
                               if (r.canManage) ...[
                                 IconButton(
-                                  icon: const Icon(LucideIcons.pencil, size: 18, color: WebPalette.neutral500),
+                                  icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderEdit, LucideIcons.pencil, size: 18, color: WebPalette.neutral500),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _openEditor(existing: r),
                                 ),
                                 IconButton(
-                                  icon: const Icon(LucideIcons.trash2, size: 18, color: WebPalette.danger500),
+                                  icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderDelete, LucideIcons.trash2, size: 18, color: WebPalette.danger500),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _delete(r),
                                 ),
@@ -369,7 +371,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _pickDateTime,
-              icon: const Icon(LucideIcons.calendar, size: 17),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderPickTime, LucideIcons.calendar, size: 17),
               label: Text('Giờ hẹn: $timeText', style: const TextStyle(fontSize: 12.5)),
             ),
             const SizedBox(height: 10),

@@ -4,6 +4,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../core/lifecycle/polling_controller.dart';
 import '../../call/domain/call_connect_logic.dart';
@@ -250,6 +252,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
               children: [
                 _Control(
                   key: const Key('connectCallMute'),
+                  slot: MobileIconSlots.callControlMic,
                   icon: c.micOn ? LucideIcons.mic : LucideIcons.micOff,
                   label: c.micOn ? 'Tắt tiếng' : 'Bật tiếng',
                   on: !c.micOn,
@@ -257,6 +260,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                 ),
                 _Control(
                   key: const Key('connectCallSpeaker'),
+                  slot: MobileIconSlots.callControlSpeaker,
                   icon: c.prefs.speakerOn ? LucideIcons.volume2 : LucideIcons.volume1,
                   label: 'Loa ngoài',
                   on: c.prefs.speakerOn,
@@ -264,6 +268,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                 ),
                 _Control(
                   key: const Key('connectCallVideo'),
+                  slot: MobileIconSlots.callControlCamera,
                   icon: c.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
                   label: 'Video',
                   on: c.cameraOn,
@@ -272,6 +277,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                 if (_canAdd && inCall && call != null)
                   _Control(
                     key: const Key('connectCallAddPeople'),
+                    slot: MobileIconSlots.callControlAddPeople,
                     icon: LucideIcons.userPlus,
                     label: 'Thêm người',
                     onTap: () => unawaited(showConnectAddPeopleSheet(context, c, customerSide: true)),
@@ -289,7 +295,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                   key: const Key('connectCallEnd'),
                   customBorder: const CircleBorder(),
                   onTap: () => unawaited(c.hangup()),
-                  child: const SizedBox(width: 64, height: 64, child: Icon(LucideIcons.phoneOff, color: Colors.white, size: 28)),
+                  child: SizedBox(width: 64, height: 64, child: BrandSlotIcon.lucide(MobileIconSlots.callControlEnd, LucideIcons.phoneOff, color: Colors.white, size: 28)),
                 ),
               ),
             ),
@@ -304,7 +310,9 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
 }
 
 class _Control extends StatelessWidget {
-  const _Control({super.key, required this.icon, required this.label, this.onTap, this.on = false});
+  const _Control({super.key, required this.icon, required this.label, this.onTap, this.on = false, this.slot});
+
+  final String? slot;
 
   final IconData icon;
   final String label;
@@ -332,7 +340,7 @@ class _Control extends StatelessWidget {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: on ? ConnectCallColors.primary : Colors.white.withValues(alpha: 0.14)),
-                  child: Icon(icon, color: on ? ConnectCallColors.onPrimary : Colors.white, size: 24),
+                  child: BrandSlotIcon.lucide(slot, icon, color: on ? ConnectCallColors.onPrimary : Colors.white, size: 24),
                 ),
                 const SizedBox(height: 6),
                 Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
@@ -440,7 +448,7 @@ class _Tile extends StatelessWidget {
               child: Row(
                 children: [
                   Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11))),
-                  if (micOff) ...[const SizedBox(width: 3), const Icon(LucideIcons.micOff, size: 11, color: Colors.white)],
+                  if (micOff) ...[const SizedBox(width: 3), BrandSlotIcon.lucide(MobileIconSlots.callPeopleMicStatus, LucideIcons.micOff, size: 11, color: Colors.white)],
                 ],
               ),
             ),

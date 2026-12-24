@@ -17,6 +17,8 @@ import '../../../../core/utils/avatar_image.dart';
 import '../../../../shared/widgets/avatar_crop_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key, this.recoveryApi});
@@ -410,7 +412,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     borderRadius: BorderRadius.circular(16),
                     side: const BorderSide(color: WebPalette.neutral200),
                   ),
-                  leading: const Icon(LucideIcons.type, color: WebPalette.info500),
+                  leading: BrandSlotIcon.lucide(MobileIconSlots.navAppearance, LucideIcons.type, color: WebPalette.info500),
                   title: Text('account.personal'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
@@ -429,7 +431,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     borderRadius: BorderRadius.circular(16),
                     side: const BorderSide(color: WebPalette.neutral200),
                   ),
-                  leading: const Icon(LucideIcons.palette, color: WebPalette.info500),
+                  leading: BrandSlotIcon.lucide(MobileIconSlots.appearanceHomeHero, LucideIcons.palette, color: WebPalette.info500),
                   title: Text('account.home_hero'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeHeroSettingsScreen())),
@@ -518,7 +520,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                               height: 14,
                                               child: CircularProgressIndicator(strokeWidth: 2, color: WebPalette.info500),
                                             )
-                                          : const Icon(LucideIcons.camera, size: 16, color: WebPalette.info500),
+                                          : BrandSlotIcon.lucide(MobileIconSlots.profileAvatarUpload, LucideIcons.camera, size: 16, color: WebPalette.info500),
                                     ),
                                   ),
                                 ),
@@ -534,7 +536,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           children: [
                             OutlinedButton.icon(
                               onPressed: _isAvatarBusy ? null : _chooseAvatar,
-                              icon: const Icon(LucideIcons.camera, size: 16),
+                              icon: BrandSlotIcon.lucide(MobileIconSlots.profileAvatarUpload, LucideIcons.camera, size: 16),
                               label: Text('account.avatar.update_btn'.tr()),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: WebPalette.info600X1d4ed8,
@@ -548,7 +550,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             if (hasAvatar)
                               OutlinedButton.icon(
                                 onPressed: _isAvatarBusy ? null : _removeAvatar,
-                                icon: const Icon(LucideIcons.trash2, size: 16),
+                                icon: BrandSlotIcon.lucide(MobileIconSlots.profileAvatarRemove, LucideIcons.trash2, size: 16),
                                 label: Text('account.avatar.remove_btn'.tr()),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: WebPalette.neutral600,
@@ -575,20 +577,21 @@ class _AccountScreenState extends State<AccountScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Column(
                       children: [
-                        _buildProfileRow(LucideIcons.user, 'account.profile.full_name'.tr(), displayName),
+                        _buildProfileRow(LucideIcons.user, 'account.profile.full_name'.tr(), displayName, slot: MobileIconSlots.profileFullName),
                         const Divider(height: 16, color: WebPalette.neutral100),
-                        _buildProfileRow(LucideIcons.mail, 'account.profile.login_email'.tr(), email),
+                        _buildProfileRow(LucideIcons.mail, 'account.profile.login_email'.tr(), email, slot: MobileIconSlots.profileLoginEmail),
                         // Email cá nhân (nhận mã / mật khẩu mới khi quên mật khẩu); chỉ tài khoản doanh nghiệp.
                         if (!isPlatformAdmin) RecoveryEmailSection(api: widget.recoveryApi),
                         if (tenantSlug.isNotEmpty) ...[
                           const Divider(height: 16, color: WebPalette.neutral100),
-                          _buildProfileRow(LucideIcons.building2, 'account.profile.enterprise'.tr(), tenantSlug.toUpperCase()),
+                          _buildProfileRow(LucideIcons.building2, 'account.profile.enterprise'.tr(), tenantSlug.toUpperCase(), slot: MobileIconSlots.profileTenant),
                         ],
                         const Divider(height: 16, color: WebPalette.neutral100),
                         _buildProfileRow(
                           LucideIcons.shield,
                           'account.profile.account_type'.tr(),
                           isPlatformAdmin ? 'account.profile.platform_admin'.tr() : 'account.profile.tenant_user'.tr(),
+                          slot: MobileIconSlots.profileAccountType,
                         ),
                       ],
                     ),
@@ -625,7 +628,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           color: WebPalette.neutral100Xeff6ff,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(LucideIcons.keyRound, size: 18, color: WebPalette.info500),
+                        child: BrandSlotIcon.lucide(MobileIconSlots.profileChangePassword, LucideIcons.keyRound, size: 18, color: WebPalette.info500),
                       ),
                       const SizedBox(width: 10),
                       Flexible(
@@ -810,10 +813,10 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Widget _buildProfileRow(IconData icon, String label, String value) {
+  Widget _buildProfileRow(IconData icon, String label, String value, {String? slot}) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: WebPalette.neutral400),
+        BrandSlotIcon.lucide(slot, icon, size: 16, color: WebPalette.neutral400),
         const SizedBox(width: 10),
         // Nhãn giữ đủ chữ, khung hẹp / chữ to thì xuống dòng trong tối đa nửa hàng; giá trị lấy phần còn lại.
         ProfileRowLabel(label),

@@ -174,7 +174,7 @@ class _ConnectStaffMeetingPanelState extends State<ConnectStaffMeetingPanel> {
           child: TextButton.icon(
             key: const Key('connectStaffMeetingColleagues'),
             onPressed: _pickColleagues,
-            icon: const Icon(LucideIcons.userPlus, size: 18),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectMeetingInviteColleagues, LucideIcons.userPlus, size: 18),
             label: Text('Mời thêm đồng nghiệp${_colleagues.isEmpty ? '' : ' (${_colleagues.length})'}'),
           ),
         ),
@@ -295,10 +295,19 @@ class _ConnectCallHistorySectionState extends State<ConnectCallHistorySection> {
                 : item.direction == 'inbound'
                 ? LucideIcons.phoneIncoming
                 : LucideIcons.phoneOutgoing;
+            final slot = t.missed
+                ? MobileIconSlots.callHistoryMissed
+                : item.group
+                ? MobileIconSlots.callHistoryGroup
+                : item.media == CallMedia.video
+                ? MobileIconSlots.callHistoryVideo
+                : item.direction == 'inbound'
+                ? MobileIconSlots.callHistoryIncoming
+                : MobileIconSlots.callHistoryOutgoing;
             return ListTile(
               key: Key('connectCallLog_${item.id}'),
               dense: true,
-              leading: Icon(icon, size: 20, color: t.missed ? WebPalette.danger500 : WebPalette.neutral600),
+              leading: BrandSlotIcon.lucide(slot, icon, size: 20, color: t.missed ? WebPalette.danger500 : WebPalette.neutral600),
               title: Text(t.title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: t.missed ? WebPalette.danger500 : WebPalette.neutral900)),
               subtitle: Text(t.detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
               trailing: Text(_time(item.startedAt), style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400)),

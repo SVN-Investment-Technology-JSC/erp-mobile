@@ -5,6 +5,8 @@ import '../domain/connect_models.dart';
 import 'connect_style.dart';
 import 'customer/cx_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Dòng danh sách kiểu Zalo: avatar, tên + giờ, xem trước + số chưa đọc. Dùng cho "Tin nhắn" của khách và "Khách hàng" của nhân viên.
 /// Chữ to (1.3-1.6x) vẫn không tràn: tên/xem trước một dòng, cắt "…"; giờ và huy hiệu co theo nội dung.
@@ -83,8 +85,8 @@ class ConnectThreadTile extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (pinned) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(LucideIcons.pin, size: 14, color: p.muted)),
-                        if (muted) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(LucideIcons.bellOff, size: 14, color: p.muted)),
+                        if (pinned) Padding(padding: const EdgeInsets.only(left: 4), child: BrandSlotIcon.lucide(MobileIconSlots.connectConversationPin, LucideIcons.pin, size: 14, color: p.muted)),
+                        if (muted) Padding(padding: const EdgeInsets.only(left: 4), child: BrandSlotIcon.lucide(MobileIconSlots.connectConversationMute, LucideIcons.bellOff, size: 14, color: p.muted)),
                         if (time != null) ...[
                           const SizedBox(width: 8),
                           Text(connectListTime(time), style: TextStyle(fontSize: 12.5, color: bold ? emphasis : p.muted, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),

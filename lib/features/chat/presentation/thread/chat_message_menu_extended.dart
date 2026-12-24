@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
@@ -68,8 +71,9 @@ const _menuBg = Color(0xFF111111);
 const _menuDanger = WebPalette.danger300Xf87171;
 const _reactions = [('love', '❤️'), ('haha', '😆'), ('wow', '😮'), ('sad', '😢'), ('angry', '😡'), ('like', '👍')];
 
-/// Menu nhấn giữ tin nhắn ĐÚNG mẫu màn 12 (web `ConnectMessageMenu`): nền đen, ↩ Trả lời · ⭐ Lưu tin nhắn · 📌 Ghim · ↪ Chuyển tiếp ·
+/// Menu nhấn giữ tin nhắn ĐÚNG mẫu màn 12 (web `ConnectMessageMenu`): nền đen, ↩ Trả lời · Lưu tin nhắn · Ghim · ↪ Chuyển tiếp ·
 /// ✔ Đánh dấu chưa đọc · ⧉ Sao chép · ✎ Sửa tin · 🗑 Xoá với tôi · 🗑 Thu hồi với mọi người (hai mục xoá màu đỏ), hàng cảm xúc ở đầu.
+/// "Lưu tin nhắn" và "Ghim" vẽ icon Lucide (ngôi sao, ghim) như web, gán được qua vị trí icon; các mục khác là ký tự như web.
 Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuItems items) {
   return showAppModalBottomSheet<void>(
     context: context,
@@ -81,7 +85,7 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
         work();
       }
 
-      Widget row(String key, String icon, String label, VoidCallback? onTap, {bool danger = false, bool disabled = false, String? note, Key? widgetKey}) {
+      Widget row(String key, String icon, String label, VoidCallback? onTap, {bool danger = false, bool disabled = false, String? note, Key? widgetKey, (String, IconData)? lucide}) {
         final color = danger ? _menuDanger : Colors.white;
         return InkWell(
           key: widgetKey ?? Key('msgMenu-$key'),
@@ -93,7 +97,12 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: [
-                  SizedBox(width: 28, child: Text(icon, style: TextStyle(fontSize: 17, color: color))),
+                  SizedBox(
+                    width: 28,
+                    child: lucide == null
+                        ? Text(icon, style: TextStyle(fontSize: 17, color: color))
+                        : Align(alignment: Alignment.centerLeft, child: BrandSlotIcon.lucide(lucide.$1, lucide.$2, size: 17, color: color)),
+                  ),
                   const SizedBox(width: 6),
                   Expanded(child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color))),
                   if (note != null) Text(note, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral300)),
@@ -106,8 +115,8 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
 
       final rows = <Widget>[
         if (items.onReply != null) row('reply', '↩', 'Trả lời', items.onReply),
-        if (items.onToggleSave != null) row('save', '⭐', items.saved ? 'Bỏ lưu tin nhắn' : 'Lưu tin nhắn', items.onToggleSave),
-        if (items.onTogglePin != null) row('pin', '📌', items.pinned ? 'Bỏ ghim' : 'Ghim', items.onTogglePin),
+        if (items.onToggleSave != null) row('save', '', items.saved ? 'Bỏ lưu tin nhắn' : 'Lưu tin nhắn', items.onToggleSave, lucide: (MobileIconSlots.connectToolsSavedMessages, LucideIcons.star)),
+        if (items.onTogglePin != null) row('pin', '', items.pinned ? 'Bỏ ghim' : 'Ghim', items.onTogglePin, lucide: (MobileIconSlots.chatMessagePin, LucideIcons.pin)),
         if (items.onForward != null) row('forward', '↪', 'Chuyển tiếp', items.onForward),
         if (items.onMarkUnread != null) row('unread', '✔', 'Đánh dấu chưa đọc', items.onMarkUnread),
         if (items.onCopy != null) row('copy', '⧉', 'Sao chép', items.onCopy),

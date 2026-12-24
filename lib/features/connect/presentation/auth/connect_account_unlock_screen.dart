@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -109,7 +111,7 @@ class _ConnectAccountUnlockScreenState extends State<ConnectAccountUnlockScreen>
               key: const Key('unlockBiometric'),
               style: ConnectCustomerTheme.primaryButton(height: 50),
               onPressed: _busy ? null : _unlock,
-              icon: const Icon(LucideIcons.scanFace, size: 20),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectBiometric, LucideIcons.scanFace, size: 20),
               label: Text('connect.account.bio.unlock'.tr()),
             ),
             TextButton(

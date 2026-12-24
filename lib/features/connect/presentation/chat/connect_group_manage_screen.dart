@@ -8,6 +8,8 @@ import '../connect_style.dart';
 import 'connect_conversation_menu.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// "Quản lý nhóm" của nhóm kênh khách (trưởng/phó nhóm), cùng bố cục với màn "Quản lý nhóm" chat nội bộ: quyền của thành viên, phê duyệt
 /// thành viên mới (duyệt / từ chối từng người), link tham gia nhóm (nhân viên); trưởng nhóm thêm "Giải tán nhóm".
@@ -174,7 +176,7 @@ class _ConnectGroupManageScreenState extends State<ConnectGroupManageScreen> {
                       Expanded(child: SelectableText(link, key: const Key('manageLinkText'), style: const TextStyle(fontSize: 12.5, color: WebPalette.info500))),
                       IconButton(
                         key: const Key('manageLinkCopy'),
-                        icon: const Icon(LucideIcons.copy, size: 19),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.copy, size: 19),
                         tooltip: 'connect.invite.sheet.copy'.tr(),
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: link));
@@ -194,7 +196,7 @@ class _ConnectGroupManageScreenState extends State<ConnectGroupManageScreen> {
                 ListTile(
                   key: const Key('manageLinkNew'),
                   dense: true,
-                  leading: const Icon(LucideIcons.refreshCw, size: 20),
+                  leading: BrandSlotIcon.lucide(MobileIconSlots.connectGroupInviteLink, LucideIcons.refreshCw, size: 20),
                   title: Text('connect.group.link_new'.tr(), style: const TextStyle(fontSize: 14)),
                   onTap: _busy ? null : () => _run(() => widget.repository.createGroupInviteLink(_id), done: 'connect.group.link_created'.tr()),
                 ),
@@ -205,7 +207,7 @@ class _ConnectGroupManageScreenState extends State<ConnectGroupManageScreen> {
             _card([
               ListTile(
                 key: const Key('manageDissolve'),
-                leading: const Icon(LucideIcons.userX, color: Colors.redAccent),
+                leading: BrandSlotIcon.lucide(MobileIconSlots.connectGroupDissolve, LucideIcons.userX, color: Colors.redAccent),
                 title: Text('connect.group.dissolve'.tr(), style: const TextStyle(fontSize: 14.5, color: Colors.redAccent)),
                 onTap: _busy ? null : _dissolve,
               ),

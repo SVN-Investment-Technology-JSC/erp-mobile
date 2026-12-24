@@ -17,6 +17,8 @@ import 'call_record_button.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Lớp nổi của cuộc gọi, bọc quanh toàn bộ app (`MaterialApp.builder`): **màn cuộc gọi đến toàn màn hình** (Nghe / Từ chối /
 /// Xem trước rồi nghe) và **thanh nổi** khi cuộc gọi đang thu nhỏ. Cũng gắn [CallService] với phiên đăng nhập hiện tại.
@@ -141,7 +143,7 @@ class _IncomingCallCard extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(video ? LucideIcons.video : LucideIcons.phone, color: cx ? accent : WebPalette.success300X6ee7b7, size: 18),
+                                BrandSlotIcon.lucide(MobileIconSlots.callMediaVideo, video ? LucideIcons.video : LucideIcons.phone, color: cx ? accent : WebPalette.success300X6ee7b7, size: 18),
                                 const SizedBox(width: 6),
                                 Text(kindLabel, style: TextStyle(color: cx ? accent : WebPalette.success200Xa7f3d0, fontSize: 15, fontWeight: FontWeight.w600)),
                               ],
@@ -171,6 +173,7 @@ class _IncomingCallCard extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
                                 _RoundAction(
+                                  slot: MobileIconSlots.callIncomingDecline,
                                   icon: LucideIcons.phoneOff,
                                   label: 'Từ chối',
                                   color: WebPalette.danger400Xef4444,
@@ -178,6 +181,7 @@ class _IncomingCallCard extends StatelessWidget {
                                 ),
                                 _RoundAction(
                                   key: const Key('incomingAccept'),
+                                  slot: MobileIconSlots.callIncomingAccept,
                                   icon: video ? LucideIcons.video : LucideIcons.phone,
                                   label: 'Nghe',
                                   color: accent,
@@ -189,7 +193,7 @@ class _IncomingCallCard extends StatelessWidget {
                             const SizedBox(height: 22),
                             TextButton.icon(
                               onPressed: () => unawaited(controller.beginAccept(withPreview: true)),
-                              icon: Icon(LucideIcons.slidersHorizontal, size: 18, color: cx ? ConnectCallColors.softBlue : WebPalette.info300X93c5fd),
+                              icon: BrandSlotIcon.lucide(MobileIconSlots.callIncomingPreview, LucideIcons.slidersHorizontal, size: 18, color: cx ? ConnectCallColors.softBlue : WebPalette.info300X93c5fd),
                               label: Text(
                                 'Xem trước micro/camera rồi nghe',
                                 style: TextStyle(color: cx ? ConnectCallColors.softBlue : WebPalette.info300X93c5fd, fontWeight: FontWeight.w600),
@@ -265,7 +269,9 @@ class _PulsingAvatarState extends State<_PulsingAvatar> with SingleTickerProvide
 }
 
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({super.key, required this.icon, required this.label, required this.color, required this.onTap, this.iconColor = Colors.white});
+  const _RoundAction({super.key, required this.icon, required this.label, required this.color, required this.onTap, this.iconColor = Colors.white, this.slot});
+
+  final String? slot;
 
   final IconData icon;
   final String label;
@@ -287,7 +293,7 @@ class _RoundAction extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 76, height: 76, child: Icon(icon, color: iconColor, size: 36)),
+              child: SizedBox(width: 76, height: 76, child: BrandSlotIcon.lucide(slot, icon, color: iconColor, size: 36)),
             ),
           ),
           const SizedBox(height: 8),
@@ -358,7 +364,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
             padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
             child: Row(
               children: [
-                const Icon(LucideIcons.phone, color: Colors.white, size: 20),
+                BrandSlotIcon.lucide(MobileIconSlots.callMiniOngoing, LucideIcons.phone, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -382,7 +388,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                   label: c.micOn ? 'Tắt micro' : 'Bật micro',
                   child: IconButton(
                     onPressed: c.phase == CallPhase.inCall ? () => unawaited(c.toggleMic()) : null,
-                    icon: Icon(c.micOn ? LucideIcons.mic : LucideIcons.micOff, color: Colors.white),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.callControlMic, c.micOn ? LucideIcons.mic : LucideIcons.micOff, color: Colors.white),
                   ),
                 ),
                 Semantics(
@@ -391,7 +397,7 @@ class _MinimizedCallBarState extends State<_MinimizedCallBar> {
                   child: IconButton(
                     style: IconButton.styleFrom(backgroundColor: WebPalette.danger400Xef4444),
                     onPressed: () => unawaited(c.hangup()),
-                    icon: const Icon(LucideIcons.phoneOff, color: Colors.white),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.callControlEnd, LucideIcons.phoneOff, color: Colors.white),
                   ),
                 ),
               ],

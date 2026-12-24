@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../data/api/connect_http.dart';
 import '../../presentation/connect_style.dart';
@@ -80,7 +82,7 @@ class _FriendsSectionState extends State<FriendsSection> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(LucideIcons.userMinus, color: p.danger),
+              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalUnfriend, LucideIcons.userMinus, color: p.danger),
               title: const Text('Huỷ kết bạn'),
               onTap: () {
                 Navigator.of(ctx).pop();
@@ -88,7 +90,7 @@ class _FriendsSectionState extends State<FriendsSection> {
               },
             ),
             ListTile(
-              leading: Icon(LucideIcons.ban, color: p.danger),
+              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalBlock, LucideIcons.ban, color: p.danger),
               title: const Text('Chặn'),
               onTap: () {
                 Navigator.of(ctx).pop();
@@ -119,7 +121,7 @@ class _FriendsSectionState extends State<FriendsSection> {
                     key: const Key('friendsAdd'),
                     style: p.primary(),
                     onPressed: () => AddFriendSheet.show(context, _c, onChanged: _c.loadFriends),
-                    icon: const Icon(LucideIcons.userPlus),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalAddFriend, LucideIcons.userPlus),
                     label: const Text('Thêm bạn bè'),
                   ),
                 ),
@@ -176,13 +178,13 @@ class _FriendsSectionState extends State<FriendsSection> {
             IconButton(
               key: Key('acceptRequest_${r.id}'),
               onPressed: _busy ? null : () => _run(() => _c.api.acceptRequest(r.id).then((_) => _c.loadFriends())),
-              icon: Icon(LucideIcons.check, color: p.ok),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalAcceptRequest, LucideIcons.check, color: p.ok),
               tooltip: 'Đồng ý',
             ),
             IconButton(
               key: Key('declineRequest_${r.id}'),
               onPressed: _busy ? null : () => _run(() => _c.api.declineRequest(r.id).then((_) => _c.loadFriends())),
-              icon: Icon(LucideIcons.x, color: p.danger),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalDeclineRequest, LucideIcons.x, color: p.danger),
               tooltip: 'Từ chối',
             ),
           ],

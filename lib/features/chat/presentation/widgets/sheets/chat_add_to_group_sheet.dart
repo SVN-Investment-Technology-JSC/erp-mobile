@@ -4,6 +4,8 @@ import '../../../data/models/chat_models.dart';
 import '../components/chat_attachment_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// "Thêm vào nhóm" (web `AddToGroupDialog`): thêm người của chat 1-1 vào một nhóm đã có, hoặc tạo nhóm mới với người đó.
 /// [groups] là các nhóm mình đang ở mà người này chưa có trong đó. [onPick] trả lời nhắn lỗi (null là thành công).
@@ -95,7 +97,7 @@ class _ChatAddToGroupSheetState extends State<_ChatAddToGroupSheet> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(color: WebPalette.neutral100Xeff6ff, borderRadius: BorderRadius.circular(10)),
-                child: const Icon(LucideIcons.plus, color: WebPalette.info500),
+                child: BrandSlotIcon.lucide(MobileIconSlots.chatGroupCreate, LucideIcons.plus, color: WebPalette.info500),
               ),
               title: Text(
                 'Tạo nhóm mới với ${widget.personName}',

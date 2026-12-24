@@ -214,7 +214,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           });
         } else {
           IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: false);
-          WidgetsBinding.instance.addPostFrameCallback((_) => ConnectUnreadWatcher.unbind());
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            ConnectUnreadWatcher.unbind();
+            // Máy chỉ có phiên khách (ERP Connect) vẫn vẽ icon web đã gán cho các vị trí `connect.portal.*`.
+            if (authProvider.isCustomerSession) BrandSlotService.instance.refresh();
+          });
         }
         // Phiên khách kết thúc (đăng xuất / hết hạn): bỏ mọi màn đang chồng lên (hội thoại...) để về màn gốc.
         if (_hadCustomerSession && !authProvider.isCustomerSession) {

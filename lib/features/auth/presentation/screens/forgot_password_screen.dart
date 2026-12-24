@@ -253,6 +253,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         controller: _emailCtrl,
         label: 'login.form.email'.tr(),
         hint: 'login.form.email_hint'.tr(),
+        slot: MobileIconSlots.authFieldIdentifier,
         icon: LucideIcons.user,
         keyboardType: TextInputType.emailAddress,
         textInputAction: TextInputAction.send,

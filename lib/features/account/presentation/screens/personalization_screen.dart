@@ -5,6 +5,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/personalization.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Cá nhân hoá: mỗi người tự chọn cỡ chữ và font chữ. Đổi là áp dụng ngay toàn app; lưu trên thiết bị theo tài khoản.
 class PersonalizationScreen extends StatelessWidget {
@@ -114,7 +116,7 @@ class PersonalizationScreen extends StatelessWidget {
                 OutlinedButton.icon(
                   key: const Key('personal.reset'),
                   onPressed: s.isDefault ? null : controller.reset,
-                  icon: const Icon(LucideIcons.rotateCcw, size: 20),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.personalReset, LucideIcons.rotateCcw, size: 20),
                   label: Text('personal.reset'.tr()),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),

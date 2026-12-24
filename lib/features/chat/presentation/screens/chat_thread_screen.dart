@@ -51,6 +51,8 @@ import '../thread/chat_thread_look.dart';
 import '../../domain/voice_recorder_logic.dart';
 import '../../data/voice_recorder_device.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Dựng thêm nút trên thanh tiêu đề khung chat cho [conversation] (`kind`: `direct`, `group`, `company`, `work`).
 /// Trần cỡ chữ của tên / dòng phụ trên thanh đầu khung chat (chữ to của máy vẫn áp tới mức này).
@@ -1850,7 +1852,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               padding: EdgeInsets.zero,
               style: IconButton.styleFrom(minimumSize: const Size(40, 44), padding: EdgeInsets.zero),
               constraints: const BoxConstraints(minWidth: 200),
-              icon: Icon(LucideIcons.ellipsis, size: 24, color: barFg ?? WebPalette.neutral600),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.chatThreadMore, LucideIcons.ellipsis, size: 24, color: barFg ?? WebPalette.neutral600),
               onSelected: (v) async {
                 if (v == '_search') {
                   final hitId = await _backend.openSearch(context);
@@ -1872,25 +1874,25 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   PopupMenuItem(
                     key: const Key('chatToolsInfo'),
                     value: '_info',
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(LucideIcons.info), title: Text(_conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại')),
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(MobileIconSlots.chatThreadInfo, LucideIcons.info), title: Text(_conv.kind == 'group' ? 'Thông tin nhóm' : 'Thông tin hội thoại')),
                   ),
                 for (final a in allMenu)
                   PopupMenuItem(
                     key: Key('chatTools-${a.id}'),
                     value: a.id,
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(a.icon), title: Text(a.label)),
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(a.slot, a.icon), title: Text(a.label)),
                   ),
                 if (_backend.supportsSearch)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     key: Key('chatToolsSearch'),
                     value: '_search',
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(LucideIcons.search), title: Text('Tìm tin nhắn')),
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(MobileIconSlots.chatThreadSearch, LucideIcons.search), title: Text('Tìm tin nhắn')),
                   ),
                 if (_backend.supportsReminders)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     key: Key('chatToolsReminders'),
                     value: '_reminders',
-                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(LucideIcons.alarmClock), title: Text('Nhắc hẹn')),
+                    child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: BrandSlotIcon.lucide(MobileIconSlots.chatReminderList, LucideIcons.alarmClock), title: Text('Nhắc hẹn')),
                   ),
               ],
             ),
@@ -2027,7 +2029,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           child: Badge(
                             isLabelVisible: _unseenBelow,
                             smallSize: 9,
-                            child: const Icon(LucideIcons.arrowDown, size: 20, color: WebPalette.info500),
+                            child: BrandSlotIcon.lucide(MobileIconSlots.chatThreadJumpLatest, LucideIcons.arrowDown, size: 20, color: WebPalette.info500),
                           ),
                         ),
                       ),
@@ -2551,7 +2553,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
-          child: Icon(
+          child: BrandSlotIcon.lucide(MobileIconSlots.chatComposerVoice,
             cancel ? LucideIcons.trash2 : LucideIcons.mic,
             size: 22,
             color: recording ? Colors.white : WebPalette.neutral600,
@@ -2592,7 +2594,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             key: const Key('chatVoiceCancel'),
             onTap: () => unawaited(_cancelVoice()),
             borderRadius: BorderRadius.circular(16),
-            child: const Padding(padding: EdgeInsets.all(4), child: Icon(LucideIcons.trash2, size: 18, color: WebPalette.neutral500)),
+            child: Padding(padding: EdgeInsets.all(4), child: BrandSlotIcon.lucide(MobileIconSlots.chatComposerVoiceCancel, LucideIcons.trash2, size: 18, color: WebPalette.neutral500)),
           ),
         ],
       ),
@@ -2649,6 +2651,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ChatComposerBanner(
               color: WebPalette.neutral100,
               accent: WebPalette.info500,
+              slot: MobileIconSlots.chatMessageReply,
               icon: LucideIcons.reply,
               title: 'Trả lời ${chatSenderName(_replyTo!.senderId, people)}',
               snippet: chatReplySnippet(replyPreview!),
@@ -2670,6 +2673,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             ChatComposerBanner(
               color: WebPalette.primary50,
               accent: WebPalette.warning600Xd97706,
+              slot: MobileIconSlots.chatMessageEdit,
               icon: LucideIcons.pencil,
               title: 'Chỉnh sửa tin nhắn',
               snippet: _editingMessage!.body,
@@ -2701,7 +2705,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   IconButton(
                     icon: _isUploadingAttachments
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(LucideIcons.ellipsis, color: WebPalette.neutral600, size: 24),
+                        : BrandSlotIcon.lucide(MobileIconSlots.chatComposerMore, LucideIcons.ellipsis, color: WebPalette.neutral600, size: 24),
                     tooltip: 'Thêm',
                     visualDensity: VisualDensity.compact,
                     onPressed: _isUploadingAttachments ? null : _openComposerMenu,
@@ -2747,7 +2751,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             tooltip: _showEmoji ? 'Bàn phím' : 'Biểu tượng cảm xúc',
                             visualDensity: VisualDensity.compact,
                             onPressed: _toggleEmoji,
-                            icon: Icon(
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.chatComposerEmoji,
                               _showEmoji ? LucideIcons.keyboard : LucideIcons.smile,
                               size: 21,
                               color: _showEmoji ? WebPalette.info500 : WebPalette.neutral500,
@@ -2777,7 +2781,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                       color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
                     ),
                     child: IconButton(
-                      icon: Icon(hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.chatComposerSend, hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
                       onPressed: _sendMessage,
                     ),
                   ),
@@ -2810,9 +2814,9 @@ class _MessageMoreButton extends StatelessWidget {
       child: InkResponse(
         onTap: onTap,
         radius: 18,
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Icon(LucideIcons.ellipsis, size: 18, color: WebPalette.neutral400),
+          child: BrandSlotIcon.lucide(MobileIconSlots.chatMessageMore, LucideIcons.ellipsis, size: 18, color: WebPalette.neutral400),
         ),
       ),
     );

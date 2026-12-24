@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_draft_store.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_draft_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -241,9 +242,16 @@ Future<void> _openMenu(WidgetTester tester, String text) async {
 }
 
 /// Nút "⋯" của ô soạn tin (bỏ nút "⋯" ở thanh đầu khung chat).
+/// Icon Lucide của nút: `Icon` hoặc icon dự phòng của `BrandSlotIcon` (vị trí icon web chưa gán).
+IconData? _buttonIcon(Widget icon) => switch (icon) {
+  Icon(:final icon) => icon,
+  BrandSlotIcon(fallback: Icon(:final icon)) => icon,
+  _ => null,
+};
+
 Finder composerMoreButton() => find.byElementPredicate((e) {
   final w = e.widget;
-  return w is IconButton && w.icon is Icon && (w.icon as Icon).icon == LucideIcons.ellipsis && e.findAncestorWidgetOfExactType<AppBar>() == null;
+  return w is IconButton && _buttonIcon(w.icon) == LucideIcons.ellipsis && e.findAncestorWidgetOfExactType<AppBar>() == null;
 });
 
 void main() {

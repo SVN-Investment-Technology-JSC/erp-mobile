@@ -26,6 +26,7 @@ import 'connect_case_banner.dart';
 import 'connect_inbox_detail_sheet.dart';
 import 'connect_staff_actions.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Mở khung chat với khách phía NHÂN VIÊN (dùng chung cho tab "Khách hàng" và danh sách chat Nội bộ): cùng màn chat với chat nội bộ qua
 /// [ConnectChatThreadBackend]; đầu khung có dải trạng thái + Nhận / Xong, nút gọi thoại/video và "Thông tin khách".
@@ -116,6 +117,7 @@ Future<void> openConnectStaffThread(
           ChatThreadMenuAction(
             id: 'info',
             label: 'connect.inbox.info.title'.tr(),
+            slot: MobileIconSlots.connectActionInfo,
             icon: LucideIcons.info,
             run: (ctx) async {
               await openInfo(ctx);
@@ -125,6 +127,7 @@ Future<void> openConnectStaffThread(
           ChatThreadMenuAction(
             id: 'staffActions',
             label: 'connect.actions.title'.tr(),
+            slot: MobileIconSlots.connectActionMenu,
             icon: LucideIcons.userRoundCog,
             run: (ctx) async {
               await showConnectStaffActionsSheet(

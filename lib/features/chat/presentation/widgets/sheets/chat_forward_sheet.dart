@@ -9,6 +9,8 @@ import '../../providers/chat_provider.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// BottomSheet chuyển tiếp 1 tin nhắn sang tối đa 5 hội thoại khác (`POST /messages/:id/forward`).
 /// [forward] thực hiện việc chuyển tiếp (chat nội bộ gọi API chuyển tiếp, chat công việc gửi lại phần chữ).
@@ -217,7 +219,7 @@ class _ChatForwardSheetState extends State<_ChatForwardSheet> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(LucideIcons.forward, size: 18),
+                      : BrandSlotIcon.lucide(MobileIconSlots.chatMessageForward, LucideIcons.forward, size: 18),
                   label: Text(
                     _selectedIds.isEmpty ? 'Chọn hội thoại để chuyển tiếp' : 'Chuyển tiếp (${_selectedIds.length})',
                   ),

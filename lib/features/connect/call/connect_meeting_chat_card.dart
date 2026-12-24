@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../call/presentation/call_service.dart';
@@ -109,6 +111,12 @@ class _ConnectMeetingChatCardState extends State<ConnectMeetingChatCard> {
       'summary' => LucideIcons.fileText,
       _ => LucideIcons.video,
     };
+    final slot = switch (meta.card) {
+      'reminder' => MobileIconSlots.connectMeetingCardReminder,
+      'cancelled' => MobileIconSlots.connectMeetingCardCancelled,
+      'summary' => MobileIconSlots.connectMeetingCardSummary,
+      _ => MobileIconSlots.connectMeetingCardInvite,
+    };
     final cancelled = meta.card == 'cancelled';
     return Align(
       child: ConstrainedBox(
@@ -126,7 +134,7 @@ class _ConnectMeetingChatCardState extends State<ConnectMeetingChatCard> {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 15, color: cancelled ? ConnectCallColors.muted : ConnectCallColors.link),
+                  BrandSlotIcon.lucide(slot, icon, size: 15, color: cancelled ? ConnectCallColors.muted : ConnectCallColors.link),
                   const SizedBox(width: 6),
                   Expanded(child: Text(connectMeetingCardHeading(meta), style: TextStyle(fontSize: 12.5, color: cancelled ? ConnectCallColors.muted : ConnectCallColors.link, fontWeight: FontWeight.w600))),
                 ],

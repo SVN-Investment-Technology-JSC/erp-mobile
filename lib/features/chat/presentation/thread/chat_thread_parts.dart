@@ -21,6 +21,8 @@ import '../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'chat_mine_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Phần giao diện thuần của khung chat (không giữ state): tách khỏi `chat_thread_screen.dart` cho gọn file.
 
@@ -777,6 +779,7 @@ void showChatMessageActionSheet(
                   ],
                   if (showReply) ...[
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageReply,
                       icon: LucideIcons.reply,
                       title: 'Trả lời',
                       onTap: () {
@@ -788,6 +791,7 @@ void showChatMessageActionSheet(
                   ],
                   if (msg.sticker == null) ...[
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageCopy,
                       icon: LucideIcons.copy,
                       title: 'Sao chép',
                       onTap: () {
@@ -799,6 +803,7 @@ void showChatMessageActionSheet(
                   ],
                   if (showPin) ...[
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessagePin,
                       icon: isPinned ? LucideIcons.pin : LucideIcons.pin,
                       title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
                       onTap: () {
@@ -810,6 +815,7 @@ void showChatMessageActionSheet(
                   ],
                   if (showForward)
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageForward,
                       icon: LucideIcons.forward,
                       title: 'Chuyển tiếp',
                       onTap: () {
@@ -820,6 +826,7 @@ void showChatMessageActionSheet(
                   if (downloadLabel != null) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageDownload,
                       icon: LucideIcons.download,
                       title: downloadLabel,
                       onTap: () {
@@ -831,6 +838,7 @@ void showChatMessageActionSheet(
                   if (showForward && showShareAction(msg)) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageShare,
                       icon: LucideIcons.share,
                       title: 'Chia sẻ tệp',
                       onTap: () {
@@ -842,6 +850,7 @@ void showChatMessageActionSheet(
                   if (hasMessageReminder) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageRemind,
                       icon: LucideIcons.alarmClockPlus,
                       title: 'Nhắc về tin này',
                       onTap: () {
@@ -853,6 +862,7 @@ void showChatMessageActionSheet(
                   if (canEdit) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageEdit,
                       icon: LucideIcons.pencil,
                       title: 'Chỉnh sửa',
                       onTap: () {
@@ -864,6 +874,7 @@ void showChatMessageActionSheet(
                   if (isMe && showRemove) ...[
                     const Divider(height: 1, indent: 48),
                     _ActionMenuItem(
+                      slot: MobileIconSlots.chatMessageDelete,
                       icon: LucideIcons.trash2,
                       title: tombstoneOnRecall ? 'Xóa / Thu hồi' : 'Xóa tin nhắn',
                       color: Colors.redAccent,
@@ -909,6 +920,7 @@ void _showShareChoices(
             ),
             if (routes.contains(ChatShareRoute.forwardInApp))
               _ActionMenuItem(
+                slot: MobileIconSlots.chatMessageForward,
                 icon: LucideIcons.forward,
                 title: 'Chuyển tiếp cho người / nhóm khác',
                 onTap: () {
@@ -919,6 +931,7 @@ void _showShareChoices(
             if (routes.contains(ChatShareRoute.shareOut))
               for (final attachment in msg.attachments)
                 _ActionMenuItem(
+                  slot: MobileIconSlots.chatShareOut,
                   icon: LucideIcons.layoutGrid,
                   title: msg.attachments.length == 1
                       ? 'Chia sẻ ra ứng dụng khác'
@@ -971,9 +984,12 @@ class _ReactionOption extends StatelessWidget {
 }
 
 class _ActionMenuItem extends StatelessWidget {
-  const _ActionMenuItem({super.key, required this.icon, required this.title, required this.onTap, this.color, this.leading});
+  const _ActionMenuItem({super.key, required this.icon, required this.title, required this.onTap, this.color, this.leading, this.slot});
 
   final IconData icon;
+
+  /// Vị trí icon (MobileIconSlots) của mục; web gán icon thì vẽ icon web thay [icon].
+  final String? slot;
 
   /// Biểu tượng chữ (emoji) thay cho [icon].
   final String? leading;
@@ -994,7 +1010,7 @@ class _ActionMenuItem extends StatelessWidget {
             if (leading != null)
               SizedBox(width: 20, child: Text(leading!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)))
             else
-              Icon(icon, size: 20, color: itemColor),
+              BrandSlotIcon.lucide(slot, icon, size: 20, color: itemColor),
             const SizedBox(width: 14),
             Text(
               title,
@@ -1019,11 +1035,15 @@ class ChatComposerBanner extends StatelessWidget {
     required this.snippetColor,
     required this.onClose,
     this.leading,
+    this.slot,
   });
 
   final Color color;
   final Color accent;
   final IconData icon;
+
+  /// Vị trí icon (MobileIconSlots) của [icon].
+  final String? slot;
   final String title;
   final String snippet;
   final Color snippetColor;
@@ -1053,7 +1073,7 @@ class ChatComposerBanner extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, size: 14, color: accent),
+                    BrandSlotIcon.lucide(slot, icon, size: 14, color: accent),
                     const SizedBox(width: 4),
                     Text(
                       title,

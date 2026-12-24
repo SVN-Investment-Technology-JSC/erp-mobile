@@ -572,7 +572,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                             key: const Key('inviteCodeCopy'),
                             tooltip: 'connect.invite.qr.code_copy'.tr(),
                             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                            icon: Icon(LucideIcons.copy, size: 17, color: p.muted),
+                            icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyCode, LucideIcons.copy, size: 17, color: p.muted),
                             onPressed: () async {
                               await Clipboard.setData(ClipboardData(text: code));
                               if (mounted) _snack('connect.inbox.info.copied'.tr());
@@ -585,7 +585,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                       TextButton.icon(
                         key: const Key('inviteRotate'),
                         style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.danger),
-                        icon: _rotating ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.danger)) : const Icon(LucideIcons.refreshCw, size: 18),
+                        icon: _rotating ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.danger)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionRotateQr, LucideIcons.refreshCw, size: 18),
                         label: Text('connect.invite.qr.rotate'.tr()),
                         onPressed: _rotating ? null : _rotate,
                       ),
@@ -595,7 +595,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                       TextButton.icon(
                         key: const Key('inviteSendZaloOa'),
                         style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                        icon: _sending ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : const Icon(LucideIcons.send),
+                        icon: _sending ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionSendZalo, LucideIcons.send),
                         label: Text('connect.actions.send_zalo_oa'.tr(), textAlign: TextAlign.center),
                         onPressed: _sending ? null : _sendZalo,
                       ),
@@ -605,7 +605,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                       TextButton.icon(
                         key: const Key('inviteOpenChat'),
                         style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                        icon: const Icon(LucideIcons.messageCircle),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionMessage, LucideIcons.messageCircle),
                         label: Text('connect.invite.qr.open_chat'.tr()),
                         onPressed: widget.onOpenChat,
                       ),

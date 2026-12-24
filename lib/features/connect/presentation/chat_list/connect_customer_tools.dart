@@ -131,7 +131,7 @@ class _ConnectCustomerToolsButtonState extends State<ConnectCustomerToolsButton>
       position: PopupMenuPosition.under,
       color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral900, size: 20),
+      icon: BrandSlotIcon.lucide(MobileIconSlots.connectInboxTools, LucideIcons.ellipsis, color: WebPalette.neutral900, size: 20),
       onSelected: (v) => switch (v) {
         'directory' => unawaited(ConnectCustomerTools.directory(context, onChanged: changed)),
         'saved' => unawaited(openConnectStaffSavedMessages(context, onChanged: changed)),
@@ -142,10 +142,10 @@ class _ConnectCustomerToolsButtonState extends State<ConnectCustomerToolsButton>
       },
       itemBuilder: (_) => [
         item('directory', LucideIcons.bookUser, 'connect.customers.directory'.tr(), slot: MobileIconSlots.connectCustomers),
-        item('saved', LucideIcons.bookmark, 'Tin nhắn đã lưu'),
-        item('quickReplies', LucideIcons.zap, 'Mẫu trả lời nhanh'),
-        if (_workHub) item('links', LucideIcons.link2, 'connect.work.hub_title'.tr()),
-        if (_canPromote) item('promotions', LucideIcons.megaphone, 'Thông báo khuyến mãi'),
+        item('saved', LucideIcons.bookmark, 'Tin nhắn đã lưu', slot: MobileIconSlots.connectToolsSavedMessages),
+        item('quickReplies', LucideIcons.zap, 'Mẫu trả lời nhanh', slot: MobileIconSlots.connectToolsQuickReplies),
+        if (_workHub) item('links', LucideIcons.link2, 'connect.work.hub_title'.tr(), slot: MobileIconSlots.connectToolsWorkHub),
+        if (_canPromote) item('promotions', LucideIcons.megaphone, 'Thông báo khuyến mãi', slot: MobileIconSlots.connectToolsPromotions),
         if (_canConfigure) item('settings', LucideIcons.settings, 'connect.settings.title'.tr(), slot: MobileIconSlots.connectSettings),
       ],
     );

@@ -54,6 +54,55 @@ abstract final class MobileIconSlots {
   static const workspaceCustomers = 'mobile.workspace.customers';
   static const workspaceReports = 'mobile.workspace.reports';
 
+  static const accountLanguage = 'mobile.account.language';
+  static const accountPlan = 'mobile.account.plan';
+  static const accountSecurityPolicy = 'mobile.account.security-policy';
+  static const accountVersion = 'mobile.account.version';
+  static const appUpdateInstall = 'mobile.app-update.install';
+  static const appUpdateNotice = 'mobile.app-update.notice';
+  static const applicationsValue = 'mobile.applications.value';
+  static const calendarRefresh = 'mobile.calendar.refresh';
+  static const callAllowMedia = 'mobile.call.allow-media';
+  static const callAudioBluetooth = 'mobile.call.audio-bluetooth';
+  static const callAudioEarpiece = 'mobile.call.audio-earpiece';
+  static const callAudioOff = 'mobile.call.audio-off';
+  static const callAudioSpeaker = 'mobile.call.audio-speaker';
+  static const callAudioWired = 'mobile.call.audio-wired';
+  static const callHostMenu = 'mobile.call.host-menu';
+  static const callPushGuide = 'mobile.call.push-guide';
+  static const callPushGuideShow = 'mobile.call.push-guide-show';
+  static const callPushGuideTest = 'mobile.call.push-guide-test';
+  static const chatComposerCamera = 'mobile.chat.composer.camera';
+  static const chatComposerContactCard = 'mobile.chat.composer.contact-card';
+  static const chatComposerVoiceCancel = 'mobile.chat.composer.voice-cancel';
+  static const chatContactCardCall = 'mobile.chat.contact-card.call';
+  static const chatContactCardCopy = 'mobile.chat.contact-card.copy';
+  static const chatContactCardPhone = 'mobile.chat.contact-card.phone';
+  static const chatMessageShare = 'mobile.chat.message.share';
+  static const chatShareOut = 'mobile.chat.share-out';
+  static const commonCreateFab = 'mobile.common.create-fab';
+  static const connectBiometric = 'mobile.connect.biometric';
+  static const connectEntryHelp = 'mobile.connect.entry.help';
+  static const connectEntryPasteLink = 'mobile.connect.entry.paste-link';
+  static const connectPortalMore = 'mobile.connect.portal.more';
+  static const connectReminderDelete = 'mobile.connect.reminder.delete';
+  static const filePreviewDelete = 'mobile.file-preview.delete';
+  static const filePreviewOpenExternal = 'mobile.file-preview.open-external';
+  static const filePreviewPlay = 'mobile.file-preview.play';
+  static const filePreviewShare = 'mobile.file-preview.share';
+  static const filePreviewViewMode = 'mobile.file-preview.view-mode';
+  static const homeMenu = 'mobile.home.menu';
+  static const incomingShareMail = 'mobile.incoming-share.mail';
+  static const incomingShareSend = 'mobile.incoming-share.send';
+  static const modulePowerQuality = 'mobile.module.power-quality';
+  static const modulesViewGrid = 'mobile.modules.view-grid';
+  static const modulesViewList = 'mobile.modules.view-list';
+  static const personalReset = 'mobile.personal.reset';
+  static const tabletRefresh = 'mobile.tablet.refresh';
+  static const tabletSettings = 'mobile.tablet.settings';
+  static const usersOrgProfile = 'mobile.users.org-profile';
+  static const usersRowMenu = 'mobile.users.row-menu';
+
   // ---- ERP Connect (web: nhóm "ERP Connect", dùng chung web + mobile; danh sách chung với web/trợ lý) ----
   static const connectGroupCompany = 'connect.group.company';
   static const connectInboxMine = 'connect.inbox.mine';
@@ -190,6 +239,336 @@ abstract final class MobileIconSlots {
   static const sidebarWorkspaceProjects = 'sidebar.workspace.projects';
   static const sidebarWorkspaceTasks = 'sidebar.workspace.tasks';
 
+  // ---- Vị trí mới dùng chung web + mobile (đợt icon đầy đủ 24/12) ----
+  // Giao diện
+  static const appearanceHomeHero = 'appearance.home-hero';
+  // Ứng dụng phân hệ
+  static const applicationsPlanBadge = 'applications.plan-badge';
+  static const applicationsRequestActivation = 'applications.request-activation';
+  // Đăng nhập
+  static const authFieldIdentifier = 'auth.field.identifier';
+  static const authFieldPassword = 'auth.field.password';
+  static const authFieldTenant = 'auth.field.tenant';
+  static const authIntroCorrespondence = 'auth.intro.correspondence';
+  static const authIntroFinance = 'auth.intro.finance';
+  static const authIntroHrm = 'auth.intro.hrm';
+  static const authIntroInventory = 'auth.intro.inventory';
+  static const authIntroProject = 'auth.intro.project';
+  static const authIntroReport = 'auth.intro.report';
+  static const authIntroSales = 'auth.intro.sales';
+  static const authIntroStrength1 = 'auth.intro.strength-1';
+  static const authIntroStrength2 = 'auth.intro.strength-2';
+  static const authIntroStrength3 = 'auth.intro.strength-3';
+  static const authIntroWork = 'auth.intro.work';
+  // Lịch
+  static const calendarEventCreate = 'calendar.event.create';
+  static const calendarEventDelete = 'calendar.event.delete';
+  static const calendarEventEdit = 'calendar.event.edit';
+  static const calendarEventLocation = 'calendar.event.location';
+  static const calendarEventRecurrence = 'calendar.event.recurrence';
+  static const calendarEventRoom = 'calendar.event.room';
+  static const calendarEventTime = 'calendar.event.time';
+  static const calendarEventType = 'calendar.event.type';
+  static const calendarEventVisibility = 'calendar.event.visibility';
+  static const calendarFilterPeople = 'calendar.filter.people';
+  static const calendarFleetApproveSelected = 'calendar.fleet.approve-selected';
+  static const calendarFleetDispatchAddPeriod = 'calendar.fleet.dispatch-add-period';
+  static const calendarFleetDispatchCancel = 'calendar.fleet.dispatch-cancel';
+  static const calendarFleetDispatchCreate = 'calendar.fleet.dispatch-create';
+  static const calendarFleetDispatchEdit = 'calendar.fleet.dispatch-edit';
+  static const calendarFleetRequestApprove = 'calendar.fleet.request-approve';
+  static const calendarFleetRequestCancel = 'calendar.fleet.request-cancel';
+  static const calendarFleetRequestCreate = 'calendar.fleet.request-create';
+  static const calendarFleetRequestEdit = 'calendar.fleet.request-edit';
+  static const calendarFleetRequestNotify = 'calendar.fleet.request-notify';
+  static const calendarFleetRequestPassengers = 'calendar.fleet.request-passengers';
+  static const calendarFleetRequestProjects = 'calendar.fleet.request-projects';
+  static const calendarFleetRequests = 'calendar.fleet.requests';
+  static const calendarFleetVehicle = 'calendar.fleet.vehicle';
+  static const calendarFormDate = 'calendar.form.date';
+  static const calendarFormHelp = 'calendar.form.help';
+  static const calendarFormTime = 'calendar.form.time';
+  static const calendarRoomBook = 'calendar.room.book';
+  // Gọi / họp
+  static const callControlAddPeople = 'call.control.add-people';
+  static const callControlCamera = 'call.control.camera';
+  static const callControlChat = 'call.control.chat';
+  static const callControlEnd = 'call.control.end';
+  static const callControlLayout = 'call.control.layout';
+  static const callControlMic = 'call.control.mic';
+  static const callControlMinimize = 'call.control.minimize';
+  static const callControlPeople = 'call.control.people';
+  static const callControlRaiseHand = 'call.control.raise-hand';
+  static const callControlShareLink = 'call.control.share-link';
+  static const callControlSpeaker = 'call.control.speaker';
+  static const callControlSwitchCamera = 'call.control.switch-camera';
+  static const callEndedCallBack = 'call.ended.call-back';
+  static const callHistoryGroup = 'call.history.group';
+  static const callHistoryIncoming = 'call.history.incoming';
+  static const callHistoryMissed = 'call.history.missed';
+  static const callHistoryOutgoing = 'call.history.outgoing';
+  static const callHistoryVideo = 'call.history.video';
+  static const callIncomingAccept = 'call.incoming.accept';
+  static const callIncomingDecline = 'call.incoming.decline';
+  static const callIncomingPreview = 'call.incoming.preview';
+  static const callMediaVideo = 'call.media.video';
+  static const callMediaVoice = 'call.media.voice';
+  static const callMeetingCopyLink = 'call.meeting.copy-link';
+  static const callMeetingDetails = 'call.meeting.details';
+  static const callMeetingEntry = 'call.meeting.entry';
+  static const callMeetingGroupPerson = 'call.meeting.group-person';
+  static const callMeetingGroupPosition = 'call.meeting.group-position';
+  static const callMeetingGroupUnit = 'call.meeting.group-unit';
+  static const callMeetingGuestCopy = 'call.meeting.guest-copy';
+  static const callMeetingGuestHelp = 'call.meeting.guest-help';
+  static const callMeetingGuestInvite = 'call.meeting.guest-invite';
+  static const callMeetingInvite = 'call.meeting.invite';
+  static const callMeetingJoin = 'call.meeting.join';
+  static const callMeetingMenu = 'call.meeting.menu';
+  static const callMeetingParticipants = 'call.meeting.participants';
+  static const callMeetingRemoveGroup = 'call.meeting.remove-group';
+  static const callMeetingRevoke = 'call.meeting.revoke';
+  static const callMeetingSchedule = 'call.meeting.schedule';
+  static const callMeetingShareChat = 'call.meeting.share-chat';
+  static const callMiniOngoing = 'call.mini.ongoing';
+  static const callPeopleMenu = 'call.people.menu';
+  static const callPeopleMicStatus = 'call.people.mic-status';
+  static const callPeoplePin = 'call.people.pin';
+  static const callPeopleScreenShare = 'call.people.screen-share';
+  static const callPeopleSendInvite = 'call.people.send-invite';
+  static const callPrejoinJoin = 'call.prejoin.join';
+  static const callStartVideo = 'call.start.video';
+  static const callStartVoice = 'call.start.voice';
+  // Chat nội bộ
+  static const chatComposerEmoji = 'chat.composer.emoji';
+  static const chatComposerFile = 'chat.composer.file';
+  static const chatComposerImage = 'chat.composer.image';
+  static const chatComposerLocation = 'chat.composer.location';
+  static const chatComposerMore = 'chat.composer.more';
+  static const chatComposerSend = 'chat.composer.send';
+  static const chatComposerVoice = 'chat.composer.voice';
+  static const chatConversationAddToGroup = 'chat.conversation.add-to-group';
+  static const chatConversationAlias = 'chat.conversation.alias';
+  static const chatConversationClearHistory = 'chat.conversation.clear-history';
+  static const chatConversationDelete = 'chat.conversation.delete';
+  static const chatConversationHide = 'chat.conversation.hide';
+  static const chatConversationMarkRead = 'chat.conversation.mark-read';
+  static const chatConversationMute = 'chat.conversation.mute';
+  static const chatConversationMute1h = 'chat.conversation.mute-1h';
+  static const chatConversationMute4h = 'chat.conversation.mute-4h';
+  static const chatConversationMuteForever = 'chat.conversation.mute-forever';
+  static const chatConversationMuteUntilMorning = 'chat.conversation.mute-until-morning';
+  static const chatConversationPin = 'chat.conversation.pin';
+  static const chatGroupAddMember = 'chat.group.add-member';
+  static const chatGroupChangeAvatar = 'chat.group.change-avatar';
+  static const chatGroupCreate = 'chat.group.create';
+  static const chatGroupDissolve = 'chat.group.dissolve';
+  static const chatGroupInviteCopy = 'chat.group.invite-copy';
+  static const chatGroupInviteLink = 'chat.group.invite-link';
+  static const chatGroupInviteRenew = 'chat.group.invite-renew';
+  static const chatGroupLeave = 'chat.group.leave';
+  static const chatGroupManage = 'chat.group.manage';
+  static const chatGroupMemberMenu = 'chat.group.member-menu';
+  static const chatGroupMembers = 'chat.group.members';
+  static const chatGroupNoteCreate = 'chat.group.note-create';
+  static const chatGroupNoteMenu = 'chat.group.note-menu';
+  static const chatGroupNotePinned = 'chat.group.note-pinned';
+  static const chatGroupNotes = 'chat.group.notes';
+  static const chatGroupPollAddOption = 'chat.group.poll-add-option';
+  static const chatGroupPollCreate = 'chat.group.poll-create';
+  static const chatGroupPollMenu = 'chat.group.poll-menu';
+  static const chatGroupPolls = 'chat.group.polls';
+  static const chatGroupRemoveAvatar = 'chat.group.remove-avatar';
+  static const chatGroupRename = 'chat.group.rename';
+  static const chatGroupTransferOwner = 'chat.group.transfer-owner';
+  static const chatListMarkAllRead = 'chat.list.mark-all-read';
+  static const chatListSearch = 'chat.list.search';
+  static const chatListSettings = 'chat.list.settings';
+  static const chatListStartDirect = 'chat.list.start-direct';
+  static const chatLocationDirections = 'chat.location.directions';
+  static const chatLocationMarker = 'chat.location.marker';
+  static const chatLocationOpenMap = 'chat.location.open-map';
+  static const chatLocationStop = 'chat.location.stop';
+  static const chatLocationTrail = 'chat.location.trail';
+  static const chatMediaFiles = 'chat.media.files';
+  static const chatMediaLinks = 'chat.media.links';
+  static const chatMediaOpenLink = 'chat.media.open-link';
+  static const chatMediaPhotos = 'chat.media.photos';
+  static const chatMediaSetGroupAvatar = 'chat.media.set-group-avatar';
+  static const chatMessageCopy = 'chat.message.copy';
+  static const chatMessageDelete = 'chat.message.delete';
+  static const chatMessageDownload = 'chat.message.download';
+  static const chatMessageEdit = 'chat.message.edit';
+  static const chatMessageForward = 'chat.message.forward';
+  static const chatMessageMore = 'chat.message.more';
+  static const chatMessagePin = 'chat.message.pin';
+  static const chatMessageRemind = 'chat.message.remind';
+  static const chatMessageReply = 'chat.message.reply';
+  static const chatMessageViewFile = 'chat.message.view-file';
+  static const chatMessageVoicePlay = 'chat.message.voice-play';
+  static const chatPinPinnedMessage = 'chat.pin.pinned-message';
+  static const chatPinUnpin = 'chat.pin.unpin';
+  static const chatReminderCreate = 'chat.reminder.create';
+  static const chatReminderDelete = 'chat.reminder.delete';
+  static const chatReminderEdit = 'chat.reminder.edit';
+  static const chatReminderList = 'chat.reminder.list';
+  static const chatReminderPickTime = 'chat.reminder.pick-time';
+  static const chatThreadInfo = 'chat.thread.info';
+  static const chatThreadJumpLatest = 'chat.thread.jump-latest';
+  static const chatThreadMore = 'chat.thread.more';
+  static const chatThreadSearch = 'chat.thread.search';
+  static const chatWorkAvatar = 'chat.work.avatar';
+  static const chatWorkOpenDetail = 'chat.work.open-detail';
+  static const chatWorkProject = 'chat.work.project';
+  static const chatWorkProjectChannel = 'chat.work.project-channel';
+  static const chatWorkTaskChannel = 'chat.work.task-channel';
+  // Bình luận
+  static const commentAttach = 'comment.attach';
+  static const commentAttachment = 'comment.attachment';
+  static const commentEdit = 'comment.edit';
+  static const commentSend = 'comment.send';
+  static const commentThread = 'comment.thread';
+  // ERP Connect
+  static const connectActionCallLink = 'connect.action.call-link';
+  static const connectActionCopyCode = 'connect.action.copy-code';
+  static const connectActionInfo = 'connect.action.info';
+  static const connectActionMenu = 'connect.action.menu';
+  static const connectActionMessage = 'connect.action.message';
+  static const connectActionResendInvite = 'connect.action.resend-invite';
+  static const connectActionRotateQr = 'connect.action.rotate-qr';
+  static const connectActionSendZalo = 'connect.action.send-zalo';
+  static const connectCardOther = 'connect.card.other';
+  static const connectConversationAlias = 'connect.conversation.alias';
+  static const connectConversationClearHistory = 'connect.conversation.clear-history';
+  static const connectConversationDelete = 'connect.conversation.delete';
+  static const connectConversationFiles = 'connect.conversation.files';
+  static const connectConversationHide = 'connect.conversation.hide';
+  static const connectConversationLinks = 'connect.conversation.links';
+  static const connectConversationMedia = 'connect.conversation.media';
+  static const connectConversationMute = 'connect.conversation.mute';
+  static const connectConversationPin = 'connect.conversation.pin';
+  static const connectGroupAddMember = 'connect.group.add-member';
+  static const connectGroupAvatarRemove = 'connect.group.avatar-remove';
+  static const connectGroupCalendar = 'connect.group.calendar';
+  static const connectGroupDissolve = 'connect.group.dissolve';
+  static const connectGroupEventBirthday = 'connect.group.event-birthday';
+  static const connectGroupEventMeetup = 'connect.group.event-meetup';
+  static const connectGroupEventOther = 'connect.group.event-other';
+  static const connectGroupEventParty = 'connect.group.event-party';
+  static const connectGroupEventTravel = 'connect.group.event-travel';
+  static const connectGroupInviteLink = 'connect.group.invite-link';
+  static const connectGroupInviteQr = 'connect.group.invite-qr';
+  static const connectGroupInviteRevoke = 'connect.group.invite-revoke';
+  static const connectGroupJoinRequests = 'connect.group.join-requests';
+  static const connectGroupLeave = 'connect.group.leave';
+  static const connectGroupManage = 'connect.group.manage';
+  static const connectGroupMemberTree = 'connect.group.member-tree';
+  static const connectGroupMembers = 'connect.group.members';
+  static const connectGroupNotes = 'connect.group.notes';
+  static const connectGroupPolls = 'connect.group.polls';
+  static const connectGroupRsvpMaybe = 'connect.group.rsvp-maybe';
+  static const connectGroupRsvpNo = 'connect.group.rsvp-no';
+  static const connectGroupRsvpYes = 'connect.group.rsvp-yes';
+  static const connectGroupSpamReport = 'connect.group.spam-report';
+  static const connectInboxGroupBadge = 'connect.inbox.group-badge';
+  static const connectInboxTools = 'connect.inbox.tools';
+  static const connectMeetingCardCancelled = 'connect.meeting.card-cancelled';
+  static const connectMeetingCardInvite = 'connect.meeting.card-invite';
+  static const connectMeetingCardReminder = 'connect.meeting.card-reminder';
+  static const connectMeetingCardSummary = 'connect.meeting.card-summary';
+  static const connectMeetingInviteColleagues = 'connect.meeting.invite-colleagues';
+  static const connectMeetingNow = 'connect.meeting.now';
+  static const connectMeetingOpen = 'connect.meeting.open';
+  static const connectMeetingSchedule = 'connect.meeting.schedule';
+  static const connectMemberDeputy = 'connect.member.deputy';
+  static const connectMemberDm = 'connect.member.dm';
+  static const connectMemberRemove = 'connect.member.remove';
+  static const connectMemberTransferOwner = 'connect.member.transfer-owner';
+  static const connectPortalEntryInviteCode = 'connect.portal.entry.invite-code';
+  static const connectPortalEntryPhone = 'connect.portal.entry.phone';
+  static const connectPortalNew = 'connect.portal.new';
+  static const connectPortalNotifyPrompt = 'connect.portal.notify-prompt';
+  static const connectPortalPersonalAcceptRequest = 'connect.portal.personal.accept-request';
+  static const connectPortalPersonalAddFriend = 'connect.portal.personal.add-friend';
+  static const connectPortalPersonalBefriend = 'connect.portal.personal.befriend';
+  static const connectPortalPersonalBlock = 'connect.portal.personal.block';
+  static const connectPortalPersonalCalendar = 'connect.portal.personal.calendar';
+  static const connectPortalPersonalCommentSend = 'connect.portal.personal.comment-send';
+  static const connectPortalPersonalCreate = 'connect.portal.personal.create';
+  static const connectPortalPersonalCreateGroup = 'connect.portal.personal.create-group';
+  static const connectPortalPersonalDeclineRequest = 'connect.portal.personal.decline-request';
+  static const connectPortalPersonalDiary = 'connect.portal.personal.diary';
+  static const connectPortalPersonalDiaryComment = 'connect.portal.personal.diary-comment';
+  static const connectPortalPersonalDiaryCompose = 'connect.portal.personal.diary-compose';
+  static const connectPortalPersonalDiaryLike = 'connect.portal.personal.diary-like';
+  static const connectPortalPersonalFriendQr = 'connect.portal.personal.friend-qr';
+  static const connectPortalPersonalFriends = 'connect.portal.personal.friends';
+  static const connectPortalPersonalJoinGroup = 'connect.portal.personal.join-group';
+  static const connectPortalPersonalShareLink = 'connect.portal.personal.share-link';
+  static const connectPortalPersonalUnfriend = 'connect.portal.personal.unfriend';
+  static const connectPortalPersonalVisibilityFriends = 'connect.portal.personal.visibility-friends';
+  static const connectPortalPersonalVisibilityPrivate = 'connect.portal.personal.visibility-private';
+  static const connectProfileBlock = 'connect.profile.block';
+  static const connectProfileCrmSuggestion = 'connect.profile.crm-suggestion';
+  static const connectProfileNoteAdd = 'connect.profile.note-add';
+  static const connectProfileNotes = 'connect.profile.notes';
+  static const connectProfilePhoneCopy = 'connect.profile.phone-copy';
+  static const connectProfilePhoneShow = 'connect.profile.phone-show';
+  static const connectProfileReachApp = 'connect.profile.reach-app';
+  static const connectProfileReachBrowser = 'connect.profile.reach-browser';
+  static const connectProfileReachPending = 'connect.profile.reach-pending';
+  static const connectProfileReachZalo = 'connect.profile.reach-zalo';
+  static const connectProfileShareCompany = 'connect.profile.share-company';
+  static const connectProfileSharePrivate = 'connect.profile.share-private';
+  static const connectProfileShareUnit = 'connect.profile.share-unit';
+  static const connectToolsPromotions = 'connect.tools.promotions';
+  static const connectToolsQuickReplies = 'connect.tools.quick-replies';
+  static const connectToolsQuickReplyAdd = 'connect.tools.quick-reply-add';
+  static const connectToolsQuickReplyDelete = 'connect.tools.quick-reply-delete';
+  static const connectToolsQuickReplyEdit = 'connect.tools.quick-reply-edit';
+  static const connectToolsSavedMessages = 'connect.tools.saved-messages';
+  static const connectToolsWorkHub = 'connect.tools.work-hub';
+  static const connectWorkOpenInErp = 'connect.work.open-in-erp';
+  // Xem tệp
+  static const filePreviewDownload = 'file.preview.download';
+  static const filePreviewZoomIn = 'file.preview.zoom-in';
+  static const filePreviewZoomOut = 'file.preview.zoom-out';
+  // Điều hướng
+  static const navReports = 'nav.reports';
+  // Thông báo
+  static const notificationApp = 'notification.app';
+  static const notificationCenterAllGroups = 'notification.center.all-groups';
+  static const notificationCenterGroupFilter = 'notification.center.group-filter';
+  static const notificationCenterSearch = 'notification.center.search';
+  static const notificationCenterSettings = 'notification.center.settings';
+  static const notificationCrm = 'notification.crm';
+  // Tổ chức
+  static const organizationAssignmentCreate = 'organization.assignment.create';
+  static const organizationAssignmentDelete = 'organization.assignment.delete';
+  static const organizationAssignmentEdit = 'organization.assignment.edit';
+  static const organizationTabAssignments = 'organization.tab.assignments';
+  static const organizationTabTrees = 'organization.tab.trees';
+  static const organizationTreeCreate = 'organization.tree.create';
+  static const organizationTreeDelete = 'organization.tree.delete';
+  static const organizationTreeEdit = 'organization.tree.edit';
+  static const organizationTreeOpen = 'organization.tree.open';
+  // Tài khoản
+  static const profileAccountType = 'profile.account-type';
+  static const profileAvatarRemove = 'profile.avatar-remove';
+  static const profileAvatarUpload = 'profile.avatar-upload';
+  static const profileChangePassword = 'profile.change-password';
+  static const profileFullName = 'profile.full-name';
+  static const profileLoginEmail = 'profile.login-email';
+  static const profileTenant = 'profile.tenant';
+  // Chia sẻ
+  static const shareLink = 'share.link';
+  // Người dùng
+  static const usersActionAssignRole = 'users.action.assign-role';
+  static const usersActionDelete = 'users.action.delete';
+  static const usersActionEdit = 'users.action.edit';
+  static const usersActionToggleActive = 'users.action.toggle-active';
+  static const usersCreate = 'users.create';
+
   /// Vị trí chỉ có trên mobile.
   static const Set<String> mobileOnly = {
     accountSupport,
@@ -234,6 +613,54 @@ abstract final class MobileIconSlots {
     socialWall,
     workspaceCustomers,
     workspaceReports,
+    accountLanguage,
+    accountPlan,
+    accountSecurityPolicy,
+    accountVersion,
+    appUpdateInstall,
+    appUpdateNotice,
+    applicationsValue,
+    calendarRefresh,
+    callAllowMedia,
+    callAudioBluetooth,
+    callAudioEarpiece,
+    callAudioOff,
+    callAudioSpeaker,
+    callAudioWired,
+    callHostMenu,
+    callPushGuide,
+    callPushGuideShow,
+    callPushGuideTest,
+    chatComposerCamera,
+    chatComposerContactCard,
+    chatComposerVoiceCancel,
+    chatContactCardCall,
+    chatContactCardCopy,
+    chatContactCardPhone,
+    chatMessageShare,
+    chatShareOut,
+    commonCreateFab,
+    connectBiometric,
+    connectEntryHelp,
+    connectEntryPasteLink,
+    connectPortalMore,
+    connectReminderDelete,
+    filePreviewDelete,
+    filePreviewOpenExternal,
+    filePreviewPlay,
+    filePreviewShare,
+    filePreviewViewMode,
+    homeMenu,
+    incomingShareMail,
+    incomingShareSend,
+    modulePowerQuality,
+    modulesViewGrid,
+    modulesViewList,
+    personalReset,
+    tabletRefresh,
+    tabletSettings,
+    usersOrgProfile,
+    usersRowMenu,
   };
 
   /// Vị trí web dùng chung với mobile.
@@ -368,6 +795,319 @@ abstract final class MobileIconSlots {
     sidebarWorkspaceMyWork,
     sidebarWorkspaceProjects,
     sidebarWorkspaceTasks,
+    appearanceHomeHero,
+    applicationsPlanBadge,
+    applicationsRequestActivation,
+    authFieldIdentifier,
+    authFieldPassword,
+    authFieldTenant,
+    authIntroCorrespondence,
+    authIntroFinance,
+    authIntroHrm,
+    authIntroInventory,
+    authIntroProject,
+    authIntroReport,
+    authIntroSales,
+    authIntroStrength1,
+    authIntroStrength2,
+    authIntroStrength3,
+    authIntroWork,
+    calendarEventCreate,
+    calendarEventDelete,
+    calendarEventEdit,
+    calendarEventLocation,
+    calendarEventRecurrence,
+    calendarEventRoom,
+    calendarEventTime,
+    calendarEventType,
+    calendarEventVisibility,
+    calendarFilterPeople,
+    calendarFleetApproveSelected,
+    calendarFleetDispatchAddPeriod,
+    calendarFleetDispatchCancel,
+    calendarFleetDispatchCreate,
+    calendarFleetDispatchEdit,
+    calendarFleetRequestApprove,
+    calendarFleetRequestCancel,
+    calendarFleetRequestCreate,
+    calendarFleetRequestEdit,
+    calendarFleetRequestNotify,
+    calendarFleetRequestPassengers,
+    calendarFleetRequestProjects,
+    calendarFleetRequests,
+    calendarFleetVehicle,
+    calendarFormDate,
+    calendarFormHelp,
+    calendarFormTime,
+    calendarRoomBook,
+    callControlAddPeople,
+    callControlCamera,
+    callControlChat,
+    callControlEnd,
+    callControlLayout,
+    callControlMic,
+    callControlMinimize,
+    callControlPeople,
+    callControlRaiseHand,
+    callControlShareLink,
+    callControlSpeaker,
+    callControlSwitchCamera,
+    callEndedCallBack,
+    callHistoryGroup,
+    callHistoryIncoming,
+    callHistoryMissed,
+    callHistoryOutgoing,
+    callHistoryVideo,
+    callIncomingAccept,
+    callIncomingDecline,
+    callIncomingPreview,
+    callMediaVideo,
+    callMediaVoice,
+    callMeetingCopyLink,
+    callMeetingDetails,
+    callMeetingEntry,
+    callMeetingGroupPerson,
+    callMeetingGroupPosition,
+    callMeetingGroupUnit,
+    callMeetingGuestCopy,
+    callMeetingGuestHelp,
+    callMeetingGuestInvite,
+    callMeetingInvite,
+    callMeetingJoin,
+    callMeetingMenu,
+    callMeetingParticipants,
+    callMeetingRemoveGroup,
+    callMeetingRevoke,
+    callMeetingSchedule,
+    callMeetingShareChat,
+    callMiniOngoing,
+    callPeopleMenu,
+    callPeopleMicStatus,
+    callPeoplePin,
+    callPeopleScreenShare,
+    callPeopleSendInvite,
+    callPrejoinJoin,
+    callStartVideo,
+    callStartVoice,
+    chatComposerEmoji,
+    chatComposerFile,
+    chatComposerImage,
+    chatComposerLocation,
+    chatComposerMore,
+    chatComposerSend,
+    chatComposerVoice,
+    chatConversationAddToGroup,
+    chatConversationAlias,
+    chatConversationClearHistory,
+    chatConversationDelete,
+    chatConversationHide,
+    chatConversationMarkRead,
+    chatConversationMute,
+    chatConversationMute1h,
+    chatConversationMute4h,
+    chatConversationMuteForever,
+    chatConversationMuteUntilMorning,
+    chatConversationPin,
+    chatGroupAddMember,
+    chatGroupChangeAvatar,
+    chatGroupCreate,
+    chatGroupDissolve,
+    chatGroupInviteCopy,
+    chatGroupInviteLink,
+    chatGroupInviteRenew,
+    chatGroupLeave,
+    chatGroupManage,
+    chatGroupMemberMenu,
+    chatGroupMembers,
+    chatGroupNoteCreate,
+    chatGroupNoteMenu,
+    chatGroupNotePinned,
+    chatGroupNotes,
+    chatGroupPollAddOption,
+    chatGroupPollCreate,
+    chatGroupPollMenu,
+    chatGroupPolls,
+    chatGroupRemoveAvatar,
+    chatGroupRename,
+    chatGroupTransferOwner,
+    chatListMarkAllRead,
+    chatListSearch,
+    chatListSettings,
+    chatListStartDirect,
+    chatLocationDirections,
+    chatLocationMarker,
+    chatLocationOpenMap,
+    chatLocationStop,
+    chatLocationTrail,
+    chatMediaFiles,
+    chatMediaLinks,
+    chatMediaOpenLink,
+    chatMediaPhotos,
+    chatMediaSetGroupAvatar,
+    chatMessageCopy,
+    chatMessageDelete,
+    chatMessageDownload,
+    chatMessageEdit,
+    chatMessageForward,
+    chatMessageMore,
+    chatMessagePin,
+    chatMessageRemind,
+    chatMessageReply,
+    chatMessageViewFile,
+    chatMessageVoicePlay,
+    chatPinPinnedMessage,
+    chatPinUnpin,
+    chatReminderCreate,
+    chatReminderDelete,
+    chatReminderEdit,
+    chatReminderList,
+    chatReminderPickTime,
+    chatThreadInfo,
+    chatThreadJumpLatest,
+    chatThreadMore,
+    chatThreadSearch,
+    chatWorkAvatar,
+    chatWorkOpenDetail,
+    chatWorkProject,
+    chatWorkProjectChannel,
+    chatWorkTaskChannel,
+    commentAttach,
+    commentAttachment,
+    commentEdit,
+    commentSend,
+    commentThread,
+    connectActionCallLink,
+    connectActionCopyCode,
+    connectActionInfo,
+    connectActionMenu,
+    connectActionMessage,
+    connectActionResendInvite,
+    connectActionRotateQr,
+    connectActionSendZalo,
+    connectCardOther,
+    connectConversationAlias,
+    connectConversationClearHistory,
+    connectConversationDelete,
+    connectConversationFiles,
+    connectConversationHide,
+    connectConversationLinks,
+    connectConversationMedia,
+    connectConversationMute,
+    connectConversationPin,
+    connectGroupAddMember,
+    connectGroupAvatarRemove,
+    connectGroupCalendar,
+    connectGroupDissolve,
+    connectGroupEventBirthday,
+    connectGroupEventMeetup,
+    connectGroupEventOther,
+    connectGroupEventParty,
+    connectGroupEventTravel,
+    connectGroupInviteLink,
+    connectGroupInviteQr,
+    connectGroupInviteRevoke,
+    connectGroupJoinRequests,
+    connectGroupLeave,
+    connectGroupManage,
+    connectGroupMemberTree,
+    connectGroupMembers,
+    connectGroupNotes,
+    connectGroupPolls,
+    connectGroupRsvpMaybe,
+    connectGroupRsvpNo,
+    connectGroupRsvpYes,
+    connectGroupSpamReport,
+    connectInboxGroupBadge,
+    connectInboxTools,
+    connectMeetingCardCancelled,
+    connectMeetingCardInvite,
+    connectMeetingCardReminder,
+    connectMeetingCardSummary,
+    connectMeetingInviteColleagues,
+    connectMeetingNow,
+    connectMeetingOpen,
+    connectMeetingSchedule,
+    connectMemberDeputy,
+    connectMemberDm,
+    connectMemberRemove,
+    connectMemberTransferOwner,
+    connectPortalEntryInviteCode,
+    connectPortalEntryPhone,
+    connectPortalNew,
+    connectPortalNotifyPrompt,
+    connectPortalPersonalAcceptRequest,
+    connectPortalPersonalAddFriend,
+    connectPortalPersonalBefriend,
+    connectPortalPersonalBlock,
+    connectPortalPersonalCalendar,
+    connectPortalPersonalCommentSend,
+    connectPortalPersonalCreate,
+    connectPortalPersonalCreateGroup,
+    connectPortalPersonalDeclineRequest,
+    connectPortalPersonalDiary,
+    connectPortalPersonalDiaryComment,
+    connectPortalPersonalDiaryCompose,
+    connectPortalPersonalDiaryLike,
+    connectPortalPersonalFriendQr,
+    connectPortalPersonalFriends,
+    connectPortalPersonalJoinGroup,
+    connectPortalPersonalShareLink,
+    connectPortalPersonalUnfriend,
+    connectPortalPersonalVisibilityFriends,
+    connectPortalPersonalVisibilityPrivate,
+    connectProfileBlock,
+    connectProfileCrmSuggestion,
+    connectProfileNoteAdd,
+    connectProfileNotes,
+    connectProfilePhoneCopy,
+    connectProfilePhoneShow,
+    connectProfileReachApp,
+    connectProfileReachBrowser,
+    connectProfileReachPending,
+    connectProfileReachZalo,
+    connectProfileShareCompany,
+    connectProfileSharePrivate,
+    connectProfileShareUnit,
+    connectToolsPromotions,
+    connectToolsQuickReplies,
+    connectToolsQuickReplyAdd,
+    connectToolsQuickReplyDelete,
+    connectToolsQuickReplyEdit,
+    connectToolsSavedMessages,
+    connectToolsWorkHub,
+    connectWorkOpenInErp,
+    filePreviewDownload,
+    filePreviewZoomIn,
+    filePreviewZoomOut,
+    navReports,
+    notificationApp,
+    notificationCenterAllGroups,
+    notificationCenterGroupFilter,
+    notificationCenterSearch,
+    notificationCenterSettings,
+    notificationCrm,
+    organizationAssignmentCreate,
+    organizationAssignmentDelete,
+    organizationAssignmentEdit,
+    organizationTabAssignments,
+    organizationTabTrees,
+    organizationTreeCreate,
+    organizationTreeDelete,
+    organizationTreeEdit,
+    organizationTreeOpen,
+    profileAccountType,
+    profileAvatarRemove,
+    profileAvatarUpload,
+    profileChangePassword,
+    profileFullName,
+    profileLoginEmail,
+    profileTenant,
+    shareLink,
+    usersActionAssignRole,
+    usersActionDelete,
+    usersActionEdit,
+    usersActionToggleActive,
+    usersCreate,
   };
 
   static const Set<String> all = {...mobileOnly, ...shared};
@@ -395,5 +1135,6 @@ abstract final class MobileIconSlots {
     'report': moduleReport,
     'mail': moduleMail,
     'correspondence': moduleCorrespondence,
+    'power-quality': modulePowerQuality,
   };
 }

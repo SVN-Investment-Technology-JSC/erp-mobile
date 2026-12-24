@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../core/lifecycle/polling_controller.dart';
 import '../../call/domain/call_controller.dart';
@@ -163,6 +165,7 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
                 children: [
                   _RoomButton(
                     key: const Key('connectMeetingMic'),
+                    slot: MobileIconSlots.callControlMic,
                     icon: c.micOn ? LucideIcons.mic : LucideIcons.micOff,
                     label: c.micOn ? 'Tắt micro' : 'Bật micro',
                     off: !c.micOn,
@@ -170,6 +173,7 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
                   ),
                   _RoomButton(
                     key: const Key('connectMeetingCamera'),
+                    slot: MobileIconSlots.callControlCamera,
                     icon: c.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
                     label: c.cameraOn ? 'Tắt camera' : 'Bật camera',
                     off: !c.cameraOn,
@@ -177,6 +181,7 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
                   ),
                   _RoomButton(
                     key: const Key('connectMeetingChat'),
+                    slot: MobileIconSlots.callControlChat,
                     icon: LucideIcons.messageSquare,
                     label: 'Trò chuyện',
                     badge: c.unreadChat,
@@ -184,6 +189,7 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
                   ),
                   _RoomButton(
                     key: const Key('connectMeetingHand'),
+                    slot: MobileIconSlots.callControlRaiseHand,
                     icon: LucideIcons.hand,
                     label: _myHandUp ? 'Hạ tay' : 'Giơ tay',
                     active: _myHandUp,
@@ -191,6 +197,7 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
                   ),
                   _RoomButton(
                     key: const Key('connectMeetingLeave'),
+                    slot: MobileIconSlots.callControlEnd,
                     icon: LucideIcons.square,
                     label: 'Rời phòng họp',
                     danger: true,
@@ -211,7 +218,9 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
 }
 
 class _RoomButton extends StatelessWidget {
-  const _RoomButton({super.key, required this.icon, required this.label, this.onTap, this.off = false, this.active = false, this.danger = false, this.badge = 0});
+  const _RoomButton({super.key, required this.icon, required this.label, this.onTap, this.off = false, this.active = false, this.danger = false, this.badge = 0, this.slot});
+
+  final String? slot;
 
   final IconData icon;
   final String label;
@@ -225,7 +234,7 @@ class _RoomButton extends StatelessWidget {
   Widget build(BuildContext context) {
     // Đang bật: viên tròn nền màu nhấn của công ty, biểu tượng màu tương phản (như tab đang chọn).
     final color = danger ? ConnectCallColors.red : (active ? ConnectCallColors.onPrimary : (off ? ConnectCallColors.muted : ConnectCallColors.text));
-    final glyph = Icon(icon, color: color, size: 24);
+    final glyph = BrandSlotIcon.lucide(slot, icon, color: color, size: 24);
     final icon0 = active ? Container(width: 44, height: 44, decoration: const BoxDecoration(color: ConnectCallColors.primary, shape: BoxShape.circle), alignment: Alignment.center, child: glyph) : glyph;
     return Tooltip(
       message: label,

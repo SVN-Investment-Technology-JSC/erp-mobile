@@ -10,6 +10,8 @@ import '../../../domain/chat_group_logic.dart';
 import '../../providers/chat_provider.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Màn "Quản lý nhóm" (trưởng/phó nhóm): quyền của thành viên, phê duyệt thành viên mới, link tham gia nhóm; trưởng nhóm thêm
 /// chuyển quyền trưởng nhóm và giải tán nhóm.
@@ -260,7 +262,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
                     ),
                     IconButton(
                       key: const Key('manageLinkCopy'),
-                      icon: const Icon(LucideIcons.copy, size: 19),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupInviteCopy, LucideIcons.copy, size: 19),
                       tooltip: 'Sao chép link',
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: _link));
@@ -272,7 +274,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
               ),
               ListTile(
                 dense: true,
-                leading: const Icon(LucideIcons.refreshCw, size: 20),
+                leading: BrandSlotIcon.lucide(MobileIconSlots.chatGroupInviteRenew, LucideIcons.refreshCw, size: 20),
                 title: const Text('Tạo link mới', style: TextStyle(fontSize: 14)),
                 onTap: _busy ? null : () => _apply(() => _service.createInvite(widget.conversationId), done: 'Đã tạo link mới'),
               ),
@@ -283,7 +285,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
             _card([
               ListTile(
                 key: const Key('manageTransfer'),
-                leading: const Icon(LucideIcons.arrowLeftRight, color: WebPalette.neutral700),
+                leading: BrandSlotIcon.lucide(MobileIconSlots.chatGroupTransferOwner, LucideIcons.arrowLeftRight, color: WebPalette.neutral700),
                 title: const Text('Chuyển quyền trưởng nhóm', style: TextStyle(fontSize: 14.5)),
                 trailing: const Icon(LucideIcons.chevronRight, color: WebPalette.neutral400),
                 onTap: _busy ? null : _transfer,
@@ -292,7 +294,7 @@ class _GroupManageScreenState extends State<GroupManageScreen> {
               if (!widget.companyWide)
                 ListTile(
                   key: const Key('manageDissolve'),
-                  leading: const Icon(LucideIcons.userX, color: Colors.redAccent),
+                  leading: BrandSlotIcon.lucide(MobileIconSlots.chatGroupDissolve, LucideIcons.userX, color: Colors.redAccent),
                   title: const Text('Giải tán nhóm', style: TextStyle(fontSize: 14.5, color: Colors.redAccent)),
                   onTap: _busy ? null : _dissolve,
                 ),

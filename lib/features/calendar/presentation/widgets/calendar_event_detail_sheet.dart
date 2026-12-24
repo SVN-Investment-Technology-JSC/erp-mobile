@@ -4,6 +4,8 @@ import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 class CalendarEventDetailSheet extends StatefulWidget {
   final CalendarEvent event;
@@ -203,13 +205,13 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                   ),
                   if (widget.canEdit || _event.canEdit)
                     IconButton(
-                      icon: const Icon(LucideIcons.pencil, size: 20, color: WebPalette.info500),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.calendarEventEdit, LucideIcons.pencil, size: 20, color: WebPalette.info500),
                       tooltip: 'Chỉnh sửa',
                       onPressed: _submitting ? null : widget.onEdit,
                     ),
                   if (widget.canDelete || _event.canDelete)
                     IconButton(
-                      icon: const Icon(LucideIcons.trash2, size: 20, color: WebPalette.danger500),
+                      icon: BrandSlotIcon.lucide(MobileIconSlots.calendarEventDelete, LucideIcons.trash2, size: 20, color: WebPalette.danger500),
                       tooltip: 'Xoá',
                       onPressed: _submitting ? null : _confirmDelete,
                     ),
@@ -222,20 +224,21 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                 controller: scrollCtrl,
                 padding: const EdgeInsets.all(16),
                 children: [
-                  _infoRow(LucideIcons.clock, 'Thời gian', _formatDateRange()),
+                  _infoRow(LucideIcons.clock, 'Thời gian', _formatDateRange(), slot: MobileIconSlots.calendarEventTime),
                   if (_event.eventTypeName != null && _event.eventTypeName!.isNotEmpty)
-                    _infoRow(LucideIcons.tag, 'Loại lịch', _event.eventTypeName!),
+                    _infoRow(LucideIcons.tag, 'Loại lịch', _event.eventTypeName!, slot: MobileIconSlots.calendarEventType),
                   if (_event.roomName != null && _event.roomName!.isNotEmpty)
-                    _infoRow(LucideIcons.doorOpen, 'Phòng họp', _event.roomName!),
+                    _infoRow(LucideIcons.doorOpen, 'Phòng họp', _event.roomName!, slot: MobileIconSlots.calendarEventRoom),
                   if (_event.location != null && _event.location!.isNotEmpty)
-                    _infoRow(LucideIcons.mapPin, 'Địa điểm', _event.location!),
+                    _infoRow(LucideIcons.mapPin, 'Địa điểm', _event.location!, slot: MobileIconSlots.calendarEventLocation),
                   if (_event.recurrence.isRecurring)
-                    _infoRow(LucideIcons.repeat, 'Lặp lại', _event.recurrence.summaryVietnamese),
+                    _infoRow(LucideIcons.repeat, 'Lặp lại', _event.recurrence.summaryVietnamese, slot: MobileIconSlots.calendarEventRecurrence),
                   if (_event.isPrivate || _event.isAnonymous)
                     _infoRow(
                       LucideIcons.lock,
                       'Hiển thị',
                       [if (_event.isPrivate) 'Riêng tư', if (_event.isAnonymous) 'Ẩn danh'].join(' • '),
+                      slot: MobileIconSlots.calendarEventVisibility,
                     ),
                   if (_event.description != null && _event.description!.trim().isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -279,13 +282,13 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
     );
   }
 
-  Widget _infoRow(IconData icon, String label, String value) {
+  Widget _infoRow(IconData icon, String label, String value, {String? slot}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: WebPalette.neutral500),
+          BrandSlotIcon.lucide(slot, icon, size: 18, color: WebPalette.neutral500),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
