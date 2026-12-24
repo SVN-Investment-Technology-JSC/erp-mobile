@@ -65,7 +65,7 @@ abstract class ChatThreadBackend {
   /// Có "Nhắc về tin này" trong menu tin nhắn.
   bool get hasMessageReminder => true;
 
-  // ---- Điểm tiêm phụ thuộc cho nguồn KHÔNG thuộc ERP (kênh khách SVN Connect). Mặc định giữ nguyên hành vi chat nội bộ.
+  // ---- Điểm tiêm phụ thuộc cho nguồn KHÔNG thuộc ERP (kênh khách ERP Connect). Mặc định giữ nguyên hành vi chat nội bộ.
 
   /// Dùng danh bạ nhân viên của ERP (`ChatProvider.people`, biệt danh, hiện diện). Nguồn kênh khách đặt `false`:
   /// khung chat không gọi API ERP nào để tải danh bạ/biệt danh.
@@ -226,7 +226,7 @@ abstract class ChatThreadBackend {
   /// Khoá ô soạn tin kèm lý do (vd. "Nhóm đã giải tán"); null là gửi được bình thường.
   String? get composerLockedReason => null;
 
-  // ---- Thao tác tin mở rộng (kênh khách SVN Connect, mẫu màn 12). Mặc định TẮT: chat nội bộ / công việc giữ nguyên hành vi và menu cũ.
+  // ---- Thao tác tin mở rộng (kênh khách ERP Connect, mẫu màn 12). Mặc định TẮT: chat nội bộ / công việc giữ nguyên hành vi và menu cũ.
 
   /// Bật menu nhấn giữ theo mẫu màn 12 (nền tối; Trả lời · Lưu tin nhắn · Ghim · Chuyển tiếp · Đánh dấu chưa đọc · Xoá với tôi ·
   /// Thu hồi với mọi người). Khi bật, các hàm dưới đây được dùng.

@@ -49,7 +49,7 @@ Future<List<({String name, List<int> bytes})>> _defaultPicker({required bool ima
   return out;
 }
 
-/// Nguồn thứ ba của `ChatThreadBackend` (cạnh chat nội bộ và chat công việc): hội thoại kênh khách SVN Connect, NGANG BẰNG chat nội bộ:
+/// Nguồn thứ ba của `ChatThreadBackend` (cạnh chat nội bộ và chat công việc): hội thoại kênh khách ERP Connect, NGANG BẰNG chat nội bộ:
 /// trả lời, sửa/thu hồi, cảm xúc, ghim tin, chuyển tiếp (chỉ trong kênh khách), @nhắc, tệp/ảnh, nhãn dán, vị trí, nhắc hẹn, tìm tin,
 /// đã nhận/đã xem, đang gõ, cuộn tải thêm, quản lý nhóm theo vai trò. Dùng chung cho hai phía: KHÁCH (`selfId` = mã người tham gia của
 /// khách trong doanh nghiệp) và NHÂN VIÊN trong tab "Khách hàng" (`selfId` = mã nhân viên). Không gọi API ERP nào: mọi thứ qua

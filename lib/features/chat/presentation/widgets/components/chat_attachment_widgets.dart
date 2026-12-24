@@ -443,7 +443,7 @@ class _ChatConversationAvatarState extends State<ChatConversationAvatar> {
       );
     }
 
-    // Kênh khách (SVN Connect): chữ viết tắt trên nền tĩnh, không tải ảnh đại diện nào từ ERP.
+    // Kênh khách (ERP Connect): chữ viết tắt trên nền tĩnh, không tải ảnh đại diện nào từ ERP.
     if (conv.kind == 'connect') {
       return Container(
         width: widget.size,

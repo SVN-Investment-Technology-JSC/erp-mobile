@@ -24,7 +24,7 @@ import io.flutter.plugin.common.MethodChannel
  * Activity dừng mà không còn cuộc gọi, hoặc khi Dart báo hết cuộc gọi (`releaseLockScreen`).
  * Kênh `ep_call/native`: quyền thông báo toàn màn hình (Android 14+) và tối ưu pin, để hướng dẫn người dùng bật.
  *
- * Kế thừa `FlutterFragmentActivity` (không phải `FlutterActivity`) vì `local_auth` (Face ID / vân tay của tài khoản khách SVN Connect)
+ * Kế thừa `FlutterFragmentActivity` (không phải `FlutterActivity`) vì `local_auth` (Face ID / vân tay của tài khoản khách ERP Connect)
  * cần `FragmentActivity` để hiện hộp `BiometricPrompt`.
  */
 class MainActivity : FlutterFragmentActivity() {

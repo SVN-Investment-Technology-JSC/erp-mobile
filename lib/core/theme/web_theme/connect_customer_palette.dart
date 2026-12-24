@@ -1,6 +1,6 @@
 import 'dart:ui' show Color;
 
-/// Bảng màu CỐ ĐỊNH của phía KHÁCH SVN Connect, đúng mẫu `erp_chat_mockup.html` (web: `CONNECT_CUSTOMER_THEME` trong
+/// Bảng màu CỐ ĐỊNH của phía KHÁCH ERP Connect, đúng mẫu `erp_chat_mockup.html` (web: `CONNECT_CUSTOMER_THEME` trong
 /// `packages/contracts/connect/src/lib/connect-portal.ts`). Khác màu ERP của nhân viên: KHÔNG đi theo cấu hình giao diện của công ty
 /// (khách làm việc với nhiều doanh nghiệp, mỗi nơi một màu), nên để trong thư mục theme (codemod màu web bỏ qua) và dùng `Color` thường.
 abstract final class ConnectCustomerPalette {

@@ -23,7 +23,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Màn đăng nhập DUY NHẤT của app, giao diện giống trang `/login` của web và theo cùng cấu hình giao diện đăng nhập của nền tảng
 /// (Super admin chỉnh ở `/platform/login-theme`). Một ô "Email hoặc số điện thoại": email -> nhân viên như cũ; số điện thoại -> khách
-/// (SVN Connect) đăng nhập TÀI KHOẢN khách dùng chung (`account/login`, một tài khoản cho mọi doanh nghiệp) rồi vào vỏ khách. Khách lần đầu
+/// (ERP Connect) đăng nhập TÀI KHOẢN khách dùng chung (`account/login`, một tài khoản cho mọi doanh nghiệp) rồi vào vỏ khách. Khách lần đầu
 /// (chưa có tài khoản) vào bằng QR / link / mã mời.
 class LoginScreen extends StatefulWidget {
   final String initialPortal; // retained for backwards compatibility

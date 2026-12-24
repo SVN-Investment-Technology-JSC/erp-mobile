@@ -1,6 +1,6 @@
 import 'connect_models.dart';
 
-/// THAO TÁC TIN NHẮN của SVN Connect trên mobile (mẫu màn 12 "Nhấn giữ tin nhắn", màn 3 ô tìm, màn 4/7 ô soạn), khớp hợp đồng web
+/// THAO TÁC TIN NHẮN của ERP Connect trên mobile (mẫu màn 12 "Nhấn giữ tin nhắn", màn 3 ô tìm, màn 4/7 ô soạn), khớp hợp đồng web
 /// `packages/contracts/connect/src/lib/connect-message-actions.ts`: lưu tin, đánh dấu chưa đọc từ một tin, xoá với tôi, thu hồi có hạn,
 /// mẫu trả lời nhanh "/" của nhân viên, tìm tin trên mọi hội thoại. Hai phía dùng CÙNG đường dẫn (khách `/api/connect/v1/chat/...`,
 /// nhân viên `/api/platform/v1/connect/chat/...`).

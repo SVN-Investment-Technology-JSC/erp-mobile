@@ -60,7 +60,7 @@ class CallService with WidgetsBindingObserver {
 
   static const String _prefsKey = 'ep_call_prefs_v1';
 
-  /// Tuỳ chọn "Đổ chuông khi có cuộc gọi đến" (Cài đặt › Cuộc gọi & họp online của khách SVN Connect): trả false thì cuộc gọi đến lúc
+  /// Tuỳ chọn "Đổ chuông khi có cuộc gọi đến" (Cài đặt › Cuộc gọi & họp online của khách ERP Connect): trả false thì cuộc gọi đến lúc
   /// app đang mở chỉ hiện màn gọi, không phát chuông/rung. Null = luôn đổ chuông.
   static bool Function()? ringInAppAllowed;
 
@@ -148,7 +148,7 @@ class CallService with WidgetsBindingObserver {
     attach(loggedIn: loggedIn, userId: userId, tenant: tenant, navigatorKey: navigatorKey, chat: chat);
   }
 
-  /// Gắn với phiên KHÁCH (SVN Connect) của doanh nghiệp đang mở; [binding] null = không còn phiên khách. Cùng khoá thì không làm gì.
+  /// Gắn với phiên KHÁCH (ERP Connect) của doanh nghiệp đang mở; [binding] null = không còn phiên khách. Cùng khoá thì không làm gì.
   /// Không gắn khi đang có phiên nhân viên.
   void attachCustomer(CallBinding? binding, {required GlobalKey<NavigatorState> navigatorKey}) {
     _navigatorKey = navigatorKey;
@@ -746,7 +746,7 @@ class CallService with WidgetsBindingObserver {
     return c.phase == CallPhase.preview;
   }
 
-  /// KHÁCH SVN Connect vào phòng họp của cuộc họp [meetingId] gắn hội thoại (mẫu màn 14): mở màn xem trước mic/camera (theo thiết bị mặc định
+  /// KHÁCH ERP Connect vào phòng họp của cuộc họp [meetingId] gắn hội thoại (mẫu màn 14): mở màn xem trước mic/camera (theo thiết bị mặc định
   /// trong Cài đặt của khách), rồi vào phòng qua `POST calls/meetings/:id/join` (phòng chưa có nhân viên: "Đang chờ nhân viên vào phòng…").
   Future<bool> openConnectMeeting(String meetingId, String title, {bool? micOn, bool? cameraOn}) async {
     final c = controller.value;

@@ -22,7 +22,7 @@ class ChatMenuExtraItem {
   final Key? widgetKey;
 }
 
-/// Các mục của menu nhấn giữ theo mẫu màn 12 (kênh khách SVN Connect). Mục nào có hàm (khác null) thì hiện.
+/// Các mục của menu nhấn giữ theo mẫu màn 12 (kênh khách ERP Connect). Mục nào có hàm (khác null) thì hiện.
 class ChatExtendedMenuItems {
   const ChatExtendedMenuItems({
     this.onReact,

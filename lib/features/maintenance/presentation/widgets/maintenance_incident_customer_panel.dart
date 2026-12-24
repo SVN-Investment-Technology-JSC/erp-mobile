@@ -5,7 +5,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/maintenance_occurrence.dart';
 
-/// Phần "Khách hàng & SLA" của chi tiết phiếu sự cố (web `IncidentCustomerPanel`): sự cố tạo từ chat SVN Connect hoặc có SLA — hạn phản hồi /
+/// Phần "Khách hàng & SLA" của chi tiết phiếu sự cố (web `IncidentCustomerPanel`): sự cố tạo từ chat ERP Connect hoặc có SLA — hạn phản hồi /
 /// xử lý ("SLA còn 3h12"), check-in hiện trường (người được giao bấm "Check-in hiện trường"; máy chủ kiểm đúng người), kết quả nghiệm thu của
 /// khách, nút "Mở chat phiếu với khách". Phiếu không có gì trong số đó thì ẩn.
 class MaintenanceIncidentCustomerPanel extends StatefulWidget {

@@ -1,6 +1,6 @@
 import '../data/api/connect_http.dart';
 
-/// SVN Connect ↔ CRM trên mobile (phần M4 của đợt "Connect theo mẫu khách hàng" 23/12), cùng hợp đồng với web W4
+/// ERP Connect ↔ CRM trên mobile (phần M4 của đợt "Connect theo mẫu khách hàng" 23/12), cùng hợp đồng với web W4
 /// (`contracts-connect/connect-crm.ts`, `connect-erp-card.ts`, `contracts-integration/crm-connect-portal.ts`):
 /// thẻ nghiệp vụ ERP trong chat (mẫu màn 4, 7), tab "Đơn hàng" của khách (màn 25–27), "Hồ sơ ERP" và bảng điều khiển đa đơn của nhân viên
 /// (màn 7, 28), thông báo chương trình khuyến mãi. Mọi DTO đọc chịu được trường thiếu (máy chủ cũ/mới), không ném.

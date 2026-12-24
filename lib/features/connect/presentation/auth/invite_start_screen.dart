@@ -256,7 +256,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     final preview = _preview;
     if (_loading) {
       return const ConnectAccountScaffold(
-        title: 'SVN Connect',
+        title: 'ERP Connect',
         center: true,
         child: Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator(color: ConnectCustomerTheme.primary))),
       );
@@ -278,7 +278,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
   }
 
   Widget _invalidView() => ConnectAccountScaffold(
-    title: 'SVN Connect',
+    title: 'ERP Connect',
     onBack: () => Navigator.of(context).maybePop(),
     center: true,
     child: Column(
@@ -318,7 +318,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     final inviter = [(p.inviterName ?? '').trim(), (p.inviterTitle ?? '').trim()].where((s) => s.isNotEmpty).join(' · ');
     final crm = (p.crmCustomerLabel ?? '').trim();
     return ConnectAccountScaffold(
-      title: 'SVN Connect',
+      title: 'ERP Connect',
       onBack: () => Navigator.of(context).maybePop(),
       center: true,
       child: Column(

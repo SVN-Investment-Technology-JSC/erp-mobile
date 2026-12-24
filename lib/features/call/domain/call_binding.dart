@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'call_api.dart';
 import 'call_telemetry.dart';
 
-/// Phiên mà `CallService` gắn vào: NHÂN VIÊN (socket + REST ERP, như trước) hoặc KHÁCH (SVN Connect: thẻ doanh nghiệp,
+/// Phiên mà `CallService` gắn vào: NHÂN VIÊN (socket + REST ERP, như trước) hoặc KHÁCH (ERP Connect: thẻ doanh nghiệp,
 /// `/api/connect/v1/calls`, socket kênh khách). Phần chuông, CallKit, thông báo toàn màn hình, màn cuộc gọi, LiveKit dùng chung.
 abstract class CallBinding {
   /// Khoá phiên: đổi khoá thì `CallService` dựng lại bộ điều khiển.

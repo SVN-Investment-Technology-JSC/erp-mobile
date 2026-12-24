@@ -55,7 +55,7 @@ class CallApiClient implements CallApi, CallTelemetrySink {
   /// Thẻ vào phòng trả kèm khi gọi khách (`{ok, call, token}`): dùng ngay ở [token] thay vì xin lại.
   static final Map<String, CallTokenResponse> _inviteTokens = {};
 
-  /// NHÂN VIÊN gọi KHÁCH (SVN Connect): REST `POST /calls/connect {conversationId, media}` -> `{ok, call, token}` | lỗi nghiệp vụ.
+  /// NHÂN VIÊN gọi KHÁCH (ERP Connect): REST `POST /calls/connect {conversationId, media}` -> `{ok, call, token}` | lỗi nghiệp vụ.
   Future<CallAck> _inviteConnect(String conversationId, CallMedia media) async {
     try {
       final res = await _dio.post(

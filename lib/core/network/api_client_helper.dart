@@ -58,7 +58,7 @@ class ApiClientHelper {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          // Phiên KHÁCH (SVN Connect) tuyệt đối không gọi API ERP: mọi Dio cấu hình qua đây là API ERP, chặn từ gốc
+          // Phiên KHÁCH (ERP Connect) tuyệt đối không gọi API ERP: mọi Dio cấu hình qua đây là API ERP, chặn từ gốc
           // (kênh khách có máy khách HTTP riêng, không đi qua đây).
           if (AuthProvider.instance?.isCustomerSession == true) {
             blockedForCustomer.add(options.path);

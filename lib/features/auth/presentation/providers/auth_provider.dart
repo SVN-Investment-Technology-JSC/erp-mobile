@@ -31,7 +31,7 @@ class AuthProvider extends ChangeNotifier {
   static AuthProvider? instance;
 
   bool _isLoggedIn = false;
-  // Phiên KHÁCH (SVN Connect): "ví phiên" các thẻ theo doanh nghiệp + doanh nghiệp đang mở + (tuỳ chọn) danh tính đã xác minh số.
+  // Phiên KHÁCH (ERP Connect): "ví phiên" các thẻ theo doanh nghiệp + doanh nghiệp đang mở + (tuỳ chọn) danh tính đã xác minh số.
   List<CustomerSession> _wallet = [];
   String? _activeTenant;
   CustomerIdentity? _verifiedIdentity;

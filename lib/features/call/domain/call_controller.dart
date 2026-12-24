@@ -201,7 +201,7 @@ class CallTimings {
   /// Vào họp khi socket chưa nối: thử lại tối đa chừng này.
   final Duration meetingConnectWait;
 
-  /// Phòng họp của khách SVN Connect chưa có nhân viên (`not_started`): thử lại sau chừng này (web: 5 giây).
+  /// Phòng họp của khách ERP Connect chưa có nhân viên (`not_started`): thử lại sau chừng này (web: 5 giây).
   final Duration meetingWaitRetry;
 
   /// Nhận cuộc gọi qua REST mà mạng chập chờn: thử lại tối đa chừng này rồi báo "Không kết nối được".
@@ -964,7 +964,7 @@ class CallController extends ChangeNotifier {
     var ack = await _api.joinMeeting(code);
     while (!_disposed && !_joinCancelled && !ack.ok) {
       if (ack.error == 'not_started') {
-        // Phòng họp của khách SVN Connect chưa có nhân viên: chờ ("Đang chờ nhân viên vào phòng…") rồi thử lại tới khi vào được / người dùng rời.
+        // Phòng họp của khách ERP Connect chưa có nhân viên: chờ ("Đang chờ nhân viên vào phòng…") rồi thử lại tới khi vào được / người dùng rời.
         if (!_waitingForHost) {
           _waitingForHost = true;
           _emit();
@@ -990,7 +990,7 @@ class CallController extends ChangeNotifier {
     return ack;
   }
 
-  /// Đang chờ nhân viên mở phòng họp (khách SVN Connect vào trước giờ / trước nhân viên).
+  /// Đang chờ nhân viên mở phòng họp (khách ERP Connect vào trước giờ / trước nhân viên).
   bool get waitingForHost => _waitingForHost;
   bool _waitingForHost = false;
   bool _joinCancelled = false;
@@ -1476,7 +1476,7 @@ class CallController extends ChangeNotifier {
     return true;
   }
 
-  /// "👥 Thêm người" của cuộc gọi SVN Connect: mời nhân viên [userIds] và/hoặc khách của hội thoại [customerIds] (cuộc thành cuộc nhóm).
+  /// "👥 Thêm người" của cuộc gọi ERP Connect: mời nhân viên [userIds] và/hoặc khách của hội thoại [customerIds] (cuộc thành cuộc nhóm).
   Future<bool> addConnectPeople({List<String> userIds = const [], List<String> customerIds = const []}) async {
     final call = _call;
     if (call == null || (userIds.isEmpty && customerIds.isEmpty)) return false;

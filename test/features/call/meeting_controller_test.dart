@@ -282,7 +282,7 @@ void main() {
     CallLaunchInbox.listenMeeting(null);
   });
 
-  group('khách SVN Connect vào phòng họp trước nhân viên (đợt 23/12, mẫu màn 14)', () {
+  group('khách ERP Connect vào phòng họp trước nhân viên (đợt 23/12, mẫu màn 14)', () {
     CallController fastController() => CallController(
           me: me,
           api: api,

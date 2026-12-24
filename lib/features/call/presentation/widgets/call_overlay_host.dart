@@ -34,7 +34,7 @@ class _CallOverlayHostState extends State<CallOverlayHost> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    // Phiên KHÁCH (SVN Connect): gắn cuộc gọi theo doanh nghiệp đang mở (đổi doanh nghiệp thì gắn lại).
+    // Phiên KHÁCH (ERP Connect): gắn cuộc gọi theo doanh nghiệp đang mở (đổi doanh nghiệp thì gắn lại).
     final customer = auth.isCustomerSession ? auth.customerSession : null;
     final key = customer != null
         ? 'customer|${customer.tenantCode}|${customer.accountId}|${auth.customerWallet.length}'
@@ -97,7 +97,7 @@ class _IncomingCallCard extends StatelessWidget {
     final caller = controller.nameOf(call.initiatorId);
     final video = call.media == CallMedia.video;
     final others = call.participants.where((p) => p.userId.toLowerCase() != controller.me.toLowerCase()).length;
-    // Cuộc gọi NHÓM với khách SVN Connect (đợt 23/12): "Mời bạn vào cuộc gọi nhóm thoại · <doanh nghiệp>" như web.
+    // Cuộc gọi NHÓM với khách ERP Connect (đợt 23/12): "Mời bạn vào cuộc gọi nhóm thoại · <doanh nghiệp>" như web.
     final connect = call.connect;
     final connectGroup = connect?.group == true;
     final business = connect?.businessName ?? '';

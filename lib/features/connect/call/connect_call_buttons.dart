@@ -13,7 +13,7 @@ import 'connect_staff_goi_hop.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Nút gọi thoại / gọi video ở đầu khung chat SVN Connect: hội thoại riêng 1-1, và (đợt 23/12) hội thoại NHÓM khi công ty bật gọi nhóm — gọi nhóm
+/// Nút gọi thoại / gọi video ở đầu khung chat ERP Connect: hội thoại riêng 1-1, và (đợt 23/12) hội thoại NHÓM khi công ty bật gọi nhóm — gọi nhóm
 /// đổ chuông mọi khách đang hoạt động + nhân viên thành viên (máy chủ quyết, trong trần `groupCallMax`).
 /// Ẩn khi máy chủ tắt gọi (`calls/config.enabled = false`) hoặc chưa có phiên cuộc gọi; khoá khi đang trong cuộc khác.
 class ConnectCallButtons extends StatelessWidget {

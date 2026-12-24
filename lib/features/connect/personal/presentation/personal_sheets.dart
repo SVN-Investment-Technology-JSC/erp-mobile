@@ -108,7 +108,7 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
                 child: OutlinedButton.icon(
                   key: const Key('friendInviteShare'),
                   style: p.secondary(),
-                  onPressed: () => SharePlus.instance.share(ShareParams(text: url, subject: 'Kết bạn trên SVN Connect')),
+                  onPressed: () => SharePlus.instance.share(ShareParams(text: url, subject: 'Kết bạn trên ERP Connect')),
                   icon: const Icon(LucideIcons.share2),
                   label: const Text('Chia sẻ Zalo / Messenger / SMS'),
                 ),

@@ -35,7 +35,7 @@ enum NotificationTargetKind {
   /// Màn Kho NAS hỏi máy chủ (kiểm quyền) rồi vào đúng thư mục chia sẻ, thư mục, tệp.
   sharedNas,
 
-  /// Khách hàng (SVN Connect, `/customers?conversation=<id>&view=customers|invite|settings`): id = hội thoại, view = màn.
+  /// Khách hàng (ERP Connect, `/customers?conversation=<id>&view=customers|invite|settings`): id = hội thoại, view = màn.
   connectCustomers,
 
   /// Mail (`/mail?account=<hộp thư>&uid=<thư>`, `core.mail.received`): mở ứng dụng Mail.
@@ -221,7 +221,7 @@ class NotificationTargetResolver {
       (RegExp(r'^/maintenance/occurrences/([^/]+)$'), (id) => '/modules/maintenance#history/$id'),
       (RegExp(r'^/inventory/materials/([^/]+)$'), (id) => '/modules/inventory#stock/$id'),
       (RegExp(r'^/chat/([^/]+)$'), (id) => '/dashboard#chat/$id'),
-      // Kênh khách (SVN Connect): chuông "được phân công / được giao trao đổi / khách mới vào" lưu `/connect/<hội thoại>`.
+      // Kênh khách (ERP Connect): chuông "được phân công / được giao trao đổi / khách mới vào" lưu `/connect/<hội thoại>`.
       (RegExp(r'^/connect/([^/]+)$'), (id) => '/customers?conversation=$id'),
     ];
     for (final (pattern, route) in routes) {
@@ -350,7 +350,7 @@ class NotificationTargetResolver {
       return const NotificationTarget(NotificationTargetKind.workChatHub);
     }
 
-    // Khách hàng (SVN Connect): `/customers?conversation=` (thông báo chuông, `/connect/<id>` đã đổi ở trên) hoặc `?view=` (điểm vào tìm nhanh).
+    // Khách hàng (ERP Connect): `/customers?conversation=` (thông báo chuông, `/connect/<id>` đã đổi ở trên) hoặc `?view=` (điểm vào tìm nhanh).
     // Xét TRƯỚC chat nội bộ: chuông kênh khách mang `module=chat` và `targetId` = mã hội thoại khách, xét sau thì mở nhầm chat nội bộ.
     for (final candidate in [webLink, rawDeepLink]) {
       if (RegExp(r'^/customers/?(?:[?#]|$)').hasMatch(candidate)) {

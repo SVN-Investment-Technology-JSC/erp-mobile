@@ -66,7 +66,7 @@ class LoginThemeService extends ChangeNotifier {
   }
 
   Future<void> _refresh() async {
-    // Phiên khách (SVN Connect) không gọi API ERP.
+    // Phiên khách (ERP Connect) không gọi API ERP.
     if (AuthProvider.instance?.isCustomerSession == true) return;
     final body = await (fetcher ?? _fetch)();
     _fetchedAt = DateTime.now();

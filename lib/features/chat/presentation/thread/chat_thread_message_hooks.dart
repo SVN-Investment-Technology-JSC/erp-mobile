@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../data/models/chat_models.dart';
 
-/// Một mục thêm vào menu nhấn giữ / "⋯" của tin (vd. "⚡ Biến thành…" của kênh khách SVN Connect, mẫu màn 15).
+/// Một mục thêm vào menu nhấn giữ / "⋯" của tin (vd. "⚡ Biến thành…" của kênh khách ERP Connect, mẫu màn 15).
 class ChatMessageExtraAction {
   const ChatMessageExtraAction({required this.title, required this.onTap, this.leading, this.icon, this.key});
 

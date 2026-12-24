@@ -24,7 +24,7 @@ class ChatSharedMediaScreen extends StatefulWidget {
   /// Thẻ mở đầu: 0 Ảnh/Video, 1 File, 2 Link.
   final int initialTab;
 
-  /// Nguồn khác chat nội bộ (chat khách SVN Connect): nạp trang, xin URL xem/tải tệp và tên người gửi qua API của nguồn đó.
+  /// Nguồn khác chat nội bộ (chat khách ERP Connect): nạp trang, xin URL xem/tải tệp và tên người gửi qua API của nguồn đó.
   final ChatSharedPageLoader? pageLoader;
   final ChatAttachmentUrlLoader? urlLoader;
   final ChatAttachmentUrlLoader? downloadUrlLoader;

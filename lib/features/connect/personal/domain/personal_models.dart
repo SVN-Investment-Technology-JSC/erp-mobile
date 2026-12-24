@@ -1,4 +1,4 @@
-/// Mô hình dữ liệu VÙNG CÁ NHÂN ("Cá nhân") của SVN Connect trên app.
+/// Mô hình dữ liệu VÙNG CÁ NHÂN ("Cá nhân") của ERP Connect trên app.
 ///
 /// Vùng cá nhân sống ở MỘT tenant hệ thống ẩn (`tenantCode = 'ca-nhan'`), tách biệt hoàn toàn với dữ liệu doanh nghiệp.
 /// App lấy thẻ cá nhân (`cx1`) bằng thẻ TÀI KHOẢN rồi dùng cho mọi route `personal/*` và `chat/*` dưới vùng này.

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Màu riêng của một khung chat (vd. cổng khách SVN Connect theo mẫu: thanh tiêu đề xanh chữ trắng, tin người khác nền #f1f5f9 không viền).
+/// Màu riêng của một khung chat (vd. cổng khách ERP Connect theo mẫu: thanh tiêu đề xanh chữ trắng, tin người khác nền #f1f5f9 không viền).
 /// Null ở mọi trường = giữ màu mặc định của chat nội bộ. Tin của MÌNH vẫn theo `Theme.colorScheme.primary` (xem `ChatMine`).
 @immutable
 class ChatThreadLook {

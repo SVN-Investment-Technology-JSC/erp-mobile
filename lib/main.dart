@@ -80,9 +80,9 @@ Future<void> main() async {
   ChatThreadScreen.headerActionsHook = callHeaderActions;
   // Thẻ cuộc gọi trong khung chat và dòng xem trước ở danh sách hội thoại.
   installCallChatHooks();
-  // Gọi thoại/video giữa KHÁCH và nhân viên (SVN Connect): phiên cuộc gọi của khách (nút gọi ở khung chat khách có sẵn trong CustomerShell).
+  // Gọi thoại/video giữa KHÁCH và nhân viên (ERP Connect): phiên cuộc gọi của khách (nút gọi ở khung chat khách có sẵn trong CustomerShell).
   CallService.customerBindingFactory = ConnectCallBinding.forActive;
-  // SVN Connect phía khách (gộp 23/12): nối các ô cắm vỏ khách (M1) với nội dung M3/M4/M7 và gắn bản thật M0 (tài khoản, sinh trắc học).
+  // ERP Connect phía khách (gộp 23/12): nối các ô cắm vỏ khách (M1) với nội dung M3/M4/M7 và gắn bản thật M0 (tài khoản, sinh trắc học).
   installConnectCustomerIntegration();
   // Cầu nối Apple Watch cục bộ (chỉ hoạt động ở bản Debug).
   DevWatchBridge.instance.init();
@@ -206,7 +206,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             // Tin chưa đọc của khách (Connect) vào bong bóng chat ngay cả khi chưa mở màn Chat.
             ConnectUnreadWatcher.bind(authProvider);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
-            // Chia sẻ tệp vào app chỉ dành cho tài khoản nhân viên (phiên khách SVN Connect không có chat nội bộ).
+            // Chia sẻ tệp vào app chỉ dành cho tài khoản nhân viên (phiên khách ERP Connect không có chat nội bộ).
             IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: !authProvider.isCustomerSession);
           });
         } else {

@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../data/models/chat_models.dart';
 
-/// Chỗ cắm TUỲ CHỌN của một nguồn chat (`ChatThreadBackend`) cho THẺ NGHIỆP VỤ trong khung chat dùng chung (kênh khách SVN Connect, mẫu màn 4, 7):
+/// Chỗ cắm TUỲ CHỌN của một nguồn chat (`ChatThreadBackend`) cho THẺ NGHIỆP VỤ trong khung chat dùng chung (kênh khách ERP Connect, mẫu màn 4, 7):
 /// - vẽ tin dạng thẻ (`ChatMessage.erpCard`) thay cho bong bóng chữ;
 /// - ô soạn: gợi ý riêng ("Nhắn tin, gõ # để gắn đơn…") và bảng chọn "#" (gõ `#` hoặc bấm nút `#`) để gửi thẻ vào hội thoại.
 /// Nguồn chat nội bộ/công việc không cài nên giữ nguyên hành vi cũ. Khung chat chỉ dùng khi `backend is ChatThreadCardHooks`.

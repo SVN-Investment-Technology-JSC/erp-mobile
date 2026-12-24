@@ -12,7 +12,7 @@ const String kCallStateEvent = 'call.state';
 /// Tên sự kiện client → máy chủ, mỗi sự kiện có ack trả [CallAck].
 const String kCallInviteEvent = 'call.invite';
 
-/// Tiền tố mã hội thoại khi NHÂN VIÊN gọi KHÁCH (hội thoại SVN Connect, không phải chat nội bộ): `connect:<id hội thoại Connect>`.
+/// Tiền tố mã hội thoại khi NHÂN VIÊN gọi KHÁCH (hội thoại ERP Connect, không phải chat nội bộ): `connect:<id hội thoại Connect>`.
 const String kConnectCallPrefix = 'connect:';
 const String kCallAcceptEvent = 'call.accept';
 const String kCallDeclineEvent = 'call.decline';
@@ -91,13 +91,13 @@ class CallState {
     this.connectGuests = const [],
   });
 
-  /// Người ngoài trong phòng họp (khách vào bằng link, khách hàng SVN Connect): id → tên tự đặt. Rỗng với cuộc gọi thường.
+  /// Người ngoài trong phòng họp (khách vào bằng link, khách hàng ERP Connect): id → tên tự đặt. Rỗng với cuộc gọi thường.
   final Map<String, String> guests;
 
-  /// Khách hàng SVN Connect đang/đã ở trong phòng họp này (mẫu màn 14; mỗi id cũng có tên trong [guests]).
+  /// Khách hàng ERP Connect đang/đã ở trong phòng họp này (mẫu màn 14; mỗi id cũng có tên trong [guests]).
   final List<String> connectGuests;
 
-  /// Cuộc gọi giữa KHÁCH và NHÂN VIÊN (SVN Connect, khối `connect` của máy chủ); `null` với cuộc gọi nội bộ.
+  /// Cuộc gọi giữa KHÁCH và NHÂN VIÊN (ERP Connect, khối `connect` của máy chủ); `null` với cuộc gọi nội bộ.
   final CallConnectInfo? connect;
 
   bool get isConnect => connect != null;

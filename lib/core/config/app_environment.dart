@@ -12,7 +12,7 @@ class AppEnvironment {
   static const String productionBaseUrl = 'https://erp.svndts.com';
   static const String stagingBaseUrl = productionBaseUrl;
 
-  /// Cổng khách hàng SVN Connect (subdomain riêng, cookie tách hẳn khỏi ERP). Chủ dự án chốt 16/12/2026.
+  /// Cổng khách hàng ERP Connect (subdomain riêng, cookie tách hẳn khỏi ERP). Chủ dự án chốt 16/12/2026.
   static const String connectPortalProductionUrl = 'https://connect.svndts.com';
   static const String _connectUrlRaw = String.fromEnvironment('CONNECT_BASE_URL', defaultValue: '');
   /// Liên kết cửa hàng ứng dụng đưa vào tin mời khách (đổi bằng `--dart-define=APP_STORE_URL=...`, `PLAY_STORE_URL=...`).

@@ -16,7 +16,7 @@ import 'call_models.dart';
 const String kCallPushIncomingType = 'call.incoming';
 const String kCallPushCancelledType = 'call.cancelled';
 
-/// Cuộc gọi của NHÂN VIÊN tới KHÁCH (SVN Connect, app khách): cùng các khoá, thêm `tenantCode`, `businessName`.
+/// Cuộc gọi của NHÂN VIÊN tới KHÁCH (ERP Connect, app khách): cùng các khoá, thêm `tenantCode`, `businessName`.
 const String kConnectCallPushIncomingType = 'connect.call.incoming';
 const String kConnectCallPushCancelledType = 'connect.call.cancelled';
 
@@ -71,7 +71,7 @@ class CallPushIncoming {
     this.conversationTitle = '',
   });
 
-  /// Cuộc gọi NHÓM của SVN Connect (`group: true` ở gói `connect.call.incoming`, đợt 23/12): hội thoại nhóm hoặc được thêm vào cuộc đang gọi.
+  /// Cuộc gọi NHÓM của ERP Connect (`group: true` ở gói `connect.call.incoming`, đợt 23/12): hội thoại nhóm hoặc được thêm vào cuộc đang gọi.
   final bool connectGroup;
 
   /// Tên hội thoại nhóm Connect (màn đổ chuông: `<người gọi> mời bạn vào cuộc gọi nhóm <tên>`).

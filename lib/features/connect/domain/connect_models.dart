@@ -1,4 +1,4 @@
-/// Mô hình dữ liệu kênh khách hàng SVN Connect (không phụ thuộc ERP/CRM).
+/// Mô hình dữ liệu kênh khách hàng ERP Connect (không phụ thuộc ERP/CRM).
 ///
 /// Quy ước an toàn: DTO phía KHÁCH ([ConnectConversation], [ConnectMessage], [ConnectParticipant]) KHÔNG có
 /// số điện thoại của người khác, không có ghi chú nội bộ, không có thông tin phân công. Các trường đó chỉ nằm ở

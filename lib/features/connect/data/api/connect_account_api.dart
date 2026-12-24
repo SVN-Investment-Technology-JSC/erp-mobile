@@ -459,7 +459,7 @@ class MockConnectAccountApi implements ConnectAccountApi {
   @override
   Future<ConnectAccountTerms> currentTerms() => _run(
     'terms',
-    () => ConnectAccountTerms(version: termsVersion, title: 'Thoả thuận ứng dụng SVN Connect', body: '1. Tài khoản: bạn dùng số điện thoại và mật khẩu của mình để đăng nhập.'),
+    () => ConnectAccountTerms(version: termsVersion, title: 'Thoả thuận ứng dụng ERP Connect', body: '1. Tài khoản: bạn dùng số điện thoại và mật khẩu của mình để đăng nhập.'),
   );
 
   @override

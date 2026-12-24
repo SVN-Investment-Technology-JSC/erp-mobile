@@ -13438,7 +13438,7 @@
   "connect.account.bio.later": "Later",
   "connect.account.bio.offer_body": "Next time you open the app, just use Face ID / fingerprint instead of your password.",
   "connect.account.bio.offer_title": "Face ID / fingerprint next time",
-  "connect.account.bio.reason": "Unlock your SVN Connect account",
+  "connect.account.bio.reason": "Unlock your ERP Connect account",
   "connect.account.bio.unlock": "Unlock with Face ID / fingerprint",
   "connect.account.bio.unlock_failed": "Could not unlock. Try again or sign in with your password.",
   "connect.account.bio.use_password": "Sign in with password",

@@ -10,8 +10,8 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_device_prefs.dart';
 
-/// "Lưu ảnh/file tự động" (màn 11) làm Ở MÁY: khi bật, ảnh/video NHẬN được (người khác gửi) tự lưu vào thư viện ảnh (album "SVN Connect"),
-/// tệp khác lưu vào thư mục tài liệu của app (`SVN Connect/`). Chỉ tin mới đến sau khi bật (không tải lại lịch sử). Tắt thì không tải gì.
+/// "Lưu ảnh/file tự động" (màn 11) làm Ở MÁY: khi bật, ảnh/video NHẬN được (người khác gửi) tự lưu vào thư viện ảnh (album "ERP Connect"),
+/// tệp khác lưu vào thư mục tài liệu của app (`ERP Connect/`). Chỉ tin mới đến sau khi bật (không tải lại lịch sử). Tắt thì không tải gì.
 /// Máy chủ chỉ giữ cờ trong quyền riêng tư (`autoSaveMedia`) để đổi máy vẫn nhớ; việc lưu không qua máy chủ.
 class ConnectMediaAutoSave {
   ConnectMediaAutoSave({
@@ -99,7 +99,7 @@ class ConnectMediaAutoSave {
     return Uint8List.fromList(r.data ?? const []);
   }
 
-  static const String album = 'SVN Connect';
+  static const String album = 'ERP Connect';
 
   static Future<void> _defaultSaveImage(Uint8List bytes, String fileName) async {
     if (!await Gal.hasPermission(toAlbum: true) && !await Gal.requestPermission(toAlbum: true)) return;

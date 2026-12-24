@@ -86,7 +86,7 @@ class _ConnectAccountUnlockScreenState extends State<ConnectAccountUnlockScreen>
     final name = account?.displayName ?? '';
     final phone = account?.phone ?? '';
     return ConnectAccountScaffold(
-      title: 'SVN Connect',
+      title: 'ERP Connect',
       center: true,
       child: Column(
         key: const Key('accountUnlock'),

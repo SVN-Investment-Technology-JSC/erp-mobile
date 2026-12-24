@@ -68,13 +68,13 @@ class ChatThreadScreen extends StatefulWidget {
   /// Nút thêm riêng cho một lần mở (đặt trước các nút mặc định).
   final List<Widget> trailingActions;
 
-  /// Gom "Tìm tin" và "Nhắc hẹn" vào menu "⋯" để thanh tiêu đề còn chỗ cho nút gọi (khung chat SVN Connect). Mặc định như cũ.
+  /// Gom "Tìm tin" và "Nhắc hẹn" vào menu "⋯" để thanh tiêu đề còn chỗ cho nút gọi (khung chat ERP Connect). Mặc định như cũ.
   final bool toolsInMenu;
 
   /// Dải ngay dưới thanh tiêu đề (vd. trạng thái hội thoại khách + nút Nhận/Xong của nhân viên). Null = không có.
   final Widget? topBanner;
 
-  /// Màu riêng của khung (cổng khách SVN Connect: thanh xanh, tin người khác nền xám nhạt). Null = màu chat nội bộ.
+  /// Màu riêng của khung (cổng khách ERP Connect: thanh xanh, tin người khác nền xám nhạt). Null = màu chat nội bộ.
   final ChatThreadLook? look;
 
   /// ĐIỂM MÓC cho phân hệ khác gắn nút vào thanh tiêu đề MỌI khung chat (vd. nút gọi thoại/video của `lib/features/call`):
@@ -484,7 +484,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   /// Vị trí `#` đã mở bảng chọn (không mở lại khi gõ tiếp sau cùng dấu `#` đó).
   int? _hashHandledAt;
 
-  /// Chỗ cắm thẻ nghiệp vụ của nguồn chat (kênh khách SVN Connect); null với chat nội bộ / công việc.
+  /// Chỗ cắm thẻ nghiệp vụ của nguồn chat (kênh khách ERP Connect); null với chat nội bộ / công việc.
   ChatThreadCardHooks? get _cardHooks {
     final b = _backend;
     return b is ChatThreadCardHooks ? b as ChatThreadCardHooks : null;
@@ -1480,7 +1480,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (_editingMessage?.id == msg.id) _leaveEditMode();
   }
 
-  // ---- Menu nhấn giữ theo mẫu màn 12 (nguồn bật `extendedMessageMenu`, kênh khách SVN Connect)
+  // ---- Menu nhấn giữ theo mẫu màn 12 (nguồn bật `extendedMessageMenu`, kênh khách ERP Connect)
 
   Future<bool> _confirmDanger({required String title, required String text, required String confirm}) async {
     final ok = await showDialog<bool>(
@@ -2163,7 +2163,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     required String myUserId,
     required List<ChatPerson> people,
   }) {
-    // Thẻ nghiệp vụ ERP (kênh khách SVN Connect): nguồn chat tự vẽ (nút trên thẻ, mở chi tiết); nguồn không cài → bong bóng chữ.
+    // Thẻ nghiệp vụ ERP (kênh khách ERP Connect): nguồn chat tự vẽ (nút trên thẻ, mở chi tiết); nguồn không cài → bong bóng chữ.
     final cardHooks = _cardHooks;
     if (msg.erpCard != null && !msg.isDeleted && cardHooks != null) {
       final card = cardHooks.buildMessageCard(context, msg, isMe: isMe, refresh: _scheduleReload);

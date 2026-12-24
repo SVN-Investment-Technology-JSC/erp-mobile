@@ -5,7 +5,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../../../../core/theme/text_scale.dart';
 
 /// Bộ khối giao diện của màn "Thông tin hội thoại" chat nội bộ (nền xám nhạt, phần đầu ảnh + tên, hàng nút tròn, thẻ trắng bo góc,
-/// mục thu gọn, dòng có biểu tượng, dòng đỏ ở vùng nguy hiểm). Màn thông tin của chat khách (SVN Connect) dựng bằng đúng các khối này
+/// mục thu gọn, dòng có biểu tượng, dòng đỏ ở vùng nguy hiểm). Màn thông tin của chat khách (ERP Connect) dựng bằng đúng các khối này
 /// để hai bên giống nhau; đổi kiểu ở đây là đổi cho cả hai.
 
 /// Khung màn thông tin: thanh trên cùng màu nền, nút quay lại, nội dung cuộn dọc.

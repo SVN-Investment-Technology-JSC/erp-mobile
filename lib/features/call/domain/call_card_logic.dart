@@ -37,7 +37,7 @@ class CallCardInfo {
     this.names = const {},
   });
 
-  /// Thẻ cuộc gọi NHÓM của SVN Connect (`group` / `mode: room` trong meta `ConnectCallCardMeta`, đợt 23/12): "Cuộc gọi nhóm · n người".
+  /// Thẻ cuộc gọi NHÓM của ERP Connect (`group` / `mode: room` trong meta `ConnectCallCardMeta`, đợt 23/12): "Cuộc gọi nhóm · n người".
   final bool connectGroup;
 
   /// Số người đã vào cuộc (cuộc nhóm Connect); null = đếm theo [participants].

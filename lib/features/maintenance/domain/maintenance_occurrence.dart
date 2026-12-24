@@ -114,7 +114,7 @@ class MaintOccurrence {
   /// `procedure` | `manual` | `override`.
   final String? completionMode;
 
-  /// Sự cố từ chat khách (SVN Connect, bảo trì 0013): khách CRM, chat phiếu + tin gốc, hạn SLA, check-in hiện trường, nghiệm thu của khách.
+  /// Sự cố từ chat khách (ERP Connect, bảo trì 0013): khách CRM, chat phiếu + tin gốc, hạn SLA, check-in hiện trường, nghiệm thu của khách.
   final String? crmCustomerId;
   final String? connectConversationId;
   final String? connectMessageId;

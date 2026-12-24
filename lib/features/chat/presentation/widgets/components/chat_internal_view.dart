@@ -50,7 +50,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   String _searchQuery = '';
   String? _swipedConversationId;
 
-  /// Khách CỦA MÌNH (SVN Connect): nằm ở tab con "Khách hàng" (thanh Nội bộ | Khách hàng đầu danh sách); chỉ chạy khi đủ quyền và
+  /// Khách CỦA MÌNH (ERP Connect): nằm ở tab con "Khách hàng" (thanh Nội bộ | Khách hàng đầu danh sách); chỉ chạy khi đủ quyền và
   /// công ty bật tính năng, không đủ thì không có thanh tab, danh sách như cũ.
   final ConnectChatListController _customers = ConnectChatListController();
 

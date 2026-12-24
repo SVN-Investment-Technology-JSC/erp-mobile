@@ -75,7 +75,7 @@ class _CallScreenState extends State<CallScreen> {
   }
 
   Widget _body(CallController c) {
-    // KHÁCH SVN Connect: màn cuộc gọi theo mẫu màn 13 (khách chỉ có cuộc gọi với doanh nghiệp) và phòng họp theo mẫu màn 14.
+    // KHÁCH ERP Connect: màn cuộc gọi theo mẫu màn 13 (khách chỉ có cuộc gọi với doanh nghiệp) và phòng họp theo mẫu màn 14.
     final customer = CallService.instance.isCustomer;
     if (customer && (c.phase == CallPhase.joining || c.phase == CallPhase.inCall)) {
       return c.isMeeting ? ConnectMeetingRoomView(controller: c) : ConnectCustomerCallView(controller: c);
@@ -829,7 +829,7 @@ class _InCallViewState extends State<_InCallView> {
             onTap: () => showCallChatSheet(context, c),
           ),
           CallRecordButton(controller: c),
-          // Cuộc gọi với khách SVN Connect: nhân viên đang trong cuộc mời thêm đồng nghiệp / khách của hội thoại (mẫu màn 13 "👥 Thêm người").
+          // Cuộc gọi với khách ERP Connect: nhân viên đang trong cuộc mời thêm đồng nghiệp / khách của hội thoại (mẫu màn 13 "👥 Thêm người").
           if (c.call?.isConnect == true && !c.isMeeting && !c.isHost)
             _ControlButton(
               icon: LucideIcons.userPlus,

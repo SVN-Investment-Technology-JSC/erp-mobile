@@ -234,7 +234,7 @@ class MockConnectSettingsApi implements ConnectSettingsApi {
     this.storageSummary = const ConnectStorageSummary(),
     this.password = 'MatKhau@123',
   }) : profile = profile ?? const ConnectAccountProfile(id: 'acc-1', displayName: 'Nguyễn Hùng', jobTitle: 'Giám đốc mua hàng', phone: '+84903123456'),
-       termsValue = terms ?? const ConnectAccountTerms(version: '2026-12-23', title: 'Thoả thuận ứng dụng SVN Connect', body: '1. Tài khoản…\n\n2. Doanh nghiệp…'),
+       termsValue = terms ?? const ConnectAccountTerms(version: '2026-12-23', title: 'Thoả thuận ứng dụng ERP Connect', body: '1. Tài khoản…\n\n2. Doanh nghiệp…'),
        sessionsValue = sessions ??
            [
              const ConnectAccountSessionView(id: 's-1', platform: 'android', deviceLabel: 'Điện thoại này', current: true),

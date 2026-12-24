@@ -56,7 +56,7 @@ class CallMessageCard extends StatelessWidget {
     String duration(int s) => formatCallCardDuration(s, (key, args) => AppI18n.instance.translate(key, args: args));
     var subtitle = view.durationSeconds != null ? duration(view.durationSeconds!) : trCallCard(view.subtitle);
     var title = trCallCard(view.title);
-    // Cuộc gọi NHÓM với khách SVN Connect: "Cuộc gọi nhóm · n người" (giống thẻ của web), kèm tên người trong cuộc.
+    // Cuộc gọi NHÓM với khách ERP Connect: "Cuộc gọi nhóm · n người" (giống thẻ của web), kèm tên người trong cuộc.
     final connectGroup = conversation.kind == 'connect' && (info.connectGroup || info.mode == 'room');
     if (connectGroup) {
       final g = connectGroupCallCardText(
@@ -143,7 +143,7 @@ class _CallBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Kênh toàn công ty / trao đổi công việc không gọi được (như nút gọi ở đầu khung chat). Hội thoại SVN Connect: chỉ 1-1.
+    // Kênh toàn công ty / trao đổi công việc không gọi được (như nút gọi ở đầu khung chat). Hội thoại ERP Connect: chỉ 1-1.
     final connect = conversation.kind == 'connect';
     // Nhóm khách (đợt 23/12): gọi lại = gọi cả nhóm (máy chủ đổ chuông mọi người; công ty tắt gọi nhóm thì máy chủ báo lỗi).
     final callable = conversation.kind == 'direct' || conversation.kind == 'group' || connect;

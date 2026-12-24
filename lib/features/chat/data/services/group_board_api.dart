@@ -4,7 +4,7 @@ import 'chat_group_service.dart';
 export 'chat_group_service.dart' show GroupResult;
 
 /// Nguồn dữ liệu của "Bảng tin nhóm" (ghi chú, bình chọn) cho các màn dùng chung `group_board_screens.dart`: chat nội bộ
-/// ([InternalGroupBoardApi], `/api/platform/v1/chat`) hoặc nhóm kênh khách SVN Connect (cùng dạng `ChatNoteView`/`ChatPollView`).
+/// ([InternalGroupBoardApi], `/api/platform/v1/chat`) hoặc nhóm kênh khách ERP Connect (cùng dạng `ChatNoteView`/`ChatPollView`).
 abstract class GroupBoardApi {
   /// Nguồn có xoá bình chọn không (kênh khách chưa có: ẩn mục "Xóa").
   bool get canDeletePoll => true;

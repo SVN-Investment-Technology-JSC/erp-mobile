@@ -452,7 +452,7 @@ class ChatReplyPreview {
   }
 }
 
-/// Chữ của tin đã TỰ XOÁ (khách SVN Connect bật "Tự xoá tin nhắn sau…"): tin mang `isDeleted` với `body` này hiện "Tin đã tự xoá" thay cho
+/// Chữ của tin đã TỰ XOÁ (khách ERP Connect bật "Tự xoá tin nhắn sau…"): tin mang `isDeleted` với `body` này hiện "Tin đã tự xoá" thay cho
 /// "Tin nhắn đã được thu hồi".
 const String kChatAutoDeletedText = 'Tin đã tự xoá';
 
@@ -469,7 +469,7 @@ class ChatMessage {
   /// `answeredAt`, `endedAt`, `durationSeconds`, `endReason`, `participants`. Đọc bằng `CallCardInfo.tryParse`.
   final Map<String, dynamic>? call;
 
-  /// Thẻ nghiệp vụ ERP của kênh khách SVN Connect (`kind: erp_card`): JSON thô, nguồn chat tự vẽ qua `ChatThreadCardHooks`. Null với tin thường.
+  /// Thẻ nghiệp vụ ERP của kênh khách ERP Connect (`kind: erp_card`): JSON thô, nguồn chat tự vẽ qua `ChatThreadCardHooks`. Null với tin thường.
   final Map<String, dynamic>? erpCard;
 
   /// Vị trí / hành trình chia sẻ kèm tin (tin vẫn là `kind: text`, `body` là chữ + link bản đồ cho bản cũ); null với tin thường.
