@@ -13124,7 +13124,7 @@
   "connect.invite.sheet.create": "Tạo lời mời",
   "connect.invite.sheet.name": "Tên",
   "connect.invite.sheet.need_name": "Hãy nhập tên khách.",
-  "connect.invite.sheet.org_show": "QR chung của công ty",
+  "connect.invite.sheet.org_show": "QR công ty",
   "connect.invite.sheet.phone": "Số điện thoại",
   "connect.invite.sheet.share_subject": "Lời mời trao đổi",
   "connect.invite.sheet.share_text": "{tenant} mời bạn trò chuyện: {link}\nCài app SVN ERP để nhận tin và cuộc gọi:\nApp Store: {ios}\nCH Play: {android}",
@@ -13264,7 +13264,7 @@
   "connect.inbox.empty_waiting": "Không có khách chờ nhận.",
   "connect.invite.sheet.optional": "Không bắt buộc",
   "connect.invite.qr.title": "Mời {name}",
-  "connect.invite.qr.shared_title": "QR chung",
+  "connect.invite.qr.shared_title": "QR công ty",
   "connect.invite.qr.once": "Dùng 1 lần · {h} giờ",
   "connect.invite.qr.once_days": "Dùng 1 lần · {d} ngày",
   "connect.invite.sheet.invite": "Mời",
@@ -13568,5 +13568,10 @@
   "connect.invite.qr.code_copy": "Sao chép mã",
   "connect.inbox.empty_done": "Chưa có hội thoại đã xong.",
   "connect.inbox.tools": "Công cụ khách hàng",
-  "connect.customers.directory": "Danh bạ khách"
+  "connect.customers.directory": "Danh bạ khách",
+  "connect.invite.qr.rotate": "Đổi mã",
+  "connect.invite.qr.rotate_title": "Đổi mã QR công ty?",
+  "connect.invite.qr.rotate_body": "QR cũ sẽ không dùng được nữa.",
+  "connect.invite.qr.rotated": "Đã đổi mã",
+  "connect.invite.qr.rotate_failed": "Không đổi được mã"
 }

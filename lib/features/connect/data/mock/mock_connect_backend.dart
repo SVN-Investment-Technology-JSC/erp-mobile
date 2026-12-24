@@ -116,6 +116,11 @@ class MockConnectBackend {
   bool zaloAutoAvailable = true;
   ConnectProfile profile = const ConnectProfile(displayName: 'Phạm Quốc Khách');
   bool orgInviteEnabled = true;
+
+  /// QR công ty cố định: mã trong link, mã gõ tay, người đang dùng có được "Đổi mã" không.
+  String orgInviteCode = 'ORG1';
+  String? orgInviteShortCode = 'QRC-7K2Q';
+  bool orgInviteCanRotate = false;
   final List<String> zaloSent = [];
 
   /// Giả lập máy chủ: link cá nhân đã gắn máy khác (409) và Turnstile bắt buộc.
@@ -344,7 +349,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
         final code = tenantCode.trim().toLowerCase();
         if (!backend.tenants.containsKey(code) || displayName.trim().isEmpty) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
         if (backend.deviceBound) throw const ConnectAuthException(ConnectAuthError.deviceBound);
-        final isOrg = inviteCode == 'ORG1' && backend.orgInviteEnabled;
+        final isOrg = inviteCode == backend.orgInviteCode && backend.orgInviteEnabled;
         final personal = backend.invites.containsKey(inviteCode) && backend.inviteTenant[inviteCode] == code;
         if (!isOrg && !personal) throw const ConnectAuthException(ConnectAuthError.invalidRequest);
         // Link cá nhân dùng MỘT LẦN, gắn thiết bị đầu tiên; link chung dùng lại được.
@@ -1489,10 +1494,23 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
   @override
   Future<void> revokeInvite(String inviteId) => backend.run('invite.revoke', () => backend.invites.remove(inviteId));
 
+  /// QR công ty cố định (`GET company-link` giả): cùng mã cho tới khi "Đổi mã".
   @override
-  Future<ConnectOrgInvite> orgInvite() => backend.run(
-    'invite.org',
-    () => ConnectOrgInvite(enabled: backend.orgInviteEnabled, link: backend.orgInviteEnabled ? '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/chung/ORG1' : null),
+  Future<ConnectOrgInvite> orgInvite() => backend.run('invite.org', () => _org());
+
+  @override
+  Future<ConnectOrgInvite> rotateOrgInvite() => backend.run('invite.orgRotate', () {
+    if (!backend.orgInviteCanRotate) throw const ConnectApiException(status: 403, message: 'Chỉ quản trị công ty đổi được mã.');
+    backend.orgInviteCode = 'CTY${backend.nextId('R').split('-').last}';
+    backend.orgInviteShortCode = 'QRC-9M3P';
+    return _org();
+  });
+
+  ConnectOrgInvite _org() => ConnectOrgInvite(
+    enabled: backend.orgInviteEnabled,
+    link: backend.orgInviteEnabled ? '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/chung/${backend.orgInviteCode}' : null,
+    shortCode: backend.orgInviteEnabled ? backend.orgInviteShortCode : null,
+    canRotate: backend.orgInviteCanRotate,
   );
 }
 

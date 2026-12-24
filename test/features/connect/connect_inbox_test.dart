@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/communication_hub_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
@@ -310,8 +311,37 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteOrg')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
-      expect(find.text('QR chung'), findsOneWidget);
+      expect(find.text('QR công ty'), findsOneWidget);
       expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, endsWith('/demo/chung/ORG1'));
+      expect(find.textContaining('QRC-7K2Q', findRichText: true), findsOneWidget, reason: 'mã mời gõ tay của QR công ty');
+      expect(find.byKey(const Key('inviteQrDownload')), findsOneWidget);
+      expect(find.byKey(const Key('inviteRotate')), findsNothing, reason: 'không phải quản trị: không Đổi mã');
+      expect(find.textContaining('Zalo'), findsNothing);
+      expect(backend.calls.where((c) => c == 'invite.create'), isEmpty, reason: 'không tạo lời mời mới');
+    });
+
+    testWidgets('QR công ty: quản trị "Đổi mã" có xác nhận → link + mã mới; mở lại vẫn mã mới', (tester) async {
+      backend.orgInviteCanRotate = true;
+      await pumpHost(tester);
+      await tester.ensureVisible(find.byKey(const Key('inviteOrg')));
+      await tester.tap(find.byKey(const Key('inviteOrg')));
+      await settle(tester, frames: 10);
+      final before = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
+      await tester.ensureVisible(find.byKey(const Key('inviteRotate')));
+      await tester.tap(find.byKey(const Key('inviteRotate')));
+      await settle(tester);
+      expect(find.text('Đổi mã QR công ty?'), findsOneWidget);
+      await tester.tap(find.text('connect.common.cancel'.tr()));
+      await settle(tester);
+      expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, before, reason: 'Huỷ: giữ mã cũ');
+      await tester.tap(find.byKey(const Key('inviteRotate')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('inviteRotateConfirm')));
+      await settle(tester);
+      final after = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
+      expect(after, isNot(before));
+      expect(after, endsWith('/demo/chung/${backend.orgInviteCode}'));
+      expect(find.text('Đã đổi mã'), findsOneWidget);
     });
   });
 }

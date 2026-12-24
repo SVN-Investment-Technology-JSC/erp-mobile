@@ -78,6 +78,13 @@ Future<void> showConnectInviteSheet(
         crmLabel: result.crmLabel,
         tenantName: connectTenantLabel(tenantName),
         saveQr: saveQr,
+        inviteCode: result.org?.shortCode,
+        onRotate: result.org?.canRotate == true
+            ? () async {
+                final next = await repo.rotateOrgInvite();
+                return (link: next.link ?? '', code: next.shortCode);
+              }
+            : null,
         onOpenChat: quick == null || onOpenConversation == null
             ? null
             : () {
@@ -91,8 +98,11 @@ Future<void> showConnectInviteSheet(
 }
 
 class _InviteResult {
-  const _InviteResult({required this.link, this.quick, this.crmLabel});
+  const _InviteResult({required this.link, this.quick, this.crmLabel, this.org});
   final String link;
+
+  /// QR công ty (mã gõ tay, được "Đổi mã" không).
+  final ConnectOrgInvite? org;
 
   /// Lời mời gắn sẵn khách hàng CRM: "KH0123 – Cty Minh Phát".
   final String? crmLabel;
@@ -243,9 +253,9 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
                 TextButton.icon(
                   key: const Key('inviteOrg'),
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                  icon: const Icon(LucideIcons.qrCode),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCompanyQr, LucideIcons.qrCode, size: 20),
                   label: Text('connect.invite.sheet.org_show'.tr()),
-                  onPressed: () => Navigator.of(context).pop(_InviteResult(link: org.link!)),
+                  onPressed: () => Navigator.of(context).pop(_InviteResult(link: org.link!, org: org)),
                 ),
               ],
             ],
@@ -314,9 +324,17 @@ class ConnectInviteQrScreen extends StatefulWidget {
     this.onOpenChat,
     this.onSendZalo,
     this.crmLabel,
+    this.inviteCode,
+    this.onRotate,
   });
 
   final String link;
+
+  /// Mã mời gõ tay do máy chủ trả (QR công ty); vắng thì lấy từ link nếu link mang mã gõ tay.
+  final String? inviteCode;
+
+  /// "Đổi mã" QR công ty (chỉ quản trị, vắng = ẩn): link cũ hết dùng được, màn đổi sang link / mã mới.
+  final Future<({String link, String? code})> Function()? onRotate;
 
   /// Lời mời gắn sẵn khách hàng CRM ("KH0123 – Cty Minh Phát"): hiện một dòng nhỏ dưới tiêu đề.
   final String? crmLabel;
@@ -358,6 +376,40 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
   late ConnectZaloSend _zalo = widget.zalo;
   bool _sending = false;
   bool _saving = false;
+  bool _rotating = false;
+  late String? _code = widget.inviteCode ?? connectInviteCodeOf(widget.link);
+
+  Future<void> _rotate() async {
+    final rotate = widget.onRotate;
+    if (rotate == null || _rotating) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('connect.invite.qr.rotate_title'.tr()),
+        content: Text('connect.invite.qr.rotate_body'.tr()),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('connect.common.cancel'.tr())),
+          TextButton(key: const Key('inviteRotateConfirm'), onPressed: () => Navigator.pop(ctx, true), child: Text('connect.invite.qr.rotate'.tr())),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _rotating = true);
+    try {
+      final r = await rotate();
+      if (!mounted) return;
+      setState(() {
+        if (r.link.isNotEmpty) _link = r.link;
+        _code = r.code ?? connectInviteCodeOf(_link);
+        _copied = false;
+      });
+      _snack('connect.invite.qr.rotated'.tr());
+    } catch (_) {
+      if (mounted) _snack('connect.invite.qr.rotate_failed'.tr());
+    } finally {
+      if (mounted) setState(() => _rotating = false);
+    }
+  }
 
   Future<void> _sendZalo() async {
     final send = widget.onSendZalo;
@@ -433,7 +485,7 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
       ConnectZaloSend.failed => 'connect.invite.qr.zalo_failed'.tr(),
       ConnectZaloSend.off => null,
     };
-    final code = connectInviteCodeOf(_link);
+    final code = _code;
     final subStyle = TextStyle(fontSize: 13.5, color: p.muted);
     return Scaffold(
       backgroundColor: p.bg,
@@ -532,6 +584,16 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                           ),
                         ],
                       ),
+                    if (widget.onRotate != null) ...[
+                      const SizedBox(height: 4),
+                      TextButton.icon(
+                        key: const Key('inviteRotate'),
+                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.danger),
+                        icon: _rotating ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.danger)) : const Icon(LucideIcons.refreshCw, size: 18),
+                        label: Text('connect.invite.qr.rotate'.tr()),
+                        onPressed: _rotating ? null : _rotate,
+                      ),
+                    ],
                     if (widget.onSendZalo != null) ...[
                       const SizedBox(height: 4),
                       TextButton.icon(

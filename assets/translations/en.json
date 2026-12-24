@@ -13124,7 +13124,7 @@
   "connect.invite.sheet.create": "Create invite",
   "connect.invite.sheet.name": "Name",
   "connect.invite.sheet.need_name": "Please enter the customer's name.",
-  "connect.invite.sheet.org_show": "Company QR code",
+  "connect.invite.sheet.org_show": "Company QR",
   "connect.invite.sheet.phone": "Phone",
   "connect.invite.sheet.share_subject": "Chat invitation",
   "connect.invite.sheet.share_text": "{tenant} invites you to chat: {link}\nGet the SVN ERP app for messages and calls:\nApp Store: {ios}\nGoogle Play: {android}",
@@ -13568,5 +13568,10 @@
   "connect.invite.qr.code_copy": "Copy code",
   "connect.inbox.empty_done": "No finished conversations.",
   "connect.inbox.tools": "Customer tools",
-  "connect.customers.directory": "Customer directory"
+  "connect.customers.directory": "Customer directory",
+  "connect.invite.qr.rotate": "Change code",
+  "connect.invite.qr.rotate_title": "Change the company QR code?",
+  "connect.invite.qr.rotate_body": "The old QR code will stop working.",
+  "connect.invite.qr.rotated": "Code changed",
+  "connect.invite.qr.rotate_failed": "Could not change the code"
 }
