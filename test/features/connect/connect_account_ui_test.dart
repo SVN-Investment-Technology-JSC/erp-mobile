@@ -318,6 +318,29 @@ void main() {
       expect({for (final s in auth.customerWallet) s.tenantCode: s.viaAccount}, {'demo': true, 'abc': true});
     });
 
+    testWidgets('tài khoản đã gắn nhưng CHƯA có mật khẩu (OTP cũ): cũng bị chặn; "Đặt mật khẩu" (không cần mật khẩu cũ) xong thì mở lại danh sách', (tester) async {
+      await env(tester);
+      ConnectClaimBanner.enabled = true;
+      addTearDown(() => ConnectClaimBanner.enabled = false);
+      final auth = TestAuth();
+      AuthProvider.instance = auth;
+      await auth.addWalletSession(kTestSession);
+      api.passwordlessCompanyAccounts.add('demo|${kTestSession.accountId}');
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('claimBanner')), findsOneWidget);
+      expect(find.text('Tài khoản ERP Connect của bạn chưa có mật khẩu. Đặt mật khẩu một lần để tiếp tục; cuộc trò chuyện vẫn giữ nguyên.'), findsOneWidget);
+      expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsNothing);
+      await _tap(tester, 'claimOpen', frames: 10);
+      expect(find.byKey(const Key('passwordForm')), findsOneWidget);
+      expect(find.byKey(const Key('passwordCurrent')), findsNothing, reason: 'mật khẩu đầu tiên: không hỏi mật khẩu cũ');
+      await tester.enterText(_field('passwordNew'), 'matkhau-dau-1');
+      await tester.enterText(_field('passwordConfirm'), 'matkhau-dau-1');
+      await _tap(tester, 'passwordSave', frames: 12);
+      expect(api.passwordlessCompanyAccounts, isEmpty);
+      expect(find.byKey(const Key('claimBanner')), findsNothing);
+    });
+
     testWidgets('doanh nghiệp đã gắn tài khoản: không chặn, thấy danh sách', (tester) async {
       await env(tester);
       ConnectClaimBanner.enabled = true;

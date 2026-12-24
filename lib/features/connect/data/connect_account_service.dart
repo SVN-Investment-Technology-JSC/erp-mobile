@@ -292,6 +292,9 @@ class ConnectAccountService {
   /// Doanh nghiệp của [company] đã gắn tài khoản chưa (`GET me` → `hasAccount`): quyết định hiện lời nhắc "Tạo tài khoản…".
   Future<bool?> companyHasAccount(CustomerSession company) async => company.viaAccount ? true : api.companyHasAccount(company);
 
+  /// Doanh nghiệp [company] đã gắn tài khoản chưa và tài khoản đó có mật khẩu chưa (thiếu thì máy chủ chặn chat).
+  Future<({bool? hasAccount, bool? hasPassword})> companyAccountState(CustomerSession company) => api.companyAccountState(company);
+
   /// "Mật khẩu đăng nhập": bằng thẻ tài khoản khi có, không thì bằng thẻ doanh nghiệp đã nối ([company], quên mật khẩu → vào lại bằng link).
   Future<ConnectAccountPasswordStatus> passwordStatus({CustomerSession? company}) {
     final a = account;

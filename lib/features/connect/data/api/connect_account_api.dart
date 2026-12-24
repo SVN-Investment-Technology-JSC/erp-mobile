@@ -153,6 +153,8 @@ ConnectAccountException mapAccountError(ConnectApiException e, {bool login = fal
       return ConnectAccountException(ConnectAccountError.otpRequired, message: message);
     case 'reset_not_allowed':
       return ConnectAccountException(ConnectAccountError.resetNotAllowed, message: message);
+    case 'password_required':
+      return ConnectAccountException(ConnectAccountError.passwordRequired, message: message);
   }
   if (status == 429) return const ConnectAccountException(ConnectAccountError.rateLimited);
   if (status >= 500) return const ConnectAccountException(ConnectAccountError.unavailable);
@@ -342,6 +344,18 @@ class ApiConnectAccountApi implements ConnectAccountApi {
       return v is bool ? v : null;
     } on ConnectApiException {
       return null;
+    }
+  }
+
+  @override
+  Future<({bool? hasAccount, bool? hasPassword})> companyAccountState(CustomerSession company) async {
+    try {
+      final j = asMap(await _company(company).call('GET', '$_base/me', session: company));
+      final a = j['hasAccount'];
+      final p = j['hasPassword'];
+      return (hasAccount: a is bool ? a : null, hasPassword: p is bool ? p : null);
+    } on ConnectApiException {
+      return (hasAccount: null, hasPassword: null);
     }
   }
 
@@ -667,6 +681,16 @@ class MockConnectAccountApi implements ConnectAccountApi {
   Future<bool?> companyHasAccount(CustomerSession company) =>
       _run('hasAccount', () => company.viaAccount || linkedCompanyAccounts.containsKey('${company.tenantCode}|${company.accountId}'));
 
+  /// `tenantCode|accountId` của khách đã gắn tài khoản nhưng tài khoản CHƯA có mật khẩu (danh tính OTP cũ) — kiểm thử màn "Đặt mật khẩu để tiếp tục".
+  final Set<String> passwordlessCompanyAccounts = {};
+
+  @override
+  Future<({bool? hasAccount, bool? hasPassword})> companyAccountState(CustomerSession company) => _run('accountState', () {
+    final key = '${company.tenantCode}|${company.accountId}';
+    final has = company.viaAccount || linkedCompanyAccounts.containsKey(key) || passwordlessCompanyAccounts.contains(key);
+    return (hasAccount: has, hasPassword: has && !passwordlessCompanyAccounts.contains(key));
+  });
+
   @override
   Future<({List<ConnectAccountCompany> companies, CustomerSession session})> link(String accessToken, {required String tenantCode, required String invitationCode, String via = 'link'}) async {
     final a = await _run('link', () => _byToken(accessToken));
@@ -717,6 +741,9 @@ class MockConnectAccountApi implements ConnectAccountApi {
       final a = _byToken(accessToken);
       return ConnectAccountPasswordStatus(hasPassword: true, phone: a.phone);
     }
+    if (company != null && passwordlessCompanyAccounts.contains('${company.tenantCode}|${company.accountId}')) {
+      return const ConnectAccountPasswordStatus(hasPassword: false, viaCompanySession: true);
+    }
     return const ConnectAccountPasswordStatus(hasPassword: true, canResetWithoutCurrent: true, viaCompanySession: true);
   });
 
@@ -730,6 +757,7 @@ class MockConnectAccountApi implements ConnectAccountApi {
           a.password = newPassword;
           return ConnectAccountPasswordStatus(hasPassword: true, phone: a.phone);
         }
+        if (company != null) passwordlessCompanyAccounts.remove('${company.tenantCode}|${company.accountId}');
         return const ConnectAccountPasswordStatus(hasPassword: true, canResetWithoutCurrent: true, viaCompanySession: true);
       });
 }

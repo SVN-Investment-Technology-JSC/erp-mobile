@@ -7,11 +7,14 @@ import '../../data/connect_account_service.dart';
 import '../../domain/connect_account.dart';
 import '../../domain/connect_models.dart';
 import '../connect_customer_theme.dart';
+import 'connect_account_password_screen.dart';
 import 'connect_biometric_offer.dart';
 
 /// Cổng "Đặt mật khẩu để tiếp tục" (như `ClaimGate` của web): khách vào nhanh bằng link KIỂU CŨ, doanh nghiệp đang mở chưa gắn tài khoản
 /// (`GET me` → `hasAccount: false`). Máy chủ đã chặn chat của phiên này (403 `account_required`), nên thay danh sách bằng màn bắt tạo tài khoản
 /// (số + mật khẩu) — `account/claim` giữ NGUYÊN khách và hội thoại cũ ở doanh nghiệp này. Không còn "Để sau".
+/// Tài khoản đã gắn nhưng CHƯA có mật khẩu (danh tính OTP cũ, `hasPassword: false`, 403 `password_required`): cùng màn chặn, nút mở "Mật khẩu đăng nhập"
+/// (`PUT account/password`, lần đầu không cần mật khẩu cũ).
 class ConnectClaimBanner extends StatefulWidget {
   const ConnectClaimBanner({super.key, required this.child, this.service});
 
@@ -30,6 +33,9 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
   CustomerSession? _target;
   String _checkedKey = '';
   bool _show = false;
+
+  /// Đang chặn vì tài khoản chưa có mật khẩu (không phải chưa có tài khoản).
+  bool _needPassword = false;
   AuthProvider? _auth;
 
   @override
@@ -49,10 +55,10 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
     super.dispose();
   }
 
-  /// Doanh nghiệp đang mở bằng thẻ vào nhanh (không phải thẻ tài khoản).
+  /// Doanh nghiệp đang mở (thẻ vào nhanh chưa gắn tài khoản, hoặc thẻ của tài khoản có thể chưa có mật khẩu).
   CustomerSession? _candidate(AuthProvider auth) {
     final active = auth.customerSession;
-    if (active != null) return active.viaAccount ? null : active;
+    if (active != null) return active;
     final guests = auth.customerWallet.where((s) => !s.viaAccount).toList();
     return guests.isEmpty ? null : guests.first;
   }
@@ -68,17 +74,23 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
       if (mounted && _show) setState(() => _show = false);
       return;
     }
-    final has = await (widget.service ?? ConnectAccountService(auth: auth)).companyHasAccount(s);
+    final state = await (widget.service ?? ConnectAccountService(auth: auth)).companyAccountState(s);
     if (!mounted || _checkedKey != key) return;
     setState(() {
       _target = s;
-      _show = has == false;
+      _needPassword = state.hasAccount == true && state.hasPassword == false;
+      _show = state.hasAccount == false || _needPassword;
     });
   }
 
   Future<void> _open() async {
     final s = _target;
     if (s == null) return;
+    if (_needPassword) {
+      final done = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ConnectAccountPasswordScreen(service: widget.service)));
+      if (done == true && mounted) setState(() { _show = false; _needPassword = false; });
+      return;
+    }
     final done = await showConnectClaimSheet(context, s, service: widget.service);
     if (done == true && mounted) {
       setState(() => _show = false);
@@ -104,13 +116,13 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
           children: [
             Text('connect.account.claim.required_title'.tr(), style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 16, fontWeight: FontWeight.w700, height: 1.35)),
             const SizedBox(height: 6),
-            Text('connect.account.claim.required_hint'.tr(), style: ConnectCustomerTheme.mutedStyle),
+            Text((_needPassword ? 'connect.account.claim.password_hint' : 'connect.account.claim.required_hint').tr(), style: ConnectCustomerTheme.mutedStyle),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('claimOpen'),
               style: ConnectCustomerTheme.primaryButton(),
               onPressed: _open,
-              child: Text('connect.account.claim.create'.tr()),
+              child: Text((_needPassword ? 'connect.account.claim.set_password' : 'connect.account.claim.create').tr()),
             ),
           ],
         ),

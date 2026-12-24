@@ -13575,5 +13575,7 @@
   "connect.account.auth.otp_sent": "Code sent to {phone} via Zalo.",
   "connect.account.auth.tick_password": "Set a password once, stay signed in next time",
   "connect.account.claim.required_title": "Set a password to keep chatting",
-  "connect.account.claim.required_hint": "ERP Connect now needs an account: confirm your phone and set a password. Your earlier conversations are kept; next time the app signs you in."
+  "connect.account.claim.required_hint": "ERP Connect now needs an account: confirm your phone and set a password. Your earlier conversations are kept; next time the app signs you in.",
+  "connect.account.claim.password_hint": "Your ERP Connect account has no password yet. Set one to continue; your conversations are kept.",
+  "connect.account.claim.set_password": "Set password"
 }

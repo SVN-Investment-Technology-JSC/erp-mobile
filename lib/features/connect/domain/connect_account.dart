@@ -298,6 +298,9 @@ enum ConnectAccountError {
 
   /// 403 `reset_not_allowed`: link này không đặt lại mật khẩu được.
   resetNotAllowed,
+
+  /// 403 `password_required`: tài khoản đã gắn nhưng chưa có mật khẩu (vd. tạo qua OTP cũ) — phải đặt mật khẩu trước khi chat.
+  passwordRequired,
 }
 
 class ConnectAccountException implements Exception {
@@ -364,6 +367,10 @@ abstract class ConnectAccountApi {
 
   /// `GET me` (thẻ doanh nghiệp) → `hasAccount`; null khi máy chủ cũ không trả.
   Future<bool?> companyHasAccount(CustomerSession company);
+
+  /// `GET me` (thẻ doanh nghiệp) → đã gắn tài khoản chưa (`hasAccount`) và tài khoản đó có mật khẩu chưa (`hasPassword`); null khi máy chủ không trả.
+  /// Thiếu một trong hai thì máy chủ chặn chat (403 `account_required` / `password_required`).
+  Future<({bool? hasAccount, bool? hasPassword})> companyAccountState(CustomerSession company);
 
   // ---- thẻ TÀI KHOẢN (hoặc doanh nghiệp đã nối, với mật khẩu)
   Future<({List<ConnectAccountCompany> companies, CustomerSession session})> link(String accessToken, {required String tenantCode, required String invitationCode, String via = 'link'});

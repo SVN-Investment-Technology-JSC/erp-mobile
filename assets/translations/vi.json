@@ -13575,5 +13575,7 @@
   "connect.account.auth.otp_sent": "Đã gửi mã tới {phone} qua Zalo.",
   "connect.account.auth.tick_password": "Đặt mật khẩu một lần, lần sau tự đăng nhập",
   "connect.account.claim.required_title": "Đặt mật khẩu để tiếp tục trò chuyện",
-  "connect.account.claim.required_hint": "ERP Connect nay cần tài khoản: xác nhận số điện thoại và đặt mật khẩu. Cuộc trò chuyện cũ của bạn vẫn giữ nguyên; lần sau app tự đăng nhập."
+  "connect.account.claim.required_hint": "ERP Connect nay cần tài khoản: xác nhận số điện thoại và đặt mật khẩu. Cuộc trò chuyện cũ của bạn vẫn giữ nguyên; lần sau app tự đăng nhập.",
+  "connect.account.claim.password_hint": "Tài khoản ERP Connect của bạn chưa có mật khẩu. Đặt mật khẩu một lần để tiếp tục; cuộc trò chuyện vẫn giữ nguyên.",
+  "connect.account.claim.set_password": "Đặt mật khẩu"
 }
