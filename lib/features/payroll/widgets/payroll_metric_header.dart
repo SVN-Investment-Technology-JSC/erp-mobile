@@ -45,29 +45,32 @@ class PayrollMetricHeader extends StatelessWidget {
         children: [
           // Header Row with Year Picker
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'payroll_widgets.header.annual_income'.tr(args: {'year': selectedYear}),
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.slate400,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'payroll_widgets.header.annual_income'.tr(args: {'year': selectedYear}),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.slate400,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    Formatters.formatCurrency(totalNet),
-                    style: AppTextStyles.h1.copyWith(
-                      color: AppColors.emerald,
-                      fontSize: 22,
+                    const SizedBox(height: 4),
+                    Text(
+                      Formatters.formatCurrency(totalNet),
+                      style: AppTextStyles.h1.copyWith(
+                        color: AppColors.emerald,
+                        fontSize: 22,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                 decoration: BoxDecoration(
@@ -95,8 +98,9 @@ class PayrollMetricHeader extends StatelessWidget {
           const SizedBox(height: 14),
 
           // Sub metrics (Gross, Khấu trừ BHXH, Thuế TNCN)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 16,
+            runSpacing: 10,
             children: [
               _buildSubMetric('payroll_widgets.header.total_gross'.tr(), Formatters.formatCurrency(totalGross)),
               _buildSubMetric('payroll_widgets.header.social_insurance'.tr(), Formatters.formatCurrency(totalDeductions)),

@@ -169,22 +169,25 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              r.employeeName ?? r.employeeId,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
-                            ),
-                            if (r.employeeCode != null)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                r.employeeCode!,
-                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
+                                r.employeeName ?? r.employeeId,
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                               ),
-                          ],
+                              if (r.employeeCode != null)
+                                Text(
+                                  r.employeeCode!,
+                                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
+                                ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
@@ -209,20 +212,18 @@ class _CompOffClassifyViewState extends State<CompOffClassifyView> {
                       child: Column(
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _buildMetricItem('Làm thêm thực tế', '${_formatNumber(r.actualOtHours)}h'),
-                              _buildMetricItem('Tính lương', '${_formatNumber(r.countedOtHours)}h'),
-                              _buildMetricItem('Ca đêm', '${_formatNumber(r.nightHours)}h'),
+                              Expanded(child: _buildMetricItem('Làm thêm thực tế', '${_formatNumber(r.actualOtHours)}h')),
+                              Expanded(child: _buildMetricItem('Tính lương', '${_formatNumber(r.countedOtHours)}h')),
+                              Expanded(child: _buildMetricItem('Ca đêm', '${_formatNumber(r.nightHours)}h')),
                             ],
                           ),
                           const Divider(height: 12, color: WebPalette.neutral200),
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _buildMetricItem('Giờ dư', '${_formatNumber(r.excessOtHours)}h'),
-                              _buildMetricItem('Nghỉ bù đề xuất', '${_formatNumber(r.compDays)} ngày', isHighlight: true),
-                              _buildMetricItem('Nghỉ sau đêm', '${_formatNumber(r.nightRestDays)} ngày'),
+                              Expanded(child: _buildMetricItem('Giờ dư', '${_formatNumber(r.excessOtHours)}h')),
+                              Expanded(child: _buildMetricItem('Nghỉ bù đề xuất', '${_formatNumber(r.compDays)} ngày', isHighlight: true)),
+                              Expanded(child: _buildMetricItem('Nghỉ sau đêm', '${_formatNumber(r.nightRestDays)} ngày')),
                             ],
                           ),
                         ],

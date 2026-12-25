@@ -830,12 +830,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
                         border: Border.all(color: WebPalette.info700X0284c7),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(LucideIcons.smartphone, size: 12, color: WebPalette.info400X38bdf8),
                           const SizedBox(width: 4),
-                          Text(
-                            'attendance.today.mobile_direct'.tr(),
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info400X38bdf8),
+                          Flexible(
+                            child: Text(
+                              'attendance.today.mobile_direct'.tr(),
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info400X38bdf8),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ),
@@ -1267,16 +1271,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> with SingleTickerPr
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(fontSize: 10, color: WebPalette.neutral500), textAlign: TextAlign.center, maxLines: 1),
+          Text(label, style: const TextStyle(fontSize: 10, color: WebPalette.neutral500), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
+              Flexible(
+                child: Text(
+                  value,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               const SizedBox(width: 2),
-              Text(unit, style: const TextStyle(fontSize: 9, color: WebPalette.neutral400)),
+              Flexible(
+                flex: 0,
+                child: Text(unit, style: const TextStyle(fontSize: 9, color: WebPalette.neutral400)),
+              ),
             ],
           ),
         ],

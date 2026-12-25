@@ -774,8 +774,7 @@ class _StocktakeDetailSheetState extends State<StocktakeDetailSheet> {
               ),
               metric('inventory.stocktake.col_actual'.tr(), actualCell),
               const SizedBox(width: 14),
-              SizedBox(
-                width: 64,
+              Expanded(
                 child: metric(
                   'inventory.stocktake.col_diff'.tr(),
                   Text(

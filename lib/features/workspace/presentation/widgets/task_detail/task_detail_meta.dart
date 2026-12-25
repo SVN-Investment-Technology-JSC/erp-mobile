@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import 'package:power_quality_analysis/shared/widgets/user_avatar.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/text_scale.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../components/workspace_tag_picker.dart' show getTagColor;
@@ -71,7 +74,12 @@ class TaskDetailMeta extends StatelessWidget {
                 : (item.assigneeName ?? _name(item.assigneeUserId)),
           ),
           if (item.participantUserIds.isNotEmpty)
-            pair('workspace.task_detail.meta.participants'.tr(), item.participantUserIds.map(_name).join(', ')),
+            _ParticipantsSummary(
+              participantIds: item.participantUserIds,
+              resolveName: _name,
+              labelStyle: label,
+              boldStyle: bold,
+            ),
           pair('workspace.task_detail.meta.plan'.tr(), taskDateRange(item.plannedStart, item.dueDate)),
           if (tags.isNotEmpty)
             Wrap(
@@ -155,5 +163,134 @@ class TaskProgressCell extends StatelessWidget {
       cell = Tooltip(message: lockedReason!, triggerMode: TooltipTriggerMode.tap, child: cell);
     }
     return Semantics(label: semanticsLabel, child: cell);
+  }
+}
+
+class _ParticipantsSummary extends StatelessWidget {
+  final List<String> participantIds;
+  final String Function(String id) resolveName;
+  final TextStyle labelStyle;
+  final TextStyle boldStyle;
+
+  const _ParticipantsSummary({
+    required this.participantIds,
+    required this.resolveName,
+    required this.labelStyle,
+    required this.boldStyle,
+  });
+
+  void _showAllParticipants(BuildContext context) {
+    showAppModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final maxHeight = MediaQuery.of(ctx).size.height * 0.6;
+        return Container(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${'workspace.task_detail.meta.participants'.tr()} (${participantIds.length})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: kTaskInk,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(LucideIcons.x, size: 18, color: kTaskMuted),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: WebPalette.neutral200),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.of(ctx).padding.bottom),
+                  itemCount: participantIds.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, index) {
+                    final id = participantIds[index];
+                    final name = resolveName(id);
+                    return Row(
+                      children: [
+                        UserAvatar(userId: id, name: name, size: 32),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: kTaskInk,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxVisible = textScaleOf(context) >= 1.35 ? 1 : 2;
+    final visibleIds = participantIds.take(maxVisible).toList();
+    final remaining = participantIds.length - visibleIds.length;
+    final visibleNames = visibleIds.map(resolveName).join(', ');
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '${'workspace.task_detail.meta.participants'.tr()} ', style: labelStyle),
+          TextSpan(text: visibleNames, style: boldStyle),
+          if (remaining > 0) ...[
+            const TextSpan(text: ' '),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: InkWell(
+                onTap: () => _showAllParticipants(context),
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: WebPalette.info100Xdbeafe,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '+$remaining',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: WebPalette.info600X1d4ed8,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

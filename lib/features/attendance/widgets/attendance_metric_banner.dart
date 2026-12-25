@@ -39,56 +39,66 @@ class AttendanceMetricBanner extends StatelessWidget {
         children: [
           // Row 1: Title & Month Info
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'att_widgets.banner.monthly_summary'.tr(args: {'month': summary.monthYear.toUpperCase()}),
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.slate400,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        '${summary.actualWorkDays}',
-                        style: AppTextStyles.h1.copyWith(
-                          color: AppColors.emerald,
-                          fontSize: 24,
-                        ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'att_widgets.banner.monthly_summary'.tr(args: {'month': summary.monthYear.toUpperCase()}),
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.slate400,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
                       ),
-                      Text(
-                        'att_widgets.banner.standard_days'.tr(args: {'days': summary.totalWorkDays}),
-                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.slate300),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${summary.actualWorkDays}',
+                          style: AppTextStyles.h1.copyWith(
+                            color: AppColors.emerald,
+                            fontSize: 24,
+                          ),
+                        ),
+                        Text(
+                          'att_widgets.banner.standard_days'.tr(args: {'days': summary.totalWorkDays}),
+                          style: AppTextStyles.bodySmall.copyWith(color: AppColors.slate300),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.slate800,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.slate700),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.timer, size: 14, color: AppColors.emerald),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          'att_widgets.banner.work_hours'.tr(args: {'hours': summary.totalWorkHours}),
+                          style: AppTextStyles.caption.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.slate800,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.slate700),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(LucideIcons.timer, size: 14, color: AppColors.emerald),
-                    const SizedBox(width: 5),
-                    Text(
-                      'att_widgets.banner.work_hours'.tr(args: {'hours': summary.totalWorkHours}),
-                      style: AppTextStyles.caption.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ],
@@ -98,8 +108,9 @@ class AttendanceMetricBanner extends StatelessWidget {
           const SizedBox(height: 12),
 
           // Row 2: Sub Metrics (Đi muộn / Về sớm, Nghỉ phép, Làm thêm OT)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 16,
+            runSpacing: 10,
             children: [
               _buildSubMetric(
                 label: 'att_widgets.banner.late_early'.tr(),

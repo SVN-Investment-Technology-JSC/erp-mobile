@@ -460,10 +460,12 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
               const SizedBox(height: 7),
 
               // Row 2: Status Chip + Priority Chip + Due Date
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _buildTaskStatusBadge(task.status, task.isReversed),
-                  const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
@@ -476,13 +478,11 @@ class WorkspaceOtherTasksTabView extends StatelessWidget {
                       style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: priorityColor),
                     ),
                   ),
-                  if (task.dueDate != null) ...[
-                    const SizedBox(width: 8),
+                  if (task.dueDate != null)
                     Text(
                       'Hạn ${_formatDate(task.dueDate)}',
                       style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 7),

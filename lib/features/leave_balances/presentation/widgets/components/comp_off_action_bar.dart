@@ -18,13 +18,16 @@ class CompOffSubTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     const tabs = ['Số dư', 'Chuyển đổi tháng', 'Phân loại làm thêm'];
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(bottom: BorderSide(color: WebPalette.neutral200)),
       ),
-      child: Row(
-        children: List.generate(tabs.length, (idx) {
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(tabs.length, (idx) {
           final isSelected = selectedIndex == idx;
           return InkWell(
             onTap: () => onTabSelected(idx),
@@ -49,6 +52,7 @@ class CompOffSubTabBar extends StatelessWidget {
             ),
           );
         }),
+        ),
       ),
     );
   }

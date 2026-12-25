@@ -62,56 +62,68 @@ class PayslipItemCard extends StatelessWidget {
         children: [
           // Row 1: Header (Mã phiếu lương & Badge Trạng thái)
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(8),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(LucideIcons.receiptText, size: 18, color: AppColors.primary),
                     ),
-                    child: const Icon(LucideIcons.receiptText, size: 18, color: AppColors.primary),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        payslipNo,
-                        style: AppTextStyles.h3.copyWith(fontSize: 14.5),
-                      ),
-                      if (isAdjustment) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'hrm_modals.payslip.adjustment_badge'.tr(),
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
-                        ),
-                      ],
-                      const SizedBox(height: 2),
-                      Text(
-                        'payroll_widgets.payslip.period'.tr(args: {'code': periodCode, 'from': Formatters.formatDate(fromDate), 'to': Formatters.formatDate(toDate)}),
-                        style: AppTextStyles.caption.copyWith(color: AppColors.slate500),
-                      ),
-                      if (feedbackStatus.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          feedbackStatus,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: item['feedback'] is Map && (item['feedback'] as Map)['status'] == 'OPEN'
-                                ? WebPalette.warning700Xb45309
-                                : WebPalette.success700X047857,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            payslipNo,
+                            style: AppTextStyles.h3.copyWith(fontSize: 14.5),
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+                          if (isAdjustment) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'hrm_modals.payslip.adjustment_badge'.tr(),
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.warning700Xb45309),
+                            ),
+                          ],
+                          const SizedBox(height: 2),
+                          Text(
+                            'payroll_widgets.payslip.period'.tr(args: {'code': periodCode, 'from': Formatters.formatDate(fromDate), 'to': Formatters.formatDate(toDate)}),
+                            style: AppTextStyles.caption.copyWith(color: AppColors.slate500),
+                          ),
+                          if (feedbackStatus.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              feedbackStatus,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: item['feedback'] is Map && (item['feedback'] as Map)['status'] == 'OPEN'
+                                    ? WebPalette.warning700Xb45309
+                                    : WebPalette.success700X047857,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              AppStatusBadge(status: status, customLabel: status == 'PAID' ? 'payroll_widgets.payslip.paid'.tr() : 'payroll_widgets.payslip.pending'.tr()),
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: AppStatusBadge(
+                  status: status,
+                  customLabel: status == 'PAID' ? 'payroll_widgets.payslip.paid'.tr() : 'payroll_widgets.payslip.pending'.tr(),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),

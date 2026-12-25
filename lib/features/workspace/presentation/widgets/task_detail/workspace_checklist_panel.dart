@@ -255,14 +255,24 @@ class _WorkspaceChecklistPanelState extends State<WorkspaceChecklistPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                'workspace.checklist.title'.tr(),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      'workspace.checklist.title'.tr(),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: WebPalette.neutral900),
+                    ),
+                  ),
+                  if (total > 0) ...[const SizedBox(width: 8), _countBadge('$doneCount/$total')],
+                ],
               ),
-              if (total > 0) ...[const SizedBox(width: 8), _countBadge('$doneCount/$total')],
-              const Spacer(),
               if (state.canAdd && items != null)
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),

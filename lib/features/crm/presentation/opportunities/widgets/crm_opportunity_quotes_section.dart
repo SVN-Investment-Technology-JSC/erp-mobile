@@ -73,20 +73,32 @@ class _CrmOpportunityQuotesSectionState extends State<CrmOpportunityQuotesSectio
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
-                    Text(
-                      '${q.code} v${q.currentVersion}',
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: CrmColors.link),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '${q.code} v${q.currentVersion}',
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: CrmColors.link),
+                          ),
+                          CrmStatusPill(
+                            label: crmQuoteStatusLabel(q.status),
+                            tone: crmQuoteStatusTone(q.status),
+                            dense: true,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: CrmStatusPill(
-                        label: crmQuoteStatusLabel(q.status),
-                        tone: crmQuoteStatusTone(q.status),
-                        dense: true,
+                      child: Text(
+                        formatCrmMoney(q.totalAmount),
+                        style: crmOppMuted,
+                        textAlign: TextAlign.end,
                       ),
                     ),
-                    const Spacer(),
-                    Text(formatCrmMoney(q.totalAmount), style: crmOppMuted),
                   ],
                 ),
               ),

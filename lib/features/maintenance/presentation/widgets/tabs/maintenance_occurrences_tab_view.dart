@@ -388,17 +388,30 @@ class _MaintenanceOccurrencesTabViewState extends State<MaintenanceOccurrencesTa
             style: const TextStyle(fontSize: 12, color: WebPalette.neutral600),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Icon(LucideIcons.user, size: 13, color: WebPalette.neutral400),
-              const SizedBox(width: 4),
-              Text(inc.reportedBy ?? 'Kỹ thuật viên', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
-              if (inc.reportedAt.isNotEmpty) ...[
-                const SizedBox(width: 16),
-                const Icon(LucideIcons.clock, size: 13, color: WebPalette.neutral400),
-                const SizedBox(width: 4),
-                Text(inc.reportedAt, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
-              ],
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(LucideIcons.user, size: 13, color: WebPalette.neutral400),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(inc.reportedBy ?? 'Kỹ thuật viên', style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
+                  ),
+                ],
+              ),
+              if (inc.reportedAt.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(LucideIcons.clock, size: 13, color: WebPalette.neutral400),
+                    const SizedBox(width: 4),
+                    Text(inc.reportedAt, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
+                  ],
+                ),
             ],
           ),
         ],

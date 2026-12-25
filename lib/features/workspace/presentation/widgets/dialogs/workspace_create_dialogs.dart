@@ -1395,13 +1395,17 @@ class _WorkspaceCreateModalSheetState extends State<_WorkspaceCreateModalSheet> 
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              value != null ? _dateFormat.format(value) : placeholder,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: value != null ? WebPalette.neutral900 : WebPalette.neutral400,
+            Expanded(
+              child: Text(
+                value != null ? _dateFormat.format(value) : placeholder,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: value != null ? WebPalette.neutral900 : WebPalette.neutral400,
+                ),
               ),
             ),
+            const SizedBox(width: 4),
             const Icon(LucideIcons.calendar, size: 15, color: WebPalette.neutral400),
           ],
         ),

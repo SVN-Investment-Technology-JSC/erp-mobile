@@ -98,7 +98,11 @@ class WorkspaceCustomersTabView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -112,7 +116,6 @@ class WorkspaceCustomersTabView extends StatelessWidget {
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.info600X1d4ed8),
                     ),
                   ),
-                  const Spacer(),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
@@ -141,14 +144,18 @@ class WorkspaceCustomersTabView extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     'workspace.customer.created_at'.tr(args: {'date': _formatDate(customer.createdAt)}),
                     style: const TextStyle(fontSize: 10.5, color: WebPalette.neutral400),
                   ),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('workspace.customer.view_contracts'.tr(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: WebPalette.info500)),
                       const SizedBox(width: 3),

@@ -664,32 +664,36 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
             const SizedBox(height: 6),
 
             // Row 3: Customer + Tasks Closed / Overdue
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (project.customerName != null && project.customerName!.isNotEmpty) ...[
-                  const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
-                  const SizedBox(width: 3),
-                  Flexible(
-                    child: Text(
-                      project.customerName!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
-                    ),
+                if (project.customerName != null && project.customerName!.isNotEmpty)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.building2, size: 12, color: WebPalette.neutral500),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          project.customerName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                ],
                 Text(
                   '${project.closedItems}/${project.totalItems} việc đã đóng',
                   style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                 ),
-                if (project.overdueItems > 0) ...[
-                  const Text(' · ', style: TextStyle(color: WebPalette.neutral400)),
+                if (project.overdueItems > 0)
                   Text(
-                    '${project.overdueItems} quá hạn',
+                    '· ${project.overdueItems} quá hạn',
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.danger500),
                   ),
-                ],
               ],
             ),
           ],

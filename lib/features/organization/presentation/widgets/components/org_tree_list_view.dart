@@ -221,14 +221,18 @@ class OrgHierarchyTreeListView extends StatelessWidget {
               const SizedBox(height: 8),
 
               // Sơ đồ phân cấp label + Mở hết / Thu gọn
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     'org_chart.tree_view'.tr(),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
                   ),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       InkWell(
                         onTap: onExpandAll,
@@ -261,13 +265,16 @@ class OrgHierarchyTreeListView extends StatelessWidget {
 
         // Footer status matching Web
         Container(
+          width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: const BoxDecoration(
             color: Colors.white,
             border: Border(top: BorderSide(color: WebPalette.neutral200)),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
                 'org_chart.total_nodes'.tr(args: {'count': snapshot.nodes.length}),

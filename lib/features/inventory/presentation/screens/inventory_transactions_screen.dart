@@ -339,8 +339,11 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                   ),
                 ],
                 const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       '${tx.quantity > 0 ? '+' : ''}${InventoryOverviewView.formatViNumber(tx.quantity)} ${tx.unit}',
@@ -352,6 +355,7 @@ class _InventoryTransactionsScreenState extends State<InventoryTransactionsScree
                     ),
                     if (tx.date.isNotEmpty)
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(LucideIcons.clock, size: 12, color: WebPalette.neutral400),
                           const SizedBox(width: 4),

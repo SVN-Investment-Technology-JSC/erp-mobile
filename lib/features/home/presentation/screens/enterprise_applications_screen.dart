@@ -310,28 +310,34 @@ class _EnterpriseApplicationsScreenState extends State<EnterpriseApplicationsScr
                       ),
                     ),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: meta.bg,
-                                borderRadius: BorderRadius.circular(6),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: meta.bg,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  meta.code,
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: meta.fg),
+                                ),
                               ),
-                              child: Text(
-                                meta.code,
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: meta.fg),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  m.name,
+                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              m.name,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         IconButton(
                           icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
                           onPressed: () => Navigator.pop(ctx),

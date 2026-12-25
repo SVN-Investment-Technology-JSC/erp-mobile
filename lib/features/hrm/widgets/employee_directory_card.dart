@@ -104,20 +104,27 @@ class EmployeeDirectoryCard extends StatelessWidget {
           const SizedBox(height: 8),
 
           // Row 2: Join Date & Progress/Completion Rate
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(LucideIcons.calendar, size: 13, color: AppColors.slate400),
                   const SizedBox(width: 5),
-                  Text(
-                    'hrm_widgets.employee_card.hire_date'.tr(args: {'date': Formatters.formatDate(employee.hireDate)}),
-                    style: AppTextStyles.caption.copyWith(color: AppColors.slate500),
+                  Flexible(
+                    child: Text(
+                      'hrm_widgets.employee_card.hire_date'.tr(args: {'date': Formatters.formatDate(employee.hireDate)}),
+                      style: AppTextStyles.caption.copyWith(color: AppColors.slate500),
+                    ),
                   ),
                 ],
               ),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'hrm_widgets.employee_card.profile_rate'.tr(args: {'rate': employee.completionRate}),

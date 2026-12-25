@@ -296,25 +296,33 @@ class _InventoryAssetListSheetState extends State<InventoryAssetListSheet> {
           ),
           if (_checked.isNotEmpty)
             Container(
+              width: double.infinity,
               color: WebPalette.neutral100Xeff6ff,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Row(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text('inventory.assets.checked_count'.tr(args: {'n': _checked.length}),
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info700X1e40af)),
+                  Text('inventory.assets.checked_count'.tr(args: {'n': _checked.length}),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: WebPalette.info700X1e40af)),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        onPressed: () => setState(_checked.clear),
+                        child: Text('inventory.assets.uncheck_all'.tr(), style: const TextStyle(fontSize: 12.5)),
+                      ),
+                      if (widget.onBulkReturn != null)
+                        ElevatedButton.icon(
+                          style: invPrimaryStyle(color: WebPalette.danger500),
+                          icon: const Icon(LucideIcons.trash2, size: 16),
+                          label: Text('inventory.assets.bulk_remove'.tr(args: {'n': _checked.length})),
+                          onPressed: _openBulk,
+                        ),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: () => setState(_checked.clear),
-                    child: Text('inventory.assets.uncheck_all'.tr(), style: const TextStyle(fontSize: 12.5)),
-                  ),
-                  if (widget.onBulkReturn != null)
-                    ElevatedButton.icon(
-                      style: invPrimaryStyle(color: WebPalette.danger500),
-                      icon: const Icon(LucideIcons.trash2, size: 16),
-                      label: Text('inventory.assets.bulk_remove'.tr(args: {'n': _checked.length})),
-                      onPressed: _openBulk,
-                    ),
                 ],
               ),
             ),

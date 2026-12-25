@@ -190,11 +190,12 @@ class MaintenanceOverviewTabView extends StatelessWidget {
 
         // Phiếu công tác & sự cố gần đây
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Phiếu công tác & sự cố gần đây',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
+            const Expanded(
+              child: Text(
+                'Phiếu công tác & sự cố gần đây',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
+              ),
             ),
             TextButton(
               onPressed: () => onNavigate('occurrences'),

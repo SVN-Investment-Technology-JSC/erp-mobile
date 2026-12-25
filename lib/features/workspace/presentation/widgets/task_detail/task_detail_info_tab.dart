@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/text_scale.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'task_detail_format.dart';
@@ -15,22 +16,34 @@ class _Definition extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final largeScale = textScaleOf(context) >= 1.35;
+    final valueChild = valueWidget ??
+        Text(
+          value,
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: valueColor ?? kTaskInk),
+        );
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 130,
-            child: Text(label, style: const TextStyle(fontSize: 12.5, color: kTaskMuted)),
-          ),
-          Expanded(
-            child: valueWidget ??
-                Text(value,
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: valueColor ?? kTaskInk)),
-          ),
-        ],
-      ),
+      child: largeScale
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 12, color: kTaskMuted)),
+                const SizedBox(height: 2),
+                valueChild,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 130,
+                  child: Text(label, style: const TextStyle(fontSize: 12.5, color: kTaskMuted)),
+                ),
+                Expanded(child: valueChild),
+              ],
+            ),
     );
   }
 }

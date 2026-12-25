@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/web_theme/web_palette.g.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import 'task_detail_format.dart';
@@ -48,43 +49,128 @@ class TaskChildItems extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final child in children)
-            InkWell(
-              onTap: () => onOpen(child),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Row(
-                  children: [
-                    Text(child.code,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: kTaskMuted)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(child.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: kTaskInk)),
-                          const SizedBox(height: 2),
-                          Text('${_assigneeOf(child)} · ${taskFormatShortDate(child.dueDate)}',
-                              style: const TextStyle(fontSize: 11.5, color: kTaskMuted)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    TaskPill(label: child.statusLabel, tone: taskStatusTone(child)),
-                  ],
-                ),
-              ),
-            ),
-          if (canAdd)
+          for (var i = 0; i < children.length; i++) ...[
+            _ProjectChildCard(child: children[i], onTap: () => onOpen(children[i])),
+            if (i < children.length - 1) const SizedBox(height: 8),
+          ],
+          if (canAdd) ...[
+            const SizedBox(height: 4),
             TextButton.icon(
               onPressed: onAdd,
               icon: const Icon(LucideIcons.plus, size: 14),
               label: Text('workspace.task_detail.children.add'.tr(), style: const TextStyle(fontSize: 12.5)),
             ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _ProjectChildCard extends StatelessWidget {
+  final StandaloneTaskItem child;
+  final VoidCallback onTap;
+
+  const _ProjectChildCard({required this.child, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final overdue = taskIsOverdue(child);
+    final dueColor = overdue ? kTaskDanger : kTaskMuted;
+
+    return Material(
+      color: WebPalette.neutral50,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: WebPalette.neutral200),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: WebPalette.neutral200),
+                    ),
+                    child: Text(
+                      child.code,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: kTaskMuted,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Flexible(
+                    child: TaskPill(label: child.statusLabel, tone: taskStatusTone(child)),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(LucideIcons.chevronRight, size: 15, color: WebPalette.neutral400),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                child.title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: kTaskInk,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.user, size: 12, color: kTaskMuted),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          _assigneeOf(child),
+                          style: const TextStyle(fontSize: 11.5, color: kTaskMuted),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.calendar, size: 12, color: dueColor),
+                      const SizedBox(width: 4),
+                      Text(
+                        taskFormatShortDate(child.dueDate),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: overdue ? FontWeight.w600 : FontWeight.normal,
+                          color: dueColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -191,14 +191,23 @@ class _OrderTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CrmCodeBadge(row.code),
-              if (row.late) ...[
-                const SizedBox(width: 6),
-                CrmStatusPill(label: 'crm.orders.late'.tr(), tone: CrmTone.danger, dense: true),
-              ],
-              const Spacer(),
-              CrmStatusPill(label: crmOrderStatusLabel(row.status), tone: crmOrderStatusTone(row.status)),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    CrmCodeBadge(row.code),
+                    if (row.late) CrmStatusPill(label: 'crm.orders.late'.tr(), tone: CrmTone.danger, dense: true),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: CrmStatusPill(label: crmOrderStatusLabel(row.status), tone: crmOrderStatusTone(row.status)),
+              ),
             ],
           ),
           const SizedBox(height: 8),

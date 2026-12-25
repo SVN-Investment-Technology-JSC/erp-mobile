@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/text_scale.dart';
 import '../../domain/logic/rcsi_board_helpers.dart';
 import '../../domain/logic/rcsi_labels.dart';
 import '../../domain/rcsi_definition_models.dart';
@@ -195,7 +196,7 @@ class _RcsiScreenState extends State<RcsiScreen> with SingleTickerProviderStateM
     final visible = _store.visibleDefinitions.length;
     final filtering = _store.search.trim().isNotEmpty || _store.groupFilter.isNotEmpty;
     return Container(
-      height: _headerHeight,
+      height: scaledExtent(context, _headerHeight),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: BoxDecoration(
         color: AppColors.background,
@@ -212,24 +213,31 @@ class _RcsiScreenState extends State<RcsiScreen> with SingleTickerProviderStateM
           ),
           const SizedBox(height: 8),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               if (_store.groups.isNotEmpty)
-                ActionChip(
-                  avatar: const Icon(LucideIcons.listFilter, size: 16),
-                  label: Text(
-                    _store.groupFilter.isEmpty
-                        ? 'procedure.rcsi.list.group_all'.tr()
-                        : 'procedure.rcsi.list.group_value'.tr(args: {'group': _store.groupLabel(_store.groupFilter)}),
-                    style: const TextStyle(fontSize: 12.5),
+                Flexible(
+                  child: ActionChip(
+                    avatar: const Icon(LucideIcons.listFilter, size: 16),
+                    label: Text(
+                      _store.groupFilter.isEmpty
+                          ? 'procedure.rcsi.list.group_all'.tr()
+                          : 'procedure.rcsi.list.group_value'.tr(args: {'group': _store.groupLabel(_store.groupFilter)}),
+                      style: const TextStyle(fontSize: 12.5),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onPressed: _pickGroup,
                   ),
-                  onPressed: _pickGroup,
                 ),
-              const Spacer(),
-              Text(
-                filtering
-                    ? 'procedure.rcsi.list.count_filtered'.tr(args: {'visible': visible, 'total': active})
-                    : 'procedure.rcsi.list.count'.tr(args: {'total': active}),
-                style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, fontWeight: FontWeight.w600),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  filtering
+                      ? 'procedure.rcsi.list.count_filtered'.tr(args: {'visible': visible, 'total': active})
+                      : 'procedure.rcsi.list.count'.tr(args: {'total': active}),
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, fontWeight: FontWeight.w600),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),

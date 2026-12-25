@@ -144,13 +144,15 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               const SizedBox(height: 8),
             ],
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Thành viên (${_selectedUserIds.length}/${widget.people.length})',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    'Thành viên (${_selectedUserIds.length}/${widget.people.length})',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                if (filteredPeople.isNotEmpty)
+                if (filteredPeople.isNotEmpty) ...[
+                  const SizedBox(width: 8),
                   TextButton(
                     onPressed: () {
                       setState(() {
@@ -176,6 +178,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                     ),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 8),

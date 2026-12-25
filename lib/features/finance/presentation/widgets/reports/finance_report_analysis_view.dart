@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/text_scale.dart';
 import '../../utils/finance_csv_exporter.dart';
 import '../common/finance_export_button.dart';
 import '../../../domain/models/finance_models.dart';
@@ -172,11 +173,11 @@ class _FinanceReportAnalysisViewState extends State<FinanceReportAnalysisView> {
       GridView(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          mainAxisExtent: 92,
+          mainAxisExtent: scaledExtent(context, 92),
         ),
         children: [
           FinanceStatTile(

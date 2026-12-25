@@ -42,8 +42,11 @@ class ReportMonthlyChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header & Legend
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 'correspondence.report.chart.title'.tr(),
@@ -54,6 +57,7 @@ class ReportMonthlyChart extends StatelessWidget {
                 ),
               ),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   _buildLegendItem(WebPalette.info500, 'correspondence.report.chart.legend_incoming'.tr()),
                   const SizedBox(width: 12),

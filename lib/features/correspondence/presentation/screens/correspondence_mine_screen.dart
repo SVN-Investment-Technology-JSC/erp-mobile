@@ -435,10 +435,13 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
           children: [
             // Row 1: Số hiệu, Chiều văn bản (Đến/Đi), Ngày vào sổ & Độ khẩn chip
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Row(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         letter.displayNo,
@@ -448,7 +451,6 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                           color: WebPalette.neutral900,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Text(
                         '${isIncoming ? 'correspondence.list.direction_in'.tr() : 'correspondence.list.direction_out'.tr()} · $dateStr',
                         style: const TextStyle(
@@ -459,6 +461,7 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 _buildUrgencyChip(letter),
               ],
             ),
@@ -493,28 +496,28 @@ class _CorrespondenceMineScreenState extends State<CorrespondenceMineScreen> {
 
             // Row 4: Bước xử lý & Hạn xử lý
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Bước xử lý
                 Expanded(
-                  child: Row(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _buildStageChip(letter),
-                      if (letter.currentAssigneeNames.isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            letter.currentAssigneeNames.first,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: WebPalette.neutral500,
-                            ),
+                      if (letter.currentAssigneeNames.isNotEmpty)
+                        Text(
+                          letter.currentAssigneeNames.first,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: WebPalette.neutral500,
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
+                if (due != null) const SizedBox(width: 8),
 
                 // Hạn xử lý
                 if (due != null)

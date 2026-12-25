@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 /// Bộ khối giao diện dùng chung của CRM (cùng kiểu Tài chính/Kho): nền slate-50, thẻ trắng bo 12 viền slate-200,
@@ -216,26 +217,35 @@ class CrmInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final valueWidget =
+        child ??
+        Text(
+          (value == null || value!.isEmpty) ? '—' : value!,
+          style: const TextStyle(fontSize: 13, color: CrmColors.text, fontWeight: FontWeight.w500),
+        );
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: labelWidth,
-            child: Text(label, style: const TextStyle(fontSize: 12.5, color: CrmColors.muted)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child:
-                child ??
-                Text(
-                  (value == null || value!.isEmpty) ? '—' : value!,
-                  style: const TextStyle(fontSize: 13, color: CrmColors.text, fontWeight: FontWeight.w500),
+      child: textScaleOf(context) >= 1.35
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
+                const SizedBox(height: 2),
+                valueWidget,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: labelWidth,
+                  child: Text(label, style: const TextStyle(fontSize: 12.5, color: CrmColors.muted)),
                 ),
-          ),
-        ],
-      ),
+                const SizedBox(width: 8),
+                Expanded(child: valueWidget),
+              ],
+            ),
     );
   }
 }

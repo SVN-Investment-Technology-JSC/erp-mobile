@@ -464,10 +464,14 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                   ),
 
                   // Hàng nút [+ Thư mục con] và [Tải lên tài liệu]
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      if (widget.canWrite) ...[
-                      OutlinedButton.icon(
+                      if (widget.canWrite)
+                        OutlinedButton.icon(
                         icon: const Icon(LucideIcons.folderPlus, size: 15),
                         label: const Text('Thư mục con', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                         style: OutlinedButton.styleFrom(
@@ -488,32 +492,30 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
                           if (ok == true) _reload();
                         },
                       ),
-                      const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        icon: const Icon(LucideIcons.cloudUpload, size: 15),
-                        label: const Text('Tải lên', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: WebPalette.primary600Xd9ab00,
-                          foregroundColor: WebPalette.neutral900,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      if (widget.canWrite)
+                        ElevatedButton.icon(
+                          icon: const Icon(LucideIcons.cloudUpload, size: 15),
+                          label: const Text('Tải lên', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: WebPalette.primary600Xd9ab00,
+                            foregroundColor: WebPalette.neutral900,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          ),
+                          onPressed: () async {
+                            final scope = widget.scopeProjectId;
+                            final ok = await showUploadWorkspaceDocumentDialog(
+                              context,
+                              remote: widget.remote,
+                              folders: workspaceUploadVisibleFolders(_folders),
+                              defaultFolderId: _currentFolder.id,
+                              autoPath: scope != null && scope.isNotEmpty ? (projectId: scope, workItemId: null) : null,
+                            );
+                            if (!mounted) return;
+                            if (ok == true) _reload();
+                          },
                         ),
-                        onPressed: () async {
-                          final scope = widget.scopeProjectId;
-                          final ok = await showUploadWorkspaceDocumentDialog(
-                            context,
-                            remote: widget.remote,
-                            folders: workspaceUploadVisibleFolders(_folders),
-                            defaultFolderId: _currentFolder.id,
-                            autoPath: scope != null && scope.isNotEmpty ? (projectId: scope, workItemId: null) : null,
-                          );
-                          if (!mounted) return;
-                          if (ok == true) _reload();
-                        },
-                      ),
-                      ],
-                      const Spacer(),
                       Text(
                         '${directDocs.length} tệp tin',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral500),

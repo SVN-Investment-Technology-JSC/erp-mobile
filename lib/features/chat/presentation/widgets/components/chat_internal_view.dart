@@ -304,7 +304,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         children: [
           Expanded(
             child: Container(
-              height: 40,
+              constraints: const BoxConstraints(minHeight: 40),
               decoration: BoxDecoration(
                 color: WebPalette.neutral100,
                 borderRadius: BorderRadius.circular(12),

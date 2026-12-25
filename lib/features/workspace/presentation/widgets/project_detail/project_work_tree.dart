@@ -26,7 +26,7 @@ class ProjectWorkTree extends StatelessWidget {
     required this.onOpen,
     required this.onToggle,
     this.onRefresh,
-    this.padding = const EdgeInsets.fromLTRB(10, 4, 10, 16),
+    this.padding = const EdgeInsets.fromLTRB(12, 8, 12, 20),
   });
 
   @override
@@ -70,10 +70,13 @@ class _WorkRow extends StatelessWidget {
     final item = row.item;
     final overdue = isWorkItemOverdue(item);
     final tone = workItemStatusTone(item);
+    final startText = formatShortDate(item.plannedStart);
+    final dueText = formatShortDate(item.dueDate);
+
     return InkWell(
       onTap: () => onOpen(item),
       child: Container(
-        padding: EdgeInsets.fromLTRB(row.depth * _indent, 8, 4, 8),
+        padding: EdgeInsets.fromLTRB(row.depth * _indent + 4, 12, 8, 12),
         decoration: BoxDecoration(
           color: row.hasChildren ? WebPalette.neutral50 : Colors.white,
           border: Border(
@@ -92,10 +95,10 @@ class _WorkRow extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.only(left: 24, top: 5),
+              padding: const EdgeInsets.only(left: 26, top: 8),
               child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
+                spacing: 8,
+                runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _People(userIds: peopleOf(item), item: item),
@@ -112,17 +115,17 @@ class _WorkRow extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: 24, top: 5),
+              padding: const EdgeInsets.only(left: 26, top: 8),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Việc lồng sâu bị thụt lề → để các ô ngày tự xuống dòng thay vì tràn.
                   Expanded(
                     child: Wrap(
-                      spacing: 10,
-                      runSpacing: 2,
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _dateCell('workspace.work_tab.col_start'.tr(), formatShortDate(item.plannedStart), false),
-                        _dateCell('workspace.work_tab.col_due'.tr(), formatShortDate(item.dueDate), overdue),
+                        _dateRangeCell(startText, dueText, overdue),
                         if (item.meta.statusChangedAt != null)
                           Tooltip(
                             message: 'workspace.work_tab.last_status_at'
@@ -133,7 +136,7 @@ class _WorkRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   _progress(item),
                 ],
               ),
@@ -162,8 +165,8 @@ class _WorkRow extends StatelessWidget {
             ? LucideIcons.cornerDownRight
             : null;
     return SizedBox(
-      width: 24,
-      height: 22,
+      width: 26,
+      height: 24,
       child: icon == null ? null : Icon(icon, size: 15, color: item.meta.isMilestone ? const Color(0xFF6D28D9) : WebPalette.neutral400),
     );
   }
@@ -171,17 +174,18 @@ class _WorkRow extends StatelessWidget {
   Widget _title(StandaloneTaskItem item) {
     final itemTags = item.tagIds.map((id) => tags[id]).whereType<TagItem>().toList();
     return Padding(
-      padding: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.only(top: 1),
       child: Text.rich(
         TextSpan(children: [
           TextSpan(
             text: '${item.code}  ',
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral500),
           ),
           TextSpan(
             text: item.title,
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 14,
+              height: 1.35,
               fontWeight: row.hasChildren ? FontWeight.w700 : FontWeight.w600,
               color: WebPalette.neutral900,
             ),
@@ -192,13 +196,36 @@ class _WorkRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(left: 5),
                 child: Text(t.name,
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _tagColor(t.color))),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _tagColor(t.color))),
               ),
             ),
         ]),
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
       ),
+    );
+  }
+
+  Widget _dateRangeCell(String start, String due, bool danger) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(LucideIcons.calendar, size: 12, color: danger ? WebPalette.danger600Xb91c1c : WebPalette.neutral400),
+        const SizedBox(width: 4),
+        Text.rich(
+          TextSpan(children: [
+            TextSpan(text: '$start → ', style: const TextStyle(color: WebPalette.neutral600, fontWeight: FontWeight.w500)),
+            TextSpan(
+              text: due,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: danger ? WebPalette.danger600Xb91c1c : WebPalette.neutral700,
+              ),
+            ),
+          ]),
+          style: const TextStyle(fontSize: 11.5),
+        ),
+      ],
     );
   }
 
@@ -214,7 +241,7 @@ class _WorkRow extends StatelessWidget {
           ),
         ),
       ]),
-      style: const TextStyle(fontSize: 11),
+      style: const TextStyle(fontSize: 11.5),
     );
   }
 
@@ -233,8 +260,8 @@ class _WorkRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 56,
-          height: 5,
+          width: 60,
+          height: 6,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: LayoutBuilder(
@@ -321,13 +348,13 @@ class _People extends StatelessWidget {
               if (more > 0) Positioned(left: avatars.length * 13.0, child: _avatar('+$more', WebPalette.neutral400)),
             ]),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 120),
+            constraints: const BoxConstraints(maxWidth: 160),
             child: Text(_name(first),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral700, fontWeight: FontWeight.w500)),
+                style: const TextStyle(fontSize: 12, color: WebPalette.neutral700, fontWeight: FontWeight.w500)),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../../core/i18n/app_i18n.dart';
+import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -19,8 +20,8 @@ Widget buildWebInputDisplayField(String label, String? value, {IconData? icon}) 
       ),
       const SizedBox(height: 6),
       Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
         decoration: BoxDecoration(
           color: WebPalette.neutral50,
           borderRadius: BorderRadius.circular(8),
@@ -57,32 +58,23 @@ Widget buildWebDataRow(
   bool canCopy = false,
   Widget? trailing,
 }) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 150,
-          child: Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
+  final largeScale = textScaleOf(context) >= 1.35;
+  final valueRow = Row(
+    children: [
+      Expanded(
+        child: Text(
+          value,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: value == '----' ? FontWeight.normal : FontWeight.w600,
+            color: value == '----' ? WebPalette.neutral400 : WebPalette.neutral900,
+          ),
         ),
-        Expanded(
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: value == '----' ? FontWeight.normal : FontWeight.w600,
-                    color: value == '----' ? WebPalette.neutral400 : WebPalette.neutral900,
-                  ),
-                ),
-              ),
-              if (canCopy)
-                InkWell(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: value));
+      ),
+      if (canCopy)
+        InkWell(
+          onTap: () {
+            Clipboard.setData(ClipboardData(text: value));
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('profile.common.copied'.tr(args: {'label': label})),
@@ -98,10 +90,29 @@ Widget buildWebDataRow(
                 ),
               ?trailing,
             ],
+          );
+
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: largeScale
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
+              const SizedBox(height: 2),
+              valueRow,
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 150,
+                child: Text(label, style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
+              ),
+              Expanded(child: valueRow),
+            ],
           ),
-        ),
-      ],
-    ),
   );
 }
 
@@ -246,7 +257,7 @@ Widget buildWebDocumentCard({
 
       Container(
         width: double.infinity,
-        height: 64,
+        constraints: const BoxConstraints(minHeight: 64),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           color: hasFile ? WebPalette.neutral100Xeff6ff : WebPalette.neutral50,
@@ -273,20 +284,24 @@ Widget buildWebDocumentCard({
       ),
       const SizedBox(height: 6),
 
-      SizedBox(
-        width: double.infinity,
-        height: 30,
-        child: OutlinedButton(
-          onPressed: onPickDocument,
-          style: OutlinedButton.styleFrom(
-            padding: EdgeInsets.zero,
-            side: const BorderSide(color: WebPalette.neutral300),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-            backgroundColor: Colors.white,
-          ),
-          child: Text(
-            hasFile ? 'profile.common.replace_file'.tr() : 'common.upload'.tr(),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 30),
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: onPickDocument,
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              side: const BorderSide(color: WebPalette.neutral300),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+              backgroundColor: Colors.white,
+            ),
+            child: Text(
+              hasFile ? 'profile.common.replace_file'.tr() : 'common.upload'.tr(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral700),
+            ),
           ),
         ),
       ),

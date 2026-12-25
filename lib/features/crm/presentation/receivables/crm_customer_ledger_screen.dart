@@ -270,20 +270,31 @@ class _CrmCustomerLedgerScreenState extends State<CrmCustomerLedgerScreen> {
                   if (e != visible.first) const Divider(height: 16, color: CrmColors.divider),
                   Row(
                     children: [
-                      CrmStatusPill(label: crmEntryKindLabel(e.kind), tone: crmEntryKindTone(e.kind), dense: true),
+                      Expanded(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            CrmStatusPill(label: crmEntryKindLabel(e.kind), tone: crmEntryKindTone(e.kind), dense: true),
+                            Text(formatCrmDay(e.entryDate), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
+                          ],
+                        ),
+                      ),
                       const SizedBox(width: 8),
-                      Text(formatCrmDay(e.entryDate), style: const TextStyle(fontSize: 12, color: CrmColors.muted)),
-                      const Spacer(),
-                      Text(
-                        e.amount > 0
-                            ? '+${formatCrmMoney(e.amount)}'
-                            : e.amount < 0
-                            ? '-${formatCrmMoney(-e.amount)}'
-                            : '',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: e.amount > 0 ? CrmColors.text : CrmColors.success,
+                      Flexible(
+                        child: Text(
+                          e.amount > 0
+                              ? '+${formatCrmMoney(e.amount)}'
+                              : e.amount < 0
+                              ? '-${formatCrmMoney(-e.amount)}'
+                              : '',
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: e.amount > 0 ? CrmColors.text : CrmColors.success,
+                          ),
                         ),
                       ),
                     ],
