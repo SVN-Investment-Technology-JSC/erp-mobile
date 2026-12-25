@@ -274,6 +274,7 @@ void main() {
   testWidgets('tab Khách hàng (thay màn Khách hàng riêng): bộ lọc Của tôi / Chờ nhận (số) / Tất cả / Đã xong; Mời khách + "⋯" mở danh bạ', (tester) async {
     await setScreen(tester, width: 400, height: 1000);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
+    addWaitingDirect(backend);
     await pumpStaffCustomers(tester, auth);
     // Mặc định "Của tôi": hội thoại mình phụ trách.
     expect(find.byKey(const Key('customerScopeBar')), findsOneWidget);
@@ -284,7 +285,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('customerScope_waiting')));
     await settle(tester);
-    expect(find.byKey(customerRow('conv-group')), findsOneWidget);
+    expect(find.byKey(customerRow('conv-wait')), findsOneWidget);
+    expect(find.byKey(customerRow('conv-group')), findsNothing, reason: 'nhóm không bao giờ Chờ nhận');
     expect(find.byKey(customerRow('conv-direct')), findsNothing);
 
     await tester.ensureVisible(find.byKey(const Key('customerScope_all')));
@@ -292,7 +294,8 @@ void main() {
     await settle(tester);
     expect(find.byKey(customerRow('conv-group')), findsOneWidget);
     expect(find.byKey(customerRow('conv-direct')), findsOneWidget);
-    expect(find.byKey(const Key('connectChatCase_conv-group')), findsOneWidget, reason: '"Tất cả": nhãn Chờ nhận cạnh tên');
+    expect(find.byKey(const Key('connectChatCase_conv-wait')), findsOneWidget, reason: '"Tất cả": nhãn Chờ nhận cạnh tên');
+    expect(find.byKey(const Key('connectChatCase_conv-group')), findsNothing, reason: 'nhóm không có nhãn Chờ nhận');
 
     // Ô tìm lọc trong bộ lọc đang chọn.
     await tester.enterText(find.descendant(of: find.byKey(const Key('chatInternalSearchBar')), matching: find.byType(TextField)), 'Văn An');
@@ -327,22 +330,23 @@ void main() {
   testWidgets('chat khách (nhân viên): dải trạng thái Chờ nhận -> Nhận -> Đang xử lý -> Xong -> Đã xong -> Mở lại', (tester) async {
     await setScreen(tester, width: 400, height: 1000);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
+    addWaitingDirect(backend);
     await pumpStaffCustomers(tester, auth);
     await tester.tap(find.byKey(const Key('customerScope_waiting')));
     await settle(tester);
-    await tester.tap(find.byKey(customerRow('conv-group')));
+    await tester.tap(find.byKey(customerRow('conv-wait')));
     await settle(tester, frames: 10);
     expect(find.byKey(const Key('caseBanner')), findsOneWidget);
     expect(find.text('Chờ nhận'), findsWidgets);
     await tester.tap(find.byKey(const Key('caseTake')));
     await settle(tester);
-    final item = backend.tenant('demo').inbox['conv-group']!;
+    final item = backend.tenant('demo').inbox['conv-wait']!;
     expect(item.assigneeId, MockConnectBackend.staffId, reason: 'Nhận = mình phụ trách');
     expect(item.status, ConnectInboxStatus.open);
     expect(find.byKey(const Key('caseFinish')), findsOneWidget);
     await tester.tap(find.byKey(const Key('caseFinish')));
     await settle(tester);
-    expect(backend.tenant('demo').inbox['conv-group']!.status, ConnectInboxStatus.resolved);
+    expect(backend.tenant('demo').inbox['conv-wait']!.status, ConnectInboxStatus.resolved);
     expect(find.byKey(const Key('caseReopen')), findsOneWidget);
   });
 
@@ -378,4 +382,13 @@ class _MissingRoutesInbox implements ConnectInboxRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Hội thoại riêng với khách CHƯA ai nhận (nhóm không bao giờ "Chờ nhận" — như máy chủ/web).
+void addWaitingDirect(MockConnectBackend backend) {
+  final t = backend.tenant('demo');
+  const c = ConnectConversation(id: 'conv-wait', kind: ConnectConversationKind.direct, title: 'Trần Minh', participants: [MockConnectBackend.customerB]);
+  t.conversations[c.id] = c;
+  t.messages[c.id] = [];
+  t.inbox[c.id] = const ConnectInboxItem(conversation: c, status: ConnectInboxStatus.pending);
 }

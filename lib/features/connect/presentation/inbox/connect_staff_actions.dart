@@ -401,19 +401,12 @@ class _ConnectCreateGroupSheetState extends State<_ConnectCreateGroupSheet> {
                     ? Padding(padding: const EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(color: p.brand)))
                     : _staff.isEmpty
                     ? Padding(padding: const EdgeInsets.all(16), child: Text('connect.pick.empty'.tr(), textAlign: TextAlign.center, style: TextStyle(color: p.muted)))
-                    : ListView(
+                    : ConnectStaffPickList(
+                        staff: _staff,
+                        picked: _picked,
+                        keyPrefix: 'groupStaff_',
                         shrinkWrap: true,
-                        children: [
-                          for (final m in _staff)
-                            CheckboxListTile(
-                              key: Key('groupStaff_${m.id}'),
-                              contentPadding: EdgeInsets.zero,
-                              controlAffinity: ListTileControlAffinity.leading,
-                              value: _picked.contains(m.id),
-                              title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              onChanged: (v) => setState(() => v == true ? _picked.add(m.id) : _picked.remove(m.id)),
-                            ),
-                        ],
+                        onChanged: () => setState(() {}),
                       ),
               ),
               const SizedBox(height: 12),

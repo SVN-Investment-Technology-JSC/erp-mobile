@@ -104,12 +104,15 @@ Future<void> openConnectStaffThread(
         backend: backend,
         initialMessageId: initialMessageId,
         toolsInMenu: true,
-        topBanner: ConnectCaseBanner(
-          item: item,
-          inbox: repo,
-          selfId: selfId,
-          onChanged: () => onChanged?.call(),
-        ),
+        // Nhận / Xong / Mở lại chỉ cho hội thoại riêng với khách (nhóm không có người phụ trách — máy chủ trả 409, như web).
+        topBanner: c.isGroup
+            ? null
+            : ConnectCaseBanner(
+                item: item,
+                inbox: repo,
+                selfId: selfId,
+                onChanged: () => onChanged?.call(),
+              ),
         // Gọi 1-1 / gọi cả nhóm (khi công ty bật).
         trailingActions: staffConnectCallActions(conversationId: c.id, title: c.title, isGroup: c.isGroup),
         // Menu "⋯": Thông tin khách, Phụ trách & chia sẻ, Họp online (thanh đầu chỉ còn tên + Gọi + Video + ⋯; hàng trạng thái chỉ còn Xong).

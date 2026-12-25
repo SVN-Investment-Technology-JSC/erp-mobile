@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../chat/presentation/thread/chat_search_rank.dart' show foldVietnamese;
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_models.dart';
@@ -111,7 +112,7 @@ class ConnectReachRow extends StatelessWidget {
   }
 }
 
-/// Chọn đồng nghiệp (một hoặc nhiều) từ danh sách có thể phân công. Trả mã đã chọn; null nếu huỷ.
+/// Chọn đồng nghiệp (một hoặc nhiều) từ danh sách có thể phân công, có ô tìm tên (không dấu cũng được) như web. Trả mã đã chọn; null nếu huỷ.
 /// [exclude]: người đã có (đang phụ trách, đã cùng xem) không hiện lại. [note] (chỉ khi chọn nhiều): thêm ô "Lời nhắn" trên nút tiếp tục,
 /// người gọi đọc chữ trong đó.
 Future<List<String>?> pickColleagues(BuildContext context, ConnectInboxRepository inbox, {bool multiple = true, String? title, Set<String> exclude = const {}, TextEditingController? note}) async {
@@ -131,43 +132,181 @@ Future<List<String>?> pickColleagues(BuildContext context, ConnectInboxRepositor
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(padding: const EdgeInsets.all(16), child: Align(alignment: Alignment.centerLeft, child: Text(title ?? 'connect.pick.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ConnectStyle.ink)))),
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                if (staff.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text('connect.pick.empty'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.muted))),
-                for (final m in staff)
-                  multiple
-                      ? CheckboxListTile(key: Key('pick_${m.id}'), value: picked.contains(m.id), title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis), onChanged: (v) => setS(() => v == true ? picked.add(m.id) : picked.remove(m.id)))
-                      : ListTile(key: Key('pick_${m.id}'), minTileHeight: 52, title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => Navigator.pop(ctx, [m.id])),
-              ],
-            ),
-          ),
-          if (multiple && note != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: TextField(
-                key: const Key('pickNote'),
-                controller: note,
-                minLines: 1,
-                maxLines: 3,
-                maxLength: 500,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: ConnectStyle.field('connect.actions.note'.tr()),
+        child: FractionallySizedBox(
+          heightFactor: 0.85,
+          child: Column(
+            children: [
+              Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Align(alignment: Alignment.centerLeft, child: Text(title ?? 'connect.pick.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ConnectStyle.ink)))),
+              Expanded(
+                child: ConnectStaffPickList(
+                  staff: staff,
+                  picked: picked,
+                  multiple: multiple,
+                  keyPrefix: 'pick_',
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  onChanged: () => setS(() {}),
+                  onPickOne: (id) => Navigator.pop(ctx, [id]),
+                ),
               ),
-            ),
-          if (multiple)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: FilledButton(key: const Key('pickOk'), style: ConnectStyle.primaryButton(), onPressed: picked.isEmpty ? null : () => Navigator.pop(ctx, picked.toList()), child: Text('connect.common.continue'.tr())),
-            ),
-        ],
+              if (multiple && note != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: TextField(
+                    key: const Key('pickNote'),
+                    controller: note,
+                    minLines: 1,
+                    maxLines: 3,
+                    maxLength: 500,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: ConnectStyle.field('connect.actions.note'.tr()),
+                  ),
+                ),
+              if (multiple)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      key: const Key('pickOk'),
+                      style: ConnectStyle.primaryButton(),
+                      onPressed: picked.isEmpty ? null : () => Navigator.pop(ctx, picked.toList()),
+                      child: Text(picked.isEmpty ? 'connect.common.continue'.tr() : '${'connect.common.continue'.tr()} (${picked.length})'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     ),
   );
+}
+
+/// Danh sách chọn nhân viên dùng chung (Giao trao đổi, Chuyển phụ trách, Tạo nhóm…): ô tìm tên (bỏ dấu), người đã chọn hiện thành
+/// chip phía trên (bấm × để bỏ, vẫn giữ khi đang lọc), chọn nhiều bằng ô tích; [multiple] = false thì bấm một người là xong ([onPickOne]).
+class ConnectStaffPickList extends StatefulWidget {
+  const ConnectStaffPickList({
+    super.key,
+    required this.staff,
+    required this.picked,
+    required this.onChanged,
+    this.multiple = true,
+    this.onPickOne,
+    this.keyPrefix = 'pick_',
+    this.padding = EdgeInsets.zero,
+    this.shrinkWrap = false,
+  });
+
+  final List<ConnectStaffMember> staff;
+
+  /// Tập đã chọn (của người gọi, sửa trực tiếp); [onChanged] báo dựng lại.
+  final Set<String> picked;
+  final VoidCallback onChanged;
+  final bool multiple;
+  final ValueChanged<String>? onPickOne;
+  final String keyPrefix;
+  final EdgeInsets padding;
+  final bool shrinkWrap;
+
+  @override
+  State<ConnectStaffPickList> createState() => _ConnectStaffPickListState();
+}
+
+class _ConnectStaffPickListState extends State<ConnectStaffPickList> {
+  final _q = TextEditingController();
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  void _toggle(String id, bool on) {
+    on ? widget.picked.add(id) : widget.picked.remove(id);
+    widget.onChanged();
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final needle = foldVietnamese(_q.text.trim());
+    final list = needle.isEmpty ? widget.staff : [for (final m in widget.staff) if (foldVietnamese(m.name).contains(needle)) m];
+    final chosen = [for (final m in widget.staff) if (widget.picked.contains(m.id)) m];
+    return Column(
+      mainAxisSize: widget.shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: widget.padding,
+          child: TextField(
+            key: const Key('pickSearch'),
+            controller: _q,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            style: const TextStyle(fontSize: 15, color: ConnectStyle.ink),
+            decoration: ConnectStyle.field('connect.pick.search'.tr()).copyWith(
+              prefixIcon: const Icon(LucideIcons.search, size: 18),
+              isDense: true,
+              suffixIcon: _q.text.isEmpty
+                  ? null
+                  : IconButton(key: const Key('pickSearchClear'), icon: const Icon(LucideIcons.x, size: 16), onPressed: () => setState(_q.clear)),
+            ),
+          ),
+        ),
+        if (widget.multiple && chosen.isNotEmpty)
+          Padding(
+            padding: widget.padding.add(const EdgeInsets.only(top: 8)),
+            child: SizedBox(
+              height: 36,
+              child: ListView(
+                key: const Key('pickChosen'),
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final m in chosen)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: InputChip(
+                        key: Key('pickChip_${m.id}'),
+                        label: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        visualDensity: VisualDensity.compact,
+                        onDeleted: () => _toggle(m.id, false),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 4),
+        Flexible(
+          child: ListView(
+            shrinkWrap: widget.shrinkWrap,
+            padding: widget.padding,
+            children: [
+              if (widget.staff.isEmpty)
+                Padding(padding: const EdgeInsets.all(24), child: Text('connect.pick.empty'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.muted)))
+              else if (list.isEmpty)
+                Padding(key: const Key('pickNoMatch'), padding: const EdgeInsets.all(24), child: Text('connect.pick.no_match'.tr(), textAlign: TextAlign.center, style: const TextStyle(color: ConnectStyle.muted))),
+              for (final m in list)
+                widget.multiple
+                    ? CheckboxListTile(
+                        key: Key('${widget.keyPrefix}${m.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: widget.picked.contains(m.id),
+                        title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onChanged: (v) => _toggle(m.id, v == true),
+                      )
+                    : ListTile(
+                        key: Key('${widget.keyPrefix}${m.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        minTileHeight: 52,
+                        title: Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onTap: () => widget.onPickOne?.call(m.id),
+                      ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

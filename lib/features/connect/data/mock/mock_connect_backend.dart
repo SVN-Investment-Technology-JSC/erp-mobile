@@ -1332,7 +1332,7 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
     final list = _t.inbox.values.where((i) {
       if (filter.status != null && i.status != filter.status) return false;
       if (filter.onlyMine && i.assigneeId != MockConnectBackend.staffId) return false;
-      if (filter.onlyUnassigned && (i.assigneeId ?? '').isNotEmpty) return false;
+      if (filter.onlyUnassigned && ((i.assigneeId ?? '').isNotEmpty || i.conversation.isGroup)) return false;
       if (filter.label != null && !i.labels.contains(filter.label)) return false;
       if (q.isNotEmpty && !i.conversation.title.toLowerCase().contains(q)) return false;
       return true;

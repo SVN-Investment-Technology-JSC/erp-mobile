@@ -13150,6 +13150,8 @@
   "connect.owner.label": "Phụ trách: {name}",
   "connect.owner.none": "Chưa có người phụ trách",
   "connect.pick.empty": "Không có ai",
+  "connect.pick.search": "Tìm tên nhân viên",
+  "connect.pick.no_match": "Không tìm thấy",
   "connect.pick.title": "Chọn đồng nghiệp",
   "connect.reach.app": "Ứng dụng",
   "connect.reach.browser": "Thông báo",
