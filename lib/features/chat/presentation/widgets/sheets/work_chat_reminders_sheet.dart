@@ -131,28 +131,35 @@ class WorkspaceChatRemindersSheetState extends State<WorkspaceChatRemindersSheet
               ),
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 OutlinedButton.icon(
                   onPressed: _pickDateTime,
                   icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderPickTime, LucideIcons.clock, size: 15),
                   label: Text(_fmtDateTime(_remindAt), style: const TextStyle(fontSize: 12)),
                 ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Chỉ mình', style: TextStyle(fontSize: 11.5)),
-                  selected: _scope == 'self',
-                  onSelected: (_) => setState(() => _scope = 'self'),
-                  visualDensity: VisualDensity.compact,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Chỉ mình', style: TextStyle(fontSize: 11.5)),
+                      selected: _scope == 'self',
+                      onSelected: (_) => setState(() => _scope = 'self'),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    const SizedBox(width: 6),
+                    ChoiceChip(
+                      label: const Text('Cả kênh', style: TextStyle(fontSize: 11.5)),
+                      selected: _scope != 'self',
+                      onSelected: (_) => setState(() => _scope = 'channel'),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                ChoiceChip(
-                  label: const Text('Cả kênh', style: TextStyle(fontSize: 11.5)),
-                  selected: _scope != 'self',
-                  onSelected: (_) => setState(() => _scope = 'channel'),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const Spacer(),
                 FilledButton(
                   onPressed: _saving ? null : _create,
                   child: _saving

@@ -62,7 +62,9 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // 1. Breadcrumbs
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 4,
           children: [
             Text('Tenant Portal', style: TextStyle(fontSize: 11.5, color: AppColors.slate500)),
             Padding(
@@ -98,25 +100,29 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
 
         // 3. Sub-tabs bar matching Web
         Container(
+          width: double.infinity,
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: WebPalette.neutral200, width: 1.5)),
           ),
-          child: Row(
-            children: [
-              _buildOrgSubTabButton(
-                index: 0,
-                title: 'home.org.tab_trees'.tr(),
-                icon: LucideIcons.network,
-                slot: MobileIconSlots.organizationTabTrees,
-              ),
-              const SizedBox(width: 8),
-              _buildOrgSubTabButton(
-                index: 1,
-                title: 'home.org.tab_assignments'.tr(),
-                icon: LucideIcons.userPlus,
-                slot: MobileIconSlots.organizationTabAssignments,
-              ),
-            ],
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildOrgSubTabButton(
+                  index: 0,
+                  title: 'home.org.tab_trees'.tr(),
+                  icon: LucideIcons.network,
+                  slot: MobileIconSlots.organizationTabTrees,
+                ),
+                const SizedBox(width: 8),
+                _buildOrgSubTabButton(
+                  index: 1,
+                  title: 'home.org.tab_assignments'.tr(),
+                  icon: LucideIcons.userPlus,
+                  slot: MobileIconSlots.organizationTabAssignments,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -470,8 +476,10 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
           // Footer
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   'home.org.showing_trees'.tr(args: {'shown': filteredTrees.length, 'total': orgTrees.length}),
@@ -899,58 +907,63 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
 
                       // Meta details & Actions
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // Status Badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                            decoration: BoxDecoration(
-                              color: badgeBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: badgeBorder),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                          Expanded(
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                // Status Badge
                                 Container(
-                                  width: 5,
-                                  height: 5,
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                   decoration: BoxDecoration(
-                                    color: badgeDot,
-                                    shape: BoxShape.circle,
+                                    color: badgeBg,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: badgeBorder),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 5,
+                                        height: 5,
+                                        decoration: BoxDecoration(
+                                          color: badgeDot,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        badgeLabel,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: badgeTextColor,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 4),
+
+                                // Duration
                                 Text(
-                                  badgeLabel,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: badgeTextColor,
-                                  ),
+                                  '· $durationText',
+                                  style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                 ),
+
+                                if (assignment.note != null && assignment.note!.isNotEmpty)
+                                  Text(
+                                    '· ${assignment.note}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
+                                  ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-
-                          // Duration
-                          Text(
-                            '· $durationText',
-                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
-                          ),
-
-                          if (assignment.note != null && assignment.note!.isNotEmpty) ...[
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                '· ${assignment.note}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
-                              ),
-                            ),
-                          ] else
-                            const Spacer(),
+                          const SizedBox(width: 4),
 
                           // Edit & Delete actions
                           if (context.watch<AuthProvider>().canUpdateOrganization)
@@ -981,8 +994,10 @@ class _HomeOrganizationViewState extends State<HomeOrganizationView> {
           // 3. Footer Statistics matching Web
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   'home.org.showing_assignments'.tr(args: {'shown': filteredAssignments.length, 'total': snapshot.assignments.length}),

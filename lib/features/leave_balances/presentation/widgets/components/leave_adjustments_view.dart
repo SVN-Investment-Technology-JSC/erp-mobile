@@ -122,47 +122,54 @@ class LeaveAdjustmentCard extends StatelessWidget {
 
             // Row 2: Compact Strip (Time · Năm · Còn lại sau)
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
                 color: WebPalette.neutral50,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: WebPalette.neutral100),
               ),
-              child: Row(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(LucideIcons.clock, size: 12, color: WebPalette.neutral500),
-                  const SizedBox(width: 4),
-                  Text(
-                    formatDateTime(tx.safeCreatedAt),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: WebPalette.neutral600,
-                    ),
-                  ),
-                  if (tx.balanceYear != null) ...[
-                    const Text(' · ', style: TextStyle(color: WebPalette.neutral400, fontSize: 11)),
-                    Text(
-                      'leave.year_label'.tr(args: {'year': tx.balanceYear}),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: WebPalette.neutral600,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.clock, size: 12, color: WebPalette.neutral500),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          tx.balanceYear != null
+                              ? '${formatDateTime(tx.safeCreatedAt)} · ${'leave.year_label'.tr(args: {'year': tx.balanceYear})}'
+                              : formatDateTime(tx.safeCreatedAt),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: WebPalette.neutral600,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                  const Spacer(),
-                  Text(
-                    'leave.adj.balance_after'.tr(),
-                    style: TextStyle(fontSize: 11, color: WebPalette.neutral500),
+                    ],
                   ),
-                  Text(
-                    'leave.days_changed'.tr(args: {'days': tx.formattedBalanceAfter}),
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: WebPalette.neutral900,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'leave.adj.balance_after'.tr(),
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
+                      ),
+                      Text(
+                        'leave.days_changed'.tr(args: {'days': tx.formattedBalanceAfter}),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: WebPalette.neutral900,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

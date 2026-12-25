@@ -567,16 +567,22 @@ class _InventoryDocumentsScreenState extends State<InventoryDocumentsScreen> {
           Text(movementMaterialLabel(row),
               style: const TextStyle(fontSize: 12.5, color: AppColors.slate700), maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 4),
-          Row(children: [
-            Text(Formatters.formatDate(row.movementDate), style: _muted),
-            const Text('  ·  ', style: _muted),
-            Text(sourceTypeLabel(row.sourceType), style: _muted),
-            const Spacer(),
-            Text(
-              'inventory.documents.movements.quantity'.tr(args: {'n': formatQty(row.quantityTotal)}),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.slate900),
-            ),
-          ]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '${Formatters.formatDate(row.movementDate)}  ·  ${sourceTypeLabel(row.sourceType)}',
+                style: _muted,
+              ),
+              Text(
+                'inventory.documents.movements.quantity'.tr(args: {'n': formatQty(row.quantityTotal)}),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.slate900),
+              ),
+            ],
+          ),
           const SizedBox(height: 2),
           UserNameText(row.createdBy, prefix: 'inventory.documents.movements.created_by'.tr(), style: _muted),
         ]),

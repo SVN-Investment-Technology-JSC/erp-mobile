@@ -80,9 +80,11 @@ class PositionJdCard extends StatelessWidget {
             children: [
               const Icon(LucideIcons.building2, size: 13, color: AppColors.slate400),
               const SizedBox(width: 4),
-              Text(
-                position.department,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.slate600),
+              Expanded(
+                child: Text(
+                  position.department,
+                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.slate600),
+                ),
               ),
             ],
           ),
@@ -91,20 +93,27 @@ class PositionJdCard extends StatelessWidget {
           const SizedBox(height: 8),
 
           // Row 3: Active Employees Count & View Detail Link
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(LucideIcons.users, size: 14, color: AppColors.slate500),
                   const SizedBox(width: 5),
-                  Text(
-                    'hrm_widgets.position.active_holders'.tr(args: {'count': position.activeEmployeeCount}),
-                    style: AppTextStyles.caption.copyWith(color: AppColors.slate600),
+                  Flexible(
+                    child: Text(
+                      'hrm_widgets.position.active_holders'.tr(args: {'count': position.activeEmployeeCount}),
+                      style: AppTextStyles.caption.copyWith(color: AppColors.slate600),
+                    ),
                   ),
                 ],
               ),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('hrm_widgets.position.jd_detail'.tr(), style: AppTextStyles.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
                   const Icon(LucideIcons.chevronRight, size: 14, color: AppColors.primary),

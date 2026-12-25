@@ -96,18 +96,27 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _segmented(),
-              const SizedBox(width: 6),
-              IconButton(
-                tooltip: 'workspace.work_tab.landscape'.tr(),
-                onPressed: widget.onOpenLandscape,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(LucideIcons.rotateCwSquare, size: 18, color: WebPalette.neutral700),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _segmented(),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: 'workspace.work_tab.landscape'.tr(),
+                    onPressed: widget.onOpenLandscape,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(LucideIcons.rotateCwSquare, size: 18, color: WebPalette.neutral700),
+                  ),
+                ],
               ),
-              const Spacer(),
               // Không có quyền ghi (người xem, dự án lưu trữ) thì ẩn hẳn nút.
               if (access.canWrite)
                 ElevatedButton.icon(
@@ -126,39 +135,49 @@ class _ProjectWorkTabState extends State<ProjectWorkTab> {
             ],
           ),
           const SizedBox(height: 4),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => showProjectWorkFilterSheet(
-                  context,
-                  filter: filter,
-                  items: widget.items,
-                  tags: widget.tags,
-                  projectId: widget.project.id,
-                  currentUserId: widget.currentUserId,
-                  onChanged: widget.onFilterChanged,
-                ),
-                icon: const Icon(LucideIcons.listFilter, size: 15),
-                label: Text(
-                  filter.facets > 0 ? '${'common.filter'.tr()} (${filter.facets})' : 'common.filter'.tr(),
-                  style: const TextStyle(fontSize: 12),
-                ),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  foregroundColor: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
-                  side: BorderSide(color: active ? WebPalette.info300X93c5fd : WebPalette.neutral300),
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => showProjectWorkFilterSheet(
+                      context,
+                      filter: filter,
+                      items: widget.items,
+                      tags: widget.tags,
+                      projectId: widget.project.id,
+                      currentUserId: widget.currentUserId,
+                      onChanged: widget.onFilterChanged,
+                    ),
+                    icon: const Icon(LucideIcons.listFilter, size: 15),
+                    label: Text(
+                      filter.facets > 0 ? '${'common.filter'.tr()} (${filter.facets})' : 'common.filter'.tr(),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: active ? WebPalette.info600X1d4ed8 : WebPalette.neutral700,
+                      side: BorderSide(color: active ? WebPalette.info300X93c5fd : WebPalette.neutral300),
+                    ),
+                  ),
+                  if (widget.view == 'table') ...[
+                    const SizedBox(width: 4),
+                    Checkbox(
+                      value: filter.showChildren,
+                      visualDensity: VisualDensity.compact,
+                      onChanged: (v) => widget.onFilterChanged(filter.copyWith(showChildren: v ?? true)),
+                    ),
+                    Flexible(
+                      child: Text('workspace.work_tab.show_children'.tr(), style: const TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ],
               ),
-              if (widget.view == 'table') ...[
-                const SizedBox(width: 4),
-                Checkbox(
-                  value: filter.showChildren,
-                  visualDensity: VisualDensity.compact,
-                  onChanged: (v) => widget.onFilterChanged(filter.copyWith(showChildren: v ?? true)),
-                ),
-                Text('workspace.work_tab.show_children'.tr(), style: const TextStyle(fontSize: 12)),
-              ],
-              const Spacer(),
               Text(count, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
             ],
           ),

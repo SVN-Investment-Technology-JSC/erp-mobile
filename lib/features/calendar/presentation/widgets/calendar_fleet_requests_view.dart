@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/text_scale.dart';
 import 'package:intl/intl.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 
@@ -1149,7 +1150,7 @@ class _FleetRequestsScreenState extends State<FleetRequestsScreen> with SingleTi
       children: [
         if (tab == 'all')
           SizedBox(
-            height: 46,
+            height: scaledExtent(context, 46),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

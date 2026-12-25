@@ -320,17 +320,23 @@ class _AssignRoleModalState extends State<AssignRoleModal> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             // Section 1 Header: Choose Role
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      'widgets.assign_role.select_roles'.tr(),
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: WebPalette.neutral900,
+                                    Flexible(
+                                      child: Text(
+                                        'widgets.assign_role.select_roles'.tr(),
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: WebPalette.neutral900,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),

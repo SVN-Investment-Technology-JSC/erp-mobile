@@ -536,7 +536,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                   Expanded(
                     child: () {
                       final n = r * 7 + c - leading + 1;
-                      if (n < 1 || n > daysInMonth) return const SizedBox(height: 46);
+                      if (n < 1 || n > daysInMonth) return SizedBox(height: scaledExtent(context, 46));
                       final day = DateTime(month.year, month.month, n);
                       final dots = fleetDayDots(_dispatches, day);
                       final selected = _selectedDay == day;
@@ -548,7 +548,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                           borderRadius: BorderRadius.circular(8),
                           onTap: () => setState(() => _selectedDay = selected ? null : day),
                           child: Container(
-                            height: 46,
+                            height: scaledExtent(context, 46),
                             margin: const EdgeInsets.all(1.5),
                             decoration: BoxDecoration(
                               color: selected ? WebPalette.info100Xe0f2fe : null,
@@ -559,8 +559,8 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
-                                  width: 24,
-                                  height: 24,
+                                  width: scaledExtent(context, 24),
+                                  height: scaledExtent(context, 24),
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: isToday ? WebPalette.info500 : null,
@@ -642,7 +642,7 @@ class _CalendarFleetTabState extends State<CalendarFleetTab> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(width: 62, child: Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
+              SizedBox(width: scaledExtent(context, 62), child: Text(label, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500))),
               Expanded(child: Text(value, style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral700))),
             ],
           ),

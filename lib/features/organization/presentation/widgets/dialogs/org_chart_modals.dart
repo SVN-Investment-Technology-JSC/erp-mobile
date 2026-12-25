@@ -142,23 +142,27 @@ void showOrgNodeDetailBottomSheet(
 
               // Header matching Web: THUỘC TÍNH CHI TIẾT + Badge
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(LucideIcons.slidersHorizontal, size: 17, color: WebPalette.info500),
-                      SizedBox(width: 8),
-                      Text(
-                        'org_chart.props_title'.tr(),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                          color: WebPalette.neutral900,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(LucideIcons.slidersHorizontal, size: 17, color: WebPalette.info500),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'org_chart.props_title'.tr(),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                              color: WebPalette.neutral900,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
@@ -345,23 +349,27 @@ void showOrgNodeDetailBottomSheet(
                 const SizedBox(height: 16),
 
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(LucideIcons.idCard, size: 17, color: WebPalette.info500),
-                        SizedBox(width: 8),
-                        Text(
-                          'org_chart.sub_positions_caps'.tr(),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.3,
-                            color: WebPalette.neutral800,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(LucideIcons.idCard, size: 17, color: WebPalette.info500),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'org_chart.sub_positions_caps'.tr(),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                                color: WebPalette.neutral800,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(
@@ -534,23 +542,27 @@ void showOrgNodeDetailBottomSheet(
                 const SizedBox(height: 16),
 
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(LucideIcons.users, size: 17, color: WebPalette.success600X059669),
-                        SizedBox(width: 8),
-                        Text(
-                          'org_chart.assigned_personnel_caps'.tr(),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.3,
-                            color: WebPalette.neutral800,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(LucideIcons.users, size: 17, color: WebPalette.success600X059669),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'org_chart.assigned_personnel_caps'.tr(),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.3,
+                                color: WebPalette.neutral800,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(

@@ -96,8 +96,11 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // 1. THÔNG TIN ĐỊNH DANH
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: const [
                               Text(
                                 '1. THÔNG TIN ĐỊNH DANH',
@@ -563,8 +566,11 @@ extension _RoleFormSheetsExtension on _RolePermissionScreenState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // 1. THÔNG TIN ĐỊNH DANH
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: const [
                               Text(
                                 '1. THÔNG TIN ĐỊNH DANH',

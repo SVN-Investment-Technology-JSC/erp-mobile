@@ -905,13 +905,15 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Đã chọn ${_selectedIds.length}/${widget.people.length}',
-                  style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
+                Expanded(
+                  child: Text(
+                    'Đã chọn ${_selectedIds.length}/${widget.people.length}',
+                    style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
+                  ),
                 ),
-                if (filtered.isNotEmpty)
+                if (filtered.isNotEmpty) ...[
+                  const SizedBox(width: 8),
                   TextButton(
                     onPressed: () {
                       setState(() {
@@ -937,6 +939,7 @@ class _AddMembersDialogState extends State<_AddMembersDialog> {
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                     ),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 8),

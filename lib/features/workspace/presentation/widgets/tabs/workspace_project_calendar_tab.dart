@@ -264,29 +264,37 @@ class _WorkspaceProjectCalendarTabState extends State<WorkspaceProjectCalendarTa
       ),
       child: Column(
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              IconButton(
-                tooltip: 'workspace.calendar.prev'.tr(),
-                icon: const Icon(LucideIcons.chevronLeft, size: 20),
-                visualDensity: VisualDensity.compact,
-                onPressed: () => _setAnchor(calendarShiftAnchor(_anchor, _mode, -1)),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'workspace.calendar.prev'.tr(),
+                    icon: const Icon(LucideIcons.chevronLeft, size: 20),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _setAnchor(calendarShiftAnchor(_anchor, _mode, -1)),
+                  ),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: () => _setAnchor(DateTime.now()),
+                    child: Text('workspace.calendar.today'.tr(), style: const TextStyle(fontSize: 12)),
+                  ),
+                  IconButton(
+                    tooltip: 'workspace.calendar.next'.tr(),
+                    icon: const Icon(LucideIcons.chevronRight, size: 20),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _setAnchor(calendarShiftAnchor(_anchor, _mode, 1)),
+                  ),
+                ],
               ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                onPressed: () => _setAnchor(DateTime.now()),
-                child: Text('workspace.calendar.today'.tr(), style: const TextStyle(fontSize: 12)),
-              ),
-              IconButton(
-                tooltip: 'workspace.calendar.next'.tr(),
-                icon: const Icon(LucideIcons.chevronRight, size: 20),
-                visualDensity: VisualDensity.compact,
-                onPressed: () => _setAnchor(calendarShiftAnchor(_anchor, _mode, 1)),
-              ),
-              const Spacer(),
               SegmentedButton<CalendarMode>(
                 showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact),

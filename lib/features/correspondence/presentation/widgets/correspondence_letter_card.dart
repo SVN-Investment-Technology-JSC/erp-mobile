@@ -66,56 +66,71 @@ class CorrespondenceLetterCard extends StatelessWidget {
               children: [
                 // 1. Top row: Số đến + Ngày đến + Độ khẩn + Hạn xử lý
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Badge Số đến
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: WebPalette.neutral100Xf0f9ff, // Sky 50
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: WebPalette.info200Xbae6fd),
-                      ),
-                      child: Text(
-                        displayNo,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: WebPalette.info800X0369a1, // Sky 700
-                        ),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          // Badge Số đến
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                            decoration: BoxDecoration(
+                              color: WebPalette.neutral100Xf0f9ff, // Sky 50
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: WebPalette.info200Xbae6fd),
+                            ),
+                            child: Text(
+                              displayNo,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: WebPalette.info800X0369a1, // Sky 700
+                              ),
+                            ),
+                          ),
+                          if (letterDate != null)
+                            Text(
+                              letterDate,
+                              style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
+                            ),
+                        ],
                       ),
                     ),
-                    if (letterDate != null) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        letterDate,
-                        style: const TextStyle(fontSize: 11.5, color: WebPalette.neutral400),
-                      ),
-                    ],
-                    const Spacer(),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 0,
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          // Độ khẩn Pill
+                          _buildUrgencyPill(),
 
-                    // Độ khẩn Pill
-                    _buildUrgencyPill(),
-
-                    // Hạn xử lý Pill
-                    if (due != null) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: due.bgColor,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          due.text,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: due.color,
-                          ),
-                        ),
+                          // Hạn xử lý Pill
+                          if (due != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: due.bgColor,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                due.text,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: due.color,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                    ],
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -223,6 +238,8 @@ class CorrespondenceLetterCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           letter.currentAssigneeNames.join(', '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: WebPalette.neutral500,
@@ -233,6 +250,7 @@ class CorrespondenceLetterCard extends StatelessWidget {
                     ] else
                       const Spacer(),
 
+                    const SizedBox(width: 6),
                     // Xem chi tiết >
                     Row(
                       mainAxisSize: MainAxisSize.min,

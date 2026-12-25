@@ -200,12 +200,15 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                v['title'] as String,
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
+                              Expanded(
+                                child: Text(
+                                  v['title'] as String,
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
@@ -228,34 +231,43 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                           ),
                           const SizedBox(height: 8),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               SizedBox(
-                                width: 70,
+                                width: 82,
                                 child: Text('hrm_config.attendance.validity'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                               ),
-                              Text(v['validity'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
+                              Expanded(
+                                child: Text(v['validity'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               SizedBox(
-                                width: 70,
+                                width: 82,
                                 child: Text('hrm_config.attendance.scope'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                               ),
-                              Text(v['scope'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
+                              Expanded(
+                                child: Text(v['scope'] as String, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.neutral800)),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               SizedBox(
-                                width: 70,
+                                width: 82,
                                 child: Text('hrm_config.attendance.conditions'.tr(), style: TextStyle(fontSize: 11, color: WebPalette.neutral500)),
                               ),
-                              Wrap(
-                                spacing: 4,
-                                children: conditions.map((cond) {
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 4,
+                                  runSpacing: 4,
+                                  children: conditions.map((cond) {
                                   return Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                     decoration: BoxDecoration(
@@ -269,6 +281,7 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
                                     ),
                                   );
                                 }).toList(),
+                              ),
                               ),
                             ],
                           ),
@@ -428,14 +441,17 @@ class _HrmAttendancePolicyConfigViewState extends State<HrmAttendancePolicyConfi
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    const Icon(LucideIcons.history, size: 20, color: WebPalette.info500),
-                    const SizedBox(width: 8),
-                    Text(v['title'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
-                  ],
+                Expanded(
+                  child: Row(
+                    children: [
+                      const Icon(LucideIcons.history, size: 20, color: WebPalette.info500),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(v['title'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: WebPalette.neutral900)),
+                      ),
+                    ],
+                  ),
                 ),
                 IconButton(icon: const Icon(LucideIcons.x, size: 20), onPressed: () => Navigator.pop(ctx)),
               ],

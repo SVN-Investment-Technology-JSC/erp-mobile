@@ -154,21 +154,22 @@ class EmployeeLeaveBalanceCard extends StatelessWidget {
 
               // Row 2: Metrics Strip
               Container(
+                width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     buildLeaveStatCell('leave.card.entitlement'.tr(), formatNumber(row.totalEntitlement)),
-                    const SizedBox(width: 10),
                     buildLeaveStatCell('leave.card.seniority'.tr(), '+${formatNumber(row.seniority)}', color: WebPalette.success600X059669),
-                    const SizedBox(width: 10),
                     buildLeaveStatCell('leave.card.carryover_short'.tr(), formatNumber(row.carryover)),
-                    const SizedBox(width: 10),
                     buildLeaveStatCell('leave.card.used'.tr(), formatNumber(row.used), color: WebPalette.danger500),
-                    const Spacer(),
                     // Remaining Days Box
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,

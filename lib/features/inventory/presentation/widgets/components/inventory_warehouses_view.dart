@@ -115,16 +115,18 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Mạng lưới Nhà kho Vật lý',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: WebPalette.neutral900,
+              const Expanded(
+                child: Text(
+                  'Mạng lưới Nhà kho Vật lý',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: WebPalette.neutral900,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -257,10 +259,14 @@ class _InventoryWarehousesViewState extends State<InventoryWarehousesView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Code Badge + Status
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

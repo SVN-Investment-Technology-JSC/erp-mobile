@@ -154,12 +154,17 @@ class EmployeeCompOffCard extends StatelessWidget {
 
               // Row 2: Metrics Strip (Còn tồn, Đã nhận, Đã dùng, Đã điều chỉnh, Giữ chỗ — đồng bộ 1:1 Web)
               Container(
+                width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: WebPalette.neutral50,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     _buildCompStatCell(
                       'Còn tồn',
@@ -168,27 +173,22 @@ class EmployeeCompOffCard extends StatelessWidget {
                           ? WebPalette.info900X021e73
                           : (row.available == 0 ? WebPalette.neutral500 : WebPalette.danger500),
                     ),
-                    const SizedBox(width: 10),
                     _buildCompStatCell('Đã nhận', formatNumber(row.accrued)),
-                    const SizedBox(width: 10),
                     _buildCompStatCell(
                       'Đã dùng',
                       formatNumber(row.used),
                       color: row.used > 0 ? WebPalette.danger500 : null,
                     ),
-                    const SizedBox(width: 10),
                     _buildCompStatCell(
                       'Đã điều chỉnh',
                       row.adjusted > 0 ? '+${formatNumber(row.adjusted)}' : formatNumber(row.adjusted),
                       color: row.adjusted != 0 ? WebPalette.info500 : null,
                     ),
-                    const SizedBox(width: 10),
                     _buildCompStatCell(
                       'Giữ chỗ',
                       formatNumber(row.reserved),
                       color: row.reserved > 0 ? WebPalette.warning600Xd97706 : null,
                     ),
-                    const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                       decoration: BoxDecoration(
@@ -218,9 +218,11 @@ class EmployeeCompOffCard extends StatelessWidget {
                     children: [
                       const Icon(LucideIcons.hourglass, size: 13, color: WebPalette.warning700Xb45309),
                       const SizedBox(width: 5),
-                      Text(
-                        'Sắp hết hạn: ${formatNumber(row.nextExpiry!.days)} ngày (hạn ${row.nextExpiry!.on})',
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: WebPalette.warning700Xb45309),
+                      Expanded(
+                        child: Text(
+                          'Sắp hết hạn: ${formatNumber(row.nextExpiry!.days)} ngày (hạn ${row.nextExpiry!.on})',
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: WebPalette.warning700Xb45309),
+                        ),
                       ),
                     ],
                   ),

@@ -114,8 +114,11 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                     child: ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text(
                               '1. THÔNG TIN ĐỊNH DANH',
@@ -156,13 +159,16 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
 
                         const SizedBox(height: 24),
 
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text(
                               '2. HÀNH ĐỘNG ĐƯỢC CẤP',
                               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                             ),
-                            const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
@@ -508,8 +514,11 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
                     child: ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text(
                               '1. THÔNG TIN ĐỊNH DANH',
@@ -550,13 +559,16 @@ extension _PermissionFormSheetsExtension on _RolePermissionScreenState {
 
                         const SizedBox(height: 24),
 
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text(
                               '2. HÀNH ĐỘNG ĐƯỢC CẤP',
                               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: WebPalette.neutral900, letterSpacing: 0.3),
                             ),
-                            const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(

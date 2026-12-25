@@ -459,48 +459,66 @@ class _WorkspaceReportItemsSheetState extends State<WorkspaceReportItemsSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: WebPalette.neutral100,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      item.code.isNotEmpty ? item.code : '#',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  if (item.projectCode.isNotEmpty)
-                    Text(
-                      item.projectCode,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info500),
-                    ),
-                  const Spacer(),
-                  // Priority
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                    decoration: BoxDecoration(
-                      color: priorityColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      _getPriorityLabel(item.priority),
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: priorityColor),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: WebPalette.neutral100,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            item.code.isNotEmpty ? item.code : '#',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: WebPalette.neutral600),
+                          ),
+                        ),
+                        if (item.projectCode.isNotEmpty)
+                          Text(
+                            item.projectCode,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.info500),
+                          ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  // Status
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                    decoration: BoxDecoration(
-                      color: statusColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      _getStatusLabel(item.status),
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 0,
+                    child: Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.end,
+                      children: [
+                        // Priority
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: priorityColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            _getPriorityLabel(item.priority),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: priorityColor),
+                          ),
+                        ),
+                        // Status
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            _getStatusLabel(item.status),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

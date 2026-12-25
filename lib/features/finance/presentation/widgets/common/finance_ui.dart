@@ -418,23 +418,32 @@ class FinanceInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final valueWidget = child ??
+        Text((value == null || value!.isEmpty) ? '—' : value!,
+            style: const TextStyle(fontSize: 13, color: FinanceColors.text, fontWeight: FontWeight.w500));
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(label, style: const TextStyle(fontSize: 12.5, color: FinanceColors.muted)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: child ??
-                Text((value == null || value!.isEmpty) ? '—' : value!,
-                    style: const TextStyle(fontSize: 13, color: FinanceColors.text, fontWeight: FontWeight.w500)),
-          ),
-        ],
-      ),
+      child: textScaleOf(context) >= 1.35
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 12, color: FinanceColors.muted)),
+                const SizedBox(height: 2),
+                valueWidget,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 120,
+                  child: Text(label, style: const TextStyle(fontSize: 12.5, color: FinanceColors.muted)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: valueWidget),
+              ],
+            ),
     );
   }
 }

@@ -358,9 +358,12 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 children: [
                   const Icon(LucideIcons.calendarDays, size: 15, color: WebPalette.info500),
                   const SizedBox(width: 6),
-                  Text(
-                    _filterByMonth ? monthLabel : 'Tất cả các tháng',
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                  Flexible(
+                    child: Text(
+                      _filterByMonth ? monthLabel : 'Tất cả các tháng',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
               ),
