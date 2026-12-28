@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import '../../../../shared/widgets/related_projects_card.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/theme/colors.dart';
@@ -440,7 +441,11 @@ class _MaintenanceOccurrenceDetailScreenState extends State<MaintenanceOccurrenc
                   onRefresh: _load,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-                    children: _content(occ),
+                    children: [
+                      ..._content(occ),
+                      // Dự án, công việc đã gắn phiếu này ở Không gian làm việc; ẩn khi chưa có.
+                      RelatedProjectsCard(kind: 'maintenance.occurrence', objectId: occ.id, margin: const EdgeInsets.only(top: 12)),
+                    ],
                   ),
                 ),
     );

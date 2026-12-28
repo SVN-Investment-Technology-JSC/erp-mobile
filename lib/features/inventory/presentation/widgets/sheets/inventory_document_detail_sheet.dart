@@ -1,4 +1,5 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import 'package:power_quality_analysis/shared/widgets/related_projects_card.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/formatters.dart';
@@ -231,6 +232,14 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
     }
   }
 
+  /// Khoá loại `linkable` của Kho theo loại chứng từ (cùng `linkable.mapper.ts` của máy chủ).
+  static String _linkKind(String docType) {
+    if (docType == 'TRANSFER' || docType == 'RECEIPT_TRANSFER' || docType == 'ISSUE_TRANSFER') return 'inventory.transfer';
+    if (docType.startsWith('RECEIPT')) return 'inventory.receipt';
+    if (docType.startsWith('ISSUE')) return 'inventory.issue';
+    return 'inventory.adjustment';
+  }
+
   Widget _eventRow(StockDocEvent e) => Container(
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -304,6 +313,8 @@ class _InventoryDocumentDetailSheetState extends State<InventoryDocumentDetailSh
           ],
           const SizedBox(height: 14),
           for (final line in doc.lines) ...[_lineCard(line, posted), const SizedBox(height: 8)],
+          // Dự án, công việc đã gắn chứng từ này ở Không gian làm việc; ẩn khi chưa có.
+          RelatedProjectsCard(kind: _linkKind(doc.docType), objectId: doc.id, margin: const EdgeInsets.only(bottom: 8)),
           const SizedBox(height: 8),
           Text('inventory.documents.detail.history'.tr(),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.slate900)),

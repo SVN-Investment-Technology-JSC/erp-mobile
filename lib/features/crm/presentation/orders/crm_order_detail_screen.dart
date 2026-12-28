@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/related_projects_card.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/orders/orders_repository.dart';
 import '../../domain/common/crm_catalog_models.dart';
@@ -598,6 +599,7 @@ class _CrmOrderDetailScreenState extends State<CrmOrderDetailScreen> {
           history: d.history,
           statusLabel: (s) => kCrmOrderStatuses.contains(s) ? crmOrderStatusLabel(s) : null,
         ),
+        RelatedProjectsCard(kind: 'crm.order', objectId: d.id, margin: const EdgeInsets.only(top: 12)),
       ],
     );
   }

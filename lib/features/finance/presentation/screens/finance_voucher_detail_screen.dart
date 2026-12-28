@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../../../../shared/widgets/related_projects_card.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
@@ -473,6 +474,7 @@ class _FinanceVoucherDetailScreenState extends State<FinanceVoucherDetailScreen>
           VoucherRelatedCard(voucher: v),
           VoucherNoteCard(voucher: v),
           VoucherHistoryCard(events: v.events),
+          RelatedProjectsCard(kind: 'finance.${v.kind.name}', objectId: v.id, margin: const EdgeInsets.only(top: 12)),
         ],
       ),
     );

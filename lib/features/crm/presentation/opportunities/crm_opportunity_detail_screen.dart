@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/related_projects_card.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/opportunities/opportunities_repository.dart';
 import '../../domain/activities/crm_activity_models.dart';
@@ -300,6 +301,7 @@ class _CrmOpportunityDetailScreenState extends State<CrmOpportunityDetailScreen>
         CrmActivityPanel(scope: CrmActivityScope(opportunityId: detail.id)),
         const SizedBox(height: 12),
         CrmDocumentsPanel(entityType: 'opportunity', entityId: detail.id, showTitle: true),
+        RelatedProjectsCard(kind: 'crm.opportunity', objectId: detail.id, margin: const EdgeInsets.only(top: 12)),
       ],
     );
   }

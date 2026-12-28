@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/related_projects_card.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../data/repositories/correspondence_repository_impl.dart';
 import '../../domain/models/correspondence_models.dart';
@@ -837,6 +838,7 @@ class _CorrespondenceLetterDetailScreenState
         LetterHistoryTimelineView(
           history: letter.history,
         ),
+        RelatedProjectsCard(kind: 'correspondence.${letter.direction}', objectId: letter.id, margin: const EdgeInsets.only(top: 12)),
       ],
     );
   }

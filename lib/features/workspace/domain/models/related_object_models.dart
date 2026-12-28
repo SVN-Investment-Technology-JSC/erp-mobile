@@ -250,3 +250,44 @@ class RelatedObjectLogic {
     return label.isNotEmpty ? label : (workItemLabel(item.entityId) ?? 'Công việc');
   }
 }
+
+/// Một chỗ gắn của hồ sơ: dự án hoặc công việc đang gắn hồ sơ đó (tra ngược `GET /related-objects/by-object`, web
+/// `RelatedProjectsList` của shared-ui).
+class RelatedPlacement {
+  final String id;
+  final String entityType; // project | work_item
+  final String entityId;
+  final String? entityLabel;
+  final String projectId;
+  final String projectCode;
+  final String projectName;
+
+  const RelatedPlacement({
+    required this.id,
+    required this.entityType,
+    required this.entityId,
+    this.entityLabel,
+    required this.projectId,
+    required this.projectCode,
+    required this.projectName,
+  });
+
+  bool get isWorkItem => entityType == 'work_item';
+
+  /// Cùng dạng đường dẫn với web (`relatedProjectHref`), để mở bằng bộ điều hướng theo link của app.
+  String get webLink {
+    final project = Uri.encodeComponent(projectId);
+    final hash = isWorkItem ? 'work-item/${Uri.encodeComponent(entityId)}' : 'project/$project';
+    return '/modules/workspace?project=$project#projects/$hash';
+  }
+
+  factory RelatedPlacement.fromJson(Map<String, dynamic> json) => RelatedPlacement(
+        id: (json['id'] ?? '').toString(),
+        entityType: (json['entityType'] ?? 'project').toString(),
+        entityId: (json['entityId'] ?? '').toString(),
+        entityLabel: json['entityLabel']?.toString(),
+        projectId: (json['projectId'] ?? '').toString(),
+        projectCode: (json['projectCode'] ?? '').toString(),
+        projectName: (json['projectName'] ?? '').toString(),
+      );
+}
