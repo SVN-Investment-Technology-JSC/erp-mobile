@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:power_quality_analysis/features/call/domain/meeting_logic.dart';
+import 'package:power_quality_analysis/features/call/presentation/call_service.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -10,6 +15,8 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 class CalendarEventDetailSheet extends StatefulWidget {
   final CalendarEvent event;
   final String? occurrenceStart;
+  /// Người đang xem: tô nút phản hồi theo phản hồi của họ trong danh sách tham dự (API không trả `myResponse`).
+  final String? selfUserId;
   final bool canEdit;
   final bool canDelete;
   final CalendarService service;
@@ -20,6 +27,7 @@ class CalendarEventDetailSheet extends StatefulWidget {
     super.key,
     required this.event,
     this.occurrenceStart,
+    this.selfUserId,
     required this.canEdit,
     required this.canDelete,
     required this.service,
@@ -125,9 +133,47 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
     }
   }
 
-  String _formatDateRange() {
+  /// Lịch lặp: hiện ngày của lần đang mở (không phải lần đầu tiên của chuỗi), giữ nguyên thời lượng.
+  ({DateTime start, DateTime end}) _shownRange() {
     final s = _event.startAt.toLocal();
-    var e = _event.endAt.toLocal();
+    final e = _event.endAt.toLocal();
+    final occ = DateTime.tryParse(widget.occurrenceStart ?? '');
+    if (occ == null) return (start: s, end: e);
+    final occStart = occ.toLocal();
+    return (start: occStart, end: occStart.add(e.difference(s)));
+  }
+
+  Future<void> _openOnlineLink(String url) async {
+    // Link phòng họp của hệ thống (/meet/<mã>): mở màn họp ngay trong app như khi bấm từ thông báo/chat.
+    final code = parseMeetingCode(url);
+    if (code != null) {
+      unawaited(CallService.instance.openMeeting(code, knownTitle: _event.title));
+      return;
+    }
+    final uri = Uri.tryParse(url);
+    final ok = uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không mở được đường dẫn họp'), behavior: SnackBarBehavior.floating),
+      );
+    }
+  }
+
+  String _reminderLabel(List<int> minutes) {
+    String one(int m) {
+      if (m <= 0) return 'Khi bắt đầu';
+      if (m % 1440 == 0) return 'Trước ${m ~/ 1440} ngày';
+      if (m % 60 == 0) return 'Trước ${m ~/ 60} giờ';
+      return 'Trước $m phút';
+    }
+    final sorted = minutes.toSet().toList()..sort();
+    return sorted.map(one).join(', ');
+  }
+
+  String _formatDateRange() {
+    final range = _shownRange();
+    final s = range.start;
+    var e = range.end;
     if (_event.allDay && e.hour == 0 && e.minute == 0 && e.second == 0) {
       final adj = e.subtract(const Duration(minutes: 1));
       if (!adj.isBefore(s)) e = adj;
@@ -227,12 +273,15 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
                   _infoRow(LucideIcons.clock, 'Thời gian', _formatDateRange(), slot: MobileIconSlots.calendarEventTime),
                   if (_event.eventTypeName != null && _event.eventTypeName!.isNotEmpty)
                     _infoRow(LucideIcons.tag, 'Loại lịch', _event.eventTypeName!, slot: MobileIconSlots.calendarEventType),
+                  if (_event.isOnline && (_event.onlineUrl ?? '').isNotEmpty) _onlineRow(_event.onlineUrl!),
                   if (_event.roomName != null && _event.roomName!.isNotEmpty)
                     _infoRow(LucideIcons.doorOpen, 'Phòng họp', _event.roomName!, slot: MobileIconSlots.calendarEventRoom),
                   if (_event.location != null && _event.location!.isNotEmpty)
                     _infoRow(LucideIcons.mapPin, 'Địa điểm', _event.location!, slot: MobileIconSlots.calendarEventLocation),
                   if (_event.recurrence.isRecurring)
-                    _infoRow(LucideIcons.repeat, 'Lặp lại', _event.recurrence.summaryVietnamese, slot: MobileIconSlots.calendarEventRecurrence),
+                    _infoRow(LucideIcons.repeat, 'Lặp lại', _event.recurrence.detailVietnamese, slot: MobileIconSlots.calendarEventRecurrence),
+                  if (_event.reminderMinutesList.isNotEmpty)
+                    _infoRow(LucideIcons.bell, 'Nhắc', _reminderLabel(_event.reminderMinutesList)),
                   if (_event.isPrivate || _event.isAnonymous)
                     _infoRow(
                       LucideIcons.lock,
@@ -305,6 +354,39 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
     );
   }
 
+  Widget _onlineRow(String url) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(LucideIcons.video, size: 18, color: WebPalette.neutral500),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Họp trực tuyến', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
+                const SizedBox(height: 2),
+                InkWell(
+                  onTap: () => _openOnlineLink(url),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Mở đường dẫn họp', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: WebPalette.info600X0ea5e9)),
+                      const SizedBox(width: 4),
+                      Icon(LucideIcons.externalLink, size: 14, color: WebPalette.info600X0ea5e9),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _roleSection(String title, List<CalendarParticipant> list) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -347,7 +429,7 @@ class _CalendarEventDetailSheetState extends State<CalendarEventDetailSheet> {
   }
 
   Widget _rsvpButton(String value, String label, Color color) {
-    final active = _event.myResponse == value;
+    final active = _event.responseOf(widget.selfUserId) == value;
     return ElevatedButton(
       onPressed: _submitting ? null : () => _respond(value),
       style: ElevatedButton.styleFrom(

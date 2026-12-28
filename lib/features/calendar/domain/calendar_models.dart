@@ -231,6 +231,9 @@ class CalendarItem {
   final String? occurrenceStart;
   final String? eventTypeName;
 
+  /// Tên những người có mục này khi xem lịch nhiều người (cùng một lịch họp đã gộp lại thành một dòng như web).
+  final List<String> subjects;
+
   const CalendarItem({
     required this.id,
     this.eventId,
@@ -247,7 +250,60 @@ class CalendarItem {
     this.roomName,
     this.occurrenceStart,
     this.eventTypeName,
+    this.subjects = const [],
   });
+
+  CalendarItem _withSubjects(List<String> names) => CalendarItem(
+        id: id,
+        eventId: eventId,
+        source: source,
+        title: title,
+        ownerUserId: ownerUserId,
+        ownerName: ownerName,
+        startAt: startAt,
+        endAt: endAt,
+        allDay: allDay,
+        masked: masked,
+        color: color,
+        link: link,
+        roomName: roomName,
+        occurrenceStart: occurrenceStart,
+        eventTypeName: eventTypeName,
+        subjects: names,
+      );
+
+  /// Khoá nhận diện một mục khi xem nhiều người: cùng lịch (và cùng lần lặp) là một mục, giống `identityOf` của web.
+  String get mergeKey {
+    final ref = eventId?.trim() ?? '';
+    if (ref.isNotEmpty) return '$source:$ref:${occurrenceStart ?? ''}';
+    return '$source:$title:${startAt.toIso8601String()}:${endAt.toIso8601String()}:${ownerUserId ?? ''}';
+  }
+
+  /// Gộp các mục trùng (một lịch họp xuất hiện ở lịch của từng người tham gia) thành một, ghi tên các người.
+  static List<CalendarItem> mergeForDisplay(Iterable<CalendarItem> items) {
+    final order = <String>[];
+    final firstByKey = <String, CalendarItem>{};
+    final namesByKey = <String, List<String>>{};
+    for (final item in items) {
+      final key = item.mergeKey;
+      final name = item.ownerName?.trim() ?? '';
+      if (!firstByKey.containsKey(key)) {
+        order.add(key);
+        firstByKey[key] = item;
+        namesByKey[key] = [if (name.isNotEmpty) name];
+      } else if (name.isNotEmpty && !namesByKey[key]!.contains(name)) {
+        namesByKey[key]!.add(name);
+      }
+    }
+    return [for (final key in order) firstByKey[key]!._withSubjects(List.unmodifiable(namesByKey[key]!))];
+  }
+
+  /// "Tên" hoặc "Tên +N" khi nhiều người cùng có mục này.
+  String get subjectLabel {
+    final names = subjects.isNotEmpty ? subjects : [if ((ownerName ?? '').trim().isNotEmpty) ownerName!.trim()];
+    if (names.isEmpty) return '';
+    return names.length > 1 ? '${names.first} +${names.length - 1}' : names.first;
+  }
 
   /// Khi đọc lịch cả ngày, giờ kết thúc đúng 00:00 hiểu là mốc loại trừ (ngày cuối là hôm trước).
   DateTime get effectiveEndLocal {
@@ -267,12 +323,12 @@ class CalendarItem {
     return !e.isBefore(dayStart) && !s.isAfter(dayEnd);
   }
 
+  /// Lịch họp (EVENT) giữ tiêu đề làm dòng chính như web; tên người xuống dòng phụ (`subjectLabel`).
   String displayTitle({required bool showOwnerPrefix}) {
     if (masked) return 'Bận';
-    if (showOwnerPrefix && source != 'BIRTHDAY' && ownerName != null && ownerName!.trim().isNotEmpty) {
-      if (!title.startsWith('${ownerName!.trim()}:')) {
-        return '${ownerName!.trim()}: $title';
-      }
+    if (showOwnerPrefix && source != 'BIRTHDAY' && source != 'EVENT') {
+      final label = subjectLabel;
+      if (label.isNotEmpty && !title.startsWith('${ownerName?.trim() ?? label}:')) return '$label: $title';
     }
     return title;
   }
@@ -371,6 +427,26 @@ class CalendarRecurrence {
         if (isRecurring && count != null && count! > 0) 'count': count,
       };
 
+  /// "Lặp hằng tuần vào T2, tối đa 2 năm" như web.
+  String get detailVietnamese {
+    if (!isRecurring) return summaryVietnamese;
+    const names = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    final days = frequency == 'WEEKLY' ? (byWeekday.where((d) => d >= 0 && d <= 6).toSet().toList()..sort((a, b) => (a == 0 ? 7 : a) - (b == 0 ? 7 : b))) : const <int>[];
+    final parts = <String>[
+      days.isEmpty ? summaryVietnamese : '$summaryVietnamese vào ${days.map((d) => names[d]).join(', ')}',
+    ];
+    final untilDate = DateTime.tryParse(until ?? '');
+    if (count != null && count! > 0) {
+      parts.add('$count lần');
+    } else if (untilDate != null) {
+      final d = untilDate.toLocal();
+      parts.add('đến ${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}');
+    } else {
+      parts.add('tối đa 2 năm');
+    }
+    return parts.join(', ');
+  }
+
   String get summaryVietnamese {
     switch (frequency) {
       case 'DAILY':
@@ -437,6 +513,27 @@ class CalendarEvent {
   final bool canDelete;
   final int? reminderMinutes;
 
+  /// Toàn bộ mốc nhắc (phút) — giữ nguyên khi sửa trên app để không làm mất cấu hình đặt trên web.
+  final List<int> reminderMinutesList;
+
+  /// OFFLINE | ONLINE. Họp trực tuyến có `onlineUrl`.
+  final String mode;
+  final String? onlineUrl;
+  final List<String> toolIds;
+  final int? expectedAttendees;
+
+  bool get isOnline => mode == 'ONLINE';
+
+  /// Phản hồi của một người theo danh sách tham dự (API không trả `myResponse`).
+  String? responseOf(String? userId) {
+    final id = userId?.trim().toLowerCase() ?? '';
+    if (id.isEmpty) return myResponse;
+    for (final p in participants) {
+      if (p.userId.toLowerCase() == id) return p.response;
+    }
+    return myResponse;
+  }
+
   const CalendarEvent({
     required this.id,
     required this.title,
@@ -463,6 +560,11 @@ class CalendarEvent {
     required this.canEdit,
     required this.canDelete,
     this.reminderMinutes,
+    this.reminderMinutesList = const [],
+    this.mode = 'OFFLINE',
+    this.onlineUrl,
+    this.toolIds = const [],
+    this.expectedAttendees,
   });
 
   factory CalendarEvent.fromJson(Map<String, dynamic> json) {
@@ -484,12 +586,16 @@ class CalendarEvent {
 
     final rawReminder = json['reminderMinutes'] ?? json['reminder_minutes'];
     int? firstReminder;
+    var reminders = <int>[];
     if (rawReminder is num) {
       firstReminder = rawReminder.toInt();
+      reminders = [firstReminder];
     } else if (rawReminder is List && rawReminder.isNotEmpty) {
-      final first = rawReminder.first;
-      if (first is num) firstReminder = first.toInt();
+      reminders = rawReminder.whereType<num>().map((e) => e.toInt()).toList();
+      if (reminders.isNotEmpty) firstReminder = reminders.first;
     }
+    final rawUrl = (json['onlineUrl'] ?? json['online_url'])?.toString().trim();
+    final rawTools = (json['toolIds'] ?? json['tool_ids']) as List? ?? const [];
 
     return CalendarEvent(
       id: (json['id'] ?? '').toString(),
@@ -519,6 +625,11 @@ class CalendarEvent {
       canEdit: json['canEdit'] == true || json['can_edit'] == true,
       canDelete: json['canDelete'] == true || json['can_delete'] == true || json['canEdit'] == true,
       reminderMinutes: firstReminder,
+      reminderMinutesList: reminders,
+      mode: (json['mode'] ?? (rawUrl != null && rawUrl.isNotEmpty ? 'ONLINE' : 'OFFLINE')).toString().toUpperCase(),
+      onlineUrl: rawUrl == null || rawUrl.isEmpty ? null : rawUrl,
+      toolIds: rawTools.map((e) => e.toString()).where((s) => s.isNotEmpty).toList(),
+      expectedAttendees: (json['expectedAttendees'] ?? json['expected_attendees']) is num ? ((json['expectedAttendees'] ?? json['expected_attendees']) as num).toInt() : null,
     );
   }
 }

@@ -156,7 +156,8 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
       final pending = await pendingFuture;
       if (!mounted) return;
       setState(() {
-        _items = items;
+        // Một lịch họp có ở lịch của từng người tham gia: gộp lại một dòng như web (không lặp 50 dòng "Tên: tiêu đề").
+        _items = CalendarItem.mergeForDisplay(items);
         _pending = pending;
         _loading = false;
       });
@@ -219,6 +220,7 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
         builder: (ctx) => CalendarEventDetailSheet(
           event: ev,
           occurrenceStart: occurrenceStart,
+          selfUserId: _scope?.selfUserId,
           canEdit: canEdit,
           canDelete: canDelete,
           service: _service,
@@ -908,7 +910,9 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          calendarSourceLabel(item.source),
+                          item.source == 'EVENT' && (item.eventTypeName ?? '').trim().isNotEmpty
+                              ? item.eventTypeName!.trim()
+                              : calendarSourceLabel(item.source),
                           style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: item.color),
                         ),
                       ),
@@ -940,9 +944,13 @@ class _CalendarScreenState extends State<CalendarScreen> with SingleTickerProvid
                       children: [
                         BrandSlotIcon.lucide(MobileIconSlots.calendarEventRoom, LucideIcons.doorOpen, size: 13, color: WebPalette.neutral500),
                         const SizedBox(width: 4),
-                        Text(item.roomName!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600)),
+                        Flexible(child: Text(item.roomName!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral600), overflow: TextOverflow.ellipsis)),
                       ],
                     ),
+                  ],
+                  if (!item.masked && item.source == 'EVENT' && _isViewingMultiplePeople && item.subjectLabel.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(item.subjectLabel, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ],
               ),

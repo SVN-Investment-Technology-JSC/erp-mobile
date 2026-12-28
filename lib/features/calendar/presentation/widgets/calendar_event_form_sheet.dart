@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/calendar_service.dart';
 import '../../domain/calendar_models.dart';
+import 'package:power_quality_analysis/features/call/data/meeting_api_client.dart';
+import 'package:power_quality_analysis/features/call/domain/meeting_logic.dart' show kMeetingWebHost;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
@@ -44,6 +46,11 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
   final _titleCtrl = TextEditingController();
   final _locationCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _onlineUrlCtrl = TextEditingController();
+
+  /// OFFLINE | ONLINE như web. Sửa trên app phải gửi lại đủ, nếu không máy chủ coi là OFFLINE và xoá mất link họp.
+  String _mode = 'OFFLINE';
+  bool _creatingRoom = false;
 
   late DateTime _startDate;
   late TimeOfDay _startTime;
@@ -74,6 +81,8 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
       _titleCtrl.text = ex.title;
       _locationCtrl.text = ex.location ?? '';
       _descCtrl.text = ex.description ?? '';
+      _mode = ex.isOnline ? 'ONLINE' : 'OFFLINE';
+      _onlineUrlCtrl.text = ex.onlineUrl ?? '';
       final s = ex.startAt.toLocal();
       var e = ex.endAt.toLocal();
       if (ex.allDay && e.hour == 0 && e.minute == 0) {
@@ -114,10 +123,39 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
     _loadPeopleSources();
   }
 
+  /// Tạo phòng họp bằng link của hệ thống rồi điền vào ô (không mời ai: Lịch biểu tự báo người tham dự), giống nút trên web.
+  Future<void> _createMeetingRoom() async {
+    final title = _titleCtrl.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nhập tiêu đề lịch trước khi tạo phòng họp.'), behavior: SnackBarBehavior.floating),
+      );
+      return;
+    }
+    setState(() => _creatingRoom = true);
+    try {
+      final start = _allDay
+          ? null
+          : DateTime(_startDate.year, _startDate.month, _startDate.day, _startTime.hour, _startTime.minute);
+      final info = await MeetingApiClient().create(title: title.length > 120 ? title.substring(0, 120).trim() : title, scheduledAt: start);
+      if (!mounted) return;
+      final url = info.url.trim().isNotEmpty ? info.url.trim() : (info.code.isNotEmpty ? 'https://$kMeetingWebHost/meet/${info.code}' : '');
+      setState(() => _onlineUrlCtrl.text = url);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), behavior: SnackBarBehavior.floating),
+      );
+    } finally {
+      if (mounted) setState(() => _creatingRoom = false);
+    }
+  }
+
   @override
   void dispose() {
     _titleCtrl.dispose();
     _locationCtrl.dispose();
+    _onlineUrlCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
   }
@@ -441,21 +479,50 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
     final supports = _supportIds.where((id) => !_hostIds.contains(id)).toList();
     final attendees = _attendeeIds.where((id) => !_hostIds.contains(id) && !_supportIds.contains(id)).toList();
 
+    final onlineUrl = _onlineUrlCtrl.text.trim();
+    if (_mode == 'ONLINE') {
+      final uri = Uri.tryParse(onlineUrl);
+      if (onlineUrl.isEmpty || uri == null || !(uri.scheme == 'http' || uri.scheme == 'https') || uri.host.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Nhập đường dẫn họp (http/https) hoặc bấm "Tạo phòng họp"'), behavior: SnackBarBehavior.floating),
+        );
+        return;
+      }
+    }
+
+    // Giữ nguyên phần chỉ chỉnh trên web (thứ lặp, hạn lặp, nhắc, công cụ, số người) khi sửa trên app.
+    final ex = widget.existing;
+    final sameFreq = ex != null && ex.recurrence.frequency == _recurrenceFreq;
+    final recurrence = CalendarRecurrence(
+      frequency: _recurrenceFreq,
+      interval: _recurrenceInterval,
+      byWeekday: sameFreq ? ex.recurrence.byWeekday : const [],
+      until: sameFreq ? ex.recurrence.until : null,
+      count: sameFreq ? ex.recurrence.count : null,
+    );
+
     final payload = <String, dynamic>{
       'title': title,
+      'mode': _mode,
+      'onlineUrl': _mode == 'ONLINE' ? onlineUrl : null,
+      if (ex != null) ...{
+        'toolIds': ex.toolIds,
+        'expectedAttendees': ex.expectedAttendees,
+        if (ex.reminderMinutesList.isNotEmpty) 'reminderMinutes': ex.reminderMinutesList,
+      },
       'startAt': startDt.toUtc().toIso8601String(),
       'endAt': endDt.toUtc().toIso8601String(),
       'allDay': _allDay,
       if (_eventTypeId != null && _eventTypeId!.isNotEmpty) 'typeId': _eventTypeId,
       if (_roomId != null && _roomId!.isNotEmpty) 'roomId': _roomId,
-      if (_locationCtrl.text.trim().isNotEmpty) 'location': _locationCtrl.text.trim(),
+      if (_mode == 'OFFLINE' && _locationCtrl.text.trim().isNotEmpty) 'location': _locationCtrl.text.trim(),
       if (_descCtrl.text.trim().isNotEmpty) 'description': _descCtrl.text.trim(),
       'isPrivate': _isPrivate,
       'isAnonymous': _isAnonymous,
       'hostUserIds': hosts,
       'supportUserIds': supports,
       'attendeeUserIds': attendees,
-      'recurrence': CalendarRecurrence(frequency: _recurrenceFreq, interval: _recurrenceInterval).toJson(),
+      'recurrence': recurrence.toJson(),
     };
 
     setState(() {
@@ -685,13 +752,53 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
                 _rolePickerRow('Hỗ trợ', _supportIds.length, () => _openPeoplePicker('SUPPORT')),
                 _rolePickerRow('Tham gia', _attendeeIds.length, () => _openPeoplePicker('ATTENDEE')),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: _locationCtrl,
-                  decoration: InputDecoration(
-                    labelText: 'Địa điểm (tuỳ chọn)',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'OFFLINE', label: Text('Trực tiếp', style: TextStyle(fontSize: 12.5))),
+                      ButtonSegment(value: 'ONLINE', label: Text('Trực tuyến', style: TextStyle(fontSize: 12.5))),
+                    ],
+                    selected: {_mode},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) => setState(() => _mode = v.first),
                   ),
                 ),
+                const SizedBox(height: 10),
+                if (_mode == 'ONLINE')
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _onlineUrlCtrl,
+                          keyboardType: TextInputType.url,
+                          decoration: InputDecoration(
+                            labelText: 'Đường dẫn họp',
+                            hintText: 'https://...',
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        height: 56,
+                        child: OutlinedButton.icon(
+                          onPressed: _creatingRoom ? null : _createMeetingRoom,
+                          icon: const Icon(LucideIcons.video, size: 16),
+                          label: Text(_creatingRoom ? 'Đang tạo…' : 'Tạo phòng', style: const TextStyle(fontSize: 12.5)),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  TextField(
+                    controller: _locationCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Địa điểm (tuỳ chọn)',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _descCtrl,
