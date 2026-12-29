@@ -12,6 +12,7 @@ import '../../../../workspace/data/datasources/workspace_remote_datasource.dart'
 import '../../../../workspace/data/datasources/workspace_task_detail_api.dart';
 import '../../thread/work_chat_channel_resolver.dart';
 import '../../thread/work_chat_grouping.dart';
+import '../../../../notifications/domain/chat_push_logic.dart' show ChatNotices, WorkChatNoticeThreads;
 import 'work_chat_thread_launcher.dart';
 import '../../../../workspace/data/services/workspace_service.dart';
 import '../../../../../core/utils/user_resolver.dart';
@@ -121,8 +122,18 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     });
   }
 
+  /// Hộp thư vừa tải xong (bắt đầu tải lúc [fetchedAt]): nhớ kênh ↔ công việc / dự án (mở luồng gỡ được thông báo theo thẻ luồng
+  /// `ep-chat-w:<kênh>`) và gỡ thông báo còn treo của luồng đã đọc hết (đọc trên web / trợ lý / máy khác).
+  void _syncNotices(DateTime fetchedAt) {
+    for (final item in _items) {
+      WorkChatNoticeThreads.remember(item.channelId, item.workItemId);
+    }
+    ChatNotices.sweep({for (final item in _items) if (item.channelId.isNotEmpty) item.channelId: workChatUnreadOf(item)}, fetchedAt);
+  }
+
   Future<void> _loadInitial({bool silent = false}) async {
     final generation = ++_generation;
+    final fetchedAt = DateTime.now();
     if (!silent && mounted) setState(() => _loading = true);
     final unreadFuture = _api.loadUnread();
     var collected = <WorkspaceChatInboxItem>[];
@@ -187,6 +198,7 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
     } else if (!failed || collected.isNotEmpty) {
       _applyItems(collected, loadingMore: false);
     }
+    if (groupsOk || !failed) _syncNotices(fetchedAt);
 
     // Tự động mở luồng chat công việc/dự án từ deep-link `#chat/work/<id>` nếu có.
     final deepId = widget.initialWorkChatId;

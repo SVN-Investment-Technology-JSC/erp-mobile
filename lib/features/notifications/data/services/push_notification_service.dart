@@ -21,6 +21,7 @@ import '../../../call/domain/call_launch_inbox.dart';
 import '../../../call/domain/call_push_logic.dart';
 import '../../../call/presentation/call_voip_ios.dart';
 import '../../domain/chat_push_logic.dart';
+import 'app_icon_badge.dart';
 import 'native_notification_bridge.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
@@ -37,6 +38,12 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     if (await handleChatReadInBackground(message)) return;
   } catch (e) {
     debugPrint('[PushNotificationService] Chat read background error: $e');
+  }
+  // Số trên icon máy chủ gửi kèm (`data.badge`; gói im lặng `chat.badge` CHỈ có số: không hiện, không kêu). iPhone đã tự đặt theo `aps.badge`.
+  try {
+    if (handleChatBadgeInBackground(message)) return;
+  } catch (e) {
+    debugPrint('[PushNotificationService] Chat badge background error: $e');
   }
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -58,7 +65,19 @@ Future<bool> handleChatReadInBackground(RemoteMessage message) async {
   // Thông báo của cùng cuộc mang thẻ khác (thẻ cũ của app, thông báo app tự hiện lúc mở): gỡ theo mã cuộc.
   final conversation = chatPushConversationId(data);
   if (conversation.isNotEmpty) await PushNotificationService.dismissConversationWith(plugin, conversation);
+  // Tính lại số trên icon: iPhone chạy bộ xử lý này trong isolate chính (có số và nơi tải lại); Android ở isolate nền không có gì để tải, launcher
+  // tự đếm lại thông báo còn hiện.
+  await AppIconBadge.resync();
   return true;
+}
+
+/// Gói đẩy lúc app ở nền / đã tắt: ghi nhận số trên icon máy chủ gửi (`data.badge`). Trả `true` với gói im lặng `chat.badge` (chỉ đổi số, không
+/// hiện gì, không cần xử lý tiếp).
+@pragma('vm:entry-point')
+bool handleChatBadgeInBackground(RemoteMessage message) {
+  final data = Map<String, dynamic>.from(message.data);
+  AppIconBadge.notePushed(chatPushBadge(data), inForeground: false);
+  return isChatBadgeOnly(data);
 }
 
 class PushNotificationService {
@@ -513,6 +532,48 @@ class PushNotificationService {
     }
   }
 
+  /// Báo [alert] trong app như tin nội bộ (thông báo cục bộ có âm: Android heads-up, iPhone banner). Chờ [chatInAppAlertGrace]: thông báo đẩy của
+  /// máy chủ cho cùng hội thoại tới trước thì thôi; đang mở đúng hội thoại thì thôi. Cùng thẻ với thông báo đẩy nên tới sau cũng không thành hai dòng.
+  Future<void> _showInAppAlert(ChatInAppAlert alert) async {
+    await Future<void>.delayed(chatInAppAlertGrace);
+    final id = alert.conversationId.toLowerCase();
+    if (!chatInAppAlertStillNeeded(alert, lastPushAt: _lastNoticeAt[id], activeConversationId: ChatActiveConversation.current)) return;
+    _lastNoticeAt[id] = DateTime.now();
+    final tag = alert.tag;
+    try {
+      await _localNotifications.show(
+        id: _notificationIdForTag(tag),
+        title: chatSafeNoticeText(alert.title, fallback: 'SVN ERP'),
+        body: chatSafeNoticeText(chatStickerSafeText(alert.body)),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _androidChannel.id,
+            _androidChannel.name,
+            channelDescription: _androidChannel.description,
+            tag: tag,
+            icon: '@drawable/ic_stat_notification',
+            color: WebPalette.primary600Xeab308,
+            importance: Importance.max,
+            priority: Priority.max,
+            visibility: NotificationVisibility.public,
+            playSound: true,
+            enableVibration: true,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+            threadIdentifier: tag,
+            interruptionLevel: InterruptionLevel.timeSensitive,
+          ),
+        ),
+        payload: jsonEncode(alert.toPayload()),
+      );
+    } catch (e) {
+      debugPrint('[PushNotificationService] In-app alert error: $e');
+    }
+  }
+
   /// Helper tiện dụng đóng thông báo đẩy theo mã tin nhắn chat lõi / chat công việc / bình luận quy trình.
   Future<void> cancelMessageNotification({String? chatMessageId, String? workspaceMessageId, String? procedureCommentId}) async {
     if (chatMessageId != null && chatMessageId.isNotEmpty) {
@@ -532,8 +593,17 @@ class PushNotificationService {
     // Đã đọc ở nơi khác (tín hiệu realtime) / danh sách vừa tải: gỡ thông báo còn treo của cuộc đã đọc.
     ChatNotices.onDismiss = (id) => unawaited(dismissConversationWith(_localNotifications, id));
     ChatNotices.onSweep = (unread, fetchedAt) => unawaited(sweepReadConversations(unread, fetchedAt));
+    // Tin máy chủ báo qua tín hiệu realtime (`alert`: hội thoại khách ở "Chờ nhận", nhóm nhờ "Thêm người", cuộc gọi nhỡ của khách): banner / âm.
+    ChatInAppAlerts.onAlert = (alert) => unawaited(_showInAppAlert(alert));
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint('[PushNotificationService] Foreground message received: ${message.messageId}');
+      // Chat công việc: nhớ kênh ↔ công việc / dự án (mở luồng thì gỡ được thông báo theo thẻ luồng `ep-chat-w:<kênh>`).
+      WorkChatNoticeThreads.rememberPush(Map<String, dynamic>.from(message.data));
+      // Gói im lặng chỉ đổi số trên icon (tin ở cuộc đã tắt thông báo): không hiện, không kêu; app đang mở thì số của app là chuẩn.
+      if (isChatBadgeOnly(Map<String, dynamic>.from(message.data))) {
+        AppIconBadge.notePushed(chatPushBadge(Map<String, dynamic>.from(message.data)) ?? 0, inForeground: true);
+        return;
+      }
       if (classifyCallPush(Map<String, dynamic>.from(message.data)) != CallPushKind.other) {
         // Cuộc gọi: do CallService xử lý (chống trùng với socket), không qua thông báo chung bên dưới.
         try {
@@ -560,9 +630,15 @@ class PushNotificationService {
       // Đã đọc cuộc này ở máy khác: gỡ thông báo cùng thẻ trên máy này, không hiện gì.
       if (isChatReadCancel(Map<String, dynamic>.from(message.data))) {
         await cancelByTag(chatReadCancelTag(Map<String, dynamic>.from(message.data)));
+        // Thông báo của cùng cuộc mang thẻ khác (thẻ cũ, thông báo app tự hiện): gỡ theo mã cuộc. Số chưa đọc do tín hiệu realtime giữ đúng.
+        final readConversation = chatPushConversationId(Map<String, dynamic>.from(message.data));
+        if (readConversation.isNotEmpty) await dismissConversationWith(_localNotifications, readConversation);
         onNotificationListInvalidated?.call();
         return;
       }
+      // Gói hiển thị mang số thật trên icon: app đang mở thì đặt lại theo số của app (iPhone vừa tự đặt theo gói).
+      final pushedBadge = chatPushBadge(Map<String, dynamic>.from(message.data));
+      AppIconBadge.notePushed(pushedBadge, inForeground: true);
       // Tin khách / chuông kênh khách: làm mới ngay số chưa đọc của khách (huy hiệu chat, tab, mục Khách hàng) khi app đang mở.
       // Tin của doanh nghiệp mình là khách bằng tài khoản ERP (`connect.message`/`connect.notice`): danh sách khách tải lại như vậy.
       if (isConnectStaffPush(Map<String, dynamic>.from(message.data)) ||
@@ -586,6 +662,7 @@ class PushNotificationService {
       final commentId =
           message.data['commentId']?.toString() ?? message.data['comment_id']?.toString() ?? '';
       final explicitTag = message.data['tag']?.toString() ?? '';
+      final module = (message.data['module'] ?? '').toString().toLowerCase();
 
       // Mục 6: Khi tin nhắn/bình luận bị thu hồi hoặc xoá, đóng thông báo đẩy theo thẻ (tag) & làm mới chuông.
       final isWithdrawal = dataType == 'chat.recalled' ||
@@ -601,6 +678,10 @@ class PushNotificationService {
         final targetId = message.data['targetId']?.toString() ?? message.data['sourceId']?.toString() ?? '';
         if (dataType == 'workspace.chat.deleted') {
           await cancelMessageNotification(workspaceMessageId: chatMessageId.isNotEmpty ? chatMessageId : targetId);
+        } else if (module == 'workspace') {
+          // Chat công việc (`chat.recalled`, thẻ luồng `ep-chat-w:<kênh>` đã gỡ ở trên; máy chủ chỉ gửi khi tin bị xoá là tin mới nhất): gỡ cả
+          // thông báo cũ theo tin (`ep-chat:<tin>`, `ep-ws-chat:<tin>`) của bản máy chủ / app trước.
+          if (chatMessageId.isNotEmpty) await cancelMessageNotification(chatMessageId: chatMessageId, workspaceMessageId: chatMessageId);
         } else if (dataType == 'procedure.comment.deleted') {
           await cancelMessageNotification(procedureCommentId: commentId.isNotEmpty ? commentId : targetId);
         } else {
@@ -631,7 +712,6 @@ class PushNotificationService {
         payloadData.putIfAbsent('body', () => notification.body);
       }
 
-      final module = (message.data['module'] ?? '').toString().toLowerCase();
       String? notifTag;
       // Tin chat: thẻ THEO CUỘC (`data.tag` của máy chủ, hoặc tự dựng khi máy chủ cũ không gửi) để một người nhắn nhiều tin vẫn một dòng.
       final chatTag = chatPushTag(Map<String, dynamic>.from(message.data));
@@ -665,6 +745,8 @@ class PushNotificationService {
             visibility: NotificationVisibility.public,
             playSound: true,
             enableVibration: true,
+            // Số máy chủ gửi kèm (tổng chưa đọc thật): launcher hiện số theo thông báo (nơi hỗ trợ).
+            number: pushedBadge,
           ),
           iOS: DarwinNotificationDetails(
             presentAlert: true,
@@ -704,6 +786,7 @@ class PushNotificationService {
   }
 
   void _handleNotificationPayload(Map<String, dynamic> data) {
+    WorkChatNoticeThreads.rememberPush(data);
     if (onNotificationTapped != null) {
       onNotificationTapped!(data);
     }

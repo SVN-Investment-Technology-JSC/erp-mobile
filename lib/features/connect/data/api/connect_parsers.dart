@@ -155,6 +155,7 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     lastMessageAt: lastAt,
     createdAt: date(j['createdAt']),
     unreadCount: j['unreadCount'] is num ? (j['unreadCount'] as num).toInt() : 0,
+    unreadMentionCount: j['unreadMentionCount'] is num ? (j['unreadMentionCount'] as num).toInt() : 0,
     canLeave: kind == ConnectConversationKind.group,
     pinned: str(j['pinnedAt']) != null,
     pinnedAt: date(j['pinnedAt']),

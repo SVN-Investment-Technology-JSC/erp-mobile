@@ -634,6 +634,7 @@ class ConnectConversation {
     this.lastMessageAt,
     this.createdAt,
     this.unreadCount = 0,
+    this.unreadMentionCount = 0,
     this.canLeave = false,
     this.pinned = false,
     this.muted = false,
@@ -658,6 +659,9 @@ class ConnectConversation {
   /// Lúc tạo hội thoại (lúc nhân viên mời khách). Dùng làm mốc xếp "mới nhất" khi chưa có tin, vd khách chưa mở link mời.
   final DateTime? createdAt;
   final int unreadCount;
+
+  /// Số tin chưa đọc NHẮC mình (đích danh hoặc `@all`, máy chủ `unreadMentionCount`): cuộc đang tắt thông báo chỉ tính số này vào chấm đỏ.
+  final int unreadMentionCount;
 
   /// Nhóm: khách được rời nhóm.
   final bool canLeave;
@@ -700,6 +704,7 @@ class ConnectConversation {
     String? title,
     List<ConnectParticipant>? participants,
     int? unreadCount,
+    int? unreadMentionCount,
     ConnectMessage? lastMessage,
     DateTime? lastMessageAt,
     bool? pinned,
@@ -724,6 +729,7 @@ class ConnectConversation {
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
     createdAt: createdAt,
     unreadCount: unreadCount ?? this.unreadCount,
+    unreadMentionCount: unreadMentionCount ?? this.unreadMentionCount,
     canLeave: canLeave,
     pinned: pinned ?? this.pinned,
     muted: muted ?? this.muted,

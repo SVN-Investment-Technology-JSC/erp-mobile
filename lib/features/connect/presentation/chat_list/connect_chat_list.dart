@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/realtime/realtime_service.dart';
-import '../../../notifications/domain/chat_push_logic.dart' show ChatActiveConversation, ChatNotices;
+import '../../../notifications/data/services/app_icon_badge.dart';
+import '../../../notifications/domain/chat_push_logic.dart' show ChatActiveConversation, ChatInAppAlert, ChatInAppAlerts, ChatNotices;
 import '../../domain/connect_staff_signal.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_inbox_access.dart';
@@ -41,6 +42,7 @@ class ConnectChatListController extends ChangeNotifier {
     ConnectPartnerRepository? partner,
     this.pollInterval = const Duration(seconds: 60),
     this.syncInboxUnread = false,
+    this.announceAlerts = false,
     this.connectedPollInterval = const Duration(minutes: 5),
     ValueListenable<bool>? connection,
     bool Function(String conversationId)? viewing,
@@ -71,6 +73,10 @@ class ConnectChatListController extends ChangeNotifier {
   /// Mỗi lần tải lại thì làm mới luôn số của tab/mục "Khách hàng" ([ConnectInboxAccess.unread], `GET unread`). Chỉ bộ đếm nền bật
   /// (một nơi duy nhất gọi, không mỗi danh sách một lần).
   final bool syncInboxUnread;
+
+  /// Báo trong app (banner / âm như tin nội bộ, [ChatInAppAlerts]) tin máy chủ đánh dấu `alert` mà "Của tôi" không tự báo: hội thoại ở "Chờ nhận",
+  /// nhóm nhờ "Thêm người", cuộc gọi nhỡ của khách. Chỉ bộ đếm nền bật (một nơi duy nhất báo, không mỗi danh sách một lần).
+  final bool announceAlerts;
   AuthProvider? _auth;
 
   /// Tổng tin chưa đọc của khách (cộng vào huy hiệu tab Nội bộ).
@@ -230,6 +236,7 @@ class ConnectChatListController extends ChangeNotifier {
     if (signal != null && signal.change == 'read' && signal.actorType == 'staff' && me.isNotEmpty && signal.actorId?.toLowerCase() == me.toLowerCase()) {
       ChatNotices.dismiss(signal.conversationId);
     }
+    if (announceAlerts && connectStaffSignalNeedsAlert(signal, _items, viewing: _viewing)) unawaited(_announce(signal!));
     final items = applyConnectStaffSignal(_items, signal, me: me, viewing: _viewing);
     final scoped = _scope == ConnectInboxScope.mine ? null : applyConnectStaffSignal(_scoped, signal, me: me, viewing: _viewing);
     if (items.changed || scoped?.changed == true) {
@@ -241,6 +248,32 @@ class ConnectChatListController extends ChangeNotifier {
     // Dòng có tin mới chưa có ở bộ lọc "Đã xong": không kéo cuộc vào (cuộc mới vì có tin không thuộc "Đã xong").
     final scopedReload = scoped?.reload == true && (signal?.change != 'message' || _scope != ConnectInboxScope.done);
     if (items.reload || scopedReload) _scheduleReload(staffOnly: true);
+  }
+
+  /// Báo tin [signal] trong app: tên khách / nhóm lấy từ dòng đã tải (bộ lọc đang xem) hoặc tải hội thoại theo mã (API kiểm quyền); lỗi vẫn báo
+  /// với chữ chung (thông báo đẩy của máy chủ cùng thẻ sẽ thay nếu tới sau).
+  Future<void> _announce(ConnectStaffSignal signal) async {
+    final at = DateTime.now();
+    final id = signal.conversationId.toLowerCase();
+    ConnectInboxItem? item;
+    for (final i in [..._scoped, ..._items]) {
+      if (i.conversation.id.toLowerCase() == id) {
+        item = i;
+        break;
+      }
+    }
+    if (item == null) {
+      try {
+        item = await _inbox.conversation(signal.conversationId);
+      } catch (_) {
+        item = null;
+      }
+    }
+    if (_disposed) return;
+    final text = connectStaffAlertText(signal, item);
+    ChatInAppAlerts.announce(
+      ChatInAppAlert(conversationId: id, title: text.title, body: text.body, call: signal.alert == 'call', messageId: signal.messageId, at: at),
+    );
   }
 
   /// Tín hiệu phía khách tới mọi máy của mình: lệch nhịp ngẫu nhiên (400–1300 ms) rồi gom thành một lần tải danh sách doanh nghiệp khác.
@@ -364,6 +397,9 @@ class ConnectChatListController extends ChangeNotifier {
 
   bool _pendingBoth = false;
 
+  /// Lần tải danh sách khách gần nhất lỗi (giữ danh sách cũ): số trên icon không đặt theo số cũ ([ConnectUnreadWatcher]).
+  bool _lastReloadFailed = false;
+
   /// Tải lại danh sách; [staffOnly] bỏ phần hội thoại ở doanh nghiệp khác.
   Future<void> reload({bool staffOnly = false}) async {
     if (!_enabled || _disposed) return;
@@ -382,6 +418,7 @@ class ConnectChatListController extends ChangeNotifier {
         if (_canManage && scope != ConnectInboxScope.waiting) _inbox.listConversations(filter: const ConnectInboxFilter(onlyUnassigned: true)),
       ]);
       if (_disposed || seq != _seq) return;
+      _lastReloadFailed = false;
       _items = results[0];
       _syncUnread();
       // Hội thoại khách đã đọc hết (đọc trên web / trợ lý / máy khác) mà thông báo còn treo: gỡ.
@@ -399,6 +436,7 @@ class ConnectChatListController extends ChangeNotifier {
       _watchStaffPresence();
     } catch (_) {
       // giữ danh sách cũ
+      if (seq == _seq) _lastReloadFailed = true;
       if (!_disposed && seq == _seq && _scopeLoading) {
         _scopeLoading = false;
         notifyListeners();
@@ -436,10 +474,19 @@ class ConnectUnreadWatcher {
     unbind();
     if (key == null) return;
     _key = key;
-    _controller = ConnectChatListController(pollInterval: const Duration(seconds: 45), syncInboxUnread: true);
+    _controller = ConnectChatListController(pollInterval: const Duration(seconds: 45), syncInboxUnread: true, announceAlerts: true);
     // Quay lại app (tin khách tới lúc ở nền): làm mới số ngay, không chờ hết chu kỳ.
     _lifecycle = AppLifecycleListener(onResume: ConnectInboxAccess.requestRefresh);
+    // Đọc ở nơi khác lúc app ở nền (gói `chat.read`): số trên icon tải lại tin khách rồi mới đặt.
+    AppIconBadge.addReloader(_reloadForBadge);
     unawaited(_controller!.start(auth));
+  }
+
+  static Future<void> _reloadForBadge() async {
+    final controller = _controller;
+    if (controller == null) return;
+    await controller.reload();
+    if (controller._lastReloadFailed) throw StateError('connect unread unavailable');
   }
 
   /// Vừa vào doanh nghiệp khác bằng tài khoản ERP: dựng lại bộ đếm (người chưa có tab Khách hàng giờ có hội thoại phía khách để đếm).
@@ -456,6 +503,7 @@ class ConnectUnreadWatcher {
   }
 
   static void unbind() {
+    AppIconBadge.removeReloader(_reloadForBadge);
     _controller?.dispose();
     _controller = null;
     _lifecycle?.dispose();
@@ -466,16 +514,26 @@ class ConnectUnreadWatcher {
   }
 }
 
-/// Số tin chưa đọc của khách cộng vào biểu tượng chat / tab Nội bộ, đúng như `unreadTotal` của máy chủ và web: cộng tin chưa đọc của từng
-/// hội thoại, bỏ hội thoại đang tắt thông báo (tắt có hạn đã hết hạn thì tính lại), mỗi hội thoại chỉ tính một lần.
+/// Số chưa đọc một hội thoại khách đóng góp vào chấm đỏ / số trên icon, cùng luật với cuộc nội bộ và máy chủ (web `unreadWeight`, máy chủ
+/// `connectStaffUnreadTotals`): đang tắt thông báo (tắt có hạn đã hết hạn thì tính lại) chỉ tính tin NHẮC mình (đích danh hoặc `@all`); còn lại
+/// số chưa đọc; không có tin chưa đọc mà đánh dấu "chưa đọc" thì tính 1.
+int connectConversationUnreadWeight(ConnectConversation c, DateTime at) {
+  final unread = c.unreadCount < 0 ? 0 : c.unreadCount;
+  if (c.isMutedAt(at)) return math.min(c.unreadMentionCount < 0 ? 0 : c.unreadMentionCount, unread);
+  if (unread > 0) return unread;
+  return c.markedUnread ? 1 : 0;
+}
+
+/// Số tin chưa đọc của khách cộng vào biểu tượng chat / tab Nội bộ, đúng như `unreadTotal` của máy chủ và web: cộng
+/// [connectConversationUnreadWeight] của từng hội thoại, mỗi hội thoại chỉ tính một lần.
 int connectChatListUnread(List<ConnectInboxItem> items, {DateTime? now}) {
   final at = now ?? DateTime.now();
   final seen = <String>{};
   var total = 0;
   for (final i in items) {
     final c = i.conversation;
-    if (c.isMutedAt(at) || !seen.add(c.id)) continue;
-    total += c.unreadCount;
+    if (!seen.add(c.id)) continue;
+    total += connectConversationUnreadWeight(c, at);
   }
   return total;
 }
@@ -486,9 +544,8 @@ int connectPartnerListUnread(List<ConnectPartnerConversation> items, {DateTime? 
   final seen = <String>{};
   var total = 0;
   for (final p in items) {
-    final c = p.conversation;
-    if (c.isMutedAt(at) || !seen.add(p.itemId)) continue;
-    total += c.unreadCount;
+    if (!seen.add(p.itemId)) continue;
+    total += connectConversationUnreadWeight(p.conversation, at);
   }
   return total;
 }

@@ -97,7 +97,11 @@ class CustomerInboxController extends ChangeNotifier {
     ];
   }
 
+  /// Tải lại cho số trên icon app ([AppIconBadge.resync]: đọc ở nơi khác lúc app ở nền, quay lại app).
+  Future<void> _badgeReloader() => reload(silent: true);
+
   void start() {
+    AppIconBadge.addReloader(_badgeReloader);
     _syncSubscriptions();
     _poll ??= PollingController(name: 'connect_customer_inbox', interval: pollInterval, onTick: () => reload(silent: true))..start();
     unawaited(reload());
@@ -208,6 +212,7 @@ class CustomerInboxController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    AppIconBadge.removeReloader(_badgeReloader);
     AppIconBadge.customerApp.value = 0;
     for (final s in _subs.values) {
       s.cancel();

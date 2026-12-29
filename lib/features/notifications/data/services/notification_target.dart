@@ -128,6 +128,10 @@ enum NotificationTargetKind {
 }
 
 class NotificationTarget {
+  /// [view] của đích [NotificationTargetKind.coreChat] mở theo mã chưa rõ loại (`?conversation=<id>`): không phải cuộc nội bộ thì mở hội thoại
+  /// khách (máy chủ kiểm quyền; cả hội thoại ở "Chờ nhận", nhóm nhờ "Thêm người").
+  static const String anyChatView = 'any';
+
   final NotificationTargetKind kind;
   final String? id;
   final String? view;
@@ -254,14 +258,33 @@ class NotificationTargetResolver {
     return match?.group(1);
   }
 
-  /// Trích xuất conversationId của chat nội bộ lõi (loại trừ `#chat/work/...`).
+  /// Trích xuất conversationId của chat nội bộ lõi (loại trừ `#chat/work/...`, `#chat/khach...`).
   static String? extractCoreChatId(String link) {
     // `/workspace/chat/<kênh>?message=` là trao đổi dự án Workspace (nhắc tên), không phải chat nội bộ.
     if (link.isEmpty || link.contains('#chat/work/') || link.contains('#chat/join/') || link.contains('/workspace/chat/')) return null;
+    if (extractCustomerChatId(link) != null) return null;
     final match = RegExp(r'(?:#chat/|/chat/)([a-zA-Z0-9_-]+)').firstMatch(link);
     final id = match?.group(1);
     if (id == null || id.isEmpty || id.toLowerCase() == 'work') return null;
     return id;
+  }
+
+  /// Liên kết tab Khách hàng của khung chat (web, trợ lý `draftsFromConnect`): `#chat/khach` → chuỗi rỗng (chỉ mở tab), `#chat/khach/<id>` → mã
+  /// hội thoại khách (cả hội thoại ở "Chờ nhận", nhóm nhờ "Thêm người"; mục phía khách ở doanh nghiệp khác `p~<mã-dn>~<id>`). Không phải: null.
+  static String? extractCustomerChatId(String link) {
+    if (link.isEmpty) return null;
+    final match = RegExp(r'#chat/khach(?:/([^/?#&]*))?(?=$|[/?#&])', caseSensitive: false).firstMatch(link);
+    if (match == null) return null;
+    return _decode(match.group(1)) ?? '';
+  }
+
+  /// `?conversation=<id>` trên trang tổng quan / khung chat (trợ lý máy tính mở theo mã): chưa biết là cuộc nội bộ hay hội thoại khách. Null nếu
+  /// không phải.
+  static String? extractAnyConversationParam(String link) {
+    if (link.isEmpty) return null;
+    final path = _path(link);
+    if (path != '/dashboard' && path != '/desktop/chat' && path != '/chat') return null;
+    return _nonEmpty(_decode(_query(link)['conversation']));
   }
 
   /// Truy vấn của một đường dẫn tương đối (`/x?a=1#h`) hoặc tuyệt đối; rỗng khi không đọc được.
@@ -356,6 +379,19 @@ class NotificationTargetResolver {
       if (RegExp(r'^/customers/?(?:[?#]|$)').hasMatch(candidate)) {
         final q = _query(candidate);
         return NotificationTarget(NotificationTargetKind.connectCustomers, id: _nonEmpty(q['conversation']), view: _nonEmpty(q['view']));
+      }
+    }
+    // Tab Khách hàng của khung chat: `/dashboard#chat/khach[/<id>]` (trợ lý, liên kết mới của web).
+    for (final candidate in [webLink, rawDeepLink]) {
+      final customer = extractCustomerChatId(candidate);
+      if (customer != null) return NotificationTarget(NotificationTargetKind.connectCustomers, id: _nonEmpty(customer));
+    }
+    // `/dashboard?conversation=<id>`: mở theo mã, nội bộ trước, không phải thì hội thoại khách ([NotificationTarget.anyChatView]).
+    final dataConversation = (data['conversationId'] ?? data['conversation_id'])?.toString().trim() ?? '';
+    if (dataConversation.isEmpty) {
+      for (final candidate in [webLink, rawDeepLink]) {
+        final any = extractAnyConversationParam(candidate);
+        if (any != null) return NotificationTarget(NotificationTargetKind.coreChat, id: any, view: NotificationTarget.anyChatView);
       }
     }
 

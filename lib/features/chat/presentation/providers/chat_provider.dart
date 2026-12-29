@@ -131,7 +131,19 @@ class ChatProvider extends ChangeNotifier {
   }
 
   ChatProvider() {
+    // Đọc ở nơi khác lúc app ở nền (gói `chat.read`) / quay lại app: số trên icon tải lại tổng chưa đọc rồi mới đặt.
+    AppIconBadge.addReloader(_badgeReloader);
     init();
+  }
+
+  /// Tải tổng chưa đọc cho số trên icon; lỗi thì ném (không coi là 0).
+  Future<void> _badgeReloader() async {
+    final count = await _chatService.getUnreadCountOrNull();
+    if (count == null) throw StateError('chat unread unavailable');
+    if (_unreadTotal != count) {
+      _unread = count;
+      notifyListeners();
+    }
   }
 
   void init() {
@@ -506,6 +518,7 @@ class ChatProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    AppIconBadge.removeReloader(_badgeReloader);
     _polling?.dispose();
     _realtimeRefreshDebounce?.cancel();
     _readRefresh?.cancel();
