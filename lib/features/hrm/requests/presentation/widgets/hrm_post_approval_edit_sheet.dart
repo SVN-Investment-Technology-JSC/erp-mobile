@@ -12,6 +12,7 @@ import '../../data/hrm_post_approval_service.dart';
 import '../../domain/post_approval_edit_logic.dart';
 import '../../domain/post_approval_edit_models.dart';
 import 'hrm_post_approval_changes_view.dart';
+import '../../../../requests/presentation/widgets/components/leave_edit_fund_box.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -40,6 +41,12 @@ class HrmPostApprovalEditSheet extends StatefulWidget {
   /// Gọi ngay khi máy chủ đã ghi lần sửa (để nạp lại danh sách đơn dù người dùng vuốt đóng sheet).
   final VoidCallback? onEdited;
 
+  /// Nguồn số liệu ô quỹ phép (kiểm thử).
+  final LeaveFundSource? fundSource;
+
+  /// Dịch vụ chấm công/nghỉ (danh mục loại nghỉ, quỹ); kiểm thử truyền bản giả.
+  final HrmAttendanceService? attendanceService;
+
   const HrmPostApprovalEditSheet({
     super.key,
     required this.request,
@@ -47,6 +54,8 @@ class HrmPostApprovalEditSheet extends StatefulWidget {
     this.service,
     this.hrmService,
     this.onEdited,
+    this.fundSource,
+    this.attendanceService,
   });
 
   @override
@@ -75,6 +84,10 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
   bool _previewing = false;
   bool _saving = false;
   String? _error;
+
+  /// Lý do quỹ phép năm / nghỉ bù không đủ cho nội dung mới (máy chủ sẽ từ chối).
+  String? _fundProblem;
+  late final LeaveFundSource _fundSource = widget.fundSource ?? HrmLeaveFundSource(widget.attendanceService);
 
   // Cùng nội dung gửi lại (mạng lỗi giữa chừng) thì dùng lại khoá idempotent; đổi nội dung thì sinh khoá mới.
   String? _idemKey;
@@ -121,7 +134,8 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
   bool _visible(String group) => postApprovalFieldVisible(_kind, group, widget.capability);
 
   Future<void> _loadMetadata() async {
-    final needsLeave = _kind == 'leave' && _visible('leaveType');
+    // Đơn nghỉ luôn cần danh mục loại nghỉ: ô quỹ phép dựa vào loại nghỉ (kể cả khi không được đổi loại nghỉ).
+    final needsLeave = _kind == 'leave';
     final catalog = _reasonCatalogKinds[_kind];
     final needsReasons = catalog != null && _visible('reason');
     final needsShifts = _kind == 'shift_change' && _visible('shift');
@@ -129,7 +143,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
     setState(() => _loadingMeta = true);
     try {
       final hrm = widget.hrmService ?? HrmService();
-      final types = needsLeave ? await HrmAttendanceService().getLeaveTypes() : const <LeaveType>[];
+      final types = needsLeave ? await (widget.attendanceService ?? HrmAttendanceService()).getLeaveTypes() : const <LeaveType>[];
       final reasons = needsReasons ? await hrm.getRequestReasons(catalog) : const <Map<String, dynamic>>[];
       final shifts = needsShifts ? await hrm.getShifts() : const <HrmShift>[];
       if (!mounted) return;
@@ -167,6 +181,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
         requestedAmount: _requestedAmount,
       );
       if (changes.isEmpty) throw PostApprovalInputError('hrm_post_edit.no_changes'.tr());
+      if (_kind == 'leave' && _fundProblem != null) throw PostApprovalInputError(_fundProblem!);
       final reasonError = validateEditReason(_reasonCtrl.text);
       if (reasonError != null) throw PostApprovalInputError(reasonError);
       final version = widget.request.updatedAt ?? widget.capability.updatedAt ?? '';
@@ -631,6 +646,49 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
     );
   }
 
+  /// Số ngày đã lưu của khoản đang sửa (đơn tính theo giờ thì để null, tính lại theo ca).
+  double? get _originalDays {
+    final unit = (_raw['unit'] ?? widget.request.leaveUnit ?? '').toString().toUpperCase();
+    if (unit == 'HOURS') return null;
+    final v = _raw['duration'] ?? _raw['days'] ?? widget.request.durationDays;
+    return v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
+  }
+
+  /// Ô quỹ phép năm / nghỉ bù: máy chủ trả quỹ theo số ngày cũ rồi trừ theo số ngày mới, nên số còn lại cộng lại đơn này.
+  Widget _buildFundBox() {
+    final type = _leaveTypes.where((t) => t.id == _form.leaveTypeId).firstOrNull;
+    if (type == null) return const SizedBox.shrink();
+    final reserved = _raw['balanceReserved'] ?? _raw['balance_reserved'];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: LeaveEditFundBox(
+        employeeId: widget.request.employeeId,
+        leaveType: type,
+        originalLeaveType: _leaveTypes.where((t) => t.id == _initial.leaveTypeId).firstOrNull,
+        fromAt: _parse(_form.fromAt),
+        toAt: _parse(_form.toAt),
+        source: _fundSource,
+        original: _initial.leaveTypeId.isEmpty
+            ? null
+            : LeaveEditOriginal(
+                leaveTypeId: _initial.leaveTypeId,
+                fromAt: _parse(_initial.fromAt),
+                toAt: _parse(_initial.toAt),
+                days: _originalDays,
+                approved: true,
+                deducted: reserved is bool ? reserved : null,
+              ),
+        onProblemChanged: (p) {
+          if (!mounted || p == _fundProblem) return;
+          setState(() {
+            if (_error != null && _error == _fundProblem) _error = null;
+            _fundProblem = p;
+          });
+        },
+      ),
+    );
+  }
+
   Widget _buildForm() {
     final reasonName = () {
       final id = _form.reasonId;
@@ -688,6 +746,7 @@ class _HrmPostApprovalEditSheetState extends State<HrmPostApprovalEditSheet> {
             selectedId: _form.leaveTypeId,
             onSelected: (id) => _edit((f) => f.copyWith(leaveTypeId: id)),
           ),
+        if (_kind == 'leave') _buildFundBox(),
 
         if (_visible('reason'))
           _picker(

@@ -8,6 +8,7 @@ import '../../../../attendance/data/services/hrm_attendance_service.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/services/hrm_service.dart';
 import '../../data/approval_hidden_store.dart';
+import '../../../../requests/presentation/widgets/components/leave_edit_fund_box.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -28,6 +29,14 @@ class HrmRequestReviseSheet extends StatefulWidget {
   final String? expectedUpdatedAt;
   final VoidCallback onSuccess;
 
+  /// Đơn nghỉ: nhân viên của đơn (rỗng = mình) và số ngày đã lưu, để ô quỹ cộng lại phần đơn này đang giữ.
+  final String employeeId;
+  final double? initialDurationDays;
+  final LeaveFundSource? fundSource;
+
+  /// Dịch vụ chấm công/nghỉ (danh mục loại nghỉ, quỹ); kiểm thử truyền bản giả.
+  final HrmAttendanceService? attendanceService;
+
   const HrmRequestReviseSheet({
     super.key,
     required this.hrmService,
@@ -43,6 +52,10 @@ class HrmRequestReviseSheet extends StatefulWidget {
     this.initialReasonId,
     this.expectedUpdatedAt,
     required this.onSuccess,
+    this.employeeId = '',
+    this.initialDurationDays,
+    this.fundSource,
+    this.attendanceService,
   });
 
   @override
@@ -60,6 +73,11 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
   List<LeaveType> _leaveTypes = const [];
   String? _selectedLeaveTypeId;
   String? _selectedLeaveTypeName;
+
+  /// Loại nghỉ của đơn trước khi sửa và lý do quỹ chặn gửi (nếu có).
+  String? _originalLeaveTypeId;
+  String? _fundProblem;
+  late final LeaveFundSource _fundSource = widget.fundSource ?? HrmLeaveFundSource(widget.attendanceService);
 
   List<Map<String, dynamic>> _reasons = const [];
   String? _selectedReasonId;
@@ -116,7 +134,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
     if (widget.kind == 'leave') {
       setState(() => _loadingMeta = true);
       try {
-        final types = await HrmAttendanceService().getLeaveTypes();
+        final types = await (widget.attendanceService ?? HrmAttendanceService()).getLeaveTypes();
         if (!mounted) return;
         String? matchedId = _selectedLeaveTypeId;
         String? matchedName = _selectedLeaveTypeName;
@@ -137,6 +155,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
           _leaveTypes = types;
           _selectedLeaveTypeId = matchedId;
           _selectedLeaveTypeName = matchedName;
+          _originalLeaveTypeId = matchedId;
           _loadingMeta = false;
         });
       } catch (_) {
@@ -394,6 +413,10 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
   String _formatLocalApiDate(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
 
   Future<void> _submit({bool approveAfterSave = false}) async {
+    if (widget.kind == 'leave' && _fundProblem != null) {
+      setState(() => _errorText = _fundProblem);
+      return;
+    }
     final payload = <String, dynamic>{};
 
     if (widget.kind == 'leave' && _selectedLeaveTypeId != null && _selectedLeaveTypeId!.isNotEmpty) {
@@ -633,6 +656,7 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
               ),
             ),
           ),
+          _buildFundBox(),
           const SizedBox(height: 14),
         ] else if (_reasons.isNotEmpty) ...[
           const Text('Lý do', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: WebPalette.neutral700)),
@@ -843,6 +867,40 @@ class _HrmRequestReviseSheetState extends State<HrmRequestReviseSheet> {
             ],
           ),
       ],
+    );
+  }
+
+  /// Ô quỹ phép năm / nghỉ bù: số còn lại sau khi trả phần chính đơn này đang giữ (máy chủ không tính đơn đang sửa).
+  Widget _buildFundBox() {
+    final type = _leaveTypes.where((t) => t.id == _selectedLeaveTypeId).firstOrNull;
+    if (type == null) return const SizedBox.shrink();
+    final originalId = _originalLeaveTypeId ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: LeaveEditFundBox(
+        employeeId: widget.employeeId,
+        leaveType: type,
+        originalLeaveType: _leaveTypes.where((t) => t.id == originalId).firstOrNull,
+        fromAt: _fromAt,
+        toAt: _toAt,
+        source: _fundSource,
+        original: originalId.isEmpty
+            ? null
+            : LeaveEditOriginal(
+                leaveTypeId: originalId,
+                fromAt: widget.initialFromAt?.toLocal(),
+                toAt: widget.initialToAt?.toLocal(),
+                days: widget.initialDurationDays,
+                approved: false,
+              ),
+        onProblemChanged: (p) {
+          if (!mounted || p == _fundProblem) return;
+          setState(() {
+            if (_errorText != null && _errorText == _fundProblem) _errorText = null;
+            _fundProblem = p;
+          });
+        },
+      ),
     );
   }
 
