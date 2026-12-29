@@ -21,7 +21,7 @@ Future<ConnectConversation?> showConnectNewCustomerGroup(
 }) => pushW3Screen<ConnectConversation>(context, ConnectNewCustomerGroupScreen(api: api, meName: meName, orderPicker: orderPicker, onInviteMore: onInviteMore));
 
 /// Màn 6 "Nhóm mới" của KHÁCH: tên ("Tên nhóm: VD. Dự án kho Bình Dương"), "Gắn với (tuỳ chọn): Đơn ▾" (khe [orderPicker]), "Thành viên phía (DN)" (nhân viên đang trao đổi
-/// cùng và người phụ trách, chọn sẵn; danh bạ công ty cho khách thấy, có ô tìm khi nhiều người; "Nhờ (DN) thêm người"), "Phía (công ty khách)" (mình + đồng nghiệp),
+/// cùng và người phụ trách, chọn sẵn; danh bạ công ty cho khách thấy, có ô tìm khi nhiều người; "Thêm người" (báo người phụ trách thêm người)), "Phía (công ty khách)" (mình + đồng nghiệp),
 /// "＋ Mời thêm qua QR / link", "ẩn lịch sử cũ với người mới", "lưu trữ khi đóng đơn". Máy chủ kiểm lại mọi lựa chọn.
 class ConnectNewCustomerGroupScreen extends StatefulWidget {
   const ConnectNewCustomerGroupScreen({super.key, required this.api, required this.meName, this.orderPicker, this.onInviteMore});
@@ -195,7 +195,7 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
               key: const Key('newGroupAskOwner'),
               side: _side,
               outline: true,
-              label: 'Nhờ ${o.tenantName} thêm người',
+              label: 'Thêm người',
               onPressed: _canSubmit ? () => _submit(askOwner: true) : null,
             ),
           const SizedBox(height: 10),

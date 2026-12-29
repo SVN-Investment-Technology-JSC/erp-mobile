@@ -17,7 +17,7 @@ Widget _scaledApp(double scale, Widget home) => MaterialApp(
 void main() {
   connectTestSetUpAll();
 
-  group('Nhóm mới (khách): người phụ trách, danh bạ có tìm, "Nhờ <DN> thêm người"', () {
+  group('Nhóm mới (khách): người phụ trách, danh bạ có tìm, "Thêm người"', () {
     Map<String, dynamic> options({bool ask = true, int directory = 7}) => {
       'allowed': true, 'reason': null, 'tenantName': 'Công ty B', 'companyName': 'Cty A', 'maxMembers': 100, 'canInvite': false,
       'staff': [{'id': 's1', 'displayName': 'Chị Hoa'}],
@@ -47,7 +47,7 @@ void main() {
     });
 
     for (final width in [320.0, 480.0]) {
-      testWidgets('màn: tìm nhân viên, chọn sẵn người phụ trách, "Nhờ Công ty B thêm người" gửi askOwner (rộng $width)', (tester) async {
+      testWidgets('màn: tìm nhân viên, chọn sẵn người phụ trách, "Thêm người" gửi askOwner (rộng $width)', (tester) async {
         await setScreen(tester, width: width, height: 900);
         final posts = <Object?>[];
         final api = ConnectCustomerW3Api(
@@ -83,7 +83,7 @@ void main() {
         await tester.pump();
         await tester.ensureVisible(find.byKey(const Key('newGroupAskOwner')));
         await tester.pumpAndSettle();
-        expect(find.text('Nhờ Công ty B thêm người'), findsOneWidget);
+        expect(find.text('Thêm người'), findsOneWidget);
         await tester.tap(find.byKey(const Key('newGroupAskOwner')));
         await tester.pumpAndSettle();
         final body = posts.single as Map;

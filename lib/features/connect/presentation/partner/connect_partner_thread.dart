@@ -41,7 +41,7 @@ String _meName(ConnectPartnerConversation p) {
   return full.isEmpty ? 'Bạn' : full;
 }
 
-/// Mục menu "⋯" của khung phía khách qua cầu nối: "Tạo nhóm" (màn 6, có người phụ trách / danh bạ / "Nhờ … thêm người") và "Mời đồng nghiệp".
+/// Mục menu "⋯" của khung phía khách qua cầu nối: "Tạo nhóm" (màn 6, có người phụ trách / danh bạ / "Thêm người") và "Mời đồng nghiệp".
 List<ChatThreadMenuAction> connectPartnerMenuActions(
   ConnectPartnerConversation p, {
   ConnectPartnerRepository? repository,
