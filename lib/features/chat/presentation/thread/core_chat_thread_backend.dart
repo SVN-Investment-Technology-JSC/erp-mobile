@@ -32,6 +32,10 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   @override
   bool get supportsMentionAll => conversation.kind == 'group' || conversation.kind == 'company';
 
+  /// Như web: chỉ cuộc nhóm và kênh toàn công ty.
+  @override
+  bool get supportsUnreadSummary => conversation.kind == 'group' || conversation.kind == 'company';
+
   @override
   bool get hasInfoScreen => true;
 

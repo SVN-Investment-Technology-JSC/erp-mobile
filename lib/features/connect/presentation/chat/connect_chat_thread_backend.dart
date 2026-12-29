@@ -344,8 +344,19 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   ChatMessagePageData? cachedPage() => _cache;
 
+  /// Tin tự xoá của khách (có hạn / đã tự xoá): không đưa cho Trợ lý tóm tắt (khách đã chọn không lưu lâu).
+  final Set<String> _ephemeral = {};
+
+  /// Như web (`unread-summary.ts`): chỉ phía nhân viên.
+  @override
+  bool get supportsUnreadSummary => staffSide;
+
+  @override
+  bool unreadSummarizable(ChatMessage m) => super.unreadSummarizable(m) && !_ephemeral.contains(m.id);
+
   ChatMessagePageData _map(ConnectMessagePage page) {
     for (final m in page.messages) {
+      if (m.expiresAt != null || m.autoDeleted) _ephemeral.add(m.id);
       if (m.saved) {
         _saved.add(m.id);
       } else {

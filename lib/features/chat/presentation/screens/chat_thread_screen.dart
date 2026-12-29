@@ -47,6 +47,8 @@ import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_card_hooks.dart';
 import '../thread/chat_thread_message_hooks.dart';
 import '../thread/chat_thread_parts.dart';
+import '../thread/chat_unread_summary.dart';
+import '../../../assistant/data/models/assistant_insight_models.dart' show AssistantSummaryNote;
 import '../thread/chat_message_menu_extended.dart';
 import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
@@ -169,6 +171,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   TextEditingValue _prevComposer = TextEditingValue.empty;
   bool _converting = false;
   bool _jumpedToInitial = false;
+
+  /// "Trợ lý tóm tắt tin chưa đọc": đã hỏi (một lần mỗi lần mở cuộc) và phần chưa đọc lấy được.
+  bool _unreadAsked = false;
+  ({int count, List<ChatMessage> messages})? _unreadSummary;
 
   // Menu nhấn giữ theo mẫu màn 12 (nguồn bật `extendedMessageMenu`): tin đang mở menu có viền vàng.
   String? _menuMessageId;
@@ -1065,6 +1071,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (!silent) {
       _scrollToBottom();
     }
+    _maybeLoadUnreadSummary(page);
     _scheduleBoardReload(delay: Duration.zero);
     // Mở tại một tin cũ (thông báo / tin đã lưu): chưa ở cuối nên chưa đánh dấu đã đọc; cuộn tới cuối mới đánh dấu.
     final openingAtMessage = !_jumpedToInitial && (widget.initialMessageId ?? '').isNotEmpty;
@@ -1072,6 +1079,32 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _jumpToInitialMessage();
     _applyPendingReply();
     _tryRestoreEdit(_drafts.get(_editDraftScope));
+  }
+
+  /// Lấy phần chưa đọc MỘT lần mỗi lần mở cuộc (trang đầu tải trước khi đánh dấu đã đọc mang đúng số chưa đọc), như web: từ
+  /// [kChatUnreadSummaryMin] tin chưa đọc, công ty bật Trợ lý, đủ [kChatUnreadSummaryMinChars] chữ.
+  void _maybeLoadUnreadSummary(ChatMessagePageData page) {
+    if (_unreadAsked || !_backend.supportsUnreadSummary) return;
+    _unreadAsked = true;
+    final fromPage = page.conversation?.id == widget.conversation.id ? page.conversation!.unreadCount : 0;
+    final count = fromPage > widget.conversation.unreadCount ? fromPage : widget.conversation.unreadCount;
+    if (count < kChatUnreadSummaryMin) return;
+    final me = _backend.selfParticipantId ?? context.read<AuthProvider>().userId ?? '';
+    final first = List<ChatMessage>.of(page.messages);
+    unawaited(() async {
+      if (!await ChatUnreadSummaryGate.enabled()) return;
+      final list = await loadChatUnread(
+        first: first,
+        hasMore: page.hasMore,
+        loadOlder: _backend.loadOlder,
+        count: count,
+        me: me,
+        summarizable: _backend.unreadSummarizable,
+      );
+      final chars = list.fold<int>(0, (sum, m) => sum + m.body.length);
+      if (!mounted || list.isEmpty || chars < kChatUnreadSummaryMinChars) return;
+      setState(() => _unreadSummary = (count: count, messages: list));
+    }().catchError((Object _) {}));
   }
 
   /// Mở từ thông báo của một tin: cuộn tới đúng tin đó (một lần), sau khi trang mới nhất đã vẽ.
@@ -2250,6 +2283,19 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           if (_board != null) ChatGroupBoardBar(notes: _boardNotes, polls: _boardPolls, onOpenNotes: () => _openBoard(polls: false), onOpenPolls: () => _openBoard(polls: true)),
           if (_pins.isNotEmpty)
             ChatPinnedMessagesBar(pins: _pins, onTapMessage: _scrollToMessageById, onUnpin: _unpinById),
+          if (_unreadSummary case final unread?)
+            ChatUnreadSummaryCard(
+              key: ValueKey('unreadSummary_${unread.messages.last.id}'),
+              count: unread.count,
+              subject: widget.title,
+              notes: [
+                for (final m in unread.messages)
+                  AssistantSummaryNote(at: DateTime.tryParse(m.createdAt) ?? DateTime.now(), by: chatSenderName(m.senderId, people), text: chatMaskLongNumbers(m.body)),
+              ],
+              onOpenNote: (i) {
+                if (i >= 0 && i < unread.messages.length) unawaited(_scrollToMessageById(unread.messages[i].id));
+              },
+            ),
           // Message List
           Expanded(
             child: Stack(

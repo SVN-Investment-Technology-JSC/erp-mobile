@@ -134,6 +134,12 @@ abstract class ChatThreadBackend {
   /// Người để gợi ý `@`; null là dùng danh bạ toàn công ty của [ChatProvider].
   List<ChatPerson>? get mentionPeople => null;
 
+  /// "Trợ lý tóm tắt tin chưa đọc" (web, khoá `chat.unread.summary`): khung này có thẻ "Tóm tắt N tin chưa đọc" khi mở cuộc có nhiều tin chưa đọc.
+  bool get supportsUnreadSummary => false;
+
+  /// Tin được đưa cho Trợ lý tóm tắt: tin chữ còn nội dung.
+  bool unreadSummarizable(ChatMessage m) => m.kind == 'text' && !m.isDeleted && m.body.trim().isNotEmpty;
+
   /// Tin đã tải gần nhất (cache), hiện ngay khi mở màn.
   ChatMessagePageData? cachedPage() => null;
 
