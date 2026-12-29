@@ -21,6 +21,10 @@ abstract class IWorkspaceRepository {
     int? pageSize,
   });
 
+  /// Số dự án khớp bộ lọc (tổng `total` của GET /projects, chỉ xin một dòng), để đếm tab mà không tải cả danh sách.
+  /// `null` khi không đọc được.
+  Future<int?> countProjects({String? status, String? archived});
+
   /// Lấy chi tiết dự án: GET /projects/{id}
   Future<ProjectItem?> getProjectDetail(String id, {Map<String, String>? customerMap});
 

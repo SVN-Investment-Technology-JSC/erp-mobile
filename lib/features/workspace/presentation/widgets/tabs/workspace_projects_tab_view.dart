@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/workspace_models.dart';
 import '../../../domain/project_involvement.dart';
+import '../../../domain/project_tabs.dart';
 import '../../../domain/workspace_search.dart';
 import '../../controllers/workspace_controller.dart';
+import '../sheets/project_tabs_sheet.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -28,27 +30,22 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
   // Track expanded project groups
   final Set<String> _expandedGroups = {};
   bool _initializedExpansion = false;
-  String? _lastArchivedFilter;
+  /// Tab đang xem ở lần dựng trước: đổi tab thì mở lại mọi nhóm của tab mới.
+  String? _lastTabId;
+  final GlobalKey _activeTabKey = GlobalKey();
   late final TextEditingController _searchCtrl;
 
   @override
   void initState() {
     super.initState();
     _searchCtrl = TextEditingController(text: widget.controller.projectSearch);
-    _lastArchivedFilter = widget.controller.archivedFilter;
+    _lastTabId = widget.controller.activeProjectTab.id;
   }
 
   @override
   void didUpdateWidget(covariant WorkspaceProjectsTabView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.controller.archivedFilter != _lastArchivedFilter) {
-      _lastArchivedFilter = widget.controller.archivedFilter;
-      _expandedGroups.clear();
-      _initializedExpansion = false;
-      if (_searchCtrl.text.isNotEmpty) {
-        _searchCtrl.text = '';
-      }
-    } else if (widget.controller.projectSearch != _searchCtrl.text) {
+    if (widget.controller.projectSearch != _searchCtrl.text) {
       _searchCtrl.text = widget.controller.projectSearch;
     }
   }
@@ -64,10 +61,28 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
     final controller = widget.controller;
     final allProjects = controller.projects;
 
+    // Tab Danh sách dự án (cấu hình của người dùng trên server, như web): lọc theo vai trò, trạng thái, điều kiện của tab.
+    final activeTab = controller.activeProjectTab;
+    if (activeTab.id != _lastTabId) {
+      _lastTabId = activeTab.id;
+      _expandedGroups.clear();
+      _initializedExpansion = false;
+      // Tab vừa chọn (kể cả tab vừa thêm từ Tuỳ chỉnh tab) nằm trong khung nhìn của thanh tab.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _activeTabKey.currentContext;
+        if (ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      });
+    }
+    final viewer = controller.projectTabViewer.memoized();
+    final barTabs = controller.visibleProjectTabs;
+    // Chưa tải dự án lưu trữ thì tab chỉ theo trạng thái lấy tổng của máy chủ, tab khác cần lưu trữ chưa có số.
+    final tabCounts = controller.projectTabCounts(barTabs);
+    final inTab = allProjects.where((p) => matchesProjectTab(p, activeTab, viewer)).toList();
+
     // Lọc dự án. Ô tìm theo luật chung (khớp đầu từ, gõ có dấu thì so dấu, mã khớp mọi đoạn); điểm liên quan để xếp kết quả.
     final search = compileSearch(controller.projectSearch);
     final searchRank = Map<ProjectItem, int>.identity();
-    final filtered = allProjects.where((p) {
+    final filtered = inTab.where((p) {
       if (search != null) {
         final score = searchScore(search, projectSearchFields(p));
         if (score == 0) return false;
@@ -125,15 +140,15 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       _initializedExpansion = true;
     }
 
-    // Compute stats matching Web
-    final totalProjects = allProjects.length;
-    final runningProjects = allProjects.where((p) => p.status == 'active' || p.status == 'deploying').length;
-    final completedProjects = allProjects.where((p) => p.status == 'completed' || p.status == 'done').length;
+    // Số liệu của tab đang xem.
+    final totalProjects = inTab.length;
+    final runningProjects = inTab.where((p) => p.status == 'active' || p.status == 'deploying').length;
+    final completedProjects = inTab.where((p) => p.status == 'completed' || p.status == 'done').length;
 
     // Extract unique groups and count projects per group for filter
     final availableGroups = <String>{};
     final Map<String, int> groupProjectCounts = {};
-    for (final p in allProjects) {
+    for (final p in inTab) {
       final g = p.projectType != null && p.projectType!.trim().isNotEmpty
           ? p.projectType!.trim()
           : 'Chưa phân loại';
@@ -142,7 +157,8 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
     }
     final sortedGroups = availableGroups.toList()..sort();
 
-    final isArchived = controller.archivedFilter == 'only';
+    final isArchived = activeTab.status == 'archived';
+    final tabReady = controller.activeProjectTabReady;
 
     return Column(
       children: [
@@ -150,15 +166,16 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
           child: Column(
             children: [
-              // 1. Top Sub-Tabs: [Dự án] • [Khách hàng] (Matching Web)
-              Row(
+              // 1. Top Sub-Tabs: [Dự án] • [Khách hàng] (Matching Web). Chữ to / màn hẹp: xuống dòng thay vì tràn.
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   _buildSubTab(
                     label: 'Dự án',
                     isSelected: true,
                     onTap: () {},
                   ),
-                  const SizedBox(width: 8),
                   _buildSubTab(
                     label: 'Khách hàng',
                     isSelected: false,
@@ -168,62 +185,68 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
               ),
               const SizedBox(height: 10),
 
-              // 2. Segmented Tabs & Summary Badges (Matching Web: Đang làm | Lưu trữ 486 • 194 dự án · Đang chạy 124 · Hoàn thành 0)
+              // 2. Thanh tab Dự án (tab đang bật theo cấu hình của người dùng, như web) và số liệu của tab đang xem.
               Row(
                 children: [
-                  // Segment [Đang làm] | [Lưu trữ]
-                  Container(
-                    decoration: BoxDecoration(
-                      color: WebPalette.neutral100,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    padding: const EdgeInsets.all(2.5),
-                    child: Row(
-                      children: [
-                        _buildSegmentButton(
-                          label: 'Đang làm',
-                          isActive: !isArchived,
-                          onTap: () => controller.setArchivedFilter('exclude'),
-                        ),
-                        _buildSegmentButton(
-                          label: 'Lưu trữ 486',
-                          isActive: isArchived,
-                          onTap: () => controller.setArchivedFilter('only'),
-                        ),
-                      ],
+                  Expanded(
+                    child: _buildProjectTabStrip(
+                      tabs: barTabs,
+                      activeId: activeTab.id,
+                      counts: tabCounts,
+                      onSelect: controller.setProjectTab,
                     ),
                   ),
-                  const SizedBox(width: 8),
-
-                  // Top Stats (matching Web: 194 dự án · Đang chạy 124 · Hoàn thành 0)
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '$totalProjects dự án',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Đang chạy $runningProjects',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.success600X059669),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Hoàn thành $completedProjects',
-                            style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
-                          ),
-                        ],
+                  const SizedBox(width: 6),
+                  // Tuỳ chỉnh tab: thêm (ghim ngay), ghim / bỏ ghim, đổi tên, xoá, sắp thứ tự; lưu cùng khoá với web.
+                  SizedBox.square(
+                    dimension: scaledExtent(context, 34),
+                    child: IconButton.outlined(
+                      key: const Key('project-tabs-customize'),
+                      tooltip: 'Tuỳ chỉnh tab',
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        side: const BorderSide(color: WebPalette.neutral200),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      icon: const Icon(LucideIcons.slidersHorizontal, size: 16, color: WebPalette.neutral700),
+                      onPressed: () => showProjectTabsSheet(
+                        context,
+                        tabs: controller.projectTabs,
+                        counts: controller.projectTabCounts(controller.projectTabs),
+                        onSave: controller.saveProjectTabs,
+                        loadOptions: controller.loadTabConditionOptions,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$totalProjects dự án',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Đang chạy $runningProjects',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: WebPalette.success600X059669),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Hoàn thành $completedProjects',
+                        style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
 
               // 3. Search Bar
               Container(
@@ -396,7 +419,11 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
                 const Icon(LucideIcons.folderX, size: 40, color: WebPalette.neutral400),
                 const SizedBox(height: 8),
                 Text(
-                  isArchived ? 'Không có dự án lưu trữ nào khớp với bộ lọc' : 'workspace.project.empty'.tr(),
+                  !tabReady
+                      ? 'Đang tải dữ liệu của tab…'
+                      : isArchived
+                          ? 'Không có dự án lưu trữ nào khớp với bộ lọc'
+                          : 'workspace.project.empty'.tr(),
                   style: const TextStyle(color: WebPalette.neutral500, fontSize: 13),
                 ),
               ],
@@ -443,16 +470,60 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
     );
   }
 
-  // Segment Button (Đang làm / Lưu trữ)
+  /// Thanh tab cuộn ngang: tên tab kèm số dự án (khi đã đếm được), tab đang xem nổi lên như nút chọn của web.
+  Widget _buildProjectTabStrip({
+    required List<ProjectTab> tabs,
+    required String activeId,
+    required Map<String, int> counts,
+    required ValueChanged<String> onSelect,
+  }) {
+    return Container(
+      key: const Key('project-tab-strip'),
+      // Cỡ chữ lớn của máy thì thanh cao theo, không cắt chữ.
+      height: scaledExtent(context, 34),
+      decoration: BoxDecoration(
+        color: WebPalette.neutral100,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      padding: const EdgeInsets.all(2.5),
+      // Số tab ít (tối đa vài chục): dựng hết để tab nào cũng cuộn tới được.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final tab in tabs)
+              Semantics(
+                selected: tab.id == activeId,
+                button: true,
+                child: KeyedSubtree(
+                  key: tab.id == activeId ? _activeTabKey : null,
+                  child: _buildSegmentButton(
+                    key: ValueKey('project-tab-${tab.id}'),
+                    label: counts[tab.id] == null ? tab.title : '${tab.title} ${counts[tab.id]}',
+                    isActive: tab.id == activeId,
+                    onTap: () => onSelect(tab.id),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Nút một tab trên thanh tab Dự án.
   Widget _buildSegmentButton({
+    Key? key,
     required String label,
     required bool isActive,
     required VoidCallback onTap,
   }) {
     return InkWell(
+      key: key,
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
       child: Container(
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isActive ? Colors.white : Colors.transparent,
