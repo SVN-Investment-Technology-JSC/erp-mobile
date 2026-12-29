@@ -18,6 +18,7 @@ import '../../../workspace/presentation/controllers/workspace_controller.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../../../core/security/tls_policy.dart';
 import '../../../../core/storage/session_vault.dart';
+import '../../../connect/data/connect_partner_push.dart';
 import '../../../connect/data/connect_session_hooks.dart';
 import '../../../connect/domain/connect_account.dart';
 import '../../../connect/domain/connect_models.dart';
@@ -168,11 +169,19 @@ class AuthProvider extends ChangeNotifier {
   /// Hoàn tất khi đã đọc xong phiên đã lưu (nhân viên hoặc khách). Bấm thông báo lúc app tắt hẳn phải chờ mốc này trước khi định tuyến.
   Future<void> get ready => _ready.future;
 
+  bool _restoring = false;
+
+  /// Đang đọc phiên đã lưu lúc mở app (chưa biết là nhân viên hay khách): link mời Connect tới lúc này phải chờ [ready] mới định tuyến
+  /// (nhân viên vào bằng tài khoản ERP, chưa đăng nhập thì lối khách).
+  bool get restoringSession => _restoring;
+
   // Load persisted session
   Future<void> init() async {
+    _restoring = true;
     try {
       await _initImpl();
     } finally {
+      _restoring = false;
       if (!_ready.isCompleted) _ready.complete();
     }
   }
@@ -601,6 +610,11 @@ class AuthProvider extends ChangeNotifier {
     // Xoá nháp tin nhắn chưa gửi của tài khoản này khỏi máy.
     try {
       await ChatDraftStore.instance.clearForCurrentUser();
+    } catch (_) {}
+
+    // Gỡ thiết bị khỏi các doanh nghiệp mình là khách bằng tài khoản ERP (cầu nối cần phiên nhân viên: làm TRƯỚC khi đăng xuất).
+    try {
+      await ConnectPartnerPush.instance.unregisterAll().timeout(const Duration(seconds: 6));
     } catch (_) {}
 
     try {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -7,7 +8,9 @@ import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
+import '../../../../core/config/app_environment.dart';
 import '../../domain/connect_models.dart';
+import '../../domain/connect_partner.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_list_tile.dart';
 import '../inbox/connect_case_banner.dart';
@@ -23,13 +26,26 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// Khách CỦA MÌNH ở tab con "Khách hàng" của danh sách chat nội bộ (web: tab Khách hàng của khung Chat): hội thoại riêng với khách mình mời/phụ trách, hội thoại mình là thành viên
 /// (`GET chat-list`). Chỉ chạy khi đủ quyền (`connect.inbox.view` hoặc `connect.invite.manage`) VÀ máy chủ bật tính năng. Tải lại khi có sự kiện
 /// realtime của kênh khách (gom nhịp) và theo chu kỳ dự phòng; lỗi mạng giữ danh sách cũ.
+///
+/// Hội thoại mình là KHÁCH ở doanh nghiệp khác bằng tài khoản ERP (`GET partner/conversations`) nằm lẫn trong danh sách này ([partners]), chỉ tên,
+/// không nhãn riêng; người không có quyền Khách hàng ở công ty mình mà đang là khách của doanh nghiệp khác vẫn có tab (chỉ các hội thoại đó).
 class ConnectChatListController extends ChangeNotifier {
-  ConnectChatListController({ConnectInboxRepository? inbox, ConnectChatRepository? chat, this.pollInterval = const Duration(seconds: 60), this.syncInboxUnread = false})
-    : _inboxOverride = inbox,
-      _chatOverride = chat;
+  ConnectChatListController({
+    ConnectInboxRepository? inbox,
+    ConnectChatRepository? chat,
+    ConnectPartnerRepository? partner,
+    this.pollInterval = const Duration(seconds: 60),
+    this.syncInboxUnread = false,
+    math.Random? random,
+  }) : _inboxOverride = inbox,
+       _chatOverride = chat,
+       _partnerOverride = partner,
+       _random = random ?? math.Random();
 
   final ConnectInboxRepository? _inboxOverride;
   final ConnectChatRepository? _chatOverride;
+  final ConnectPartnerRepository? _partnerOverride;
+  final math.Random _random;
   final Duration pollInterval;
 
   /// Mỗi lần tải lại thì làm mới luôn số của tab/mục "Khách hàng" ([ConnectInboxAccess.unread], `GET unread`). Chỉ bộ đếm nền bật
@@ -64,13 +80,25 @@ class ConnectChatListController extends ChangeNotifier {
   /// Các bộ lọc người này dùng được (luôn có "Của tôi").
   List<ConnectInboxScope> get scopes => [
     ConnectInboxScope.mine,
-    if (_canManage) ConnectInboxScope.waiting,
-    if (_canManage) ConnectInboxScope.all,
-    if (_canView || _canManage) ConnectInboxScope.done,
+    if (_staffEnabled && _canManage) ConnectInboxScope.waiting,
+    if (_staffEnabled && _canManage) ConnectInboxScope.all,
+    if (_staffEnabled && (_canView || _canManage)) ConnectInboxScope.done,
   ];
 
   /// Danh sách đang hiện theo bộ lọc (ô tìm lọc tiếp trong danh sách này).
-  List<ConnectInboxItem> get visibleItems => _scope == ConnectInboxScope.mine ? _items : _scoped;
+  List<ConnectInboxItem> get visibleItems => !_staffEnabled ? const [] : (_scope == ConnectInboxScope.mine ? _items : _scoped);
+
+  List<ConnectPartnerConversation> _partners = const [];
+
+  /// Hội thoại mình là khách ở doanh nghiệp khác (tài khoản ERP).
+  List<ConnectPartnerConversation> get partners => _partners;
+
+  /// Hội thoại phía khách hiện theo bộ lọc: lẫn trong "Của tôi" và "Tất cả" (như web), không ở "Chờ nhận" / "Đã xong".
+  List<ConnectPartnerConversation> get visiblePartners => _scope == ConnectInboxScope.mine || _scope == ConnectInboxScope.all ? _partners : const [];
+
+  /// Có chat với khách của công ty mình (quyền + máy chủ bật). false mà [enabled] = chỉ có hội thoại phía khách ở doanh nghiệp khác.
+  bool _staffEnabled = false;
+  bool get staffEnabled => _staffEnabled;
 
   /// Đổi bộ lọc rồi tải lại; bộ lọc không được phép thì bỏ qua.
   Future<void> setScope(ConnectInboxScope next) async {
@@ -87,9 +115,12 @@ class ConnectChatListController extends ChangeNotifier {
   bool _canInvite = false;
 
   /// Nút "Mời khách" ở thanh công cụ (đã bật tính năng và có quyền mời).
-  bool get canInvite => _enabled && _canInvite;
+  bool get canInvite => _staffEnabled && _canInvite;
 
   StreamSubscription<ConnectEvent>? _sub;
+  StreamSubscription<void>? _partnerSub;
+  Timer? _partnerDebounce;
+  int _partnerSeq = 0;
   PollingController? _poll;
   Timer? _debounce;
   bool _disposed = false;
@@ -99,12 +130,20 @@ class ConnectChatListController extends ChangeNotifier {
   ConnectChatRepository get _chat => _chatOverride ?? (ConnectServices.instance..ensureReady()).staffChat;
   ConnectInboxRepository get inbox => _inbox;
   ConnectChatRepository get chat => _chat;
+  ConnectPartnerRepository get partner => _partnerOverride ?? (ConnectServices.instance..ensureReady()).partner;
+
+  /// Khung chat phía khách của doanh nghiệp [tenantCode] (cầu nối, phiên ERP).
+  ConnectChatRepository partnerChat(String tenantCode) => partner.chatFor(tenantCode);
+
+  /// Được dùng tài khoản ERP làm khách của doanh nghiệp khác (nhân viên đang đăng nhập, kênh khách bật ở bản build).
+  static bool partnerAllowed(AuthProvider auth) => AppEnvironment.connectStaffEnabled && auth.isLoggedIn && !auth.isCustomerSession;
 
   /// Bật theo quyền của [auth]; không đủ quyền thì không gọi máy chủ.
   Future<void> start(AuthProvider auth) async {
     // Số chưa đọc là chung toàn app (huy hiệu tab Nội bộ). Người không được chat với khách thì về 0; người được thì giữ số hiện có
     // tới khi tải xong (mở màn Chat không làm huy hiệu nháy về 0). Đổi người/đăng xuất đã về 0 ở [ConnectUnreadWatcher.unbind].
-    if (!ConnectInboxAccess.canChat(auth)) {
+    final partnerOk = partnerAllowed(auth);
+    if (!ConnectInboxAccess.canChat(auth) && !partnerOk) {
       unread.value = 0;
       return;
     }
@@ -112,33 +151,86 @@ class ConnectChatListController extends ChangeNotifier {
     _canInvite = ConnectInboxAccess.canInvite(auth);
     _canManage = ConnectInboxAccess.canManage(auth);
     _canView = ConnectInboxAccess.canView(auth);
-    final known = ConnectInboxAccess.cachedChat(auth);
-    final ok = known ?? await ConnectInboxAccess.resolveChat(auth, repository: _inboxOverride);
+    var ok = false;
+    if (ConnectInboxAccess.canChat(auth)) {
+      final known = ConnectInboxAccess.cachedChat(auth);
+      ok = known ?? await ConnectInboxAccess.resolveChat(auth, repository: _inboxOverride);
+    }
     if (_disposed) return;
-    if (!ok) {
+    // Không có chat với khách của công ty mình: vẫn có tab khi đang là khách của doanh nghiệp khác bằng tài khoản ERP (web chat-tab).
+    var partnerOnly = false;
+    if (!ok && partnerOk) {
+      try {
+        partnerOnly = (await partner.tenants()).isNotEmpty;
+      } catch (_) {
+        partnerOnly = false;
+      }
+      if (_disposed) return;
+    }
+    if (!ok && !partnerOnly) {
       unread.value = 0;
       return;
     }
+    _staffEnabled = ok;
     _enabled = true;
     notifyListeners();
     // "Đang nhập" không đổi danh sách: bỏ qua (không tải lại theo từng nhịp gõ).
-    _sub = _chat.events().where((e) => e.kind != ConnectEventKind.typing).listen((_) => _scheduleReload(), onError: (_) {});
+    // Tín hiệu của khách công ty mình tới rất dày: chỉ tải lại phần đó (không kéo theo các doanh nghiệp khác).
+    if (ok) _sub = _chat.events().where((e) => e.kind != ConnectEventKind.typing).listen((_) => _scheduleReload(staffOnly: true), onError: (_) {});
+    // `connect.customer.changed` (socket nhân viên đã vào phòng khách của mình ở doanh nghiệp khác): chỉ tải lại phần đó.
+    if (partnerOk) _partnerSub = partner.changes().listen((_) => _schedulePartnerReload(), onError: (_) {});
     ConnectInboxAccess.refreshPulse.addListener(_scheduleReload);
     _poll = PollingController(name: 'connect_chat_list', interval: pollInterval, onTick: reload)..start();
     await reload();
   }
 
-  /// Gom nhiều tín hiệu sát nhau (realtime, nhịp làm mới) thành một lần tải.
-  void _scheduleReload() {
+  /// Tín hiệu phía khách tới mọi máy của mình: lệch nhịp ngẫu nhiên (400–1300 ms) rồi gom thành một lần tải danh sách doanh nghiệp khác.
+  void _schedulePartnerReload() {
     if (_disposed) return;
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), reload);
+    _partnerDebounce?.cancel();
+    _partnerDebounce = Timer(Duration(milliseconds: 400 + _random.nextInt(900)), reloadPartners);
   }
 
-  Future<void> reload() async {
-    if (!_enabled || _disposed) return;
-    final seq = ++_seq;
+  /// Tải lại hội thoại phía khách ở doanh nghiệp khác; lỗi thì giữ danh sách cũ.
+  Future<void> reloadPartners() async {
     final auth = _auth;
+    if (!_enabled || _disposed || auth == null || !partnerAllowed(auth)) return;
+    final seq = ++_partnerSeq;
+    try {
+      final r = await partner.conversations();
+      if (_disposed || seq != _partnerSeq) return;
+      _partners = r.items;
+      _syncUnread();
+      notifyListeners();
+    } catch (_) {
+      // giữ danh sách cũ
+    }
+  }
+
+  void _syncUnread() => unread.value = connectChatListUnread(_items) + connectPartnerListUnread(_partners);
+
+  /// Gom nhiều tín hiệu sát nhau (realtime, nhịp làm mới) thành một lần tải.
+  /// [staffOnly]: tín hiệu `connect.staff.changed` chỉ tải lại khách của công ty mình; nhịp làm mới chung tải cả hai phần.
+  void _scheduleReload({bool staffOnly = false}) {
+    if (_disposed) return;
+    _debounce?.cancel();
+    final both = !staffOnly || _pendingBoth;
+    _pendingBoth = both;
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      _pendingBoth = false;
+      unawaited(reload(staffOnly: !both));
+    });
+  }
+
+  bool _pendingBoth = false;
+
+  /// Tải lại danh sách; [staffOnly] bỏ phần hội thoại ở doanh nghiệp khác.
+  Future<void> reload({bool staffOnly = false}) async {
+    if (!_enabled || _disposed) return;
+    final auth = _auth;
+    if (!staffOnly && auth != null && partnerAllowed(auth)) unawaited(reloadPartners());
+    if (!_staffEnabled) return;
+    final seq = ++_seq;
     if (syncInboxUnread && auth != null) unawaited(ConnectInboxAccess.refreshUnread(auth, repository: _inboxOverride));
     final scope = _scope;
     try {
@@ -150,7 +242,7 @@ class ConnectChatListController extends ChangeNotifier {
       ]);
       if (_disposed || seq != _seq) return;
       _items = results[0];
-      unread.value = connectChatListUnread(_items);
+      _syncUnread();
       if (scope != ConnectInboxScope.mine && scope == _scope) {
         final list = results[1];
         _scoped = scope == ConnectInboxScope.waiting ? [for (final i in list) if (connectCaseStateOf(i) == ConnectCaseState.waiting) i] : list;
@@ -174,9 +266,11 @@ class ConnectChatListController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _sub?.cancel();
+    _partnerSub?.cancel();
     ConnectInboxAccess.refreshPulse.removeListener(_scheduleReload);
     _poll?.dispose();
     _debounce?.cancel();
+    _partnerDebounce?.cancel();
     super.dispose();
   }
 }
@@ -200,6 +294,19 @@ class ConnectUnreadWatcher {
     // Quay lại app (tin khách tới lúc ở nền): làm mới số ngay, không chờ hết chu kỳ.
     _lifecycle = AppLifecycleListener(onResume: ConnectInboxAccess.requestRefresh);
     unawaited(_controller!.start(auth));
+  }
+
+  /// Vừa vào doanh nghiệp khác bằng tài khoản ERP: dựng lại bộ đếm (người chưa có tab Khách hàng giờ có hội thoại phía khách để đếm).
+  static void rebind(AuthProvider auth) {
+    if (_key == null) return;
+    final controller = _controller;
+    // Đã chạy (có tab): chỉ tải lại phần doanh nghiệp khác.
+    if (controller != null && controller.enabled) {
+      unawaited(controller.reloadPartners());
+      return;
+    }
+    unbind();
+    bind(auth);
   }
 
   static void unbind() {
@@ -226,6 +333,55 @@ int connectChatListUnread(List<ConnectInboxItem> items, {DateTime? now}) {
   }
   return total;
 }
+
+/// Số tin chưa đọc của các hội thoại phía khách ở doanh nghiệp khác (cùng luật với [connectChatListUnread]).
+int connectPartnerListUnread(List<ConnectPartnerConversation> items, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  final seen = <String>{};
+  var total = 0;
+  for (final p in items) {
+    final c = p.conversation;
+    if (c.isMutedAt(at) || !seen.add(p.itemId)) continue;
+    total += c.unreadCount;
+  }
+  return total;
+}
+
+/// Một dòng của tab Khách hàng: hội thoại với khách của công ty mình ([staff]) hoặc hội thoại mình là khách ở doanh nghiệp khác ([partner]).
+/// Hai loại nằm lẫn, xếp chung (ghim trước, rồi mới nhất), cùng một khung dòng; không nhãn phân biệt.
+class ConnectChatListEntry {
+  const ConnectChatListEntry.staff(ConnectInboxItem this.staff) : partner = null;
+  const ConnectChatListEntry.partner(ConnectPartnerConversation this.partner) : staff = null;
+  final ConnectInboxItem? staff;
+  final ConnectPartnerConversation? partner;
+
+  ConnectConversation get conversation => staff?.conversation ?? partner!.conversation;
+
+  /// Mã dòng (không trùng giữa hai loại).
+  String get key => staff?.conversation.id ?? partner!.itemId;
+
+  DateTime? get activityAt => staff != null ? connectChatActivityAt(staff!) : (partner!.conversation.lastMessageAt ?? partner!.conversation.createdAt)?.toUtc();
+}
+
+/// Ô tìm khớp hội thoại phía khách: tên đang hiện, tên thật (khi có tên gợi nhớ), tên doanh nghiệp (bỏ dấu).
+bool connectPartnerListMatches(ConnectPartnerConversation p, String query) {
+  final q = query.trim();
+  if (q.isEmpty) return true;
+  final needle = foldVietnamese(q);
+  return [p.title, p.realTitle, p.tenant.tenantName].any((n) => foldVietnamese(n).contains(needle));
+}
+
+/// Gộp hai loại dòng của tab Khách hàng theo ô tìm [query], xếp như chat nội bộ (ghim trước, rồi hoạt động mới nhất).
+List<ConnectChatListEntry> mergeConnectChatEntries(List<ConnectInboxItem> staff, List<ConnectPartnerConversation> partners, {String query = ''}) => connectSortPinnedFirst<ConnectChatListEntry>(
+  [
+    for (final i in staff)
+      if (connectChatListMatches(i, query)) ConnectChatListEntry.staff(i),
+    for (final p in partners)
+      if (connectPartnerListMatches(p, query)) ConnectChatListEntry.partner(p),
+  ],
+  (e) => e.conversation,
+  (e) => e.activityAt,
+);
 
 /// Mốc xếp thứ tự của hội thoại khách: tin cuối, chưa có tin thì lúc mời (tạo khách).
 /// Mốc "mới nhất" của một dòng khách: tin cuối; chưa có tin thì lúc khách vào; khách chưa mở link mời thì lúc mời (lúc tạo hội thoại),
@@ -354,7 +510,24 @@ class ConnectCustomerScopeBar extends StatelessWidget {
 
 /// Dòng hội thoại khách trong tab con "Khách hàng" của danh sách chat: cùng khung với dòng chat nội bộ (đã nằm riêng một tab nên không cần nhãn "Khách").
 class ConnectChatListRow extends StatelessWidget {
-  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText, this.repository, this.showCase = false});
+  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText, this.repository, this.showCase = false, this.preview});
+
+  /// Hội thoại mình là khách ở doanh nghiệp khác bằng tài khoản ERP: cùng khung dòng, chỉ tên (không nhãn riêng).
+  factory ConnectChatListRow.partner({Key? key, required ConnectPartnerConversation partner, required VoidCallback onTap, VoidCallback? onLongPress, String? timeText, ConnectChatRepository? repository}) =>
+      ConnectChatListRow(
+        key: key,
+        item: ConnectInboxItem(conversation: partner.conversation.copyWith(title: partner.realTitle), status: ConnectInboxStatus.open),
+        selfId: partner.customerId,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        timeText: timeText,
+        repository: repository,
+        // Chưa có tin: để trống (không có trạng thái lời mời như khách của công ty mình).
+        preview: connectPreviewText(partner.conversation, selfId: partner.customerId),
+      );
+
+  /// Dòng phụ dựng sẵn; null = theo [connectChatListPreview].
+  final String? preview;
 
   /// Hiện nhãn Chờ nhận / Đã xong cạnh tên (bộ lọc "Tất cả").
   final bool showCase;
@@ -440,7 +613,7 @@ class ConnectChatListRow extends StatelessWidget {
             ],
             Expanded(
               child: Text(
-                connectChatListPreview(item, selfId: selfId),
+                preview ?? connectChatListPreview(item, selfId: selfId),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: unread ? WebPalette.neutral900 : WebPalette.neutral500, fontWeight: unread ? FontWeight.w600 : FontWeight.normal),

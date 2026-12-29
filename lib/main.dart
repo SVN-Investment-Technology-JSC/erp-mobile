@@ -38,6 +38,7 @@ import 'features/connect/call/connect_call_binding.dart';
 import 'features/connect/connect_customer_integration.dart';
 import 'features/auth/data/services/login_theme_service.dart';
 import 'features/connect/presentation/chat_list/connect_chat_list.dart';
+import 'features/connect/presentation/partner/connect_partner_join.dart';
 import 'features/connect/data/connect_brand_themes.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
@@ -87,6 +88,8 @@ Future<void> main() async {
   CallService.customerBindingFactory = ConnectCallBinding.forActive;
   // ERP Connect phía khách (gộp 23/12): nối các ô cắm vỏ khách (M1) với nội dung M3/M4/M7 và gắn bản thật M0 (tài khoản, sinh trắc học).
   installConnectCustomerIntegration();
+  // Tài khoản ERP là khách của doanh nghiệp khác: link mời / QR / thông báo của doanh nghiệp đó mở bằng phiên nhân viên.
+  ConnectPartnerLinkHost.install(appNavigatorKey);
   // Cầu nối Apple Watch cục bộ (chỉ hoạt động ở bản Debug).
   DevWatchBridge.instance.init();
   // Nhận tệp / văn bản chia sẻ từ ứng dụng khác (Android Share Sheet).
@@ -209,6 +212,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             // Tin chưa đọc của khách (Connect) vào bong bóng chat ngay cả khi chưa mở màn Chat.
             ConnectUnreadWatcher.bind(authProvider);
             DeepLinkService.instance.flushPendingIfLoggedIn(isLoggedIn: true);
+            ConnectPartnerLinkHost.flush();
             // Chia sẻ tệp vào app chỉ dành cho tài khoản nhân viên (phiên khách ERP Connect không có chat nội bộ).
             IncomingShareService.instance.flushPendingIfLoggedIn(isLoggedIn: !authProvider.isCustomerSession);
           });

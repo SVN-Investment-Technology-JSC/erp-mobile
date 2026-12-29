@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/connect_links.dart';
 import 'customer_entry_screen.dart';
 import 'device_login_screen.dart';
@@ -27,10 +28,25 @@ mixin ConnectPendingLinkOpener<T extends StatefulWidget> on State<T> {
     super.dispose();
   }
 
+  bool _waitingSession = false;
+
   void _consumeConnectLink() {
     if (!mounted || _openingConnectLink) return;
     final link = ConnectLinkInbox.pending.value;
     if (link == null) return;
+    final auth = AuthProvider.instance;
+    // Mở nguội bằng link khi app còn đang đọc phiên đã lưu: chờ biết là nhân viên hay chưa đăng nhập. Nhân viên thì link mời đi lối tài khoản
+    // ERP (`ConnectPartnerLinkHost` nhận lại), không mở lối khách.
+    if (auth != null && auth.restoringSession) {
+      if (_waitingSession) return;
+      _waitingSession = true;
+      auth.ready.whenComplete(() {
+        _waitingSession = false;
+        if (mounted) _consumeConnectLink();
+      });
+      return;
+    }
+    if (auth != null && auth.isLoggedIn) return;
     final route = ModalRoute.of(context);
     if (route?.isCurrent != true) {
       // Màn khác đang phủ lên (màn quét, màn đăng nhập): link mời / QR thiết bị vẫn phải mở, đưa về màn này trước.

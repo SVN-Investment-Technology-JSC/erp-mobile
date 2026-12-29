@@ -16,6 +16,7 @@ import '../../../../core/app_update/app_update_service.dart';
 import '../../../call/data/call_push_background.dart';
 import '../../../connect/data/connect_inbox_access.dart';
 import '../../../connect/data/connect_push_registrar.dart';
+import '../../../connect/data/connect_partner_push.dart';
 import '../../../call/domain/call_launch_inbox.dart';
 import '../../../call/domain/call_push_logic.dart';
 import '../../../call/presentation/call_voip_ios.dart';
@@ -350,6 +351,8 @@ class PushNotificationService {
 
       if (response.statusCode == 200 || response.statusCode == 204) {
         debugPrint('[PushNotificationService] FCM token registered to server successfully ✓');
+        // Doanh nghiệp khác mà mình là khách bằng tài khoản ERP: đăng ký cùng token với từng doanh nghiệp (cầu nối Connect).
+        unawaited(ConnectPartnerPush.instance.registerAll(targetToken.trim()));
         return true;
       }
     } catch (e) {
@@ -498,7 +501,11 @@ class PushNotificationService {
         return;
       }
       // Tin khách / chuông kênh khách: làm mới ngay số chưa đọc của khách (huy hiệu chat, tab, mục Khách hàng) khi app đang mở.
-      if (isConnectStaffPush(Map<String, dynamic>.from(message.data))) ConnectInboxAccess.requestRefresh();
+      // Tin của doanh nghiệp mình là khách bằng tài khoản ERP (`connect.message`/`connect.notice`): danh sách khách tải lại như vậy.
+      if (isConnectStaffPush(Map<String, dynamic>.from(message.data)) ||
+          (AuthProvider.instance?.isCustomerSession != true && isConnectMessagePush(Map<String, dynamic>.from(message.data)))) {
+        ConnectInboxAccess.requestRefresh();
+      }
       // Đang MỞ đúng cuộc chat này: tin hiện ngay trước mắt, không báo (cuộc khác vẫn báo).
       if (shouldSuppressChatNotice(Map<String, dynamic>.from(message.data), ChatActiveConversation.current)) {
         onNotificationListInvalidated?.call();
