@@ -56,6 +56,8 @@ Future<void> openConnectSharedMedia(
         isGroup: isGroup && canSetGroupAvatar,
         onSetGroupAvatar: isGroup && canSetGroupAvatar ? (id) => setAvatar(ctx, id) : null,
         initialTab: tab,
+        // Máy chủ Connect chỉ nạp LÙI (mới → cũ, mốc là mã tệp): màn xem ảnh bắt đầu từ các ảnh đã nạp rồi nạp lùi.
+        backwardOnly: true,
         pageLoader: (kind, {before, after, required limit}) async {
           final page = connectSharedPageToChat(
             await repository.listShared(conversationId, ConnectSharedKind.values.byName(kind), before: before, after: after, limit: limit),

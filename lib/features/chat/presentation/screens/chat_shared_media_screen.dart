@@ -28,6 +28,10 @@ class ChatSharedMediaScreen extends StatefulWidget {
 
   /// Nguồn khác chat nội bộ (chat khách ERP Connect): nạp trang, xin URL xem/tải tệp và tên người gửi qua API của nguồn đó.
   final ChatSharedPageLoader? pageLoader;
+
+  /// Nguồn chỉ nạp LÙI (mới → cũ, mốc `before` do máy chủ trả, không có `after`: kênh khách): màn xem ảnh bắt đầu từ các ảnh kho đã nạp
+  /// rồi nạp lùi.
+  final bool backwardOnly;
   final ChatAttachmentUrlLoader? urlLoader;
   final ChatAttachmentUrlLoader? downloadUrlLoader;
   final String Function(String userId)? nameOf;
@@ -39,6 +43,7 @@ class ChatSharedMediaScreen extends StatefulWidget {
     this.onSetGroupAvatar,
     this.initialTab = 0,
     this.pageLoader,
+    this.backwardOnly = false,
     this.urlLoader,
     this.downloadUrlLoader,
     this.nameOf,
@@ -240,14 +245,22 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
                     // Ảnh trước/sau của cả cuộc trò chuyện: xuất phát từ ảnh vừa bấm, nạp thêm hai phía khi tới biên. Nguồn khác chat
                     // nội bộ nạp ảnh bằng chính trang mục chia sẻ của nguồn đó.
                     final loader = widget.pageLoader;
+                    final nameOf = widget.nameOf ?? _providerNameOf(context);
                     showChatImageGallery(
                       context,
-                      source: ChatConversationGallery(
-                        conversationId: widget.conversationId,
-                        seed: chatGalleryImagesOf([it]),
-                        loader: loader == null ? null : ({String? before, String? after, required int limit}) => loader('media', before: before, after: after, limit: limit),
-                        nameOf: widget.nameOf ?? _providerNameOf(context),
-                      ),
+                      source: widget.backwardOnly && loader != null
+                          ? ChatOlderPagedGallery(
+                              seed: chatGalleryImagesOf(mediaItems),
+                              olderCursor: (_hasMoreByKind['media'] ?? false) ? _nextBeforeByKind['media'] : null,
+                              loader: ({String? before, required int limit}) => loader('media', before: before, limit: limit),
+                              nameOf: nameOf,
+                            )
+                          : ChatConversationGallery(
+                              conversationId: widget.conversationId,
+                              seed: chatGalleryImagesOf([it]),
+                              loader: loader == null ? null : ({String? before, String? after, required int limit}) => loader('media', before: before, after: after, limit: limit),
+                              nameOf: nameOf,
+                            ),
                       initialId: it.attachment!.id,
                       isGroup: widget.isGroup,
                       onSetGroupAvatar: widget.onSetGroupAvatar,

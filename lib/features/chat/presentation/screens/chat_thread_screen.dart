@@ -671,6 +671,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   ChatImageGallerySource _buildGallerySource(List<ChatGalleryImage> seed, List<ChatPerson> people) {
     String nameOf(String id) => chatSenderName(id, people);
+    // Nguồn có mục ảnh của cả cuộc theo API riêng (kênh khách: mục Ảnh/Video Connect, nạp lùi).
+    final own = _backend.gallerySource(seed: seed, loaded: _messages, hasOlder: _hasMore, nameOf: nameOf);
+    if (own != null) return own;
     if (_conv.kind != 'work' && _backend.usesStaffDirectory) return ChatConversationGallery(conversationId: _conv.id, seed: seed, nameOf: nameOf);
     return ChatLoadedGallery(
       images: chatGalleryImagesOfMessages(_messages),

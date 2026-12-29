@@ -9,6 +9,7 @@ import 'package:power_quality_analysis/features/chat/data/services/chat_draft_st
 import 'package:power_quality_analysis/features/chat/domain/chat_emoji_logic.dart';
 import 'package:power_quality_analysis/features/chat/domain/chat_sticker_logic.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_image_gallery_source.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_chat_mapper.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
@@ -295,6 +296,44 @@ void main() {
     await tester.tap(find.byKey(Key('msgMore-${msg.id}')));
     await settle(tester);
     expect(tester.widget<Text>(find.descendant(of: find.byKey(const Key('msgMenu-reply')), matching: find.byType(Text)).last).data, 'Trả lời');
+  });
+
+  group('#44 xem ảnh cả hội thoại khách', () {
+    test('nguồn ảnh = ảnh các tin đã tải + nạp lùi qua mục Ảnh/Video Connect (không chỉ tin đã tải); hết tin cũ thì không gọi', () async {
+      final t = backend.tenant('demo');
+      final ids = <String>[];
+      for (var i = 0; i < 3; i++) {
+        final a = ConnectAttachment(id: 'g-img-$i', fileName: '$i.jpg', contentType: 'image/jpeg', sizeBytes: 1, isImage: true);
+        t.attachments[a.id] = a;
+        ids.add(backend.append('demo', 'conv-group', 'cust-2', '', files: [a]).id);
+      }
+      final repo = ConnectServices.instance.staffChat;
+      final be = ConnectChatThreadBackend(repository: repo, conversationId: 'conv-group', title: 'G', selfId: MockConnectBackend.staffId, isGroup: true);
+      final page = await be.loadLatest();
+      final last = page!.messages.where((m) => m.id == ids.last).toList();
+      final g = be.gallerySource(seed: const [], loaded: last, hasOlder: true, nameOf: (_) => 'Trần Minh')!;
+      expect(g, isA<ChatOlderPagedGallery>());
+      expect(g.items.map((i) => i.attachment.id), ['g-img-2']);
+      expect(g.hasOlder, isTrue);
+      g.loadOlder();
+      for (var i = 0; i < 5 && g.loadingOlder; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(backend.calls, contains('chat.staff.shared'));
+      expect(g.items.map((i) => i.attachment.id), ['g-img-0', 'g-img-1', 'g-img-2'], reason: 'ảnh cũ chưa tải tin vẫn xem được, cũ → mới');
+      g.dispose();
+
+      final all = be.gallerySource(seed: const [], loaded: page.messages, hasOlder: false)!;
+      expect(all.hasOlder, isFalse, reason: 'đã có hết tin: không gọi máy chủ');
+    });
+
+    test('mốc nạp lùi đầu: mã tệp nhỏ nhất của tin cũ nhất đang có', () {
+      ChatGalleryImage img(String m, String id, String at) =>
+          ChatGalleryImage(key: '$m:0', attachment: ChatAttachment(id: id, fileName: 'x.jpg', contentType: 'image/jpeg', isImage: true), messageId: m, createdAt: at);
+      final items = chatGalleryMergeStable(const [], [img('m2', 'b9', '2026-12-29T09:00:00Z'), img('m1', 'a7', '2026-12-29T08:00:00Z'), img('m1', 'a3', '2026-12-29T08:00:00Z')]);
+      expect(connectGalleryOlderCursor(items), 'a3');
+      expect(connectGalleryOlderCursor(const []), isNull);
+    });
   });
 
   test('mapper: hội thoại kênh khách giữ kind connect (ảnh mặc định không gọi API ảnh nhóm ERP)', () {

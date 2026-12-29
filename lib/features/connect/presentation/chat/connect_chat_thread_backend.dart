@@ -10,6 +10,7 @@ import '../../../chat/presentation/thread/chat_attachment_mime.dart';
 import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/chat_thread_card_hooks.dart';
 import '../../../chat/presentation/thread/core_chat_thread_backend.dart' show ChatUploadFailure;
+import '../../../chat/presentation/widgets/components/chat_image_gallery_source.dart';
 import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart';
 import '../../call/connect_goi_hop_api.dart';
 import '../../call/connect_meeting_chat_card.dart';
@@ -32,6 +33,15 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+
+/// Mốc nạp lùi đầu tiên của mục Ảnh/Video Connect cho [images] (đã xếp cũ → mới): máy chủ xếp theo (thứ tự tin, mã tệp) giảm dần nên
+/// lấy mã tệp NHỎ NHẤT của tin cũ nhất đang có — trang sau chỉ gồm ảnh cũ hơn mọi ảnh đã có. Null khi chưa có ảnh nào.
+String? connectGalleryOlderCursor(List<ChatGalleryImage> images) {
+  if (images.isEmpty) return null;
+  final oldest = images.first.messageId;
+  final ids = [for (final i in images) if (i.messageId == oldest) i.attachment.id.toLowerCase()]..sort();
+  return ids.first;
+}
 
 /// Mã "người gõ" ẩn danh ở dòng "đang nhập" (nhân viên mà khách chưa được biết: máy chủ gửi `actorId: null`, không tên).
 const String connectAnonymousTypingId = 'connect-typing-anonymous';
@@ -627,6 +637,30 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   Future<String?> attachmentDownloadUrl(ChatAttachment attachment) => repository.attachmentUrl(attachment.id, download: true);
+
+  /// Màn xem ảnh lướt CẢ hội thoại (#44): ảnh các tin đã tải (luôn gồm phần mới nhất) rồi nạp lùi bằng mục Ảnh/Video của Connect
+  /// (`GET .../shared?kind=media`, mốc `before` là mã tệp), không phải tải từng trang tin.
+  @override
+  ChatImageGallerySource? gallerySource({
+    required List<ChatGalleryImage> seed,
+    required List<ChatMessage> loaded,
+    required bool hasOlder,
+    String Function(String userId)? nameOf,
+  }) {
+    final images = chatGalleryMergeStable(const [], [...chatGalleryImagesOfMessages(loaded), ...seed]);
+    return ChatOlderPagedGallery(
+      seed: images,
+      olderCursor: hasOlder ? connectGalleryOlderCursor(images) : null,
+      nameOf: nameOf,
+      loader: ({String? before, required int limit}) async {
+        try {
+          return connectSharedPageToChat(await repository.listShared(conversationId, ConnectSharedKind.media, before: before, limit: limit));
+        } catch (_) {
+          return null;
+        }
+      },
+    );
+  }
 
   /// Đặt ảnh làm ảnh nhóm (menu tin, màn xem ảnh): nhóm còn hoạt động, mình là trưởng/phó hoặc nhóm cho thành viên đổi ảnh (như web).
   @override

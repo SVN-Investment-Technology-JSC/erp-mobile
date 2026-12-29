@@ -112,6 +112,9 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
   /// Ảnh đang được phóng to: lúc này vuốt ngang phải KÉO ẢNH chứ không chuyển trang (PageView giành cử chỉ nếu không khoá).
   bool _zoomed = false;
 
+  /// Dải ảnh nhỏ ở đáy: luôn cuộn để ảnh đang xem nằm giữa.
+  final ScrollController _thumbs = ScrollController();
+
   ChatImageGallerySource get _source => widget.source;
   List<ChatGalleryImage> get _items => _source.items;
 
@@ -129,13 +132,90 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
     _page = PageController(initialPage: _index);
     _source.addListener(_onSourceChanged);
     _afterMove();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _centerThumb(animate: false));
   }
 
   @override
   void dispose() {
     _source.removeListener(_onSourceChanged);
     _page.dispose();
+    _thumbs.dispose();
     super.dispose();
+  }
+
+  static const double _thumbSize = 44;
+  static const double _thumbGap = 6;
+
+  /// Cuộn dải ảnh nhỏ để ảnh đang xem nằm giữa.
+  void _centerThumb({bool animate = true}) {
+    if (!mounted || !_thumbs.hasClients) return;
+    final pos = _thumbs.position;
+    final target = (_index * (_thumbSize + _thumbGap) - (pos.viewportDimension - _thumbSize) / 2).clamp(0.0, pos.maxScrollExtent);
+    if ((pos.pixels - target).abs() < 1) return;
+    if (animate) {
+      unawaited(_thumbs.animateTo(target, duration: const Duration(milliseconds: 200), curve: Curves.easeOut));
+    } else {
+      _thumbs.jumpTo(target);
+    }
+  }
+
+  /// Bấm ảnh nhỏ: tới đúng ảnh đó.
+  void _jumpTo(int index) {
+    if (index == _index || index < 0 || index >= _items.length || !_page.hasClients) return;
+    _page.jumpToPage(index);
+  }
+
+  /// Dải ảnh nhỏ của cả cuộc (như web): ảnh đang xem viền trắng; ảnh chưa có URL thì xin khi hiện ra (chỉ các ô đang thấy).
+  Widget _thumbStrip() {
+    final items = _items;
+    return SizedBox(
+      key: const Key('galleryThumbs'),
+      height: _thumbSize + 8,
+      child: ListView.builder(
+        controller: _thumbs,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        itemCount: items.length,
+        itemExtent: _thumbSize + _thumbGap,
+        itemBuilder: (_, i) {
+          final att = items[i].attachment;
+          final url = _urls[att.id];
+          if (url == null && _requested.add(att.id)) unawaited(_resolve(att));
+          final active = i == _index;
+          return Padding(
+            padding: const EdgeInsets.only(right: _thumbGap),
+            child: Semantics(
+              button: true,
+              selected: active,
+              label: 'Ảnh ${i + 1}',
+              child: GestureDetector(
+                key: Key('galleryThumb-${att.id}'),
+                onTap: () => _jumpTo(i),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: active ? Colors.white : Colors.transparent, width: 2),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: Opacity(
+                      opacity: active ? 1 : 0.6,
+                      child: url == null || url.isEmpty
+                          ? const ColoredBox(color: Colors.white12)
+                          : Image(
+                              image: ResizeImage.resizeIfNeeded(120, null, NetworkImage(url)),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const ColoredBox(color: Colors.white12, child: Icon(LucideIcons.imageOff, size: 16, color: Colors.white38)),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   /// Ảnh được nạp thêm ở phía trước làm ảnh đang xem đổi chỉ số: nhảy theo để vẫn ở đúng ảnh.
@@ -148,6 +228,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
     }
     setState(() {});
     _afterMove();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _centerThumb(animate: false));
   }
 
   void _onPageChanged(int index) {
@@ -159,6 +240,7 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
       _zoomed = false;
     });
     _afterMove();
+    _centerThumb();
   }
 
   void _onZoomChanged(bool zoomed) {
@@ -267,6 +349,11 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
     final ownsMessage = widget.actionsMessageId == null || current.messageId == widget.actionsMessageId;
     final hasPrevious = _index > 0;
     final hasNext = _index < _items.length - 1;
+    final wideActions = MediaQuery.sizeOf(context).width >= 400 && MediaQuery.textScalerOf(context).scale(14) <= 14 * 1.3;
+    void setAvatar() {
+      Navigator.of(context).pop();
+      widget.onSetGroupAvatar!(currentAtt.id);
+    }
     // Đang phóng to thì ẩn mũi tên cho ảnh rộng chỗ kéo.
     final showPrevious = !_zoomed && (hasPrevious || (!widget.fixedOrder && _source.hasOlder));
     final showNext = !_zoomed && (hasNext || (!widget.fixedOrder && _source.hasNewer));
@@ -314,15 +401,21 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
             centerTitle: true,
             actions: [
               if (widget.isGroup && widget.onSetGroupAvatar != null)
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    widget.onSetGroupAvatar!(currentAtt.id);
-                  },
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  icon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaSetGroupAvatar, LucideIcons.circleUser, size: 18),
-                  label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
-                ),
+                // Màn hẹp / chữ to: chỉ biểu tượng (có chú thích) để tên người gửi và vị trí còn chỗ.
+                (wideActions
+                    ? TextButton.icon(
+                        key: const Key('galleryGroupAvatar'),
+                        onPressed: setAvatar,
+                        style: TextButton.styleFrom(foregroundColor: Colors.white),
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaSetGroupAvatar, LucideIcons.circleUser, size: 18),
+                        label: const Text('Đặt ảnh nhóm', style: TextStyle(fontSize: 12.5)),
+                      )
+                    : IconButton(
+                        key: const Key('galleryGroupAvatar'),
+                        tooltip: 'Đặt ảnh nhóm',
+                        onPressed: setAvatar,
+                        icon: BrandSlotIcon.lucide(MobileIconSlots.chatMediaSetGroupAvatar, LucideIcons.circleUser, color: Colors.white),
+                      )),
               IconButton(
                 key: const Key('galleryDownloadTop'),
                 tooltip: 'Tải ảnh xuống điện thoại',
@@ -333,60 +426,74 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
               ),
             ],
           ),
-          // Thanh thao tác ngay trong màn xem ảnh (như Zalo): trả lời, chuyển tiếp tin chứa ảnh, chia sẻ ảnh ra ứng dụng khác.
+          // Dải ảnh nhỏ của cả cuộc (bấm để tới ảnh) + thanh thao tác (như Zalo): trả lời, chuyển tiếp tin chứa ảnh, tải, chia sẻ.
           bottomNavigationBar: SafeArea(
             top: false,
             child: Container(
               color: Colors.black.withValues(alpha: 0.7),
               padding: const EdgeInsets.symmetric(vertical: 6),
-              // Mỗi nút chia đều bề ngang, chữ cắt "…" khi hẹp / chữ to (320 px, cỡ chữ lớn không tràn).
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.3,
-                child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if ((widget.onReplyImage != null || widget.onReply != null) && ownsMessage)
-                    Expanded(child: GalleryAction(
-                      key: const Key('galleryReply'),
-                      slot: MobileIconSlots.chatMessageReply,
-                      icon: LucideIcons.reply,
-                      label: 'Trả lời',
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        final replyImage = widget.onReplyImage;
-                        if (replyImage != null) {
-                          replyImage(currentAtt);
-                        } else {
-                          widget.onReply!();
-                        }
-                      },
-                    )),
-                  if (widget.onForward != null && ownsMessage)
-                    Expanded(child: GalleryAction(
-                      key: const Key('galleryForward'),
-                      slot: MobileIconSlots.chatMessageForward,
-                      icon: LucideIcons.forward,
-                      label: 'Chuyển tiếp',
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        widget.onForward!();
-                      },
-                    )),
-                  Expanded(child: GalleryAction(
-                    key: const Key('galleryDownload'),
-                    slot: MobileIconSlots.chatMessageDownload,
-                    icon: LucideIcons.download,
-                    label: 'Tải xuống',
-                    onTap: _downloading ? null : _saveCurrentImage,
-                  )),
-                  Expanded(child: GalleryAction(
-                    key: const Key('galleryShare'),
-                    slot: MobileIconSlots.chatShareOut,
-                    icon: LucideIcons.share,
-                    label: 'Chia sẻ',
-                    onTap: _downloading ? null : _shareCurrentImage,
-                  )),
+                  if (_items.length > 1) _thumbStrip(),
+                  // Mỗi nút chia đều bề ngang, chữ cắt "…" khi hẹp / chữ to (320 px, cỡ chữ lớn không tràn).
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: Row(
+                      children: [
+                        if ((widget.onReplyImage != null || widget.onReply != null) && ownsMessage)
+                          Expanded(
+                            child: GalleryAction(
+                              key: const Key('galleryReply'),
+                              slot: MobileIconSlots.chatMessageReply,
+                              icon: LucideIcons.reply,
+                              label: 'Trả lời',
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                final replyImage = widget.onReplyImage;
+                                if (replyImage != null) {
+                                  replyImage(currentAtt);
+                                } else {
+                                  widget.onReply!();
+                                }
+                              },
+                            ),
+                          ),
+                        if (widget.onForward != null && ownsMessage)
+                          Expanded(
+                            child: GalleryAction(
+                              key: const Key('galleryForward'),
+                              slot: MobileIconSlots.chatMessageForward,
+                              icon: LucideIcons.forward,
+                              label: 'Chuyển tiếp',
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                widget.onForward!();
+                              },
+                            ),
+                          ),
+                        Expanded(
+                          child: GalleryAction(
+                            key: const Key('galleryDownload'),
+                            slot: MobileIconSlots.chatMessageDownload,
+                            icon: LucideIcons.download,
+                            label: 'Tải xuống',
+                            onTap: _downloading ? null : _saveCurrentImage,
+                          ),
+                        ),
+                        Expanded(
+                          child: GalleryAction(
+                            key: const Key('galleryShare'),
+                            slot: MobileIconSlots.chatShareOut,
+                            icon: LucideIcons.share,
+                            label: 'Chia sẻ',
+                            onTap: _downloading ? null : _shareCurrentImage,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import '../widgets/components/chat_image_gallery_source.dart';
 import 'chat_composer_trigger.dart';
 import 'chat_thread_control.dart';
 
@@ -225,6 +226,15 @@ abstract class ChatThreadBackend {
   /// Dòng phụ ở đầu khung, thay dòng phụ lúc mở (kênh khách: "Nhóm khách · 5 thành viên", "Chưa xác minh SĐT"); null là giữ nguyên.
   /// Đổi thì báo qua [uiChanges].
   String? get liveSubtitle => null;
+
+  /// Nguồn ảnh của màn xem ảnh cho CẢ cuộc ([seed]: ảnh của tin vừa bấm; [loaded]: các tin đang có, luôn gồm tin mới nhất; [hasOlder]:
+  /// còn tin cũ hơn chưa tải). Null là để khung chat tự chọn (chat nội bộ: mục Ảnh/Video của hội thoại; chat công việc: ảnh các tin đã tải).
+  ChatImageGallerySource? gallerySource({
+    required List<ChatGalleryImage> seed,
+    required List<ChatMessage> loaded,
+    required bool hasOlder,
+    String Function(String userId)? nameOf,
+  }) => null;
 
   /// Người xem đặt được một ảnh trong tin làm ảnh nhóm QUA NGUỒN NÀY (kênh khách: trưởng/phó nhóm, hoặc nhóm cho thành viên đổi ảnh).
   /// Chat nội bộ để `false`: khung chat tự xét nhóm và gọi API nhóm nội bộ như cũ.

@@ -258,3 +258,90 @@ class ChatLoadedGallery extends ChatImageGallerySource {
     super.dispose();
   }
 }
+
+/// Như [chatGalleryCompare] rồi theo mã tệp: thứ tự luôn xác định (ảnh nạp từ máy chủ không có chỉ số tệp trong tin).
+int chatGalleryCompareStable(ChatGalleryImage a, ChatGalleryImage b) {
+  final c = chatGalleryCompare(a, b);
+  return c != 0 ? c : a.attachment.id.compareTo(b.attachment.id);
+}
+
+/// Khoá theo mã tin (`<mã tin>:<mã tệp>`) cho ảnh có khoá riêng của máy chủ (vd. khoá = mã tệp), để xếp đúng tin.
+ChatGalleryImage _keyedByMessage(ChatGalleryImage i) {
+  final mid = i.messageId;
+  if (mid == null || mid.isEmpty || i.key.startsWith('$mid:')) return i;
+  return ChatGalleryImage(key: '$mid:${i.attachment.id}', attachment: i.attachment, messageId: mid, senderId: i.senderId, createdAt: i.createdAt);
+}
+
+/// Gộp [incoming] vào [current] (bỏ trùng theo tệp), xếp theo [chatGalleryCompareStable]. Không có gì mới thì trả lại đúng danh sách cũ.
+List<ChatGalleryImage> chatGalleryMergeStable(List<ChatGalleryImage> current, Iterable<ChatGalleryImage> incoming) {
+  final known = {for (final i in current) i.attachment.id};
+  final fresh = <ChatGalleryImage>[];
+  for (final i in incoming) {
+    if (known.add(i.attachment.id)) fresh.add(_keyedByMessage(i));
+  }
+  if (fresh.isEmpty) return current;
+  return [...current, ...fresh]..sort(chatGalleryCompareStable);
+}
+
+/// Nạp một trang ảnh/video cũ hơn mốc [before] (mới → cũ); `null` là lỗi.
+typedef ChatOlderGalleryPageLoader = Future<ChatSharedPage?> Function({String? before, required int limit});
+
+/// Ảnh của cả cuộc khi máy chủ chỉ nạp LÙI (mới → cũ, mốc `before` do máy chủ trả, không có `after`), như mục Ảnh/Video của kênh khách
+/// ERP Connect: bắt đầu từ [seed] — phần ảnh MỚI NHẤT đã có (ảnh của các tin đã tải, hoặc ảnh kho lưu trữ đã nạp) — rồi nạp lùi từ
+/// [olderCursor] (null = không còn ảnh cũ hơn). Lỗi nạp thì dừng ở phần đã có.
+class ChatOlderPagedGallery extends ChatImageGallerySource {
+  ChatOlderPagedGallery({required List<ChatGalleryImage> seed, required this.loader, String? olderCursor, super.nameOf})
+    : _items = chatGalleryMergeStable(const [], seed),
+      _cursor = olderCursor;
+
+  final ChatOlderGalleryPageLoader loader;
+  List<ChatGalleryImage> _items;
+  String? _cursor;
+  bool _loading = false;
+  bool _disposed = false;
+
+  @override
+  List<ChatGalleryImage> get items => _items;
+  @override
+  bool get hasOlder => _cursor != null;
+  @override
+  bool get hasNewer => false;
+  @override
+  bool get loadingOlder => _loading;
+  @override
+  bool get loadingNewer => false;
+  @override
+  void loadNewer() {}
+  @override
+  void loadOlder() => unawaited(_loadOlder());
+
+  Future<void> _loadOlder() async {
+    final cursor = _cursor;
+    if (cursor == null || _loading) return;
+    _loading = true;
+    notifyListeners();
+    ChatSharedPage? page;
+    try {
+      page = await loader(before: cursor, limit: kChatGalleryPageSize);
+    } catch (_) {
+      page = null;
+    }
+    if (_disposed) return;
+    if (page == null) {
+      _cursor = null;
+    } else {
+      _items = chatGalleryMergeStable(_items, chatGalleryImagesOf(page.items));
+      final next = page.hasMore ? page.nextBefore : null;
+      // Mốc không tiến thêm (máy chủ trả lặp): dừng, không quay vòng mãi.
+      _cursor = next == cursor ? null : next;
+    }
+    _loading = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
