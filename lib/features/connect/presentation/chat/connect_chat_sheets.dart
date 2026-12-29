@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../chat/data/models/chat_models.dart' show ChatReminder;
+import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
+import '../../../chat/presentation/widgets/sheets/chat_reminders_sheet.dart';
+import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Chuyển tiếp một tin sang tối đa 5 hội thoại KHÁC CỦA KÊNH KHÁCH (cùng doanh nghiệp). Không có đường sang chat nội bộ ERP.
@@ -101,111 +104,106 @@ class _ForwardSheetState extends State<_ForwardSheet> {
   }
 }
 
-/// Nhắc hẹn của hội thoại (đặt cho cả một tin): danh sách, thêm nhanh theo mốc giờ, xoá.
+/// Nhắc hẹn của kênh khách qua [ConnectChatRepository] (nhân viên, khách, tài khoản ERP làm khách): lỗi máy chủ thành lời nhắn tiếng Việt.
+class ConnectRemindersApi implements ChatRemindersApi {
+  const ConnectRemindersApi(this.repository);
+  final ConnectChatRepository repository;
+
+  static String _error(Object e, String fallback) {
+    if (e is ConnectApiException) {
+      if (e.status == 503) return 'Nhắc hẹn chưa sẵn sàng, thử lại sau.';
+      final m = e.message?.trim() ?? '';
+      if (m.isNotEmpty) return m;
+    }
+    return fallback;
+  }
+
+  @override
+  Future<List<ChatReminder>> list(String conversationId) async {
+    try {
+      return await repository.listReminders(conversationId);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<ChatReminderResult> create(String conversationId, {required String title, required String remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId}) async {
+    final at = DateTime.tryParse(remindAt);
+    if (at == null) return (reminder: null, error: 'Giờ hẹn không hợp lệ.');
+    try {
+      final r = await repository.createReminder(conversationId, title: title, remindAt: at, repeat: repeat, audience: audience, messageId: messageId);
+      return (reminder: r, error: null);
+    } catch (e) {
+      return (reminder: null, error: _error(e, 'Không thể tạo nhắc hẹn.'));
+    }
+  }
+
+  @override
+  Future<ChatReminderResult> update(String reminderId, {String? title, String? remindAt, String? repeat, String? audience, bool? done}) async {
+    try {
+      final r = await repository.updateReminder(
+        reminderId,
+        title: title,
+        remindAt: remindAt == null ? null : DateTime.tryParse(remindAt),
+        repeat: repeat,
+        audience: audience,
+        done: done,
+      );
+      return (reminder: r, error: null);
+    } catch (e) {
+      return (reminder: null, error: _error(e, 'Không thể cập nhật nhắc hẹn.'));
+    }
+  }
+
+  @override
+  Future<bool> delete(String reminderId) async {
+    try {
+      await repository.deleteReminder(reminderId);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+/// Nhắc hẹn của hội thoại kênh khách: cùng hộp nhắc hẹn với chat nội bộ (danh sách, tạo / sửa / xong / xoá, lặp lại). "Nhắc tôi" cho mọi người,
+/// "Cả cuộc" chỉ nhân viên ([ConnectChatCapabilities.reminderAll]). [messageId]: "Nhắc về tin này".
 Future<void> showConnectRemindersSheet(
   BuildContext context, {
   required ConnectChatRepository repository,
   required String conversationId,
   String? messageId,
   String? initialTitle,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.white,
-    builder: (_) => _RemindersSheet(repository: repository, conversationId: conversationId, messageId: messageId, initialTitle: initialTitle),
-  );
-}
+}) => showChatRemindersSheet(
+  context,
+  conversationId: conversationId,
+  initialMessageId: messageId,
+  initialTitle: initialTitle,
+  api: ConnectRemindersApi(repository),
+  look: ChatRemindersLook.connect(staff: repository.capabilities.reminderAll),
+);
 
-class _RemindersSheet extends StatefulWidget {
-  const _RemindersSheet({required this.repository, required this.conversationId, this.messageId, this.initialTitle});
+/// Mục "Nhắc hẹn" ở màn thông tin hội thoại kênh khách (nhóm, 1-1 phía khách, Thông tin khách phía nhân viên); ẩn khi nguồn chưa có nhắc hẹn.
+class ConnectRemindersInfoCard extends StatelessWidget {
+  const ConnectRemindersInfoCard({super.key, required this.repository, required this.conversationId});
   final ConnectChatRepository repository;
   final String conversationId;
-  final String? messageId;
-  final String? initialTitle;
-
-  @override
-  State<_RemindersSheet> createState() => _RemindersSheetState();
-}
-
-class _RemindersSheetState extends State<_RemindersSheet> {
-  List<ConnectReminder> _items = const [];
-  late final TextEditingController _title = TextEditingController(text: widget.initialTitle ?? '');
-  bool _failed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _title.dispose();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    try {
-      final l = await widget.repository.listReminders(widget.conversationId);
-      if (mounted) setState(() => _items = l);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    }
-  }
-
-  Future<void> _add(Duration after) async {
-    final title = _title.text.trim().isEmpty ? 'connect.remind.default_title'.tr() : _title.text.trim();
-    try {
-      await widget.repository.createReminder(widget.conversationId, title: title, remindAt: DateTime.now().add(after), messageId: widget.messageId);
-      _title.clear();
-      await _load();
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
+    if (!repository.capabilities.reminders) return const SizedBox.shrink();
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(top: 14),
+      child: ChatInfoCard(
         children: [
-          Text('connect.remind.title'.tr(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: ConnectStyle.ink)),
-          const SizedBox(height: 10),
-          TextField(key: const Key('remindTitle'), controller: _title, decoration: ConnectStyle.field('connect.remind.what'.tr())),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              ActionChip(key: const Key('remind1h'), label: Text('connect.remind.in_1h'.tr()), materialTapTargetSize: MaterialTapTargetSize.padded, onPressed: () => _add(const Duration(hours: 1))),
-              ActionChip(key: const Key('remind3h'), label: Text('connect.remind.in_3h'.tr()), materialTapTargetSize: MaterialTapTargetSize.padded, onPressed: () => _add(const Duration(hours: 3))),
-              ActionChip(key: const Key('remindTomorrow'), label: Text('connect.remind.tomorrow'.tr()), materialTapTargetSize: MaterialTapTargetSize.padded, onPressed: () => _add(const Duration(days: 1))),
-            ],
+          ChatInfoTile(
+            key: const Key('infoReminders'),
+            slot: MobileIconSlots.chatReminderList,
+            icon: LucideIcons.alarmClock,
+            title: 'Nhắc hẹn',
+            onTap: () => showConnectRemindersSheet(context, repository: repository, conversationId: conversationId),
           ),
-          const Divider(height: 24),
-          if (_items.isEmpty) Text('connect.remind.empty'.tr(), style: const TextStyle(color: ConnectStyle.muted)),
-          for (final r in _items)
-            ListTile(
-              key: Key('reminder_${r.id}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(r.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text(connectShortTime(r.remindAt)),
-              trailing: IconButton(
-                tooltip: 'connect.common.cancel'.tr(),
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: BrandSlotIcon.lucide(MobileIconSlots.connectReminderDelete, LucideIcons.trash2),
-                onPressed: () async {
-                  await widget.repository.deleteReminder(r.id);
-                  await _load();
-                },
-              ),
-            ),
-          if (_failed) Text('connect.inbox.error'.tr(), style: const TextStyle(color: ConnectStyle.danger, fontSize: 13)),
         ],
       ),
     );

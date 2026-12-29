@@ -7,37 +7,128 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
-/// BottomSheet quản lý nhắc hẹn của hội thoại (GET/POST/PATCH/DELETE `/reminders/...` — 1:1 Web).
+/// Kết quả tạo / sửa nhắc hẹn: nhắc hẹn mới hoặc lời nhắn lỗi (tiếng Việt).
+typedef ChatReminderResult = ({ChatReminder? reminder, String? error});
+
+/// Nguồn nhắc hẹn của MỘT kênh chat (cùng DTO `ChatReminder` của web): chat nội bộ `/api/platform/v1/chat/reminders/...`, chat với khách
+/// `.../connect/chat/reminders/...` (nhân viên, khách, tài khoản ERP làm khách qua cầu nối).
+abstract class ChatRemindersApi {
+  /// Danh sách nhắc của hội thoại (của mình + mọi nhắc "Cả cuộc"); lỗi trả rỗng.
+  Future<List<ChatReminder>> list(String conversationId);
+
+  Future<ChatReminderResult> create(
+    String conversationId, {
+    required String title,
+    required String remindAt,
+    String repeat = 'NONE',
+    String audience = 'SELF',
+    String? messageId,
+  });
+
+  Future<ChatReminderResult> update(String reminderId, {String? title, String? remindAt, String? repeat, String? audience, bool? done});
+
+  Future<bool> delete(String reminderId);
+}
+
+/// Nhắc hẹn chat nội bộ (giữ nguyên hành vi cũ qua [ChatService]).
+class CoreChatRemindersApi implements ChatRemindersApi {
+  const CoreChatRemindersApi();
+
+  @override
+  Future<List<ChatReminder>> list(String conversationId) => ChatService().getReminders(conversationId);
+
+  @override
+  Future<ChatReminderResult> create(String conversationId, {required String title, required String remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId}) =>
+      ChatService().createReminder(conversationId, title: title, remindAt: remindAt, repeat: repeat, audience: audience, messageId: messageId);
+
+  @override
+  Future<ChatReminderResult> update(String reminderId, {String? title, String? remindAt, String? repeat, String? audience, bool? done}) =>
+      ChatService().updateReminder(reminderId, title: title, remindAt: remindAt, repeat: repeat, audience: audience, done: done);
+
+  @override
+  Future<bool> delete(String reminderId) => ChatService().deleteReminder(reminderId);
+}
+
+/// Nhãn và lựa chọn "Phạm vi thông báo" theo kênh. Chat với khách: "Nhắc tôi" cho mọi người, "Cả cuộc" chỉ nhân viên (khách gửi `ALL` máy
+/// chủ trả 400 nên phía khách ẩn hẳn phần chọn phạm vi).
+class ChatRemindersLook {
+  const ChatRemindersLook({
+    this.title = 'Nhắc hẹn trong hội thoại',
+    this.allowAll = true,
+    this.selfLabel = 'Chỉ mình tôi',
+    this.allLabel = 'Cả hội thoại',
+    this.selfLine = 'Chỉ báo mình tôi',
+    this.allLine = 'Báo cả hội thoại',
+    this.deleteSlot = MobileIconSlots.chatReminderDelete,
+  });
+
+  /// Chat với khách: [staff] chọn được "Cả cuộc"; khách chỉ "Nhắc tôi".
+  const ChatRemindersLook.connect({required bool staff})
+    : title = 'Nhắc hẹn',
+      allowAll = staff,
+      selfLabel = 'Nhắc tôi',
+      allLabel = 'Cả cuộc',
+      selfLine = 'Nhắc tôi',
+      allLine = 'Cả cuộc',
+      deleteSlot = MobileIconSlots.connectReminderDelete;
+
+  final String title;
+  final bool allowAll;
+  final String selfLabel;
+  final String allLabel;
+
+  /// Dòng phụ của một nhắc trong danh sách.
+  final String selfLine;
+  final String allLine;
+
+  /// Vị trí icon của nút xoá (kênh khách có vị trí riêng trên web).
+  final String deleteSlot;
+}
+
+/// BottomSheet quản lý nhắc hẹn của hội thoại (GET/POST/PATCH/DELETE `/reminders/...` — 1:1 Web). [api] mặc định là chat nội bộ.
 Future<void> showChatRemindersSheet(
   BuildContext context, {
   required String conversationId,
   String? initialMessageId,
   String? initialTitle,
+  ChatRemindersApi api = const CoreChatRemindersApi(),
+  ChatRemindersLook look = const ChatRemindersLook(),
 }) {
   return showAppModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _ChatRemindersSheet(
+    builder: (_) => ChatRemindersSheet(
       conversationId: conversationId,
       initialMessageId: initialMessageId,
       initialTitle: initialTitle,
+      api: api,
+      look: look,
     ),
   );
 }
 
-class _ChatRemindersSheet extends StatefulWidget {
+class ChatRemindersSheet extends StatefulWidget {
   final String conversationId;
   final String? initialMessageId;
   final String? initialTitle;
+  final ChatRemindersApi api;
+  final ChatRemindersLook look;
 
-  const _ChatRemindersSheet({required this.conversationId, this.initialMessageId, this.initialTitle});
+  const ChatRemindersSheet({
+    super.key,
+    required this.conversationId,
+    this.initialMessageId,
+    this.initialTitle,
+    this.api = const CoreChatRemindersApi(),
+    this.look = const ChatRemindersLook(),
+  });
 
   @override
-  State<_ChatRemindersSheet> createState() => _ChatRemindersSheetState();
+  State<ChatRemindersSheet> createState() => _ChatRemindersSheetState();
 }
 
-class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
+class _ChatRemindersSheetState extends State<ChatRemindersSheet> {
   bool _loading = true;
   List<ChatReminder> _reminders = [];
 
@@ -56,7 +147,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
 
   Future<void> _load() async {
     if (mounted) setState(() => _loading = true);
-    final list = await ChatService().getReminders(widget.conversationId);
+    final list = await widget.api.list(widget.conversationId);
     if (!mounted) return;
     setState(() {
       _reminders = list;
@@ -69,6 +160,8 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
       context: context,
       builder: (_) => _ChatReminderEditorDialog(
         conversationId: widget.conversationId,
+        api: widget.api,
+        look: widget.look,
         existing: existing,
         initialMessageId: initialMessageId,
         initialTitle: initialTitle,
@@ -80,7 +173,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
   }
 
   Future<void> _toggleDone(ChatReminder r) async {
-    final res = await ChatService().updateReminder(r.id, done: !r.done);
+    final res = await widget.api.update(r.id, done: !r.done);
     if (!mounted) return;
     if (res.reminder != null) {
       await _load();
@@ -96,7 +189,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
   }
 
   Future<void> _delete(ChatReminder r) async {
-    final ok = await ChatService().deleteReminder(r.id);
+    final ok = await widget.api.delete(r.id);
     if (!mounted) return;
     if (ok) {
       await _load();
@@ -141,13 +234,16 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                 children: [
                   BrandSlotIcon.lucide(MobileIconSlots.chatReminderList, LucideIcons.alarmClock, size: 19, color: WebPalette.info500),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Nhắc hẹn trong hội thoại',
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
+                      widget.look.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: WebPalette.neutral900),
                     ),
                   ),
                   FilledButton.icon(
+                    key: const Key('remindersCreate'),
                     onPressed: () => _openEditor(),
                     icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderCreate, LucideIcons.plus, size: 16),
                     label: const Text('Tạo nhắc', style: TextStyle(fontSize: 12)),
@@ -177,6 +273,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                       itemBuilder: (_, i) {
                         final r = _reminders[i];
                         return Container(
+                          key: Key('reminder-${r.id}'),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: r.done ? WebPalette.neutral50 : Colors.white,
@@ -211,7 +308,7 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${r.audience == 'ALL' ? 'Báo cả hội thoại' : 'Chỉ báo mình tôi'}${r.createdByName.isNotEmpty ? ' · Tạo bởi ${r.createdByName}' : ''}',
+                                      '${r.audience == 'ALL' ? widget.look.allLine : widget.look.selfLine}${r.createdByName.isNotEmpty ? ' · Tạo bởi ${r.createdByName}' : ''}',
                                       style: const TextStyle(fontSize: 11, color: WebPalette.neutral500),
                                     ),
                                   ],
@@ -224,7 +321,8 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
                                   onPressed: () => _openEditor(existing: r),
                                 ),
                                 IconButton(
-                                  icon: BrandSlotIcon.lucide(MobileIconSlots.chatReminderDelete, LucideIcons.trash2, size: 18, color: WebPalette.danger500),
+                                  key: Key('reminderDelete-${r.id}'),
+                                  icon: BrandSlotIcon.lucide(widget.look.deleteSlot, LucideIcons.trash2, size: 18, color: WebPalette.danger500),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _delete(r),
                                 ),
@@ -244,12 +342,16 @@ class _ChatRemindersSheetState extends State<_ChatRemindersSheet> {
 
 class _ChatReminderEditorDialog extends StatefulWidget {
   final String conversationId;
+  final ChatRemindersApi api;
+  final ChatRemindersLook look;
   final ChatReminder? existing;
   final String? initialMessageId;
   final String? initialTitle;
 
   const _ChatReminderEditorDialog({
     required this.conversationId,
+    required this.api,
+    required this.look,
     this.existing,
     this.initialMessageId,
     this.initialTitle,
@@ -275,7 +377,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
     _remindAt =
         (e != null ? DateTime.tryParse(e.remindAt)?.toLocal() : null) ?? DateTime.now().add(const Duration(hours: 1));
     _repeat = e?.repeat ?? 'NONE';
-    _audience = e?.audience ?? 'SELF';
+    _audience = widget.look.allowAll ? (e?.audience ?? 'SELF') : 'SELF';
   }
 
   @override
@@ -317,7 +419,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
     final isoUtc = _remindAt.toUtc().toIso8601String();
     final e = widget.existing;
     final res = e == null
-        ? await ChatService().createReminder(
+        ? await widget.api.create(
             widget.conversationId,
             title: title,
             remindAt: isoUtc,
@@ -325,12 +427,13 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
             audience: _audience,
             messageId: widget.initialMessageId,
           )
-        : await ChatService().updateReminder(
+        : await widget.api.update(
             e.id,
             title: title,
             remindAt: isoUtc,
             repeat: _repeat,
-            audience: _audience,
+            // Khách không chọn phạm vi: không gửi `audience` (giữ nguyên ở máy chủ).
+            audience: widget.look.allowAll ? _audience : null,
           );
     if (!mounted) return;
     if (res.reminder != null) {
@@ -358,6 +461,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
+              key: const Key('reminderTitle'),
               controller: _titleCtrl,
               maxLength: 200,
               minLines: 1,
@@ -391,31 +495,35 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
                 );
               }).toList(),
             ),
-            const SizedBox(height: 10),
-            const Text(
-              'Phạm vi thông báo',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(child: Text('Chỉ mình tôi', style: TextStyle(fontSize: 11.5))),
-                    selected: _audience == 'SELF',
-                    onSelected: (_) => setState(() => _audience = 'SELF'),
+            if (widget.look.allowAll) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Phạm vi thông báo',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral600),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: ChoiceChip(
+                      key: const Key('reminderAudienceSelf'),
+                      label: Center(child: Text(widget.look.selfLabel, style: const TextStyle(fontSize: 11.5))),
+                      selected: _audience == 'SELF',
+                      onSelected: (_) => setState(() => _audience = 'SELF'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(child: Text('Cả hội thoại', style: TextStyle(fontSize: 11.5))),
-                    selected: _audience == 'ALL',
-                    onSelected: (_) => setState(() => _audience = 'ALL'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ChoiceChip(
+                      key: const Key('reminderAudienceAll'),
+                      label: Center(child: Text(widget.look.allLabel, style: const TextStyle(fontSize: 11.5))),
+                      selected: _audience == 'ALL',
+                      onSelected: (_) => setState(() => _audience = 'ALL'),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!, style: const TextStyle(fontSize: 12, color: WebPalette.danger500)),
@@ -425,7 +533,7 @@ class _ChatReminderEditorDialogState extends State<_ChatReminderEditorDialog> {
       ),
       actions: [
         TextButton(onPressed: _saving ? null : () => Navigator.pop(context, false), child: const Text('Huỷ')),
-        FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'Đang lưu...' : 'Lưu nhắc hẹn')),
+        FilledButton(key: const Key('reminderSave'), onPressed: _saving ? null : _submit, child: Text(_saving ? 'Đang lưu...' : 'Lưu nhắc hẹn')),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../../core/config/app_environment.dart';
+import '../../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../../chat/data/models/chat_group_models.dart';
 import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_crm_models.dart';
@@ -26,7 +27,7 @@ class MockTenantData {
   final Map<String, ConnectAttachment> attachments = {};
   final Map<String, Map<String, DateTime>> reads = {};
   final Map<String, List<ConnectPinned>> pins = {};
-  final Map<String, ConnectReminder> reminders = {};
+  final Map<String, ChatReminder> reminders = {};
   final Map<String, String> inviteLinks = {};
   final Set<String> hidden = {};
 
@@ -541,7 +542,8 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
   final String? tenantCode;
 
   @override
-  ConnectChatCapabilities get capabilities => ConnectChatCapabilities(calls: side == MockConnectSide.staff, groupMembers: side == MockConnectSide.staff);
+  ConnectChatCapabilities get capabilities =>
+      ConnectChatCapabilities(calls: side == MockConnectSide.staff, groupMembers: side == MockConnectSide.staff, reminderAll: side == MockConnectSide.staff);
 
   String get _code => side == MockConnectSide.customer ? (tenantCode ?? backend.activeTenant()) : MockConnectBackend.staffTenant;
   MockTenantData get _t => backend.tenant(_code);
@@ -838,17 +840,70 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
   @override
   Stream<ConnectEvent> events() => backend.events.stream.where((e) => e.tenantCode == null || e.tenantCode == _code);
 
-  // ---- nhắc hẹn
+  // ---- nhắc hẹn (như máy chủ: của mình + "Cả cuộc"; khách không đặt được "Cả cuộc")
   @override
-  Future<List<ConnectReminder>> listReminders(String conversationId) =>
-      backend.run(_n('reminders'), () => [for (final r in _t.reminders.values) if (r.conversationId == conversationId) r]);
+  Future<List<ChatReminder>> listReminders(String conversationId) => backend.run(
+    _n('reminders'),
+    () => [
+      for (final r in _t.reminders.values)
+        if (r.conversationId == conversationId && (r.createdBy == _me || r.audience == 'ALL')) _viewOf(r),
+    ]..sort((a, b) => a.remindAt.compareTo(b.remindAt)),
+  );
+
+  ChatReminder _viewOf(ChatReminder r) => ChatReminder(
+    id: r.id,
+    conversationId: r.conversationId,
+    messageId: r.messageId,
+    title: r.title,
+    remindAt: r.remindAt,
+    repeat: r.repeat,
+    audience: r.audience,
+    createdBy: r.createdBy,
+    createdByName: r.createdByName,
+    done: r.done,
+    fired: r.fired,
+    canManage: r.createdBy == _me,
+  );
 
   @override
-  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId}) =>
+  Future<ChatReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId}) =>
       backend.run(_n('createReminder'), () {
-        final r = ConnectReminder(id: backend.nextId('rem'), conversationId: conversationId, title: title, remindAt: remindAt, messageId: messageId);
+        if (audience == 'ALL' && side == MockConnectSide.customer) throw StateError('Khách chỉ đặt được nhắc cho mình.');
+        final r = ChatReminder(
+          id: backend.nextId('rem'),
+          conversationId: conversationId,
+          title: title,
+          remindAt: remindAt.toUtc().toIso8601String(),
+          repeat: repeat,
+          audience: audience,
+          messageId: messageId,
+          createdBy: _me,
+          canManage: true,
+        );
         _t.reminders[r.id] = r;
-        return r;
+        return _viewOf(r);
+      });
+
+  @override
+  Future<ChatReminder> updateReminder(String reminderId, {String? title, DateTime? remindAt, String? repeat, String? audience, bool? done}) =>
+      backend.run(_n('updateReminder'), () {
+        final r = _t.reminders[reminderId];
+        if (r == null || r.createdBy != _me) throw StateError('forbidden');
+        final next = ChatReminder(
+          id: r.id,
+          conversationId: r.conversationId,
+          messageId: r.messageId,
+          title: title ?? r.title,
+          remindAt: remindAt?.toUtc().toIso8601String() ?? r.remindAt,
+          repeat: repeat ?? r.repeat,
+          audience: audience ?? r.audience,
+          createdBy: r.createdBy,
+          createdByName: r.createdByName,
+          done: done ?? r.done,
+          canManage: true,
+        );
+        _t.reminders[r.id] = next;
+        return _viewOf(next);
       });
 
   @override

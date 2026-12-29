@@ -1,3 +1,4 @@
+import '../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../chat/data/services/group_board_api.dart';
 import 'connect_crm_models.dart';
 import 'connect_models.dart';
@@ -163,9 +164,12 @@ abstract class ConnectChatRepository {
   /// KHÔNG vào phòng tenant.
   Stream<ConnectEvent> events();
 
-  // ---- nhắc hẹn
-  Future<List<ConnectReminder>> listReminders(String conversationId);
-  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId});
+  // ---- nhắc hẹn (`chat/reminders/...`, cùng DTO `ChatReminder` với chat nội bộ; svn-connect.md 4.3.16). Lỗi máy chủ ném ConnectApiException.
+  Future<List<ChatReminder>> listReminders(String conversationId);
+
+  /// [audience] `ALL` ("Cả cuộc") chỉ nhân viên; khách gửi `ALL` máy chủ trả 400.
+  Future<ChatReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId});
+  Future<ChatReminder> updateReminder(String reminderId, {String? title, DateTime? remindAt, String? repeat, String? audience, bool? done});
   Future<void> deleteReminder(String reminderId);
 
   // ---- nhóm (vai trò owner / phó / thành viên)

@@ -844,15 +844,6 @@ class ConnectGroupInfo {
   );
 }
 
-class ConnectReminder {
-  const ConnectReminder({required this.id, required this.conversationId, required this.title, required this.remindAt, this.messageId});
-  final String id;
-  final String conversationId;
-  final String title;
-  final DateTime remindAt;
-  final String? messageId;
-}
-
 enum ConnectEventKind { message, read, typing, conversation }
 
 class ConnectEvent {
@@ -1103,6 +1094,7 @@ class ConnectOrgInvite {
 class ConnectChatCapabilities {
   const ConnectChatCapabilities({
     this.reminders = true,
+    this.reminderAll = false,
     this.stickers = true,
     this.location = true,
     this.groupManage = true,
@@ -1120,6 +1112,9 @@ class ConnectChatCapabilities {
   /// Đổi / gỡ ảnh đại diện nhóm.
   final bool groupAvatar;
   final bool reminders;
+
+  /// Nhắc hẹn "Cả cuộc" (`audience: ALL`): chỉ nhân viên; khách chỉ "Nhắc tôi".
+  final bool reminderAll;
   final bool stickers;
   final bool location;
 

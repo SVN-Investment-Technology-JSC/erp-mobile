@@ -6,6 +6,7 @@ import '../../../../core/config/app_environment.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../call/presentation/call_voip_ios.dart';
 import '../../../chat/data/models/chat_group_models.dart';
+import '../../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
@@ -441,11 +442,12 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
   /// Chữ link mời nhóm đã tạo trên máy (mã gốc chỉ trả một lần).
   final ConnectGroupLinkStore _links;
 
-  /// Nhắc hẹn vẫn "Làm sau" ở backend. Nhãn dán, vị trí tĩnh, vai trò nhóm, đổi tên nhóm đã có route (4.3.5-4.3.6); thêm/bớt thành viên và link nhóm chỉ nhân viên;
-  /// "Gọi" chỉ nhân viên (họp bằng link, 4.3.7).
+  /// Nhắc hẹn (4.3.16, "Cả cuộc" chỉ nhân viên), nhãn dán, vị trí (tĩnh + trực tiếp), vai trò nhóm, đổi tên nhóm đã có route (4.3.5-4.3.6); thêm/bớt
+  /// thành viên và link nhóm chỉ nhân viên; "Gọi" chỉ nhân viên (họp bằng link, 4.3.7).
   @override
   ConnectChatCapabilities get capabilities => ConnectChatCapabilities(
-    reminders: false,
+    reminders: true,
+    reminderAll: t.staffSide,
     stickers: true,
     location: true,
     groupManage: true,
@@ -601,12 +603,48 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
   @override
   Stream<ConnectEvent> events() => t.events();
 
+  /// Nhắc hẹn (svn-connect.md 4.3.16): cùng hậu tố ba phía (`chat/reminders/...` sau gốc nhân viên / khách / cầu nối). DB chưa chạy core 0087: danh
+  /// sách rỗng, ghi trả 503 (lỗi hiện ở hộp nhắc).
   @override
-  Future<List<ConnectReminder>> listReminders(String conversationId) async => const [];
+  Future<List<ChatReminder>> listReminders(String conversationId) async {
+    final j = await t.call('GET', 'chat/reminders/conversations/${Uri.encodeComponent(conversationId)}');
+    final raw = j is Map ? asList(j['reminders']) : asList(j);
+    return [for (final r in raw) if (r is Map) ChatReminder.fromJson(Map<String, dynamic>.from(r))];
+  }
+
   @override
-  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId}) async => _na('chat.createReminder');
+  Future<ChatReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId}) async {
+    final j = await t.call('POST', 'chat/reminders/conversations/${Uri.encodeComponent(conversationId)}', data: {
+      'title': title.trim(),
+      'remindAt': remindAt.toUtc().toIso8601String(),
+      'repeat': repeat,
+      // Khách: máy chủ chỉ nhận `SELF` (mặc định), không gửi lựa chọn nhân viên.
+      'audience': t.staffSide ? audience : 'SELF',
+      if (messageId != null && messageId.isNotEmpty) 'messageId': messageId,
+    });
+    return _reminderOf(j);
+  }
+
   @override
-  Future<void> deleteReminder(String reminderId) async => _na('chat.deleteReminder');
+  Future<ChatReminder> updateReminder(String reminderId, {String? title, DateTime? remindAt, String? repeat, String? audience, bool? done}) async {
+    final j = await t.call('PATCH', 'chat/reminders/${Uri.encodeComponent(reminderId)}', data: {
+      if (title != null) 'title': title.trim(),
+      if (remindAt != null) 'remindAt': remindAt.toUtc().toIso8601String(),
+      'repeat': ?repeat,
+      if (audience != null && t.staffSide) 'audience': audience,
+      'done': ?done,
+    });
+    return _reminderOf(j);
+  }
+
+  @override
+  Future<void> deleteReminder(String reminderId) => t.call('DELETE', 'chat/reminders/${Uri.encodeComponent(reminderId)}');
+
+  /// `ChatReminder` (bản cũ có thể bọc `{ reminder }`).
+  static ChatReminder _reminderOf(Object? j) {
+    final m = asMap(j);
+    return ChatReminder.fromJson(Map<String, dynamic>.from(m['reminder'] is Map ? asMap(m['reminder']) : m));
+  }
 
   @override
   Future<ConnectGroupInfo> getGroup(String conversationId) async {

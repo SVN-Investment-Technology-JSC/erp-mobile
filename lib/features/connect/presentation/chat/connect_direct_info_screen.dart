@@ -7,6 +7,7 @@ import '../../../chat/presentation/widgets/components/chat_info_pins.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import 'connect_chat_sheets.dart';
 import 'connect_conversation_info_parts.dart';
 import 'connect_conversation_menu.dart';
 import 'connect_shared_media.dart';
@@ -120,6 +121,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
             control: widget.control!,
             nameOf: (id) => c.participants.where((p) => p.id == id).map((p) => p.displayName).firstOrNull ?? widget.personName,
           ),
+        ConnectRemindersInfoCard(repository: widget.repository, conversationId: c.id),
         const SizedBox(height: 14),
         ConnectSharedMediaCard(repository: widget.repository, conversationId: c.id, people: c.participants),
         const SizedBox(height: 18),

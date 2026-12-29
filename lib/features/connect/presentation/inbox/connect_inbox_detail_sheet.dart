@@ -9,6 +9,7 @@ import '../../call/connect_goi_hop_api.dart';
 import '../../call/connect_staff_goi_hop.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../chat/connect_chat_sheets.dart';
 import '../chat/connect_conversation_info_parts.dart';
 import '../chat/connect_conversation_menu.dart';
 import '../chat/connect_group_avatar.dart';
@@ -600,6 +601,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             nameOf: (id) => c.participants.where((p) => p.id == id).map((p) => p.displayName).firstOrNull ?? 'connect.group.someone'.tr(),
             canUnpin: !c.isGroup || (!c.isDissolved && connectMayPin(c.myRole, c.groupSettings)),
           ),
+        if (widget.chat != null) ConnectRemindersInfoCard(repository: widget.chat!, conversationId: c.id),
 
         // 1-1: Nhóm chung — bấm một nhóm để mở nhóm đó.
         if (_commonGroups != null) ...[

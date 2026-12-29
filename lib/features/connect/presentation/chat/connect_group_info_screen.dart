@@ -10,6 +10,7 @@ import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 import '../../../chat/presentation/widgets/components/chat_info_pins.dart';
 import '../../../chat/presentation/widgets/sheets/group_board_screens.dart';
 import '../connect_style.dart';
+import 'connect_chat_sheets.dart';
 import 'connect_conversation_info_parts.dart';
 import 'connect_conversation_menu.dart';
 import 'connect_group_avatar.dart';
@@ -406,6 +407,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         ],
         // Tin đã ghim (tới tin, bỏ ghim theo quyền ghim của nhóm).
         if (widget.control != null) ChatInfoPinnedSection(control: widget.control!, nameOf: _nameOf, canUnpin: live && connectMayPin(info.myRole, info.settings)),
+        ConnectRemindersInfoCard(repository: widget.repository, conversationId: widget.conversationId),
         const SizedBox(height: 14),
 
         // Ảnh/Video, Tệp, Liên kết
