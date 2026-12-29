@@ -672,7 +672,7 @@ extension HrmAttendanceServiceProfile on HrmAttendanceService {
     try {
       final query = <String, dynamic>{'employeeId': employeeId};
       if (date != null && date.isNotEmpty) query['date'] = date;
-      final res = await _dio.get('/comp-off/availability', queryParameters: query);
+      final res = await _dio.get('/hrm/v1/comp-off/availability', queryParameters: query);
       if (res.statusCode == 200 && res.data != null) {
         return (res.data['data'] ?? res.data) as Map<String, dynamic>?;
       }
