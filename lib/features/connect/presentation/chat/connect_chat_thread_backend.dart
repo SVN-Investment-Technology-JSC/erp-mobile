@@ -15,6 +15,7 @@ import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart'
 import '../../call/connect_goi_hop_api.dart';
 import '../../call/connect_meeting_chat_card.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/api/connect_client_id.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
@@ -463,6 +464,10 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       return (attachment: null, error: 'Không gửi được tin nhắn thoại.');
     }
   }
+
+  /// Máy chủ Connect lưu mã tin dạng UUID (`connectWireClientId`): cùng mã gốc luôn ra cùng UUID.
+  @override
+  String wireClientId(String clientId) => connectWireClientId(clientId);
 
   @override
   void markRead(String lastMessageId) {

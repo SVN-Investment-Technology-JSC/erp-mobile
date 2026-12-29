@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
@@ -80,6 +82,18 @@ class _FakeBackend extends ChatThreadBackend {
   final calls = <String>[];
   ChatThreadListener? listener;
 
+  /// Số lần gửi tới sẽ lỗi (thử "Gửi lại").
+  int failSends = 0;
+
+  /// Giữ lời gửi chưa trả về (thấy tin "đang gửi").
+  Completer<void>? hold;
+
+  /// Mã tin máy gửi của mọi lần gửi (kể cả gửi lại).
+  final clientIds = <String>[];
+
+  /// Tải trang mới nhất lỗi (dòng lỗi + Thử lại).
+  bool failLoad = false;
+
   @override
   ChatConversation get conversation => ChatConversation(id: 'conv', kind: work ? 'work' : 'group', title: 'Kênh', memberCount: 3, createdAt: '');
 
@@ -113,7 +127,7 @@ class _FakeBackend extends ChatThreadBackend {
 
   @override
   Future<ChatMessagePageData?> loadLatest() async =>
-      ChatMessagePageData(messages: List.of(_messages), members: members, pins: pins, hasMore: false);
+      failLoad ? null : ChatMessagePageData(messages: List.of(_messages), members: members, pins: pins, hasMore: false);
 
   @override
   Future<ChatMessagePageData?> loadOlder(String beforeId) async => null;
@@ -128,7 +142,16 @@ class _FakeBackend extends ChatThreadBackend {
     required String clientId,
   }) async {
     calls.add('send:$body|${mentions.join(",")}|reply=$replyToId${_att(replyToAttachmentId)}');
-    final sent = _m('new${_messages.length}', 'me', body, '2026-12-02T10:00:00Z');
+    clientIds.add(clientId);
+    if (hold != null) await hold!.future;
+    if (failSends > 0) {
+      failSends--;
+      return const ChatSendResult(errorMessage: 'Mất mạng, chưa gửi được.');
+    }
+    // Gửi lại cùng clientId: máy chủ trả lại đúng tin cũ (không tạo trùng).
+    final existing = _messages.where((m) => m.clientId == clientId).firstOrNull;
+    if (existing != null) return ChatSendResult(message: existing);
+    final sent = ChatMessage(id: 'new${_messages.length}', conversationId: 'conv', senderId: 'me', body: body, createdAt: '2026-12-02T10:00:00Z', updatedAt: '2026-12-02T10:00:00Z', clientId: clientId);
     _messages = [..._messages, sent];
     return ChatSendResult(message: sent);
   }
@@ -810,6 +833,154 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Trả lời'), findsWidgets);
     expect(find.text('Chuyển tiếp'), findsWidgets);
+  });
+
+  group('mọi chat: đang gửi / gửi lại, đã đọc khi ở cuối, đang soạn, dòng lỗi, "Tin mới"', () {
+    Finder composer() => find.byType(TextField);
+
+    testWidgets('#7 tin hiện ngay "Đang gửi…", ô soạn sạch luôn; máy chủ trả về thì thành tin thật (một lần)', (tester) async {
+      final backend = _FakeBackend(messages: _thread())..hold = Completer<void>();
+      await _pump(tester, backend);
+      await tester.enterText(composer(), 'Gửi ngay');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pump();
+      expect(find.text('Gửi ngay'), findsOneWidget);
+      expect(find.text('Đang gửi…'), findsOneWidget);
+      expect(tester.widget<TextField>(composer()).controller!.text, isEmpty);
+      backend.hold!.complete();
+      backend.hold = null;
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Đang gửi…'), findsNothing);
+      expect(find.text('Gửi ngay'), findsOneWidget);
+    });
+
+    testWidgets('#7 realtime về trước phản hồi gửi: không vẽ hai lần', (tester) async {
+      final backend = _FakeBackend(messages: _thread())..hold = Completer<void>();
+      await _pump(tester, backend);
+      await tester.enterText(composer(), 'Về sớm');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pump();
+      // Máy chủ đã lưu tin (cùng clientId) và đẩy tín hiệu trước khi lời gửi trả về.
+      backend._messages = [
+        ...backend._messages,
+        ChatMessage(id: 'echo1', conversationId: 'conv', senderId: 'me', body: 'Về sớm', createdAt: '2026-12-02T10:00:00Z', updatedAt: '2026-12-02T10:00:00Z', clientId: backend.clientIds.single),
+      ];
+      backend.listener!.onChanged(const ChatThreadSignal(ChatThreadChange.reload));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.text('Về sớm'), findsOneWidget);
+      backend.hold!.complete();
+      backend.hold = null;
+      await tester.pumpAndSettle();
+      expect(find.text('Về sớm'), findsOneWidget);
+    });
+
+    testWidgets('#7/#9 gửi lỗi: tin giữ lại "Lỗi" + "Gửi lại" + dòng lỗi đóng được; Gửi lại dùng CÙNG clientId, không trùng', (tester) async {
+      final backend = _FakeBackend(messages: _thread())..failSends = 1;
+      await _pump(tester, backend);
+      await tester.enterText(composer(), 'Tin quan trọng');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+      expect(find.text('Tin quan trọng'), findsOneWidget);
+      expect(find.text('Lỗi'), findsOneWidget);
+      expect(find.byKey(const Key('chatErrorLine')), findsOneWidget);
+      expect(find.text('Mất mạng, chưa gửi được.'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing, reason: 'lỗi gửi ở dòng lỗi, không SnackBar');
+      final id = backend.clientIds.single;
+      await tester.tap(find.byKey(Key('pendingRetry-$id')));
+      await tester.pumpAndSettle();
+      expect(backend.clientIds, [id, id]);
+      expect(find.text('Tin quan trọng'), findsOneWidget);
+      expect(find.text('Lỗi'), findsNothing);
+      expect(find.byKey(const Key('chatErrorLine')), findsNothing, reason: 'gửi lại được thì hết lỗi');
+      expect(backend._messages.where((m) => m.body == 'Tin quan trọng'), hasLength(1));
+    });
+
+    testWidgets('#7 gửi lỗi rồi rời màn: nội dung thành nháp; "Bỏ" thì xoá tin lỗi; đóng dòng lỗi', (tester) async {
+      final backend = _FakeBackend(messages: _thread())..failSends = 2;
+      await _pump(tester, backend);
+      await tester.enterText(composer(), 'Chưa gửi được');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chatErrorClose')));
+      await tester.pump();
+      expect(find.byKey(const Key('chatErrorLine')), findsNothing);
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(ChatDraftStore.instance.get(chatDraftScope('chat', 'conv'))?.text, 'Chưa gửi được');
+
+      await _pump(tester, backend);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.widget<TextField>(composer()).controller!.text, 'Chưa gửi được', reason: 'mở lại: chữ về ô soạn');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('pendingDiscard-${backend.clientIds.last}')));
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa gửi được'), findsNothing);
+      expect(find.text('Lỗi'), findsNothing);
+    });
+
+    testWidgets('#6 chỉ đánh dấu đã đọc khi ở cuối; đang đọc tin cũ thì nút "Tin mới", cuộn xuống mới đánh dấu', (tester) async {
+      final now = DateTime.now().toUtc();
+      final many = [for (var i = 0; i < 60; i++) _m('h$i', i.isEven ? 'u2' : 'me', 'Tin số $i', now.subtract(Duration(minutes: 80 - i)).toIso8601String())];
+      final backend = _FakeBackend(messages: many);
+      await _pump(tester, backend);
+      await tester.pumpAndSettle();
+      expect(backend.calls.where((c) => c.startsWith('read:')), ['read:h59']);
+      await tester.drag(find.byType(ListView), const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      backend._messages = [...backend._messages, _m('h60', 'u2', 'Tin mới tới', now.toIso8601String())];
+      backend.listener!.onChanged(const ChatThreadSignal(ChatThreadChange.reload));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(backend.calls.where((c) => c.startsWith('read:')), ['read:h59'], reason: 'đang đọc tin cũ: chưa đánh dấu');
+      expect(find.byKey(const Key('chatJumpLatestLabel')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('chatJumpLatest')));
+      await tester.pumpAndSettle();
+      expect(backend.calls.where((c) => c.startsWith('read:')), ['read:h59', 'read:h60']);
+      expect(find.byKey(const Key('chatJumpLatest')), findsNothing);
+    });
+
+    testWidgets('#8 "đang soạn" là ba chấm nhấp nhô', (tester) async {
+      final backend = _FakeBackend(work: true, messages: _thread());
+      await _pump(tester, backend);
+      backend.listener!.onTyping('u2', true);
+      await tester.pump();
+      expect(find.byKey(const Key('chatTypingDots')), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      backend.listener!.onTyping('u2', false);
+      await tester.pump();
+      expect(find.byKey(const Key('chatTypingDots')), findsNothing);
+    });
+
+    testWidgets('#9 tải tin lỗi: dòng lỗi "Không tải được tin nhắn." + Thử lại', (tester) async {
+      final backend = _FakeBackend(messages: _thread())..failLoad = true;
+      await _pump(tester, backend);
+      await tester.pump();
+      expect(find.text('Không tải được tin nhắn.'), findsOneWidget);
+      backend.failLoad = false;
+      await tester.tap(find.byKey(const Key('chatErrorAction')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('chatErrorLine')), findsNothing);
+      expect(find.text('Chào cả nhà'), findsOneWidget);
+    });
+
+    for (final w in [320.0, 480.0]) {
+      testWidgets('${w.toInt()}px chữ 1.5x: tin gửi lỗi + dòng lỗi + "Tin mới" không tràn', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final backend = _FakeBackend(messages: _thread())..failSends = 1;
+        await _pump(tester, backend);
+        tester.view.physicalSize = Size(w, 800);
+        await tester.pump();
+        await tester.enterText(composer(), 'Một tin khá dài để thử bề ngang hẹp và chữ to');
+        await tester.tap(find.byIcon(LucideIcons.send));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Gửi lại'), findsOneWidget);
+      });
+    }
   });
 
   test('gợi ý @ trong nhóm chỉ gồm thành viên nhóm; chat 1-1 chỉ người kia; kênh chung là mọi người', () {

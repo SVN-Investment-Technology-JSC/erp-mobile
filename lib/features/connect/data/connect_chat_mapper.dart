@@ -99,6 +99,7 @@ ChatMessage connectMessageToChat(ConnectMessage m) => m.autoDeleted ? _autoDelet
   isEdited: m.isEdited,
   createdAt: _iso(m.createdAt),
   updatedAt: _iso(m.updatedAt ?? m.createdAt),
+  clientId: m.clientId,
 );
 
 ChatPerson connectParticipantToPerson(ConnectParticipant p) => ChatPerson(id: p.id, fullName: p.displayName, email: '');

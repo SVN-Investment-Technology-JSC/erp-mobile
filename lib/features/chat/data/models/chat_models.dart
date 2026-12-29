@@ -497,6 +497,9 @@ class ChatMessage {
   final String createdAt;
   final String updatedAt;
 
+  /// Mã tin của máy gửi (`clientId`): nhận ra tin "đang gửi" của mình đã tới máy chủ (realtime về trước phản hồi gửi).
+  final String? clientId;
+
   ChatMessage({
     required this.id,
     required this.conversationId,
@@ -516,6 +519,7 @@ class ChatMessage {
     this.isEdited = false,
     required this.createdAt,
     required this.updatedAt,
+    this.clientId,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
@@ -559,6 +563,7 @@ class ChatMessage {
       isEdited: json['isEdited'] == true,
       createdAt: json['createdAt']?.toString() ?? '',
       updatedAt: json['updatedAt']?.toString() ?? '',
+      clientId: (json['clientId'] ?? json['client_id'])?.toString(),
     );
   }
 }

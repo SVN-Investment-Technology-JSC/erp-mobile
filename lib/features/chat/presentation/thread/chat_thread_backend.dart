@@ -172,8 +172,11 @@ abstract class ChatThreadBackend {
   /// Bỏ một tệp đã tải lên mà chưa gửi (chat công việc dọn tệp mồ côi).
   Future<void> discardAttachment(ChatAttachment attachment) async {}
 
-  /// Báo đã đọc tới tin [lastMessageId].
+  /// Báo đã đọc tới tin [lastMessageId]. Khung chat chỉ gọi khi người xem đang ở cuối dải tin (như web).
   void markRead(String lastMessageId);
+
+  /// Mã tin của máy gửi như máy chủ lưu (`ChatMessage.clientId` của tin trả về) cho mã [clientId] khung chat tạo; mặc định giữ nguyên.
+  String wireClientId(String clientId) => clientId;
 
   /// Gọi sau khi gửi thành công (làm mới danh sách hội thoại bên ngoài).
   void afterSent() {}
