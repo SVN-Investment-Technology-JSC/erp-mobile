@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../../core/realtime/realtime_service.dart';
-import '../../../notifications/domain/chat_push_logic.dart' show ChatActiveConversation;
+import '../../../notifications/domain/chat_push_logic.dart' show ChatActiveConversation, ChatNotices;
 import '../../domain/connect_staff_signal.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_inbox_access.dart';
@@ -226,6 +226,10 @@ class ConnectChatListController extends ChangeNotifier {
     if (_disposed) return;
     final signal = e.staffSignal;
     final me = _auth?.userId ?? '';
+    // Mình đã đọc hội thoại khách này ở máy khác (web, trợ lý): gỡ thông báo tin khách còn treo trên máy này.
+    if (signal != null && signal.change == 'read' && signal.actorType == 'staff' && me.isNotEmpty && signal.actorId?.toLowerCase() == me.toLowerCase()) {
+      ChatNotices.dismiss(signal.conversationId);
+    }
     final items = applyConnectStaffSignal(_items, signal, me: me, viewing: _viewing);
     final scoped = _scope == ConnectInboxScope.mine ? null : applyConnectStaffSignal(_scoped, signal, me: me, viewing: _viewing);
     if (items.changed || scoped?.changed == true) {
@@ -251,10 +255,13 @@ class ConnectChatListController extends ChangeNotifier {
     final auth = _auth;
     if (!_enabled || _disposed || auth == null || !partnerAllowed(auth)) return;
     final seq = ++_partnerSeq;
+    final fetchedAt = DateTime.now();
     try {
       final r = await partner.conversations();
       if (_disposed || seq != _partnerSeq) return;
       _partners = r.items;
+      // Hội thoại phía khách đã đọc hết (ở web / máy khác): gỡ thông báo `connect:<mã-dn>:<id>` còn treo.
+      ChatNotices.sweep({for (final p in r.items) p.conversation.id: p.conversation.unreadCount}, fetchedAt);
       _syncUnread();
       notifyListeners();
       _watchPartnerPresence();
@@ -366,6 +373,7 @@ class ConnectChatListController extends ChangeNotifier {
     final seq = ++_seq;
     if (syncInboxUnread && auth != null) unawaited(ConnectInboxAccess.refreshUnread(auth, repository: _inboxOverride));
     final scope = _scope;
+    final fetchedAt = DateTime.now();
     try {
       final results = await Future.wait([
         _inbox.chatList(),
@@ -376,6 +384,8 @@ class ConnectChatListController extends ChangeNotifier {
       if (_disposed || seq != _seq) return;
       _items = results[0];
       _syncUnread();
+      // Hội thoại khách đã đọc hết (đọc trên web / trợ lý / máy khác) mà thông báo còn treo: gỡ.
+      ChatNotices.sweep({for (final i in _items) i.conversation.id: i.conversation.unreadCount}, fetchedAt);
       if (scope != ConnectInboxScope.mine && scope == _scope) {
         final list = results[1];
         _scoped = scope == ConnectInboxScope.waiting ? [for (final i in list) if (connectCaseStateOf(i) == ConnectCaseState.waiting) i] : list;

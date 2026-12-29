@@ -56,6 +56,41 @@ import livekit_client
         }
       }
     }
+    // Thông báo chat (kênh `ep_notify/native`, phía Dart: `native_notification_bridge.dart`): gỡ thông báo APNs/FCM đã hiện theo
+    // `apns-collapse-id` (= identifier) hoặc `thread-id` khi cuộc đã đọc, và đặt số trên icon app theo số chưa đọc thật.
+    if let registrar = registry.registrar(forPlugin: "EpNotifyNative") {
+      let channel = FlutterMethodChannel(name: "ep_notify/native", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        let args = call.arguments as? [String: Any]
+        if call.method == "removeDelivered" {
+          let keys = Set((args?["keys"] as? [String]) ?? [])
+          if keys.isEmpty {
+            result(nil)
+            return
+          }
+          let center = UNUserNotificationCenter.current()
+          center.getDeliveredNotifications { notifications in
+            let ids = notifications
+              .filter { keys.contains($0.request.identifier) || keys.contains($0.request.content.threadIdentifier) }
+              .map { $0.request.identifier }
+            if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+            DispatchQueue.main.async { result(nil) }
+          }
+        } else if call.method == "setBadge" {
+          let count = max(0, (args?["count"] as? Int) ?? 0)
+          DispatchQueue.main.async {
+            if #available(iOS 16.0, *) {
+              UNUserNotificationCenter.current().setBadgeCount(count) { _ in }
+            } else {
+              UIApplication.shared.applicationIconBadgeNumber = count
+            }
+            result(nil)
+          }
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
     // Cuộc gọi đến qua PushKit/CallKit (kênh `ep_call/voip`, phía Dart: `call_voip_ios.dart`).
     if let registrar = registry.registrar(forPlugin: "EpCallVoip") {
       EpVoipCall.shared.attach(messenger: registrar.messenger())

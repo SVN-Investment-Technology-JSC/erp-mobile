@@ -9,6 +9,7 @@ import 'package:power_quality_analysis/features/connect/domain/connect_models.da
 import 'package:power_quality_analysis/features/connect/domain/connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_staff_signal.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_chat_list.dart';
+import 'package:power_quality_analysis/features/notifications/domain/chat_push_logic.dart' show ChatNotices;
 
 import 'connect_test_support.dart';
 
@@ -111,6 +112,30 @@ void main() {
       expect(loads(), before, reason: 'chưa hết nhịp gom');
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       expect(loads(), before + 1, reason: 'gom thành một lần tải');
+      c.dispose();
+    });
+
+    test('mình đọc ở máy khác (web / trợ lý): gỡ thông báo tin khách của hội thoại đó; người khác đọc thì không', () async {
+      final dismissed = <String>[];
+      ChatNotices.onDismiss = dismissed.add;
+      addTearDown(() => ChatNotices.onDismiss = null);
+      await start();
+      final id = c.items.first.conversation.id;
+      chat.ctrl.add(connectStaffEventFromSignal(_signal(id, change: 'read', actorType: 'staff', actorId: 'nguoi-khac', preview: false)));
+      chat.ctrl.add(connectStaffEventFromSignal(_signal(id, change: 'read', actorType: 'staff', actorId: MockConnectBackend.staffId.toUpperCase(), preview: false)));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(dismissed, [id.toLowerCase()]);
+      c.dispose();
+    });
+
+    test('tải xong danh sách: báo dịch vụ đẩy số chưa đọc từng hội thoại để gỡ thông báo của hội thoại đã đọc', () async {
+      final swept = <Map<String, int>>[];
+      ChatNotices.onSweep = (m, _) => swept.add(m);
+      addTearDown(() => ChatNotices.onSweep = null);
+      await start();
+      expect(swept, isNotEmpty);
+      expect(swept.last.keys.toSet(), {for (final i in c.items) i.conversation.id});
+      expect(swept.last[c.items.first.conversation.id], c.items.first.conversation.unreadCount);
       c.dispose();
     });
 

@@ -59,6 +59,22 @@ ConnectEvent connectStaffEventFromSignal(Map<String, dynamic> data) {
   );
 }
 
+/// Sự kiện "tải bù" sau khi socket của khách nối lại (mạng chập chờn, đổi wifi ↔ 4G): trong lúc rớt có thể đã lỡ tín hiệu tin mới / đã đọc nên
+/// danh sách tin nhắn và khung chat đang mở tải lại qua API (mã hội thoại rỗng = "có thay đổi, hãy tải lại"), không chờ chu kỳ hỏi lại.
+ConnectEvent connectResyncEvent({String? tenantCode}) => ConnectEvent(ConnectEventKind.conversation, conversationId: '', tenantCode: tenantCode);
+
+/// Đếm lần nối của một socket: lần đầu không cần tải bù (màn vừa tải xong), các lần sau là NỐI LẠI.
+class ConnectReconnectGate {
+  bool _connectedOnce = false;
+
+  /// Gọi mỗi lần socket báo đã nối; `true` = nối lại sau khi rớt (cần tải bù).
+  bool connected() {
+    final again = _connectedOnce;
+    _connectedOnce = true;
+    return again;
+  }
+}
+
 /// Tên sự kiện realtime tới nhân viên (web `CONNECT_STAFF_SIGNAL_EVENT`).
 const String connectStaffSignalEvent = 'connect.staff.changed';
 
@@ -144,6 +160,11 @@ class ConnectRealtime {
           });
         }
         s.onConnectError((e) => debugPrint('[ConnectRealtime] connect error: $e'));
+        // Nối lại sau khi rớt: phát một nhịp "tải bù" để số chưa đọc và danh sách không lệch.
+        final gate = ConnectReconnectGate();
+        s.onConnect((_) {
+          if (gate.connected() && !controller.isClosed) controller.add(connectResyncEvent(tenantCode: tenant));
+        });
         s.connect();
       },
       onCancel: () {

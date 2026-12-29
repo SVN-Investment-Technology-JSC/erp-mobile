@@ -1,3 +1,4 @@
+import '../../notifications/domain/chat_push_logic.dart' show chatSafeNoticeText;
 import 'connect_models.dart';
 
 /// Tín hiệu `connect.staff.changed` (`ConnectSignal` của web): nhân viên THẤY ĐƯỢC hội thoại nhận qua phòng riêng, kèm mã hội thoại; tin mới kèm
@@ -43,7 +44,8 @@ class ConnectSignalPreview {
     final at = DateTime.tryParse(raw['at']?.toString() ?? '');
     if (at == null) return null;
     return ConnectSignalPreview(
-      excerpt: raw['excerpt']?.toString() ?? '',
+      // Dòng xem trước không bao giờ lộ bản mã khi lưu (`enc:v1:`) nếu máy chủ lỡ gửi chưa giải mã.
+      excerpt: chatSafeNoticeText(raw['excerpt']?.toString() ?? ''),
       senderType: raw['senderType']?.toString() == 'staff' ? 'staff' : 'customer',
       senderId: _s(raw['senderId']),
       hasAttachments: raw['hasAttachments'] == true,

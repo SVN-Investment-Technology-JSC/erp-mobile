@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'features/notifications/data/services/push_notification_service.dart';
+import 'features/notifications/data/services/app_icon_badge.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/analysis/presentation/providers/analysis_provider.dart';
 import 'features/notifications/presentation/providers/notification_provider.dart';
@@ -99,6 +100,9 @@ Future<void> main() async {
   unawaited(IncomingShareService.instance.init());
   // Báo / bắt buộc cập nhật: kiểm ngay khi mở app và mỗi lần quay lại từ nền, cả khi chưa đăng nhập.
   AppUpdateService.instance.start();
+  // Số trên icon app theo tin chưa đọc thật (chat nội bộ + chat với khách, hoặc app khách); iPhone cần app tự đặt lại.
+  ConnectChatListController.unread.addListener(() => AppIconBadge.customers.value = ConnectChatListController.unread.value);
+  AppIconBadge.bind();
 
   // Phiên đăng nhập và chat dựng NGAY (không chờ cây widget): cuộc gọi phải gắn được với phiên kể cả khi app được iOS đánh thức
   // ở nền bằng push VoIP lúc máy khoá (không có màn hình → Flutter không vẽ khung hình, mọi việc chờ widget đều đứng yên).
