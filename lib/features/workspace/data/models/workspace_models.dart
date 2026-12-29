@@ -148,6 +148,11 @@ class ProjectItem {
   final String? orgUnitId;
   /// Nhóm báo cáo của dự án (web `ProjectSummary.reportGroupId`); vắng là chưa phân nhóm.
   final String? reportGroupId;
+  /// Nhãn, ngày tạo / cập nhật, giá trị hợp đồng (web `ProjectSummary`), cho điều kiện lọc của tab tự tạo.
+  final List<String> tagIds;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final double? contractValue;
 
   const ProjectItem({
     required this.id,
@@ -176,6 +181,10 @@ class ProjectItem {
     this.ownerUserId,
     this.orgUnitId,
     this.reportGroupId,
+    this.tagIds = const [],
+    this.createdAt,
+    this.updatedAt,
+    this.contractValue,
   });
 
   bool get isArchived => archivedAt != null;
@@ -230,6 +239,12 @@ class ProjectItem {
       ownerUserId: json['ownerUserId']?.toString(),
       orgUnitId: json['orgUnitId']?.toString(),
       reportGroupId: (json['reportGroupId']?.toString() ?? '').isEmpty ? null : json['reportGroupId'].toString(),
+      tagIds: json['tagIds'] is List ? (json['tagIds'] as List).map((e) => e.toString()).toList() : const [],
+      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) : null,
+      updatedAt: json['updatedAt'] != null ? DateTime.tryParse(json['updatedAt'].toString()) : null,
+      contractValue: json['contractValue'] is num
+          ? (json['contractValue'] as num).toDouble()
+          : double.tryParse(json['contractValue']?.toString() ?? ''),
     );
   }
 

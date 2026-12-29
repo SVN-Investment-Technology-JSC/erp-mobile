@@ -17,6 +17,14 @@ class WorkspaceProjectLoadApi extends WorkspaceApiBase {
         parse: (data) => parseViewerUnitIds(data, userId),
       );
 
+  /// GET /directory: đơn vị của người xem (kèm đơn vị con) và cả cây đơn vị, để điều kiện "Phòng ban phụ trách" của tab tự
+  /// tạo gồm cả đơn vị con như web.
+  Future<WorkspaceApiResult<ViewerDirectory>> loadViewerDirectory(String userId) => send(
+        'GET',
+        '${WorkspaceApiBase.root}/directory',
+        parse: (data) => ViewerDirectory(unitIds: parseViewerUnitIds(data, userId), nodes: parseOrgNodes(data) ?? const []),
+      );
+
   /// GET /directory: các node cơ cấu của người xem (cho quy trình khởi tạo được).
   Future<WorkspaceApiResult<Set<String>>> loadViewerOrgNodeIds(String userId) => send(
         'GET',
@@ -40,11 +48,19 @@ Set<String> parseViewerOrgNodeIds(dynamic data, String userId) {
   return ids;
 }
 
-/// Tách cây cơ cấu và `orgNodeIds` của người xem trong phản hồi danh bạ (hàm thuần để kiểm thử).
-Set<String>? parseViewerUnitIds(dynamic data, String userId) {
+/// Đơn vị của người xem và cây cơ cấu (từ `GET /directory`).
+class ViewerDirectory {
+  /// `null` khi danh bạ thiếu cây cơ cấu.
+  final Set<String>? unitIds;
+  final List<OrgNode> nodes;
+
+  const ViewerDirectory({this.unitIds, this.nodes = const []});
+}
+
+/// Các node cơ cấu trong phản hồi danh bạ; `null` khi không có cây.
+List<OrgNode>? parseOrgNodes(dynamic data) {
   final map = data is Map ? (data['data'] is Map ? data['data'] as Map : data) : null;
-  if (map == null) return null;
-  final rawNodes = map['orgNodes'];
+  final rawNodes = map?['orgNodes'];
   if (rawNodes is! List) return null;
   final nodes = <OrgNode>[];
   for (final raw in rawNodes) {
@@ -54,6 +70,15 @@ Set<String>? parseViewerUnitIds(dynamic data, String userId) {
     final parent = raw['parentId']?.toString();
     nodes.add(OrgNode(id: id, parentId: parent == null || parent.isEmpty ? null : parent, isUnit: raw['kind'] == 'unit'));
   }
+  return nodes;
+}
+
+/// Tách cây cơ cấu và `orgNodeIds` của người xem trong phản hồi danh bạ (hàm thuần để kiểm thử).
+Set<String>? parseViewerUnitIds(dynamic data, String userId) {
+  final map = data is Map ? (data['data'] is Map ? data['data'] as Map : data) : null;
+  if (map == null) return null;
+  final nodes = parseOrgNodes(data);
+  if (nodes == null) return null;
   final ids = <String>[];
   final people = map['people'];
   if (people is List) {
