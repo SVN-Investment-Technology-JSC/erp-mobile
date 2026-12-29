@@ -206,6 +206,20 @@ abstract class ChatThreadBackend {
   /// Mở (hoặc tạo) chat 1-1 với [userId] khi bấm avatar / tên người gửi (web `onOpenDirect`).
   Future<ChatConversation?> openDirect(String userId) => ChatService().createDirectChat(userId);
 
+  /// Bấm avatar / tên người gửi [userId] có mở chat riêng không (false: avatar / tên không bấm được).
+  bool canOpenSenderDirect(String userId) => true;
+
+  /// Nguồn tự mở chat riêng với người gửi (kênh khách: khách → hội thoại 1-1 với khách, đồng nghiệp → chat nội bộ 1-1). Trả `true` khi
+  /// đã xử lý; `false` là để khung chat mở chat 1-1 nội bộ qua [openDirect].
+  Future<bool> openSenderDirect(BuildContext context, String userId, String name) async => false;
+
+  /// Ảnh ở đầu khung riêng của nguồn (kênh khách: ảnh nhóm thật qua API ảnh nhóm Connect); null là ảnh hội thoại mặc định.
+  Widget? headerAvatar(BuildContext context, {required String displayName, required double size}) => null;
+
+  /// Dòng phụ ở đầu khung, thay dòng phụ lúc mở (kênh khách: "Nhóm khách · 5 thành viên", "Chưa xác minh SĐT"); null là giữ nguyên.
+  /// Đổi thì báo qua [uiChanges].
+  String? get liveSubtitle => null;
+
   /// Việc làm khi bấm vào tiêu đề khung chat (chat công việc: nhảy sang dự án); null là tiêu đề không bấm được.
   /// Khung chat vẽ thêm mũi tên `›` bên phải tiêu đề để người dùng biết bấm được.
   Future<void> Function(BuildContext context)? get onHeaderTap => null;

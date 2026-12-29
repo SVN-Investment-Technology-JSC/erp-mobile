@@ -1297,6 +1297,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   /// Bấm avatar / tên người gửi: nhắn tin riêng với họ (web `onOpenDirect`).
   Future<void> _openDirectChat(String userId, String name) async {
+    if (await _backend.openSenderDirect(context, userId, name)) return;
+    if (!mounted) return;
     final conv = await _backend.openDirect(userId);
     if (!mounted) return;
     if (conv == null) {
@@ -1778,7 +1780,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
 
     // Xác định phụ đề hiển thị & trạng thái trực tuyến
-    String displaySubtitle = widget.subtitle ?? '';
+    String displaySubtitle = _backend.liveSubtitle ?? widget.subtitle ?? '';
     bool isSubtitleOnline = false;
 
     if (widget.conversation.kind == 'company') {
@@ -1907,12 +1909,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                ChatConversationAvatar(
-                  conversation: _conv,
-                  displayName: displayTitle,
-                  size: 34,
-                  isOnline: widget.conversation.kind == 'direct' && isPeerOnline,
-                ),
+                _backend.headerAvatar(context, displayName: displayTitle, size: 34) ??
+                    ChatConversationAvatar(
+                      conversation: _conv,
+                      displayName: displayTitle,
+                      size: 34,
+                      isOnline: widget.conversation.kind == 'direct' && isPeerOnline,
+                    ),
                 const SizedBox(width: 8),
                 Expanded(
                   // Chữ to vẫn to lên nhưng có trần ở thanh đầu: tên 2 dòng / tên + dòng phụ 2 dòng vừa thanh, không cắt mất tên.
@@ -2268,6 +2271,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final msgHooks = _backend is ChatThreadMessageHooks ? _backend as ChatThreadMessageHooks : null;
     final highlighted = msgHooks?.highlightMessage(msg) ?? false;
     final footer = msgHooks?.buildMessageFooter(context, msg, isMe: isMe);
+    final canOpenSender = !isMe && _backend.canOpenSenderDirect(msg.senderId);
 
     // [focus]: ảnh/tệp đang được nhấn giữ trong tin (album): "Trả lời" trả lời đúng ảnh đó.
     void openActions([ChatAttachment? focus]) => _backend.extendedMessageMenu
@@ -2321,7 +2325,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           if (!isMe) ...[
             if (showSenderHeader)
               GestureDetector(
-                onTap: () => _openDirectChat(msg.senderId, senderName),
+                key: Key('senderAvatar-${msg.id}'),
+                onTap: canOpenSender ? () => _openDirectChat(msg.senderId, senderName) : null,
                 child: UserAvatar(
                   userId: msg.senderId,
                   name: senderName,
@@ -2343,7 +2348,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               children: [
                 if (!isMe && showSenderHeader)
                   GestureDetector(
-                    onTap: () => _openDirectChat(msg.senderId, senderName),
+                    key: Key('senderName-${msg.id}'),
+                    onTap: canOpenSender ? () => _openDirectChat(msg.senderId, senderName) : null,
                     child: Padding(
                       padding: const EdgeInsets.only(left: 2, bottom: 3),
                       child: Text(

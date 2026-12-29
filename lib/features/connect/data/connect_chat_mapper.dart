@@ -110,6 +110,7 @@ ChatConversation connectConversationToChat(ConnectConversation c) => ChatConvers
   memberIds: [for (final p in c.participants) p.id],
   memberCount: c.participants.length,
   myRole: connectRoleName(c.myRole),
+  avatarVersion: c.avatarVersion,
   muted: c.muted,
   pinnedAt: c.pinned ? _iso(c.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)) : null,
   markedUnread: c.markedUnread,

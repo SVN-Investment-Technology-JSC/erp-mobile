@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../chat/data/models/chat_models.dart';
+import '../../../chat/data/services/chat_service.dart';
+import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../call/connect_call_buttons.dart';
@@ -28,9 +31,26 @@ import 'connect_staff_actions.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
+/// Dòng phụ ở đầu khung chat khách phía nhân viên (như web): nhóm "Nhóm khách · 5 thành viên" / "Nhóm khách · Đã giải tán"; 1-1 theo
+/// trạng thái khách: "Chưa mở link mời", "Đã khoá", "Chưa xác minh SĐT", còn lại "Khách hàng".
+String connectStaffThreadSubtitle(ConnectConversation c, ConnectCustomerInfo? customer) {
+  if (c.isGroup) {
+    return c.isDissolved ? 'connect.chat.staff_sub.group_dissolved'.tr() : 'connect.chat.staff_sub.group'.tr(args: {'n': c.participants.length});
+  }
+  if (customer == null) return 'connect.chat.staff_sub.customer'.tr();
+  if (customer.pending) return 'connect.chat.staff_sub.pending'.tr();
+  if (customer.blocked) return 'connect.chat.staff_sub.blocked'.tr();
+  if (!customer.verified) return 'connect.chat.staff_sub.unverified'.tr();
+  return 'connect.chat.staff_sub.customer'.tr();
+}
+
+/// Mở chat 1-1 NỘI BỘ với đồng nghiệp [userId] (bấm tên đồng nghiệp trong nhóm khách); null là không mở được.
+typedef ConnectStaffDirectOpener = Future<ChatConversation?> Function(String userId);
+
 /// Mở khung chat với khách phía NHÂN VIÊN (dùng chung cho tab "Khách hàng" và danh sách chat Nội bộ): cùng màn chat với chat nội bộ qua
 /// [ConnectChatThreadBackend]; đầu khung có dải trạng thái + Nhận / Xong, nút gọi thoại/video và "Thông tin khách".
-/// [onChanged] chạy sau mỗi thao tác và khi đóng màn (danh sách tải lại).
+/// [onChanged] chạy sau mỗi thao tác và khi đóng màn (danh sách tải lại). Nhóm khách: bấm ảnh/tên người gửi để nhắn riêng — khách thì
+/// hội thoại 1-1 với khách (như "Nhắn riêng"), đồng nghiệp thì chat nội bộ 1-1 ([openStaffDirect], mặc định API chat nội bộ).
 Future<void> openConnectStaffThread(
   BuildContext context,
   ConnectInboxItem item, {
@@ -39,6 +59,7 @@ Future<void> openConnectStaffThread(
   VoidCallback? onChanged,
   Future<void> Function(String conversationId)? onOpenConversation,
   String? initialMessageId,
+  ConnectStaffDirectOpener? openStaffDirect,
 }) async {
   final services = ConnectServices.instance..ensureReady();
   final repo = inbox ?? services.inbox;
@@ -50,6 +71,8 @@ Future<void> openConnectStaffThread(
   final navigator = Navigator.of(context);
   final canManage = ConnectInboxAccess.canManage(auth);
   late final ConnectStaffWorkThreadBackend backend;
+  // Khách 1-1 mới nhất (chặn / bỏ chặn ở Thông tin khách đổi dòng phụ "Đã khoá").
+  var customer = item.customer;
   // Thông tin khách: đổi tên gợi nhớ / tắt thông báo thì đầu khung cập nhật; ẩn / xoá hội thoại thì đóng luôn khung chat.
   Future<void> openInfo(BuildContext ctx) => showConnectInboxDetailSheet(
     ctx,
@@ -58,7 +81,11 @@ Future<void> openConnectStaffThread(
     canManage: canManage,
     onChanged: () {
       onChanged?.call();
-      repo.conversation(c.id).then((fresh) => backend.applyConversation(fresh.conversation)).catchError((Object _) {});
+      repo.conversation(c.id).then((fresh) {
+        customer = fresh.customer ?? customer;
+        backend.applyConversation(fresh.conversation);
+        backend.refreshHeader();
+      }).catchError((Object _) {});
     },
     directory: services.directory,
     onOpenConversation: open,
@@ -85,6 +112,9 @@ Future<void> openConnectStaffThread(
     // "Tin nhắn đã lưu" của hội thoại khác: mở hội thoại đó tại đúng tin.
     onOpenMessage: (ctx, conversationId, messageId) =>
         openConnectStaffThreadById(ctx, conversationId, inbox: repo, chat: chatRepo, onChanged: onChanged, initialMessageId: messageId),
+    subtitleOf: (conv) => connectStaffThreadSubtitle(conv, customer),
+    // Nhóm khách: bấm ảnh/tên người gửi để nhắn riêng (web `openMemberDirect`).
+    onOpenMemberDirect: (ctx, p) => _openMemberDirect(ctx, p, directory: services.directory, openConversation: open, onChanged: onChanged, openStaffDirect: openStaffDirect),
     // Thẻ nghiệp vụ ERP + "# để gắn chứng từ"; "Xem chi tiết" mở bảng điều khiển đơn hàng của khách (màn 28).
     erp: ConnectErpChatBinding(
       side: 'staff',
@@ -100,7 +130,7 @@ Future<void> openConnectStaffThread(
       builder: (_) => ChatThreadScreen(
         conversation: connectConversationToChat(c),
         title: c.displayTitle,
-        subtitle: c.isGroup ? 'connect.chat.members'.tr(args: {'n': c.participants.length}) : null,
+        subtitle: connectStaffThreadSubtitle(c, item.customer),
         backend: backend,
         initialMessageId: initialMessageId,
         toolsInMenu: true,
@@ -153,6 +183,46 @@ Future<void> openConnectStaffThread(
   );
   ConnectInboxAccess.requestRefresh();
   onChanged?.call();
+}
+
+/// Nhắn riêng với người gửi trong nhóm khách: khách → hội thoại 1-1 với khách (API "Nhắn riêng"), đồng nghiệp → chat nội bộ 1-1.
+Future<void> _openMemberDirect(
+  BuildContext context,
+  ConnectParticipant p, {
+  required ConnectCustomerDirectoryRepository directory,
+  required Future<void> Function(String conversationId) openConversation,
+  VoidCallback? onChanged,
+  ConnectStaffDirectOpener? openStaffDirect,
+}) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  void failed() => messenger?.showSnackBar(SnackBar(content: Text('connect.chat.dm_failed'.tr()), behavior: SnackBarBehavior.floating));
+  if (p.isStaff) {
+    ChatConversation? conv;
+    try {
+      conv = await (openStaffDirect ?? ChatService().createDirectChat)(p.id);
+    } catch (_) {
+      conv = null;
+    }
+    if (conv == null) {
+      failed();
+      return;
+    }
+    if (!context.mounted) return;
+    final chat = Provider.of<ChatProvider?>(context, listen: false);
+    if (chat != null) unawaited(chat.loadConversations(silent: true));
+    final target = conv;
+    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ChatThreadScreen(conversation: target, title: p.displayName)));
+    return;
+  }
+  String id;
+  try {
+    id = await directory.messagePrivately(p.id);
+  } catch (_) {
+    failed();
+    return;
+  }
+  onChanged?.call();
+  await openConversation(id);
 }
 
 /// Mở theo mã hội thoại (thông báo đẩy, khách vừa mời): tải hội thoại (máy chủ kiểm phạm vi) rồi mở. Không mở được thì báo ngắn.

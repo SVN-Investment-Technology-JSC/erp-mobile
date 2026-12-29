@@ -23,6 +23,7 @@ import 'connect_chat_sheets.dart';
 import 'connect_composer_triggers.dart';
 import 'connect_quick_replies.dart';
 import 'connect_saved_messages.dart';
+import 'connect_group_avatar.dart';
 import 'connect_group_info_screen.dart';
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
@@ -73,6 +74,8 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     ConnectConversation? initialConversation,
     ConnectGroupW3Api? w3Api,
     this.erp,
+    this.onOpenMemberDirect,
+    this.subtitleOf,
   }) : _picker = picker ?? _defaultPicker,
        _w3Api = w3Api,
        _participants = List.of(participants),
@@ -107,6 +110,13 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn, hợp đồng, công nợ, khuyến mãi...) và bảng chọn "#" của ô soạn. Null = không có (vẽ tin thẻ như chữ).
   final ConnectErpChatBinding? erp;
+
+  /// Nhóm: bấm ảnh/tên người gửi để nhắn riêng (phía nhân viên: khách → hội thoại 1-1 với khách, đồng nghiệp → chat nội bộ 1-1, như web
+  /// `onOpenDirect`). Null = ảnh/tên không bấm được (phía khách).
+  final Future<void> Function(BuildContext context, ConnectParticipant participant)? onOpenMemberDirect;
+
+  /// Dòng phụ ở đầu khung theo trạng thái hội thoại mới nhất (phía nhân viên: "Nhóm khách · 5 thành viên", "Chưa xác minh SĐT"...).
+  final String? Function(ConnectConversation conversation)? subtitleOf;
 
   @override
   Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) =>
@@ -143,11 +153,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Cập nhật trạng thái hội thoại (màn thông tin đổi tên gợi nhớ, nhóm giải tán...): đầu khung và ô soạn vẽ lại.
   void applyConversation(ConnectConversation c) {
-    final before = (composerLockedReason, _liveTitle);
+    final before = (composerLockedReason, _liveTitle, liveSubtitle, _state?.avatarVersion);
     _state = c;
     // 1-1: tên gợi nhớ nếu có, không thì giữ tên lúc mở (khách: tên nhân viên phụ trách). Nhóm: tên nhóm mới nhất.
     _liveTitle = c.isGroup ? c.title : (c.hasAlias ? c.alias!.trim() : _baseTitle);
-    if (!_uiDisposed && before != (composerLockedReason, _liveTitle)) _ui.value++;
+    if (!_uiDisposed && before != (composerLockedReason, _liveTitle, liveSubtitle, c.avatarVersion)) _ui.value++;
+  }
+
+  /// Báo đầu khung vẽ lại khi trạng thái ngoài hội thoại đổi (vd. khách vừa bị khoá: dòng phụ đổi).
+  void refreshHeader() {
+    if (!_uiDisposed) _ui.value++;
   }
 
   @override
@@ -155,6 +170,24 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   String? get liveTitle => _liveTitle;
+
+  @override
+  String? get liveSubtitle {
+    final c = _state;
+    return c == null ? null : subtitleOf?.call(c);
+  }
+
+  /// Ảnh nhóm thật (API ảnh nhóm Connect, như dòng danh sách); 1-1 là chữ cái đầu của tên.
+  @override
+  Widget? headerAvatar(BuildContext context, {required String displayName, required double size}) => ConnectConversationAvatar(
+    key: const Key('connectHeaderAvatar'),
+    name: displayName,
+    conversationId: conversationId,
+    group: isGroup,
+    avatarVersion: _state?.avatarVersion,
+    repository: repository,
+    size: size,
+  );
 
   /// Nhóm đã giải tán: chỉ xem lịch sử. Nhóm tắt "thành viên gửi tin": chỉ trưởng/phó gửi.
   @override
@@ -589,9 +622,23 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   Future<String?> attachmentDownloadUrl(ChatAttachment attachment) => repository.attachmentUrl(attachment.id, download: true);
 
-  /// Bấm tên/avatar người gửi: kênh khách không mở chat riêng với người khác (cô lập, khách không thấy danh bạ).
+  /// Kênh khách không tạo chat 1-1 nội bộ qua API chat ERP: nhắn riêng đi qua [onOpenMemberDirect] (chỉ phía nhân viên, chỉ nhóm).
   @override
   Future<ChatConversation?> openDirect(String userId) async => null;
+
+  @override
+  bool canOpenSenderDirect(String userId) => isGroup && onOpenMemberDirect != null && userId.toLowerCase() != selfId.toLowerCase();
+
+  /// Người gửi không còn trong nhóm (đã rời): coi như đồng nghiệp, như web (`customerIds` không có → `staff`).
+  @override
+  Future<bool> openSenderDirect(BuildContext context, String userId, String name) async {
+    final open = onOpenMemberDirect;
+    if (open == null || !canOpenSenderDirect(userId)) return true;
+    final who = _participants.where((p) => p.id.toLowerCase() == userId.toLowerCase()).firstOrNull ??
+        ConnectParticipant(id: userId, displayName: name, isStaff: true);
+    await open(context, who);
+    return true;
+  }
 
   // ---------------------------------------------------------------- Thao tác tin theo mẫu màn 12 (web W2)
 
