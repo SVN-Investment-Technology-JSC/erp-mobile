@@ -293,9 +293,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   /// Gắn đường gửi của kênh trước khi bắt đầu chia sẻ (và nối lại các lần chia sẻ đã lưu của kênh này).
   String _registerLiveChannel() {
     final channel = repository.liveLocationChannel;
+    // App khách không có ChatProvider (nơi chat nội bộ nối lại chia sẻ đã lưu): đọc lại một lần khi mở khung chat đầu tiên.
+    if (!_liveResumed) {
+      _liveResumed = true;
+      unawaited(LiveLocationService.instance.resume());
+    }
     LiveLocationService.instance.registerChannel(channel, ConnectLiveLocationApi(repository));
     return channel;
   }
+
+  static bool _liveResumed = false;
 
   @override
   ChatLocationSource? get locationSource => _locationSource ??= ChatLocationSource(
