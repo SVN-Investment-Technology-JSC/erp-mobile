@@ -12,6 +12,7 @@ Widget _buildLeaveForm({
   required TextEditingController descController,
   required List<TimeInterval> intervals,
   VoidCallback? onClearError,
+  Widget? fundSummary,
 }) {
   // Compute total days across all intervals
   final totalDays = intervals.fold<double>(0.0, (acc, item) => acc + item.days);
@@ -29,6 +30,10 @@ Widget _buildLeaveForm({
         showPaid: true,
         isLeave: true,
       ),
+      if (fundSummary != null) ...[
+        const SizedBox(height: 8),
+        fundSummary,
+      ],
       const SizedBox(height: 14),
 
       // Mô tả (nhập thêm chi tiết nếu cần)
@@ -173,8 +178,10 @@ Widget _buildLeaveForm({
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 2,
               children: [
                 const Text('Số ngày nghỉ tính toán', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral500)),
                 if (intervals.length > 1)

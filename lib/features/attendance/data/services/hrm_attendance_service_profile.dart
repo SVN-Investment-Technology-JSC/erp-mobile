@@ -667,12 +667,45 @@ extension HrmAttendanceServiceProfile on HrmAttendanceService {
     return [];
   }
 
+  /// Số ngày nghỉ theo ca của nhân viên cho khoảng từ–đến (GET /requests/time-preview?kind=leave), cùng cách máy chủ tính
+  /// khi lưu đơn: `{ totalDays, days: [{ date, quantity }] }`. Lỗi / không có quyền thì trả null.
+  Future<Map<String, dynamic>?> getLeaveTimePreview({
+    required String employeeId,
+    required String leaveTypeId,
+    required DateTime fromAt,
+    required DateTime toAt,
+  }) async {
+    String fmt(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}'
+        'T${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    try {
+      final res = await _dio.get(
+        '/hrm/v1/requests/time-preview',
+        queryParameters: {
+          'kind': 'leave',
+          'employeeId': employeeId,
+          'leaveTypeId': leaveTypeId,
+          'fromAt': fmt(fromAt),
+          'toAt': fmt(toAt),
+        },
+        options: Options(validateStatus: (s) => s != null && s < 500),
+      );
+      if (res.statusCode == 200 && res.data is Map) {
+        final data = (res.data as Map)['data'] ?? res.data;
+        if (data is Map) return Map<String, dynamic>.from(data);
+      }
+    } catch (e) {
+      debugPrint('[HrmAttendanceService] getLeaveTimePreview error: $e');
+    }
+    return null;
+  }
+
   /// Lấy số dư quỹ nghỉ bù khả dụng của nhân viên (khớp 1:1 với compOffApi.availability trên Web)
   Future<Map<String, dynamic>?> getCompOffAvailability(String employeeId, {String? date}) async {
     try {
       final query = <String, dynamic>{'employeeId': employeeId};
       if (date != null && date.isNotEmpty) query['date'] = date;
-      final res = await _dio.get('/comp-off/availability', queryParameters: query);
+      final res = await _dio.get('/hrm/v1/comp-off/availability', queryParameters: query);
       if (res.statusCode == 200 && res.data != null) {
         return (res.data['data'] ?? res.data) as Map<String, dynamic>?;
       }
