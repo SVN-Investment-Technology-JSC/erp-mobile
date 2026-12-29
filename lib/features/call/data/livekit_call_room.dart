@@ -69,9 +69,13 @@ class LiveKitCallRoom implements CallRoom {
         // Đang "Tắt loa" thì tiếng của người vào sau cũng phải bị tắt.
         final track = event.track;
         if (_outputMuted && track is RemoteAudioTrack) unawaited(track.disable().then((_) {}, onError: (Object _) {}));
+        if (track is RemoteAudioTrack) _watchAudioFlow(event.participant.identity, track);
         _handlers.onChange();
       })
-      ..on<TrackUnsubscribedEvent>(change)
+      ..on<TrackUnsubscribedEvent>((event) {
+        if (event.track is RemoteAudioTrack) _stopAudioFlow(event.participant.identity);
+        _handlers.onChange();
+      })
       ..on<ParticipantNameUpdatedEvent>(change)
       ..on<ParticipantConnectionQualityUpdatedEvent>(change)
       ..on<ActiveSpeakersChangedEvent>((event) {
@@ -210,6 +214,10 @@ class LiveKitCallRoom implements CallRoom {
 
   Future<void> _close() async {
     _closing = true;
+    for (final t in _flowPolls.values) {
+      t.cancel();
+    }
+    _flowPolls.clear();
     try {
       _room.unregisterByteStreamHandler(kCallFileTopic);
     } catch (_) {}
@@ -269,8 +277,49 @@ class LiveKitCallRoom implements CallRoom {
     }
   }
 
+  /// Người khác đã THẬT SỰ nhận được gói tiếng (identity): đo bằng thống kê thu của track tiếng ngay sau khi nhận track, tới lần đầu
+  /// có gói (track nhận rồi mà gói tiếng tới chậm vài giây — bằng chứng cuộc 17031500, 29/12). Chỉ đọc thống kê, không đổi âm thanh.
+  final Set<String> _audioFlowing = {};
+  final Map<String, Timer> _flowPolls = {};
+
+  void _watchAudioFlow(String identity, RemoteAudioTrack track) {
+    if (_audioFlowing.contains(identity) || _flowPolls.containsKey(identity) || _closing) return;
+    var tries = 0;
+    var busy = false;
+    _flowPolls[identity] = Timer.periodic(const Duration(milliseconds: 300), (timer) async {
+      if (busy) return;
+      busy = true;
+      try {
+        tries++;
+        var readable = true;
+        var got = false;
+        try {
+          final stats = await track.getReceiverStats();
+          got = ((stats?.packetsReceived ?? 0) > 0) || ((stats?.bytesReceived ?? 0) > 0);
+        } catch (_) {
+          readable = false;
+        }
+        if (_closing || !identical(_flowPolls[identity], timer)) return;
+        // Không đọc được thống kê (thiết bị / bản thư viện không hỗ trợ) hoặc đã đo quá lâu: coi như đã nhận (như trước khi đo).
+        if (got || !readable || tries > 200) {
+          timer.cancel();
+          _flowPolls.remove(identity);
+          if (_audioFlowing.add(identity)) _handlers.onChange();
+        }
+      } finally {
+        busy = false;
+      }
+    });
+  }
+
+  void _stopAudioFlow(String identity) {
+    _flowPolls.remove(identity)?.cancel();
+    _audioFlowing.remove(identity);
+  }
+
   @override
   Future<void> setMic(bool on) async {
+    if (on && !(_local?.isMicrophoneEnabled() ?? false)) _handlers.onMicOpening?.call();
     await _local?.setMicrophoneEnabled(on);
     _handlers.onChange();
   }
@@ -483,6 +532,7 @@ class LiveKitCallRoom implements CallRoom {
       micOn: participant.isMicrophoneEnabled(),
       // Người khác: đã nhận track tiếng của họ (đăng ký xong) — tiếng thật đã về tới máy này.
       audioReceiving: !isLocal && audio.any((publication) => publication.track != null),
+      audioFlowing: isLocal ? null : (audio.any((publication) => publication.track != null) && _audioFlowing.contains(participant.identity)),
       micPublished: audio.isNotEmpty,
       mediaConnected: isLocal ? _room.connectionState == ConnectionState.connected : participant.state == ParticipantState.active,
       cameraOn: cameraTrack is VideoTrack,

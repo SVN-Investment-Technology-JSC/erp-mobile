@@ -14,6 +14,7 @@ import '../../call/domain/call_models.dart';
 import '../../call/domain/call_room.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../call/presentation/call_service.dart';
+import '../../call/presentation/call_status_text.dart' show kCallWaitingAudioText, callNoAudioNotice;
 import '../presentation/customer/cx_brand.dart';
 import 'connect_add_people_sheet.dart';
 import 'connect_call_colors.dart';
@@ -56,6 +57,8 @@ String connectCustomerCallStatus(CallController c, {DateTime? now}) {
   if (c.phase == CallPhase.joining) return c.connectAttempt > 1 ? 'Mạng chậm, đang thử kết nối lại…' : 'Đang kết nối…';
   if (c.connection == CallConnection.reconnecting) return 'Đang kết nối lại…';
   if (c.connection == CallConnection.connecting) return 'Đang kết nối…';
+  // Như gọi nội bộ: bên kia đã vào phòng mà chưa có tiếng thật thì chưa tính giờ.
+  if (c.audioWait == CallAudioWait.waiting) return kCallWaitingAudioText;
   switch (c.mediaStage) {
     case CallMediaStage.ringing:
       return 'Đang gọi…';
@@ -235,6 +238,11 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                   Text(title, key: const Key('connectCallTitle'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   Text(connectCustomerCallStatus(c), key: const Key('connectCallStatus'), style: const TextStyle(color: Colors.white, fontSize: 15)),
+                  if (callNoAudioNotice(c) case final notice?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(notice, key: const Key('callNoAudioNotice'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ConnectCallColors.softBlue, fontSize: 13)),
+                    ),
                   const SizedBox(height: 6),
                   Row(
                     mainAxisSize: MainAxisSize.min,

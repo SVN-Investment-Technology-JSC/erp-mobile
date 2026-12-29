@@ -29,6 +29,7 @@ class CallParticipantView {
     this.audioReceiving = false,
     this.micPublished = false,
     this.mediaConnected = false,
+    this.audioFlowing,
   });
 
   final String identity;
@@ -47,6 +48,13 @@ class CallParticipantView {
 
   /// Kết nối phương tiện (ICE) của người này đã thông (LiveKit `ParticipantState.active`). Mới vào bằng tín hiệu thì `false`.
   final bool mediaConnected;
+
+  /// Người khác: đã THẬT SỰ nhận được gói tiếng của họ (thống kê thu của track tiếng). `null` = phòng không đo được → coi như
+  /// [audioReceiving] (đã nhận track).
+  final bool? audioFlowing;
+
+  /// Đã nghe được tiếng thật của người này (mốc `audio_heard`, đồng hồ cuộc gọi đôi).
+  bool get audioHeard => !isLocal && (audioFlowing ?? audioReceiving);
 
   /// Luồng hình (kiểu `VideoTrack` của LiveKit) — để `Object?` cho tầng domain không phụ thuộc thư viện.
   final Object? cameraTrack;
@@ -79,6 +87,7 @@ class CallRoomHandlers {
     required this.onConnection,
     required this.onDisconnected,
     required this.onDeviceError,
+    this.onMicOpening,
   });
 
   final void Function() onChange;
@@ -94,6 +103,9 @@ class CallRoomHandlers {
 
   /// [kind]: `mic`, `camera` hoặc `null` (không rõ).
   final void Function(Object error, String? kind) onDeviceError;
+
+  /// Phòng bắt đầu mở micro của mình (mốc `mic_opening`); null = không báo.
+  final void Function()? onMicOpening;
 }
 
 /// Lỗi nối phòng đã được tầng dữ liệu phân loại. Cố ý KHÔNG mang thông điệp gốc của thư viện (có thể chứa địa chỉ kèm thẻ vào

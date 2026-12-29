@@ -678,6 +678,15 @@ class _InCallViewState extends State<_InCallView> {
                           ),
                         ],
                       ),
+                      // Bên kia vào phòng đã lâu mà chưa có micro: báo rõ (đồng hồ vẫn chạy ở dòng trên).
+                      if (callNoAudioNotice(c) case final notice?)
+                        Text(
+                          notice,
+                          key: const Key('callNoAudioNotice'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: WebPalette.primary500Xfbbf24, fontSize: 12.5),
+                        ),
                     ],
                   ),
                 ),

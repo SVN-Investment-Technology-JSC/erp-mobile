@@ -184,6 +184,8 @@ class CallTimings {
     this.closeWait = const Duration(milliseconds: 1500),
     this.mediaWait = const Duration(seconds: 20),
     this.noMicGrace = kCallNoMicGrace,
+    this.noAudioNotice = kCallNoAudioNotice,
+    this.micPublishWait = const Duration(seconds: 10),
     this.retryDelay,
     this.incomingPoll = const Duration(seconds: 3),
     this.remoteGoneRecheck = const Duration(seconds: 3),
@@ -235,6 +237,12 @@ class CallTimings {
   /// Xem [kCallNoMicGrace].
   final Duration noMicGrace;
 
+  /// Cuộc gọi đôi: bên kia vào phòng chừng này mà vẫn chưa phát micro → hiện "Chưa nghe được tiếng của …" và chạy đồng hồ.
+  final Duration noAudioNotice;
+
+  /// Bắt đầu mở micro của mình chừng này mà micro chưa phát lên phòng → mốc `mic_failed timeout`.
+  final Duration micPublishWait;
+
   /// Thử nghiệm: thay [callConnectRetryDelay].
   final Duration Function(int nextAttempt, Object? error)? retryDelay;
 
@@ -282,6 +290,15 @@ String describeCallMediaProblem(Object error, String? kind) {
     return 'Không mở được $what: thiết bị đang bị ứng dụng khác dùng.';
   }
   return 'Không bật được $what. Bạn vẫn ở trong cuộc gọi, có thể thử lại.';
+}
+
+/// Lý do ngắn của mốc `mic_failed`: `permission`, `busy`, `timeout`, `other` (không chứa thông điệp gốc).
+String callMicFailReason(Object error) {
+  final text = error.toString().toLowerCase();
+  if (text.contains('permission') || text.contains('notallowed') || text.contains('denied') || text.contains('not allowed')) return 'permission';
+  if (text.contains('notreadable') || text.contains('in use') || text.contains('busy')) return 'busy';
+  if (text.contains('timeout') || text.contains('timed out')) return 'timeout';
+  return 'other';
 }
 
 const int _chatKeep = 300;
@@ -368,6 +385,24 @@ class CallController extends ChangeNotifier {
 
   /// Người khác đã nối xong phương tiện (ICE) từ lúc nào (identity viết thường).
   final Map<String, DateTime> _remoteConnectedSince = {};
+
+  // ---- Cuộc gọi đôi: TIẾNG THẬT của bên kia (giao diện "Đang chờ tiếng…" / đồng hồ) và mốc đo đạc micro (một lần mỗi cuộc).
+
+  /// Người khác vào phòng (theo tín hiệu) lúc nào (identity viết thường); [_remoteJoinedFirst] = người đầu tiên.
+  final Map<String, DateTime> _remoteJoinedAt = {};
+  DateTime? _remoteJoinedFirst;
+
+  /// Lần đầu thật sự có tiếng của bên kia (nhận được gói tiếng), hoặc họ đã phát micro rồi tự tắt — mốc đồng hồ.
+  DateTime? _heardAt;
+
+  /// Bên kia vào phòng [CallTimings.noAudioNotice] mà vẫn chưa phát micro: hiện "Chưa nghe được tiếng của …", đồng hồ chạy từ đây.
+  DateTime? _noAudioAt;
+  Timer? _noAudioTimer;
+
+  /// Mốc đo đạc đã ghi trong cuộc này (mỗi mốc tiếng/micro chỉ một lần).
+  final Set<String> _markedOnce = {};
+  DateTime? _micOpeningAt;
+  Timer? _micPublishTimer;
   String _remoteCaller = '';
   String? _meetingCode;
   String? _meetingTitle;
@@ -411,6 +446,18 @@ class CallController extends ChangeNotifier {
     try {
       onTelemetry?.call(callId, stage, detail: detail, at: at);
     } catch (_) {}
+  }
+
+  /// Mốc chỉ ghi MỘT lần mỗi cuộc (mốc micro / tiếng).
+  void _markOnce(String? callId, String stage, {String? detail}) {
+    if (callId == null || callId.isEmpty || !_markedOnce.add(stage)) return;
+    _mark(callId, stage, detail: detail);
+  }
+
+  /// Cuộc gọi đôi đang ở trong phòng (không phải họp / nhóm): mới có giao diện "Đang chờ tiếng…" và mốc micro/tiếng.
+  bool get _pairInCall {
+    final call = _call;
+    return call != null && _phase == CallPhase.inCall && !call.isMeeting && callIsPair(call);
   }
 
   bool get enabled => _enabled;
@@ -490,9 +537,31 @@ class CallController extends ChangeNotifier {
     final call = _call;
     if (call == null) return null;
     if (call.isMeeting) return DateTime.tryParse(call.startedAt)?.toLocal();
-    if (callIsPair(call)) return _mediaLiveAt;
+    // Cuộc gọi đôi: từ lúc có TIẾNG THẬT của bên kia; họ vào phòng lâu mà chưa có micro thì từ lúc báo "Chưa nghe được tiếng".
+    // (Đã chạy đồng hồ theo nhánh "chưa có micro" rồi mới nghe được: giữ mốc cũ, đồng hồ không nhảy về 00:00.)
+    if (callIsPair(call)) {
+      final heard = _heardAt, noAudio = _noAudioAt;
+      if (heard == null || noAudio == null) return heard ?? noAudio;
+      return heard.isBefore(noAudio) ? heard : noAudio;
+    }
     final answered = call.answeredAt;
     return answered == null ? null : DateTime.tryParse(answered)?.toLocal();
+  }
+
+  /// Cuộc gọi đôi, sau khi bên kia đã vào phòng: chờ tiếng thật ([CallAudioWait.waiting], "Đang chờ tiếng…", chưa tính giờ), đã có
+  /// tiếng ([CallAudioWait.heard]) hay họ vào lâu mà chưa có micro ([CallAudioWait.noMic], "Chưa nghe được tiếng của …" + đồng hồ).
+  CallAudioWait get audioWait {
+    if (!_pairInCall) return CallAudioWait.none;
+    if (_heardAt != null) return CallAudioWait.heard;
+    if (_noAudioAt != null) return CallAudioWait.noMic;
+    if (_remoteJoinedFirst != null) return CallAudioWait.waiting;
+    return CallAudioWait.none;
+  }
+
+  /// Tên người bên kia trong cuộc gọi đôi (dòng "Chưa nghe được tiếng của …").
+  String? get otherName {
+    final call = _call;
+    return call == null ? null : _otherName(call);
   }
 
   String get remoteCaller => _remoteCaller;
@@ -1814,6 +1883,9 @@ class CallController extends ChangeNotifier {
         _pushChat(CallChatMessage(id: message.id, from: message.from, text: message.text, at: message.at), unread: true);
       },
       onFileStart: (file) => current() && _acceptIncomingFile(file),
+      onMicOpening: () {
+        if (current()) _onMicOpening();
+      },
       onFileProgress: (id, progress) {
         if (current() && _chatFiles[id]?.status == CallFileStatus.receiving) _updateFile(id, (s) => s.copyWith(progress: progress));
       },
@@ -1845,6 +1917,12 @@ class CallController extends ChangeNotifier {
       },
       onDeviceError: (error, kind) {
         if (!current()) return;
+        final call = _call;
+        if (kind == 'mic' && call != null && !call.isMeeting && callIsPair(call)) {
+          _markOnce(call.callId, CallTelemetryStage.micFailed, detail: callMicFailReason(error));
+          _micPublishTimer?.cancel();
+          _micPublishTimer = null;
+        }
         _fail(describeCallMediaProblem(error, kind));
         _syncRoom();
       },
@@ -1903,6 +1981,7 @@ class CallController extends ChangeNotifier {
     final room = _room;
     if (room == null) return;
     _participants = room.participants();
+    _checkLocalMic();
     // Người được mời đã vào phòng (nghe/nói được rồi) mà chưa có gói "đã nhận" của máy chủ: coi như đã bắt máy ngay — tắt nhạc chờ.
     // Gói thật của máy chủ (socket / nhịp tim) đến sau thay bản này. Giờ nói chuyện chỉ tính khi đã có tiếng ([_updateMediaLive]).
     final current = _call;
@@ -1914,6 +1993,7 @@ class CallController extends ChangeNotifier {
         now: _now(),
       );
       if (answered != null) _call = answered;
+      _updateAudio();
       _updateMediaLive();
       // Cuộc gọi đôi: bên kia vừa rời phòng LiveKit → hỏi máy chủ ngay (họ cúp bằng REST thì máy chủ hiện không phát `call.state`;
       // không hỏi thì ngồi trong phòng trống tới nhịp tim kế). Họ chỉ rớt mạng thì máy chủ vẫn báo cuộc còn → không làm gì.
@@ -1945,7 +2025,9 @@ class CallController extends ChangeNotifier {
       _noMicTimer?.cancel();
       _noMicTimer = null;
       final since = _awaitMediaSince;
-      _mark(call.callId, CallTelemetryStage.remoteAudio, detail: since == null ? null : 'wait_ms=${now.difference(since).inMilliseconds}');
+      // `heard`: đã có tiếng (hoặc hình) thật của bên kia; `no_mic`: thông theo nhánh "nối xong mà không phát micro" (chưa có tiếng).
+      final kind = callRemoteMediaReady(_participants, connectedSince: const {}, now: now, noMicGrace: _timings.noMicGrace) ? 'heard' : 'no_mic';
+      _mark(call.callId, CallTelemetryStage.remoteAudio, detail: since == null ? kind : 'wait_ms=${now.difference(since).inMilliseconds} $kind');
       return;
     }
     final recheck = callNoMicRecheckIn(_participants, connectedSince: _remoteConnectedSince, now: now, noMicGrace: _timings.noMicGrace);
@@ -1956,6 +2038,73 @@ class CallController extends ChangeNotifier {
       });
     }
     _checkMediaWait();
+  }
+
+  /// Cuộc gọi đôi: theo dõi micro của mình (`mic_published`) và tiếng thật của bên kia (`remote_mic`, `audio_heard`, giao diện "Đang chờ
+  /// tiếng…" → đồng hồ, nhánh [CallTimings.noAudioNotice]). Không đụng việc nối / thử lại / kết thúc (vẫn theo [_updateMediaLive]).
+  void _updateAudio() {
+    if (!_pairInCall) return;
+    final call = _call!;
+    final now = _now();
+    for (final p in _participants) {
+      if (p.isLocal) continue;
+      final id = p.identity.toLowerCase();
+      final joined = _remoteJoinedAt.putIfAbsent(id, () => now);
+      _remoteJoinedFirst ??= joined;
+      if (p.micPublished && p.audioReceiving) {
+        _markOnce(call.callId, CallTelemetryStage.remoteMic, detail: 'ms=${now.difference(joined).inMilliseconds}');
+      }
+      if (p.audioHeard) _markOnce(call.callId, CallTelemetryStage.audioHeard);
+    }
+    if (_heardAt == null && callRemoteAudioHeard(_participants)) {
+      _heardAt = now;
+      _noAudioTimer?.cancel();
+      _noAudioTimer = null;
+    }
+    final first = _remoteJoinedFirst;
+    if (_heardAt != null || _noAudioAt != null || first == null) return;
+    if (_participants.any((p) => !p.isLocal && p.micPublished)) {
+      // Họ đã phát micro (tiếng đang về): chờ tiếng thật, không báo "chưa nghe được".
+      _noAudioTimer?.cancel();
+      _noAudioTimer = null;
+      return;
+    }
+    final due = first.add(_timings.noAudioNotice);
+    if (!now.isBefore(due)) {
+      _noAudioAt = now;
+      return;
+    }
+    _noAudioTimer ??= Timer(due.difference(now) + const Duration(milliseconds: 20), () {
+      _noAudioTimer = null;
+      if (_disposed) return;
+      _syncRoom();
+    });
+  }
+
+  /// Micro của mình đã phát lên phòng (LocalTrackPublished): `mic_published ms=<từ mic_opening>`.
+  void _checkLocalMic() {
+    final call = _call;
+    final opening = _micOpeningAt;
+    if (call == null || opening == null || _markedOnce.contains(CallTelemetryStage.micPublished)) return;
+    if (!_participants.any((p) => p.isLocal && p.micPublished)) return;
+    _markOnce(call.callId, CallTelemetryStage.micPublished, detail: 'ms=${_now().difference(opening).inMilliseconds}');
+    _micPublishTimer?.cancel();
+    _micPublishTimer = null;
+  }
+
+  /// Phòng báo bắt đầu mở micro của mình (lần đầu trong cuộc: `mic_opening`); quá [CallTimings.micPublishWait] mà chưa phát lên phòng
+  /// thì `mic_failed timeout`.
+  void _onMicOpening() {
+    if (_phase != CallPhase.inCall && _phase != CallPhase.joining) return;
+    final call = _call;
+    if (call == null || call.isMeeting || !callIsPair(call) || _micOpeningAt != null) return;
+    _micOpeningAt = _now();
+    _markOnce(call.callId, CallTelemetryStage.micOpening);
+    _micPublishTimer = Timer(_timings.micPublishWait, () {
+      _micPublishTimer = null;
+      if (_disposed || _markedOnce.contains(CallTelemetryStage.micPublished)) return;
+      _markOnce(call.callId, CallTelemetryStage.micFailed, detail: 'timeout');
+    });
   }
 
   /// Cuộc gọi đôi: từ lúc bên kia bắt máy (mình gọi đi) / mình vào phòng (mình nhận) mà chưa có tiếng của họ → hẹn giờ
@@ -1995,6 +2144,16 @@ class CallController extends ChangeNotifier {
   }
 
   void _resetMedia() {
+    _remoteJoinedAt.clear();
+    _remoteJoinedFirst = null;
+    _heardAt = null;
+    _noAudioAt = null;
+    _noAudioTimer?.cancel();
+    _noAudioTimer = null;
+    _markedOnce.clear();
+    _micOpeningAt = null;
+    _micPublishTimer?.cancel();
+    _micPublishTimer = null;
     _mediaLiveAt = null;
     _awaitMediaSince = null;
     _mediaWaitTimer?.cancel();

@@ -45,6 +45,23 @@ bool callRemoteMediaReady(
   return false;
 }
 
+/// Cuộc gọi đôi, sau khi bên kia đã vào phòng: chờ tiếng thật / đã có tiếng / vào lâu mà chưa có micro (xem `CallController.audioWait`).
+enum CallAudioWait { none, waiting, heard, noMic }
+
+/// Bên kia vào phòng chừng này mà vẫn chưa phát micro: hiện "Chưa nghe được tiếng của …" và chạy đồng hồ.
+const Duration kCallNoAudioNotice = Duration(seconds: 10);
+
+/// Đã có TIẾNG THẬT của ít nhất một người khác: nhận được gói tiếng của họ ([CallParticipantView.audioHeard]), hoặc họ đã phát micro
+/// rồi tự tắt (im lặng là chủ ý, không phải lỗi). Khác [callRemoteMediaReady]: không tính "nối xong mà không phát micro" hay chỉ có hình.
+bool callRemoteAudioHeard(Iterable<CallParticipantView> people) {
+  for (final p in people) {
+    if (p.isLocal) continue;
+    if (p.audioHeard) return true;
+    if (p.micPublished && !p.micOn) return true;
+  }
+  return false;
+}
+
 /// Còn bao lâu nữa thì một người đã nối xong mà chưa phát micro được coi là thông (để hẹn giờ xét lại). `null` = không ai cần chờ.
 Duration? callNoMicRecheckIn(
   Iterable<CallParticipantView> people, {
