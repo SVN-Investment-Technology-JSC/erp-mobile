@@ -80,7 +80,7 @@ class ConnectCustomerTools {
 
 /// Nút "⋯" công cụ khách hàng (cạnh "Mời khách" ở đầu danh sách khách).
 class ConnectCustomerToolsButton extends StatefulWidget {
-  const ConnectCustomerToolsButton({super.key, this.onChanged, this.staffTools = true, this.onJoin});
+  const ConnectCustomerToolsButton({super.key, this.onChanged, this.staffTools = true, this.onJoin, this.onMerge});
 
   /// Sau thao tác có thể đổi danh sách (mở hội thoại từ danh bạ / tin đã lưu…): danh sách tải lại.
   final VoidCallback? onChanged;
@@ -90,6 +90,9 @@ class ConnectCustomerToolsButton extends StatefulWidget {
 
   /// "Nhập link mời" (vào doanh nghiệp khác bằng tài khoản ERP); null = không có mục này.
   final Future<void> Function()? onJoin;
+
+  /// "Gộp tài khoản khách" (tài khoản SĐT cũ vào tài khoản ERP, docs/connect-tai-khoan-erp.md 3.6); null = không có.
+  final Future<void> Function()? onMerge;
 
   @override
   State<ConnectCustomerToolsButton> createState() => _ConnectCustomerToolsButtonState();
@@ -157,6 +160,7 @@ class _ConnectCustomerToolsButtonState extends State<ConnectCustomerToolsButton>
         'links' => unawaited(ConnectCustomerTools.workHub(context, onChanged: changed)),
         'promotions' => unawaited(openConnectPromotionComposer(context)),
         'join' => unawaited(widget.onJoin?.call()),
+        'merge' => unawaited(widget.onMerge?.call()),
         _ => unawaited(ConnectCustomerTools.settings(context)),
       },
       itemBuilder: (_) => [
@@ -170,6 +174,7 @@ class _ConnectCustomerToolsButtonState extends State<ConnectCustomerToolsButton>
         ],
         // Web: mục cuối "Nhập link mời" (dán link / QR / mã của doanh nghiệp khác, vào bằng tài khoản ERP).
         if (widget.onJoin != null) item('join', LucideIcons.link, 'Nhập link mời'),
+        if (widget.onMerge != null) item('merge', LucideIcons.merge, 'Gộp tài khoản khách'),
       ],
     );
   }

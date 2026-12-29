@@ -1117,6 +1117,8 @@ class CallService with WidgetsBindingObserver {
   Future<void> _onForegroundPush(Map<String, dynamic> data, DateTime? sentAt) async {
     final c = controller.value;
     if (c == null) return;
+    // Chuông phía khách của doanh nghiệp khác (tài khoản ERP làm khách) tới phiên nhân viên: không đổ chuông như cuộc gọi nội bộ.
+    if (isPartnerConnectCallPush(data, customerSession: isCustomer)) return;
     switch (classifyCallPush(data)) {
       case CallPushKind.incoming:
         final push = CallPushIncoming.tryParse(data, sentAt: sentAt);

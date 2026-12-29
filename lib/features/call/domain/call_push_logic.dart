@@ -34,6 +34,15 @@ const Duration kCallPushDeclineGrace = Duration(seconds: 5);
 
 enum CallPushKind { incoming, cancelled, other }
 
+/// Gói chuông của kênh khách (`connect.call.*`) tới máy đang ở phiên NHÂN VIÊN: đó là cuộc gọi phía khách ở doanh nghiệp khác (tài khoản ERP làm
+/// khách, thiết bị đăng ký FCM qua cầu nối `partner/<mã-dn>/devices`). Không được đổ chuông như cuộc gọi nội bộ (bộ điều khiển nội bộ không nhận
+/// được cuộc này: Nghe sẽ lỗi).
+bool isPartnerConnectCallPush(Map<String, dynamic>? data, {required bool customerSession}) {
+  if (customerSession || data == null) return false;
+  final type = data['type']?.toString().trim();
+  return type == kConnectCallPushIncomingType || type == kConnectCallPushCancelledType;
+}
+
 /// Phân loại gói data của FCM (đọc `type`).
 CallPushKind classifyCallPush(Map<String, dynamic>? data) {
   switch (data?['type']?.toString().trim()) {

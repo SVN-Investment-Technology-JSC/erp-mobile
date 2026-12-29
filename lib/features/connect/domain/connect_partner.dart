@@ -16,7 +16,7 @@ const String kConnectPartnerRoot = 'partner';
 const List<String> kConnectInviteKinds = ['moi', 'chung', 'nhom'];
 
 /// Route KHÁCH dùng được qua cầu nối (`CONNECT_PARTNER_ROUTES`): cùng danh sách với máy chủ. Gọi đường ngoài danh sách thì máy chủ trả 404; app
-/// chặn trước để lỗi rõ ràng (vd. đơn hàng, gọi/họp, vùng Cá nhân).
+/// chặn trước để lỗi rõ ràng (vd. đơn hàng, vùng Cá nhân). Gọi / vào phòng họp đi realtime-api (`connect-partner/<mã-dn>/calls`).
 final List<RegExp> kConnectPartnerRoutes = [
   RegExp(r'^chat(/[A-Za-z0-9._~%-]+)*$'),
   RegExp(r'^me$'),
@@ -27,6 +27,9 @@ final List<RegExp> kConnectPartnerRoutes = [
   RegExp(r'^colleague-requests(/mine|/[0-9a-fA-F-]{36}/(approve|reject))?$'),
   RegExp(r'^colleagues$'),
   RegExp(r'^groups(/new-options)?$'),
+  // Họp online phía khách (cấu hình, danh sách, tạo, xem, huỷ) và thiết bị mặc định khi gọi (29/12).
+  RegExp(r'^meetings(/config|/[0-9a-fA-F-]{36}(/cancel)?)?$'),
+  RegExp(r'^me/call-prefs$'),
 ];
 
 /// Đường (sau `partner/<mã-dn>/`, không có `?`) có dùng được qua cầu nối không (`partnerRouteAllowed`).

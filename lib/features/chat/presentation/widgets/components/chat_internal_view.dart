@@ -32,6 +32,7 @@ import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
 import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
 import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
+import '../../../../connect/presentation/partner/connect_partner_merge.dart';
 import '../../../../connect/presentation/inbox/connect_staff_conversation_menu.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../../../connect/domain/connect_partner.dart';
@@ -385,6 +386,12 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                 // Chỉ là khách ở doanh nghiệp khác (không có Khách hàng ở công ty mình): menu chỉ còn "Nhập link mời".
                 staffTools: _customers.staffEnabled,
                 onJoin: _joinPartner,
+                // Gộp tài khoản khách bằng SĐT vào tài khoản ERP (chỉ khi có máy chủ cầu nối thật).
+                onMerge: ConnectPartnerMergeApi.resolve() == null
+                    ? null
+                    : () async {
+                        if (await openConnectPartnerMerge(context, partner: _customers.partner)) unawaited(_customers.reloadPartners());
+                      },
               ),
             ),
           ],
