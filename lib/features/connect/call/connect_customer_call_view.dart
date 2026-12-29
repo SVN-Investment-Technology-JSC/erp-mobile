@@ -13,7 +13,11 @@ import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/domain/call_room.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
+import '../../call/domain/call_audio_logic.dart';
+import '../../call/presentation/call_headset_watcher.dart';
 import '../../call/presentation/call_service.dart';
+import '../../call/presentation/widgets/call_audio_route_sheet.dart';
+import '../../call/presentation/widgets/call_chat_sheet.dart';
 import '../../call/presentation/call_status_text.dart' show kCallWaitingAudioText, callNoAudioNotice;
 import '../presentation/customer/cx_brand.dart';
 import 'connect_add_people_sheet.dart';
@@ -177,6 +181,9 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
     final localVideo = c.cameraOn && local?.cameraOn == true ? local?.cameraTrack : null;
     final quality = connectCallQualityText([for (final v in views) v.quality], _network);
     final weak = c.networkWeak;
+    CallHeadsetWatcher.ensureStarted();
+    // Màn thấp / chữ to: thu khoảng trống quanh hàng nút để không tràn (hàng nút có thể xuống 2 dòng).
+    final compact = MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
     final avatarName = title.split(' – ').first;
     return Container(
       key: const Key('connectCustomerCallView'),
@@ -200,11 +207,14 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                         if (inCall && remoteVideo is VideoTrack)
                           Positioned.fill(child: VideoTrackRenderer(remoteVideo, fit: VideoViewFit.cover))
                         else
+                          // Ảnh tròn co lại khi khung thấp (màn 320 px, chữ to, hàng nút xuống 2 dòng) thay vì tràn.
                           Positioned.fill(
-                            child: Column(
-                              children: [
-                                const SizedBox(height: 36),
-                                Container(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: FittedBox(
+                              alignment: Alignment.topCenter,
+                              fit: BoxFit.scaleDown,
+                              child: Container(
                                   key: const Key('connectCallAvatar'),
                                   width: 100,
                                   height: 100,
@@ -214,7 +224,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                                       ? const Icon(LucideIcons.users, size: 40, color: ConnectCallColors.avatarText)
                                       : Text(connectCallInitials(avatarName), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: ConnectCallColors.avatarText)),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         if (localVideo is VideoTrack)
@@ -254,9 +264,10 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                 ],
               ),
             ),
-            const SizedBox(height: 34),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+            SizedBox(height: compact ? 14 : 34),
+            // Màn rộng: các nút chia đều (xuống hàng nếu cần); màn thấp / chữ to: một hàng cuộn ngang (không đẩy cao làm tràn).
+            _controlsRow(
+              compact: compact,
               children: [
                 _Control(
                   key: const Key('connectCallMute'),
@@ -266,13 +277,23 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                   on: !c.micOn,
                   onTap: inCall ? () => unawaited(c.toggleMic()) : null,
                 ),
-                _Control(
-                  key: const Key('connectCallSpeaker'),
-                  slot: MobileIconSlots.callControlSpeaker,
-                  icon: c.prefs.speakerOn ? LucideIcons.volume2 : LucideIcons.volume1,
-                  label: 'Loa ngoài',
-                  on: c.prefs.speakerOn,
-                  onTap: () => unawaited(c.toggleSpeaker()),
+                // Loa như gọi nội bộ: có tai nghe / Bluetooth thì chọn đường tiếng (cùng bảng chọn của màn gọi nội bộ), không thì bật/tắt loa ngoài.
+                ValueListenableBuilder<CallHeadsetKind>(
+                  valueListenable: CallHeadsetWatcher.headset,
+                  builder: (context, headset, _) {
+                    final route = resolveCallAudioRoute(speakerOn: c.prefs.speakerOn, headset: headset, pick: c.prefs.audioPick, muted: c.prefs.outputMuted);
+                    final viaHeadset = headset != CallHeadsetKind.none;
+                    return _Control(
+                      key: const Key('connectCallSpeaker'),
+                      slot: MobileIconSlots.callControlSpeaker,
+                      icon: viaHeadset ? callAudioRouteIcon(route) : (c.prefs.speakerOn ? LucideIcons.volume2 : LucideIcons.volume1),
+                      label: viaHeadset ? _routeShortLabel(route) : 'Loa ngoài',
+                      on: viaHeadset ? route != CallAudioRoute.earpiece : c.prefs.speakerOn,
+                      onTap: viaHeadset
+                          ? () => unawaited(showCallAudioRouteSheet(context, headset: headset, current: route, onSelect: (r) => unawaited(c.selectAudioRoute(r))))
+                          : () => unawaited(c.toggleSpeaker()),
+                    );
+                  },
                 ),
                 _Control(
                   key: const Key('connectCallVideo'),
@@ -282,6 +303,25 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                   on: c.cameraOn,
                   onTap: inCall ? () => unawaited(c.toggleCamera()) : null,
                 ),
+                // Đổi camera trước / sau như gọi nội bộ (khi đang bật camera).
+                if (c.cameraOn)
+                  _Control(
+                    key: const Key('connectCallSwitchCamera'),
+                    slot: MobileIconSlots.callControlSwitchCamera,
+                    icon: LucideIcons.switchCamera,
+                    label: 'Đổi camera',
+                    onTap: inCall ? () => unawaited(c.switchCamera()) : null,
+                  ),
+                // Chat trong cuộc gọi (cùng khung với gọi nội bộ, cùng kênh dữ liệu của phòng: nhân viên nhắn thì khách thấy).
+                if (inCall)
+                  _Control(
+                    key: const Key('connectCallChat'),
+                    slot: MobileIconSlots.callControlChat,
+                    icon: LucideIcons.messageCircle,
+                    label: c.unreadChat > 0 ? 'Chat (${c.unreadChat})' : 'Chat',
+                    on: c.unreadChat > 0,
+                    onTap: () => unawaited(showCallChatSheet(context, c)),
+                  ),
                 if (_canAdd && inCall && call != null)
                   _Control(
                     key: const Key('connectCallAddPeople'),
@@ -292,7 +332,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                   ),
               ],
             ),
-            const SizedBox(height: 34),
+            SizedBox(height: compact ? 14 : 34),
             Semantics(
               button: true,
               label: 'Kết thúc cuộc gọi',
@@ -307,15 +347,32 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            const Text('Lịch sử gọi được lưu vào hồ sơ khách hàng ERP', textAlign: TextAlign.center, style: TextStyle(color: ConnectCallColors.softBlue, fontSize: 12)),
-            const SizedBox(height: 14),
+            SizedBox(height: compact ? 10 : 24),
+            Text('Lịch sử gọi được lưu vào hồ sơ khách hàng ERP', textAlign: TextAlign.center, maxLines: compact ? 1 : 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ConnectCallColors.softBlue, fontSize: 12)),
+            SizedBox(height: compact ? 6 : 14),
           ],
         ),
       ),
     );
   }
 }
+
+/// Nhãn ngắn của nút Loa khi có tai nghe (nút tròn: nhãn một từ).
+String _routeShortLabel(CallAudioRoute route) => switch (route) {
+  CallAudioRoute.bluetooth => 'Bluetooth',
+  CallAudioRoute.wiredHeadset => 'Tai nghe',
+  CallAudioRoute.speaker => 'Loa ngoài',
+  _ => 'Loa trong',
+};
+
+Widget _controlsRow({required bool compact, required List<Widget> children}) => compact
+    ? SingleChildScrollView(
+        key: const Key('connectCallControls'),
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      )
+    : Wrap(key: const Key('connectCallControls'), alignment: WrapAlignment.spaceAround, spacing: 4, runSpacing: 8, children: children);
 
 class _Control extends StatelessWidget {
   const _Control({super.key, required this.icon, required this.label, this.onTap, this.on = false, this.slot});
