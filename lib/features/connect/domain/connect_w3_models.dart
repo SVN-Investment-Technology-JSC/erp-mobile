@@ -416,6 +416,33 @@ class ConnectNamedRef {
   final String displayName;
 }
 
+/// Một nhân viên khách thấy được khi tạo nhóm (đợt 3, `ConnectDirectoryPerson`): tên, chức danh, phòng ban (không email, không số điện thoại).
+class ConnectDirectoryPerson {
+  const ConnectDirectoryPerson({required this.id, required this.displayName, this.jobTitle, this.unitName});
+  final String id;
+  final String displayName;
+  final String? jobTitle;
+  final String? unitName;
+
+  static ConnectDirectoryPerson? tryParse(Object? raw) {
+    final j = _m(raw);
+    final id = _s(j['id']);
+    if (id == null) return null;
+    return ConnectDirectoryPerson(id: id, displayName: _s(j['displayName']) ?? 'Nhân viên', jobTitle: _s(j['jobTitle']), unitName: _s(j['unitName']));
+  }
+}
+
+/// Một người phía doanh nghiệp chọn được ở "Nhóm mới" (`staffPeople` của web): đang trao đổi, người phụ trách, danh bạ; [sub] là dòng phụ.
+class CustomerGroupPerson {
+  const CustomerGroupPerson({required this.id, required this.displayName, this.sub, this.jobTitle, this.unitName});
+  final String id;
+  final String displayName;
+  final String? sub;
+  final String? jobTitle;
+  final String? unitName;
+}
+
+/// GET `groups/new-options` (màn 6 + đợt 3). Máy chủ cũ không có [owner] / [directory] / [canAskOwner].
 class CustomerGroupOptions {
   const CustomerGroupOptions({
     required this.allowed,
@@ -426,6 +453,9 @@ class CustomerGroupOptions {
     this.colleagues = const [],
     this.maxMembers = 100,
     this.canInvite = false,
+    this.owner,
+    this.directory = const [],
+    this.canAskOwner = false,
   });
   final bool allowed;
   final String? reason;
@@ -435,6 +465,33 @@ class CustomerGroupOptions {
   final List<ConnectColleague> colleagues;
   final int maxMembers;
   final bool canInvite;
+
+  /// Người phụ trách của khách (công ty bật "Khách thấy người phụ trách"); null = không hiện.
+  final ConnectDirectoryPerson? owner;
+
+  /// Danh bạ công ty cho khách thấy (máy chủ đã bỏ người trùng [staff] / [owner]).
+  final List<ConnectDirectoryPerson> directory;
+
+  /// Có nút "Nhờ (DN) thêm người" (`askOwner`).
+  final bool canAskOwner;
+
+  /// Người phía doanh nghiệp chọn được, không trùng: đang trao đổi, người phụ trách ("Người phụ trách"), danh bạ ("chức danh · phòng ban").
+  List<CustomerGroupPerson> get people {
+    final out = <String, CustomerGroupPerson>{};
+    for (final s in staff) {
+      out[s.id] = CustomerGroupPerson(id: s.id, displayName: s.displayName);
+    }
+    final o = owner;
+    if (o != null) out[o.id] = CustomerGroupPerson(id: o.id, displayName: o.displayName, sub: 'Người phụ trách', jobTitle: o.jobTitle, unitName: o.unitName);
+    for (final p in directory) {
+      final sub = [p.jobTitle, p.unitName].whereType<String>().where((x) => x.trim().isNotEmpty).join(' · ');
+      out.putIfAbsent(p.id, () => CustomerGroupPerson(id: p.id, displayName: p.displayName, sub: sub.isEmpty ? null : sub, jobTitle: p.jobTitle, unitName: p.unitName));
+    }
+    return out.values.toList();
+  }
+
+  /// Chọn sẵn: người đang trao đổi và người phụ trách (như web).
+  Set<String> get preselected => {for (final s in staff) s.id, ?owner?.id};
 
   factory CustomerGroupOptions.fromJson(Object? raw) {
     final j = _m(raw);
@@ -450,19 +507,23 @@ class CustomerGroupOptions {
       colleagues: [for (final c in _l(j['colleagues'])) ConnectColleague.fromJson(c)],
       maxMembers: _i(j['maxMembers'], 100),
       canInvite: _b(j['canInvite']),
+      owner: ConnectDirectoryPerson.tryParse(j['owner']),
+      directory: [for (final p in _l(j['directory'])) ?ConnectDirectoryPerson.tryParse(p)],
+      canAskOwner: _b(j['canAskOwner']),
     );
   }
 }
 
-/// POST `groups` (khách).
+/// POST `groups` (khách). [askOwner]: "Nhờ (DN) thêm người" (thêm người phụ trách và báo người đó thêm người phù hợp).
 class CreateCustomerGroupBody {
-  const CreateCustomerGroupBody({required this.title, this.crmOrderId, this.staffIds = const [], this.colleagueIds = const [], this.hideHistoryForNew = false, this.archiveOnOrderClose = false});
+  const CreateCustomerGroupBody({required this.title, this.crmOrderId, this.staffIds = const [], this.colleagueIds = const [], this.hideHistoryForNew = false, this.archiveOnOrderClose = false, this.askOwner = false});
   final String title;
   final String? crmOrderId;
   final List<String> staffIds;
   final List<String> colleagueIds;
   final bool hideHistoryForNew;
   final bool archiveOnOrderClose;
+  final bool askOwner;
 
   Map<String, Object?> toJson() => {
     'title': title,
@@ -471,6 +532,7 @@ class CreateCustomerGroupBody {
     'colleagueIds': colleagueIds,
     'hideHistoryForNew': hideHistoryForNew,
     'archiveOnOrderClose': crmOrderId != null && archiveOnOrderClose,
+    if (askOwner) 'askOwner': true,
   };
 }
 

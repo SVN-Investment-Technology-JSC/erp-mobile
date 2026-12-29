@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../chat/presentation/thread/chat_search_rank.dart' show foldVietnamese;
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_w3_models.dart';
@@ -20,7 +21,8 @@ Future<ConnectConversation?> showConnectNewCustomerGroup(
 }) => pushW3Screen<ConnectConversation>(context, ConnectNewCustomerGroupScreen(api: api, meName: meName, orderPicker: orderPicker, onInviteMore: onInviteMore));
 
 /// Màn 6 "Nhóm mới" của KHÁCH: tên ("Tên nhóm: VD. Dự án kho Bình Dương"), "Gắn với (tuỳ chọn): Đơn ▾" (khe [orderPicker]), "Thành viên phía (DN)" (nhân viên đang trao đổi
-/// cùng, chọn sẵn), "Phía (công ty khách)" (mình + đồng nghiệp), "＋ Mời thêm qua QR / link", "ẩn lịch sử cũ với người mới", "lưu trữ khi đóng đơn". Máy chủ kiểm lại mọi lựa chọn.
+/// cùng và người phụ trách, chọn sẵn; danh bạ công ty cho khách thấy, có ô tìm khi nhiều người; "Nhờ (DN) thêm người"), "Phía (công ty khách)" (mình + đồng nghiệp),
+/// "＋ Mời thêm qua QR / link", "ẩn lịch sử cũ với người mới", "lưu trữ khi đóng đơn". Máy chủ kiểm lại mọi lựa chọn.
 class ConnectNewCustomerGroupScreen extends StatefulWidget {
   const ConnectNewCustomerGroupScreen({super.key, required this.api, required this.meName, this.orderPicker, this.onInviteMore});
 
@@ -37,6 +39,7 @@ class ConnectNewCustomerGroupScreen extends StatefulWidget {
 
 class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupScreen> {
   final _title = TextEditingController();
+  final _query = TextEditingController();
   CustomerGroupOptions? _options;
   final Set<String> _staff = {};
   final Set<String> _colleagues = {};
@@ -50,14 +53,19 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
   void initState() {
     super.initState();
     _title.addListener(() => setState(() {}));
+    _query.addListener(() => setState(() {}));
     _load();
   }
 
   @override
   void dispose() {
     _title.dispose();
+    _query.dispose();
     super.dispose();
   }
+
+  /// Ô tìm nhân viên chỉ khi danh sách dài (như web: hơn 6 người).
+  static const int _searchFrom = 7;
 
   Future<void> _load() async {
     try {
@@ -65,8 +73,8 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
       if (!mounted) return;
       setState(() {
         _options = o;
-        // Như mẫu: nhân viên đang trao đổi cùng được chọn sẵn.
-        _staff.addAll(o.staff.map((s) => s.id));
+        // Như mẫu: nhân viên đang trao đổi cùng (và người phụ trách, nếu công ty cho hiện) được chọn sẵn.
+        _staff.addAll(o.preselected);
       });
     } catch (e) {
       if (mounted) setState(() => _error = connectW3ErrorText(e, 'Không mở được màn tạo nhóm.'));
@@ -77,7 +85,7 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
   bool get _tooMany => _options != null && _total > _options!.maxMembers;
   bool get _canSubmit => !_busy && _title.text.trim().isNotEmpty && (_options?.allowed ?? false) && !_tooMany;
 
-  Future<void> _submit() async {
+  Future<void> _submit({bool askOwner = false}) async {
     if (!_canSubmit) return;
     FocusScope.of(context).unfocus();
     setState(() {
@@ -92,6 +100,7 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
         colleagueIds: _colleagues.toList(),
         hideHistoryForNew: _hideHistory,
         archiveOnOrderClose: _order != null && _archive,
+        askOwner: askOwner,
       ));
       if (mounted) Navigator.of(context).pop(created);
     } catch (e) {
@@ -104,7 +113,7 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
     }
   }
 
-  Widget _member(ConnectNamedRef r, Set<String> set, String prefix) => W3Row(
+  Widget _member(ConnectNamedRef r, Set<String> set, String prefix, {String? sub}) => W3Row(
     key: Key('$prefix${r.id}'),
     side: _side,
     leading: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -113,8 +122,26 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
       W3Avatar(seed: r.id, name: r.displayName),
     ]),
     onTap: () => setState(() => set.contains(r.id) ? set.remove(r.id) : set.add(r.id)),
-    child: Text(r.displayName),
+    child: sub == null
+        ? Text(r.displayName, maxLines: 2, overflow: TextOverflow.ellipsis)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(r.displayName, maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(sub, key: Key('${prefix}sub_${r.id}'), maxLines: 2, overflow: TextOverflow.ellipsis, style: W3Look.of(context, _side).mutedStyle),
+            ],
+          ),
   );
+
+  /// Người phía doanh nghiệp đang hiện (ô tìm theo tên / chức danh / phòng ban, bỏ dấu); người đã chọn luôn hiện.
+  List<CustomerGroupPerson> _shownPeople(CustomerGroupOptions o) {
+    final needle = foldVietnamese(_query.text.trim());
+    return [
+      for (final p in o.people)
+        if (needle.isEmpty || _staff.contains(p.id) || foldVietnamese([p.displayName, p.jobTitle, p.unitName].whereType<String>().join(' ')).contains(needle)) p,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,8 +178,26 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
           ),
           const SizedBox(height: 10),
           Text('Thành viên phía ${o.tenantName}', style: l.sectionStyle),
-          if (o.staff.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Chưa có nhân viên nào trao đổi với bạn.', style: l.mutedStyle)),
-          for (final s in o.staff) _member(s, _staff, 'newGroupStaff_'),
+          if (o.people.length >= _searchFrom)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: TextField(
+                key: const Key('newGroupStaffSearch'),
+                controller: _query,
+                style: l.bodyStyle,
+                decoration: l.input('Tìm nhân viên'),
+              ),
+            ),
+          if (o.people.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Chưa có nhân viên nào trao đổi với bạn.', style: l.mutedStyle)),
+          for (final p in _shownPeople(o)) _member(ConnectNamedRef(id: p.id, displayName: p.displayName), _staff, 'newGroupStaff_', sub: p.sub),
+          if (o.canAskOwner)
+            W3Button(
+              key: const Key('newGroupAskOwner'),
+              side: _side,
+              outline: true,
+              label: 'Nhờ ${o.tenantName} thêm người',
+              onPressed: _canSubmit ? () => _submit(askOwner: true) : null,
+            ),
           const SizedBox(height: 10),
           Text('Phía ${o.companyName ?? 'công ty bạn'}', style: l.sectionStyle),
           W3Row(
