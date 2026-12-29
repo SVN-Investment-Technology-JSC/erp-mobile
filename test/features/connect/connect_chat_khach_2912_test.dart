@@ -274,6 +274,29 @@ void main() {
     }
   });
 
+  testWidgets('#22 menu nhấn giữ một ảnh / tệp của album: "Trả lời ảnh này" / "Trả lời tệp này"; cả tin: "Trả lời"', (tester) async {
+    final t = backend.tenant('demo');
+    const a1 = ConnectAttachment(id: 'alb-1', fileName: '1.jpg', contentType: 'image/jpeg', sizeBytes: 10, isImage: true);
+    const a2 = ConnectAttachment(id: 'alb-2', fileName: 'hd.pdf', contentType: 'application/pdf', sizeBytes: 10);
+    t.attachments[a1.id] = a1;
+    t.attachments[a2.id] = a2;
+    final msg = backend.append('demo', 'conv-group', 'cust-2', 'album', files: const [a1, a2]);
+    await openStaff(tester, 'conv-group');
+    await tester.longPress(find.byKey(const Key('msgImage-alb-1')));
+    await settle(tester);
+    expect(find.text('Trả lời ảnh này'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
+    await tester.longPress(find.text('hd.pdf'));
+    await settle(tester);
+    expect(find.text('Trả lời tệp này'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
+    await tester.tap(find.byKey(Key('msgMore-${msg.id}')));
+    await settle(tester);
+    expect(tester.widget<Text>(find.descendant(of: find.byKey(const Key('msgMenu-reply')), matching: find.byType(Text)).last).data, 'Trả lời');
+  });
+
   test('mapper: hội thoại kênh khách giữ kind connect (ảnh mặc định không gọi API ảnh nhóm ERP)', () {
     final c = connectConversationToChat(const ConnectConversation(id: 'x', kind: ConnectConversationKind.group, title: 'X', participants: [], avatarVersion: 2));
     expect(c.kind, kConnectConversationKind);

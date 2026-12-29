@@ -31,6 +31,7 @@ class ChatExtendedMenuItems {
     this.onReact,
     this.myReaction,
     this.onReply,
+    this.replyLabel = 'Trả lời',
     this.saved = false,
     this.onToggleSave,
     this.pinned = false,
@@ -50,6 +51,9 @@ class ChatExtendedMenuItems {
   final void Function(String reaction)? onReact;
   final String? myReaction;
   final VoidCallback? onReply;
+
+  /// "Trả lời", hoặc "Trả lời ảnh này" / "Trả lời tệp này" khi menu mở trên một ảnh/tệp của album (như web).
+  final String replyLabel;
   final bool saved;
   final VoidCallback? onToggleSave;
   final bool pinned;
@@ -114,7 +118,7 @@ Future<void> showChatExtendedMessageMenu(BuildContext context, ChatExtendedMenuI
       }
 
       final rows = <Widget>[
-        if (items.onReply != null) row('reply', '↩', 'Trả lời', items.onReply),
+        if (items.onReply != null) row('reply', '↩', items.replyLabel, items.onReply),
         if (items.onToggleSave != null) row('save', '', items.saved ? 'Bỏ lưu tin nhắn' : 'Lưu tin nhắn', items.onToggleSave, lucide: (MobileIconSlots.connectToolsSavedMessages, LucideIcons.star)),
         if (items.onTogglePin != null) row('pin', '', items.pinned ? 'Bỏ ghim' : 'Ghim', items.onTogglePin, lucide: (MobileIconSlots.chatMessagePin, LucideIcons.pin)),
         if (items.onForward != null) row('forward', '↪', 'Chuyển tiếp', items.onForward),

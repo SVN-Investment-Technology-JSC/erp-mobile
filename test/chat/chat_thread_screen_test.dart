@@ -15,6 +15,7 @@ import 'package:power_quality_analysis/features/auth/presentation/providers/auth
 import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_backend.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_parts.dart' show chatReplyActionLabel;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _FakeAuth extends AuthProvider {
@@ -643,7 +644,8 @@ void main() {
       await tester.longPress(find.byKey(const Key('msgImage-a2')));
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(find.byKey(const Key('messageActionPreview'))).data, 'Ảnh 2/3');
-      await tester.tap(find.text('Trả lời'));
+      // Menu mở trên một ảnh của album: "Trả lời ảnh này" (như web).
+      await tester.tap(find.text('Trả lời ảnh này'));
       await tester.pumpAndSettle();
       final bar = find.byKey(const Key('composerReplyThumb'));
       expect(bar, findsOneWidget);
@@ -680,7 +682,7 @@ void main() {
       await tester.pump();
       await tester.longPress(find.byKey(const Key('msgImage-a3')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Trả lời'));
+      await tester.tap(find.text('Trả lời ảnh này'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '\u{1F602}');
       await tester.pump(const Duration(milliseconds: 300));
@@ -763,7 +765,7 @@ void main() {
       await _pump(tester, _FakeBackend(messages: album()));
       await tester.longPress(find.byKey(const Key('msgImage-a2')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Trả lời'));
+      await tester.tap(find.text('Trả lời ảnh này'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'dạ');
       await tester.pumpWidget(const MaterialApp(home: SizedBox()));
@@ -775,6 +777,30 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(inside(find.byKey(const Key('composerReplyThumb')), find.byKey(const Key('replyThumb-a2'))), findsOneWidget);
       expect(find.text('Ảnh 2/3'), findsOneWidget);
+    });
+  });
+
+  group('#22 nhãn trả lời một ảnh/tệp của album', () {
+    ChatAttachment att(String id, {bool image = true}) =>
+        ChatAttachment(id: id, fileName: image ? '$id.jpg' : '$id.pdf', contentType: image ? 'image/jpeg' : 'application/pdf', sizeBytes: 10, isImage: image);
+
+    test('ảnh/tệp trong tin nhiều tệp: "Trả lời ảnh này" / "Trả lời tệp này"; tin một tệp, cả tin, nguồn không hỗ trợ: "Trả lời"', () {
+      final album = _m('m1', 'u2', '', '2026-12-29T08:00:00Z', attachments: [att('a1'), att('f1', image: false)]);
+      final single = _m('m2', 'u2', '', '2026-12-29T08:00:00Z', attachments: [att('a2')]);
+      expect(chatReplyActionLabel(album, album.attachments.first), 'Trả lời ảnh này');
+      expect(chatReplyActionLabel(album, album.attachments.last), 'Trả lời tệp này');
+      expect(chatReplyActionLabel(album, null), 'Trả lời');
+      expect(chatReplyActionLabel(single, single.attachments.first), 'Trả lời');
+      expect(chatReplyActionLabel(album, album.attachments.first, perAttachment: false), 'Trả lời');
+    });
+
+    testWidgets('chat công việc: nhấn giữ ảnh của album vẫn ghi "Trả lời" (trả lời cả tin)', (tester) async {
+      final now = DateTime.now().toUtc().toIso8601String();
+      await _pump(tester, _FakeBackend(work: true, messages: [_m('m1', 'u2', '', now, attachments: [att('a1'), att('a2')])]));
+      await tester.longPress(find.byKey(const Key('msgImage-a2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Trả lời ảnh này'), findsNothing);
+      expect(find.text('Trả lời'), findsOneWidget);
     });
   });
 
