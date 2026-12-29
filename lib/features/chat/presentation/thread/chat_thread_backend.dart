@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
 import 'chat_composer_trigger.dart';
+import 'chat_thread_control.dart';
 
 export 'chat_composer_trigger.dart';
+export 'chat_thread_control.dart';
 
 /// Kết quả ghim / bỏ ghim: danh sách ghim mới hoặc lời nhắn lỗi.
 typedef ChatPinResult = ({List<ChatPinnedMessage>? pins, String? error});
@@ -49,6 +51,10 @@ class ChatThreadListener {
 abstract class ChatThreadBackend {
   /// Hội thoại (hoặc kênh công việc dựng giả) mà màn thread hiển thị.
   ChatConversation get conversation;
+
+  /// Điều khiển khung chat đang mở (tin ghim, tới tin, bỏ ghim, tìm tin) cho các màn nguồn mở từ khung (thông tin khách / nhóm khách).
+  /// Khung chat gắn khi mở, gỡ khi đóng; null khi chưa mở.
+  ChatThreadControl? threadControl;
 
   /// Chat công việc / dự án xoá tin là xoá hẳn; chat nội bộ để lại dòng "Tin nhắn đã được thu hồi".
   bool get tombstoneOnRecall;

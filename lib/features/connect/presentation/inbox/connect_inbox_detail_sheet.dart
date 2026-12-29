@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../chat/presentation/thread/chat_thread_control.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
+import '../../../chat/presentation/widgets/components/chat_info_pins.dart';
 import '../../call/connect_goi_hop_api.dart';
 import '../../call/connect_staff_goi_hop.dart';
 import '../../domain/connect_models.dart';
@@ -38,6 +40,7 @@ Future<void> showConnectInboxDetailSheet(
   ConnectChatRepository? chat,
   String? selfId,
   VoidCallback? onHidden,
+  ChatThreadControl? control,
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -51,6 +54,7 @@ Future<void> showConnectInboxDetailSheet(
         chat: chat,
         selfId: selfId,
         onHidden: onHidden,
+        control: control,
       ),
     ),
   );
@@ -81,7 +85,11 @@ class ConnectInboxDetail extends StatefulWidget {
     this.selfId,
     this.onHidden,
     this.w3Api,
+    this.control,
   });
+
+  /// Khung chat đang mở phía sau (mở từ khung chat): có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
+  final ChatThreadControl? control;
 
   /// API phần W3 phía nhân viên (lưu vết người mời, duyệt đồng nghiệp); mặc định phiên ERP.
   final ConnectStaffW3Api? w3Api;
@@ -119,6 +127,9 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
   /// Phạm vi xem khách 1-1 (`GET customers/:id/access`): ai cùng xem, các lượt giao, có được đổi không. Null khi chưa tải/không có API.
   ConnectCustomerAccess? _access;
 
+  /// 1-1: nhóm khách mình và khách này cùng ở (tính từ danh sách hội thoại của mình, như web); null khi chưa tải / không tải được.
+  List<ConnectConversation>? _commonGroups;
+
   String get _id => _item.conversation.id;
 
   /// Khách 1-1 (nhóm khách không có phụ trách/cùng xem theo khách).
@@ -132,6 +143,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     super.initState();
     _load();
     _loadAccess();
+    _loadCommonGroups();
     widget.directory?.refreshCaps().then((_) {
       if (mounted) setState(() {});
     });
@@ -146,6 +158,22 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
       if (mounted) setState(() => _access = a);
     } catch (_) {
       // Máy chủ cũ chưa có route: giữ mục "Cùng xem" ẩn, các nút vẫn theo dòng danh sách.
+    }
+  }
+
+  Future<void> _loadCommonGroups() async {
+    final customer = _directCustomer;
+    final chat = widget.chat;
+    if (customer == null || chat == null) return;
+    try {
+      final all = await chat.listConversations();
+      if (!mounted) return;
+      setState(() => _commonGroups = [
+            for (final g in all)
+              if (g.isGroup && !g.isDissolved && g.participants.any((p) => !p.isStaff && p.id == customer.id)) g,
+          ]);
+    } catch (_) {
+      // Không tải được danh sách: giữ dòng "Nhóm" dạng chữ như cũ.
     }
   }
 
@@ -345,7 +373,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     final chat = widget.chat;
     if (chat == null) return;
     final left = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ConnectGroupInfoScreen(repository: chat, conversationId: _id, selfId: widget.selfId ?? '')),
+      MaterialPageRoute(builder: (_) => ConnectGroupInfoScreen(repository: chat, conversationId: _id, selfId: widget.selfId ?? '', control: widget.control)),
     );
     widget.onChanged?.call();
     if (left == true && mounted) Navigator.of(context).pop();
@@ -376,6 +404,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
           onMute: _busy ? null : () => _pref((a, x) => a.toggleMute(context, x)),
           onPin: _busy ? null : () => _pref((a, x) => a.togglePin(context, x)),
         ),
+      ?connectSearchQuickAction(widget.control),
       ..._quickActions(),
     ];
     final muteNote = chat == null ? null : connectMuteNote(c);
@@ -410,7 +439,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
             if (customer != null) ...[
               ChatInfoField(label: 'connect.inbox.customer.phone'.tr(), child: _phone(customer)),
               ChatInfoField(label: 'connect.inbox.info.reach'.tr(), child: ConnectReachRow(reach: customer.reach, pending: customer.pending)),
-              if (customer.groupTitles.isNotEmpty) ChatInfoField(label: 'connect.inbox.customer.groups'.tr(), child: Text(customer.groupTitles.join(', '))),
+              if (_commonGroups == null && customer.groupTitles.isNotEmpty) ChatInfoField(label: 'connect.inbox.customer.groups'.tr(), child: Text(customer.groupTitles.join(', '))),
             ] else
               ChatInfoField(label: 'connect.inbox.members'.tr(), child: Text(c.participants.map((p) => p.displayName).join(', '))),
             ChatInfoField(
@@ -559,6 +588,40 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
                     child: BrandSlotIcon.lucide(MobileIconSlots.connectMemberDm, LucideIcons.messageCirclePlus, size: 20, color: WebPalette.neutral500),
                   ),
                   onTap: () => _privateMessage(p),
+                ),
+            ],
+          ),
+        ],
+
+        // Tin đã ghim (tới tin, bỏ ghim theo quyền ghim của nhóm).
+        if (widget.control != null)
+          ChatInfoPinnedSection(
+            control: widget.control!,
+            nameOf: (id) => c.participants.where((p) => p.id == id).map((p) => p.displayName).firstOrNull ?? 'connect.group.someone'.tr(),
+            canUnpin: !c.isGroup || (!c.isDissolved && connectMayPin(c.myRole, c.groupSettings)),
+          ),
+
+        // 1-1: Nhóm chung — bấm một nhóm để mở nhóm đó.
+        if (_commonGroups != null) ...[
+          const SizedBox(height: 14),
+          ChatInfoCollapsible(
+            toggleKey: const Key('infoCommonGroups-toggle'),
+            title: 'connect.inbox.info.common_groups'.tr(args: {'n': _commonGroups!.length}),
+            initiallyOpen: _commonGroups!.isNotEmpty,
+            children: [
+              if (_commonGroups!.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Text('connect.inbox.info.common_groups_none'.tr(), key: const Key('commonGroupsNone'), style: const TextStyle(fontSize: 13, color: WebPalette.neutral500)),
+                ),
+              for (final g in _commonGroups!)
+                ChatInfoTile(
+                  key: Key('commonGroup_${g.id}'),
+                  leading: ConnectConversationAvatar(name: g.displayTitle, conversationId: g.id, group: true, avatarVersion: g.avatarVersion, repository: widget.chat, size: 36),
+                  title: g.displayTitle,
+                  titleMaxLines: 1,
+                  subtitle: 'connect.chat.members'.tr(args: {'n': g.participants.length}),
+                  onTap: () => _openConversation(g.id),
                 ),
             ],
           ),

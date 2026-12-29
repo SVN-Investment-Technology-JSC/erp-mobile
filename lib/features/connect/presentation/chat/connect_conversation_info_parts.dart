@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../chat/presentation/thread/chat_thread_control.dart';
 import '../../../chat/presentation/widgets/components/chat_conversation_actions.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 import '../../domain/connect_models.dart';
@@ -33,6 +34,17 @@ List<Widget> connectPrefsQuickActions(ConnectConversation c, {required VoidCallb
     ),
   ];
 }
+
+/// Nút nhanh "Tìm tin nhắn" (màn thông tin mở từ khung chat): đóng màn thông tin và mở ô tìm của khung chat; null khi không mở từ khung.
+Widget? connectSearchQuickAction(ChatThreadControl? control) => control == null
+    ? null
+    : ChatInfoQuickAction(
+        key: const Key('quickSearch'),
+        slot: MobileIconSlots.chatThreadSearch,
+        icon: LucideIcons.search,
+        label: 'connect.chat.search_messages'.tr(),
+        onTap: () => control.openSearch(),
+      );
 
 /// "Đã tắt thông báo đến 14:30" dưới hàng nút nhanh khi đang tắt; null khi không tắt.
 Widget? connectMuteNote(ConnectConversation c) {

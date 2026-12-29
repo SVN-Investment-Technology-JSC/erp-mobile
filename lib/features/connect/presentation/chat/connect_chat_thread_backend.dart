@@ -237,7 +237,13 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       ? (context) async {
           final left = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
-              builder: (_) => ConnectGroupInfoScreen(repository: repository, conversationId: conversationId, selfId: selfId, onConversationChanged: applyConversation),
+              builder: (_) => ConnectGroupInfoScreen(
+                repository: repository,
+                conversationId: conversationId,
+                selfId: selfId,
+                onConversationChanged: applyConversation,
+                control: threadControl,
+              ),
             ),
           );
           if (left == true) onLeftGroup?.call();

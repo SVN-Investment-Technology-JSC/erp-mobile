@@ -198,6 +198,19 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     ChatActiveConversation.enter(widget.conversation.id);
     _backend =
         widget.backend ?? CoreChatThreadBackend(conversation: widget.conversation, chat: context.read<ChatProvider>());
+    _backend.threadControl = _control = ChatThreadControl(
+      pins: () => _pins,
+      jumpTo: (id) async {
+        _popToThread();
+        await _scrollToMessageById(id);
+      },
+      unpin: _unpinForInfo,
+      openSearch: () async {
+        _popToThread();
+        final hitId = await _backend.openSearch(context);
+        if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
+      },
+    );
     final cached = _backend.cachedPage();
     if (cached != null) {
       _messages = List<ChatMessage>.from(cached.messages);
@@ -1450,6 +1463,28 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
   }
 
+  /// Điều khiển khung chat cho màn thông tin mở từ khung (gắn vào nguồn chat).
+  late final ChatThreadControl _control;
+
+  /// Đóng các màn đang đè lên khung chat (thông tin khách, thông tin nhóm...) để thấy tin vừa chọn.
+  void _popToThread() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) Navigator.of(context).popUntil((r) => r == route);
+  }
+
+  /// Bỏ ghim từ màn thông tin: trả danh sách ghim mới (null là lỗi, đã báo).
+  Future<List<ChatPinnedMessage>?> _unpinForInfo(String messageId) async {
+    final res = await _backend.setPinned(messageId, pinned: false);
+    if (!mounted) return null;
+    if (res.pins != null) {
+      setState(() => _pins = res.pins!);
+      return res.pins;
+    }
+    if (res.error != null) _snack(res.error!, error: true);
+    return null;
+  }
+
   Future<void> _unpinById(String messageId) async {
     final res = await _backend.setPinned(messageId, pinned: false);
     if (!mounted) return;
@@ -1699,6 +1734,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   @override
   void dispose() {
+    if (identical(_backend.threadControl, _control)) _backend.threadControl = null;
     _backend.uiChanges?.removeListener(_onBackendUi);
     ChatBubbleVisibility.leaveChatScreen();
     ChatActiveConversation.leave(widget.conversation.id);

@@ -196,6 +196,84 @@ void main() {
     });
   });
 
+  group('#31/#30/#32 Thông tin khách & thông tin nhóm', () {
+    Future<void> pin(WidgetTester tester, String text) async {
+      await tester.longPress(find.text(text));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('msgMenu-pin')));
+      await settle(tester, frames: 8);
+    }
+
+    testWidgets('Thông tin khách: Tin đã ghim (tới tin / bỏ ghim), Tìm tin nhắn mở ô tìm của khung chat, Nhóm chung bấm được', (tester) async {
+      await openStaff(tester, 'conv-direct');
+      await pin(tester, 'Chào anh, em cần báo giá lô hàng mới.');
+      expect(backend.tenant('demo').pins['conv-direct'], hasLength(1));
+
+      await tapChatTool(tester, 'chatTools-info', frames: 12);
+      expect(find.text('Tin đã ghim (1)'), findsOneWidget);
+      expect(find.byKey(const Key('quickSearch')), findsOneWidget);
+      // Nhóm chung: tính từ danh sách hội thoại (khách cust-1 cùng ở "Nhóm dự án ABC").
+      expect(find.text('Nhóm chung (1)'), findsOneWidget);
+      expect(find.byKey(const Key('commonGroup_conv-group')), findsOneWidget);
+
+      // Bấm tin đã ghim: đóng Thông tin khách, về khung chat.
+      await tester.ensureVisible(find.byKey(const Key('infoPin-m1')));
+      await tester.tap(find.byKey(const Key('infoPin-m1')));
+      await settle(tester, frames: 10);
+      expect(find.text('Tin đã ghim (1)'), findsNothing);
+      expect(find.byType(ChatThreadScreen), findsOneWidget);
+
+      // Bỏ ghim ngay trong Thông tin khách.
+      await tapChatTool(tester, 'chatTools-info', frames: 12);
+      await tester.ensureVisible(find.byKey(const Key('infoUnpin-m1')));
+      await tester.tap(find.byKey(const Key('infoUnpin-m1')));
+      await settle(tester, frames: 8);
+      expect(backend.tenant('demo').pins['conv-direct'] ?? const [], isEmpty);
+      expect(find.text('Tin đã ghim (1)'), findsNothing);
+
+      // Tìm tin nhắn: đóng màn thông tin, mở ô tìm của khung chat.
+      await tester.ensureVisible(find.byKey(const Key('quickSearch')));
+      await settle(tester, frames: 2);
+      await tester.tap(find.byKey(const Key('quickSearch')));
+      await settle(tester, frames: 10);
+      expect(find.text('Tìm tin nhắn trong hội thoại'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await settle(tester);
+
+      // Nhóm chung: mở nhóm.
+      await tapChatTool(tester, 'chatTools-info', frames: 12);
+      await tester.ensureVisible(find.byKey(const Key('commonGroup_conv-group')));
+      await tester.tap(find.byKey(const Key('commonGroup_conv-group')));
+      await settle(tester, frames: 14);
+      expect(find.text('Mai mấy giờ giao hàng vậy anh?'), findsOneWidget, reason: 'đã mở nhóm chung');
+    });
+
+    testWidgets('Thông tin nhóm khách (bấm tên nhóm): Tìm tin nhắn + Tin đã ghim', (tester) async {
+      await openStaff(tester, 'conv-group');
+      await pin(tester, 'Mai mấy giờ giao hàng vậy anh?');
+      await tester.tap(find.byKey(const Key('chatThreadHeader')));
+      await settle(tester, frames: 12);
+      expect(find.byKey(const Key('quickSearch')), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Tin đã ghim (1)'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Tin đã ghim (1)'), findsOneWidget);
+      expect(find.byKey(const Key('infoUnpin-m3')), findsOneWidget, reason: 'trưởng nhóm bỏ ghim được');
+      await tester.tap(find.byKey(const Key('infoPin-m3')));
+      await settle(tester, frames: 10);
+      expect(find.text('Tin đã ghim (1)'), findsNothing, reason: 'đã về khung chat');
+    });
+
+    for (final w in [320.0, 480.0]) {
+      testWidgets('Thông tin khách ${w.toInt()}px chữ 1.5x: hàng nút nhanh có Tìm tin nhắn, không tràn', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await openStaff(tester, 'conv-direct', width: w);
+        await tapChatTool(tester, 'chatTools-info', frames: 12);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('quickSearch')), findsOneWidget);
+      });
+    }
+  });
+
   test('mapper: hội thoại kênh khách giữ kind connect (ảnh mặc định không gọi API ảnh nhóm ERP)', () {
     final c = connectConversationToChat(const ConnectConversation(id: 'x', kind: ConnectConversationKind.group, title: 'X', participants: [], avatarVersion: 2));
     expect(c.kind, kConnectConversationKind);

@@ -92,6 +92,8 @@ Future<void> openConnectStaffThread(
     chat: chatRepo,
     selfId: selfId,
     onHidden: () => navigator.maybePop(),
+    // Tìm tin nhắn + Tin đã ghim trong Thông tin khách điều khiển khung chat đang mở.
+    control: backend.threadControl,
   );
   // Kênh khách phía nhân viên + "⚡ Biến thành…" (tự ẩn khi không có quyền `connect.work.create`).
   backend = ConnectStaffWorkThreadBackend(

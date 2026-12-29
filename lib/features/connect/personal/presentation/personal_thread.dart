@@ -121,6 +121,7 @@ Future<void> openPersonalConversation(
                     return null;
                   },
                   onConversationChanged: b.applyConversation,
+                  control: b.threadControl,
                 ),
               ),
             );

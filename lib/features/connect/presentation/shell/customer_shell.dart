@@ -688,6 +688,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
               return null;
             },
             onConversationChanged: b.applyConversation,
+            control: b.threadControl,
           ),
         ),
       );
