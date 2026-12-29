@@ -49,6 +49,7 @@ Future<void> previewChatAttachment(
   ChatAttachmentPdfLoader? pdfLoader,
   VoidCallback? onReply,
   VoidCallback? onForward,
+  VoidCallback? onOpenOriginal,
 }) async {
   final kind = chatAttachmentKind(attachment);
   if (kind == InAppFileKind.archive) {
@@ -75,9 +76,17 @@ Future<void> previewChatAttachment(
     actions: [
       if (onReply != null) InAppFileAction(label: 'Trả lời', slot: MobileIconSlots.chatMessageReply, icon: LucideIcons.reply, onSelected: onReply),
       if (onForward != null) InAppFileAction(label: 'Chuyển tiếp', slot: MobileIconSlots.chatMessageForward, icon: LucideIcons.forward, onSelected: onForward),
+      // "Xem tin nhắn gốc" (như Zalo): đóng màn xem rồi nhảy tới tin chứa tệp trong khung chat.
+      if (onOpenOriginal != null) InAppFileAction(label: kChatOpenOriginalLabel, icon: LucideIcons.messageSquareText, onSelected: onOpenOriginal),
     ],
   );
 }
+
+/// Nhãn "Xem tin nhắn gốc" ở màn xem ảnh / tệp / kho ảnh-tệp-link (web: chuột phải).
+const String kChatOpenOriginalLabel = 'Xem tin nhắn gốc';
+
+/// Nhảy tới tin [messageId] trong khung chat (đóng các màn đang đè lên trước).
+typedef ChatOpenOriginal = Future<void> Function(String messageId);
 
 /// Tải tệp/ảnh đính kèm bằng URL tải về (`?download=1` cho chat nội bộ) và mở bảng chia sẻ/lưu gốc của iOS/Android.
 Future<void> downloadAndShareChatAttachment(
@@ -541,6 +550,10 @@ class ChatAttachmentBubbleList extends StatelessWidget {
   final String? senderId;
   final String? createdAt;
 
+  /// "Xem tin nhắn gốc" ở màn xem ảnh / tệp: nhảy tới tin trong khung chat; [originalAvailable] ẩn mục với tin đã thu hồi / tự xoá.
+  final ChatOpenOriginal? onOpenOriginal;
+  final bool Function(String messageId)? originalAvailable;
+
   const ChatAttachmentBubbleList({
     super.key,
     required this.attachments,
@@ -559,7 +572,17 @@ class ChatAttachmentBubbleList extends StatelessWidget {
     this.messageId,
     this.senderId,
     this.createdAt,
+    this.onOpenOriginal,
+    this.originalAvailable,
   });
+
+  /// "Xem tin nhắn gốc" của tin này (màn xem tệp / video).
+  VoidCallback? get _openOriginal {
+    final id = messageId;
+    final open = onOpenOriginal;
+    if (id == null || id.isEmpty || open == null || !(originalAvailable?.call(id) ?? true)) return null;
+    return () => open(id);
+  }
 
   VoidCallback? _replyTo(ChatAttachment attachment) =>
       onReplyAttachment != null ? () => onReplyAttachment!(attachment) : onReply;
@@ -616,6 +639,8 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                     onReply: onReply,
                     onReplyImage: onReplyAttachment,
                     onForward: onForward,
+                    onOpenOriginal: onOpenOriginal,
+                    originalAvailable: originalAvailable,
                   ),
                 ),
             ],
@@ -634,6 +659,7 @@ class ChatAttachmentBubbleList extends StatelessWidget {
                 onReply: _replyTo(video),
                 onForward: onForward,
                 onLongPress: _longPress(video),
+                onOpenOriginal: _openOriginal,
               ),
             ),
           ),
@@ -662,6 +688,7 @@ class ChatAttachmentBubbleList extends StatelessWidget {
               onReply: _replyTo(att),
               onForward: onForward,
               onLongPress: _longPress(att),
+              onOpenOriginal: _openOriginal,
             ),
           ),
         ),
@@ -855,7 +882,10 @@ class ChatVideoTile extends StatefulWidget {
   /// Nhấn giữ đúng video này (menu của tin với video này); vắng thì nhấn giữ rơi về bong bóng.
   final VoidCallback? onLongPress;
 
-  const ChatVideoTile({super.key, required this.attachment, this.urlLoader, this.downloadUrlLoader, this.onReply, this.onForward, this.onLongPress});
+  /// "Xem tin nhắn gốc" ở màn phát video.
+  final VoidCallback? onOpenOriginal;
+
+  const ChatVideoTile({super.key, required this.attachment, this.urlLoader, this.downloadUrlLoader, this.onReply, this.onForward, this.onLongPress, this.onOpenOriginal});
 
   @override
   State<ChatVideoTile> createState() => _ChatVideoTileState();
@@ -874,6 +904,7 @@ class _ChatVideoTileState extends State<ChatVideoTile> {
       downloadUrlLoader: widget.downloadUrlLoader,
       onReply: widget.onReply,
       onForward: widget.onForward,
+      onOpenOriginal: widget.onOpenOriginal,
     );
     if (mounted) setState(() => _opening = false);
   }
@@ -939,6 +970,7 @@ class _ChatFileCard extends StatefulWidget {
   final VoidCallback? onReply;
   final VoidCallback? onForward;
   final VoidCallback? onLongPress;
+  final VoidCallback? onOpenOriginal;
 
   const _ChatFileCard({
     required this.attachment,
@@ -949,6 +981,7 @@ class _ChatFileCard extends StatefulWidget {
     this.onReply,
     this.onForward,
     this.onLongPress,
+    this.onOpenOriginal,
   });
 
   @override
@@ -970,6 +1003,7 @@ class _ChatFileCardState extends State<_ChatFileCard> {
       pdfLoader: widget.pdfLoader,
       onReply: widget.onReply,
       onForward: widget.onForward,
+      onOpenOriginal: widget.onOpenOriginal,
     );
     if (mounted) setState(() => _opening = false);
   }

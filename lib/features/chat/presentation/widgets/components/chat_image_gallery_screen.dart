@@ -32,6 +32,8 @@ Future<void> showChatImageGallery(
   VoidCallback? onReply,
   ValueChanged<ChatAttachment>? onReplyImage,
   VoidCallback? onForward,
+  Future<void> Function(String messageId)? onOpenOriginal,
+  bool Function(String messageId)? originalAvailable,
 }) {
   final fixed = source == null;
   if (fixed && attachments.isEmpty) return Future.value();
@@ -58,6 +60,8 @@ Future<void> showChatImageGallery(
             onReply: onReply,
             onReplyImage: onReplyImage,
             onForward: onForward,
+            onOpenOriginal: onOpenOriginal,
+            originalAvailable: originalAvailable,
           ),
         ),
       )
@@ -81,6 +85,11 @@ class ChatImageGalleryScreen extends StatefulWidget {
   final ValueChanged<ChatAttachment>? onReplyImage;
   final VoidCallback? onForward;
 
+  /// "Xem tin nhắn gốc" (nút trên thanh đầu + nhấn giữ ảnh, như Zalo / web chuột phải): đóng màn xem rồi nhảy tới tin chứa ảnh đang xem.
+  /// [originalAvailable] ẩn mục với tin đã thu hồi / tự xoá.
+  final Future<void> Function(String messageId)? onOpenOriginal;
+  final bool Function(String messageId)? originalAvailable;
+
   const ChatImageGalleryScreen({
     super.key,
     required this.source,
@@ -94,6 +103,8 @@ class ChatImageGalleryScreen extends StatefulWidget {
     this.onReply,
     this.onReplyImage,
     this.onForward,
+    this.onOpenOriginal,
+    this.originalAvailable,
   });
 
   @override
@@ -347,6 +358,32 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
     final sender = (current.senderId != null && _source.nameOf != null) ? _source.nameOf!(current.senderId!) : '';
     final subtitle = _subtitle(current);
     final ownsMessage = widget.actionsMessageId == null || current.messageId == widget.actionsMessageId;
+    // Tin chứa ảnh đang xem: ảnh của cả cuộc có mã tin; danh sách cố định (ảnh của một tin) lấy tin [actionsMessageId].
+    final originalId = current.messageId ?? (widget.fixedOrder ? widget.actionsMessageId : null);
+    final openOriginal = widget.onOpenOriginal;
+    final canOpenOriginal = openOriginal != null && originalId != null && originalId.isNotEmpty && (widget.originalAvailable?.call(originalId) ?? true);
+    void goOriginal() {
+      Navigator.of(context).pop();
+      unawaited(openOriginal!(originalId!));
+    }
+
+    Future<void> imageMenu() async {
+      if (!canOpenOriginal) return;
+      final picked = await showModalBottomSheet<String>(
+        context: context,
+        useSafeArea: true,
+        builder: (ctx) => SafeArea(
+          child: ListTile(
+            key: const Key('galleryOriginalMenu'),
+            leading: const Icon(LucideIcons.messageSquareText),
+            title: const Text(kChatOpenOriginalLabel),
+            onTap: () => Navigator.of(ctx).pop('original'),
+          ),
+        ),
+      );
+      if (picked == 'original' && mounted) goOriginal();
+    }
+
     final hasPrevious = _index > 0;
     final hasNext = _index < _items.length - 1;
     final wideActions = MediaQuery.sizeOf(context).width >= 400 && MediaQuery.textScalerOf(context).scale(14) <= 14 * 1.3;
@@ -400,6 +437,13 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   ),
             centerTitle: true,
             actions: [
+              if (canOpenOriginal)
+                IconButton(
+                  key: const Key('galleryOriginal'),
+                  tooltip: kChatOpenOriginalLabel,
+                  onPressed: goOriginal,
+                  icon: const Icon(LucideIcons.messageSquareText, color: Colors.white),
+                ),
               if (widget.isGroup && widget.onSetGroupAvatar != null)
                 // Màn hẹp / chữ to: chỉ biểu tượng (có chú thích) để tên người gửi và vị trí còn chỗ.
                 (wideActions
@@ -510,11 +554,16 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                   if (url == null || url.isEmpty) {
                     return const Center(child: CircularProgressIndicator(color: Colors.white));
                   }
-                  return GalleryZoomableImage(
-                    key: ValueKey('gallery-${att.id}'),
-                    url: url,
-                    onZoomChanged: index == _index ? _onZoomChanged : null,
-                    errorBuilder: (_, _, _) => _BrokenImage(canRetry: !_retried.contains(att.id), onRetry: () => _retry(att)),
+                  // Nhấn giữ ảnh: "Xem tin nhắn gốc" (như Zalo).
+                  return GestureDetector(
+                    key: ValueKey('galleryPress-${att.id}'),
+                    onLongPress: canOpenOriginal && index == _index ? imageMenu : null,
+                    child: GalleryZoomableImage(
+                      key: ValueKey('gallery-${att.id}'),
+                      url: url,
+                      onZoomChanged: index == _index ? _onZoomChanged : null,
+                      errorBuilder: (_, _, _) => _BrokenImage(canRetry: !_retried.contains(att.id), onRetry: () => _retry(att)),
+                    ),
                   );
                 },
               ),

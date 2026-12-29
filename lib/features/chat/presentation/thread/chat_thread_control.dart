@@ -17,6 +17,26 @@ class ChatThreadControl {
 
   /// Đóng các màn phía trên rồi mở ô tìm tin của khung chat; chọn kết quả là tới tin đó.
   final Future<void> Function() openSearch;
+
+  static final Map<String, List<ChatThreadControl>> _open = {};
+
+  /// Khung chat đang mở của hội thoại [conversationId] (mới mở sau cùng), cho các màn không được truyền điều khiển: Ảnh/Video - Tệp - Liên kết
+  /// ("Xem tin nhắn gốc"). Null khi không có khung chat nào của hội thoại đó đang mở.
+  static ChatThreadControl? of(String conversationId) {
+    final list = _open[conversationId.toLowerCase()];
+    return list == null || list.isEmpty ? null : list.last;
+  }
+
+  /// Khung chat ghi danh khi mở; trả hàm gỡ (gọi khi đóng).
+  static void Function() register(String conversationId, ChatThreadControl control) {
+    final key = conversationId.toLowerCase();
+    (_open[key] ??= []).add(control);
+    return () {
+      final list = _open[key];
+      list?.remove(control);
+      if (list != null && list.isEmpty) _open.remove(key);
+    };
+  }
 }
 
 /// Chữ ngắn của một tin đã ghim ở mục "Tin đã ghim": nội dung, hoặc "Tệp đính kèm" / "Tin nhắn" (như web).

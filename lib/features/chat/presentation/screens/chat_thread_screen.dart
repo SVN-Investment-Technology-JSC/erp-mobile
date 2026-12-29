@@ -216,6 +216,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
       },
     );
+    // Màn Ảnh/Video - Tệp - Liên kết mở từ thông tin hội thoại tìm khung chat này để "Xem tin nhắn gốc".
+    _unregisterControl = ChatThreadControl.register(widget.conversation.id, _control);
     final cached = _backend.cachedPage();
     if (cached != null) {
       _messages = List<ChatMessage>.from(cached.messages);
@@ -1886,8 +1888,23 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     });
   }
 
+  /// Gỡ ghi danh điều khiển khung chat ([ChatThreadControl.register]).
+  void Function()? _unregisterControl;
+
+  /// "Xem tin nhắn gốc" từ màn xem ảnh / tệp: đóng các màn phía trên rồi cuộn tới tin (tải lùi nếu cần).
+  Future<void> _openOriginal(String messageId) => _control.jumpTo(messageId);
+
+  /// Tin đã thu hồi / tự xoá (trong các tin đã tải) thì không có "Xem tin nhắn gốc"; tin chưa tải coi như còn (kho Ảnh/Video đã bỏ tin thu hồi).
+  bool _originalAvailable(String messageId) {
+    for (final m in _messages) {
+      if (m.id == messageId) return !m.isDeleted;
+    }
+    return true;
+  }
+
   @override
   void dispose() {
+    _unregisterControl?.call();
     if (identical(_backend.threadControl, _control)) _backend.threadControl = null;
     _backend.uiChanges?.removeListener(_onBackendUi);
     ChatBubbleVisibility.leaveChatScreen();
@@ -2679,6 +2696,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             senderId: msg.senderId,
                             createdAt: msg.createdAt,
                             gallerySource: (seed) => _gallerySource(seed, people),
+                            onOpenOriginal: _openOriginal,
+                            originalAvailable: _originalAvailable,
                           ),
                           if (msg.body.trim().isNotEmpty) const SizedBox(height: 6),
                         ],

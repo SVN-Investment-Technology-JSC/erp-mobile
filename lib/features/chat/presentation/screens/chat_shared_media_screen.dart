@@ -1,3 +1,4 @@
+import '../thread/chat_thread_control.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/models/chat_models.dart';
@@ -36,6 +37,10 @@ class ChatSharedMediaScreen extends StatefulWidget {
   final ChatAttachmentUrlLoader? downloadUrlLoader;
   final String Function(String userId)? nameOf;
 
+  /// "Xem tin nhắn gốc" (nhấn giữ một mục, nút ở màn xem ảnh / tệp): nhảy tới tin trong khung chat. Vắng thì tìm khung chat đang mở của hội thoại
+  /// ([ChatThreadControl.of]); không có khung chat nào thì không hiện mục này.
+  final ChatOpenOriginal? onOpenOriginal;
+
   const ChatSharedMediaScreen({
     super.key,
     required this.conversationId,
@@ -47,6 +52,7 @@ class ChatSharedMediaScreen extends StatefulWidget {
     this.urlLoader,
     this.downloadUrlLoader,
     this.nameOf,
+    this.onOpenOriginal,
   });
 
   @override
@@ -54,6 +60,39 @@ class ChatSharedMediaScreen extends StatefulWidget {
 }
 
 class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
+  /// Nhảy tới tin chứa mục (khung chat đang mở của hội thoại); null khi không có khung chat.
+  ChatOpenOriginal? get _openOriginal {
+    final given = widget.onOpenOriginal;
+    if (given != null) return given;
+    final control = ChatThreadControl.of(widget.conversationId);
+    return control?.jumpTo;
+  }
+
+  /// Nhấn giữ một ảnh / tệp / liên kết: "Xem tin nhắn gốc" (như Zalo; web chuột phải).
+  Future<void> _itemMenu(ChatSharedItem item) async {
+    final open = _openOriginal;
+    if (open == null || item.messageId.isEmpty) return;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: ListTile(
+          key: const Key('sharedOriginalMenu'),
+          leading: const Icon(LucideIcons.messageSquareText),
+          title: const Text(kChatOpenOriginalLabel),
+          onTap: () => Navigator.of(ctx).pop('original'),
+        ),
+      ),
+    );
+    if (picked == 'original') await open(item.messageId);
+  }
+
+  VoidCallback? _originalOf(ChatSharedItem item) {
+    final open = _openOriginal;
+    if (open == null || item.messageId.isEmpty) return null;
+    return () => open(item.messageId);
+  }
+
   final ChatService _chatService = ChatService();
   final ScrollController _scrollController = ScrollController();
 
@@ -234,13 +273,15 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             delegate: SliverChildBuilderDelegate((context, index) {
               final it = mediaItems[index];
               return _SharedMediaGridTile(
+                key: Key('sharedMedia_${it.key}'),
                 attachment: it.attachment!,
                 isVideo: it.isVideo,
                 urlLoader: widget.urlLoader,
+                onLongPress: _openOriginal == null ? null : () => _itemMenu(it),
                 onTap: () {
                   if (it.isVideo) {
                     // Phát ngay trong app (trước đây đá ra trình duyệt ngoài).
-                    previewChatAttachment(context, it.attachment!, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader);
+                    previewChatAttachment(context, it.attachment!, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader, onOpenOriginal: _originalOf(it));
                   } else {
                     // Ảnh trước/sau của cả cuộc trò chuyện: xuất phát từ ảnh vừa bấm, nạp thêm hai phía khi tới biên. Nguồn khác chat
                     // nội bộ nạp ảnh bằng chính trang mục chia sẻ của nguồn đó.
@@ -266,6 +307,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
                       onSetGroupAvatar: widget.onSetGroupAvatar,
                       urlLoader: widget.urlLoader,
                       downloadUrlLoader: widget.downloadUrlLoader,
+                      onOpenOriginal: _openOriginal,
                     );
                   }
                 },
@@ -306,8 +348,11 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
           );
         }
-        final att = fileItems[index].attachment!;
+        final item = fileItems[index];
+        final att = item.attachment!;
         return ListTile(
+          key: Key('sharedFile_${item.key}'),
+          onLongPress: _openOriginal == null ? null : () => _itemMenu(item),
           leading: Container(
             width: 42,
             height: 42,
@@ -329,7 +374,7 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             tooltip: 'Tải về',
             onPressed: () => downloadAndShareChatAttachment(context, att, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader),
           ),
-          onTap: () => previewChatAttachment(context, att, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader),
+          onTap: () => previewChatAttachment(context, att, urlLoader: widget.urlLoader, downloadUrlLoader: widget.downloadUrlLoader, onOpenOriginal: _originalOf(item)),
         );
       },
     );
@@ -349,8 +394,11 @@ class _ChatSharedMediaScreenState extends State<ChatSharedMediaScreen> {
             child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
           );
         }
-        final url = linkItems[index].url!;
+        final item = linkItems[index];
+        final url = item.url!;
         return ListTile(
+          key: Key('sharedLink_${item.key}'),
+          onLongPress: _openOriginal == null ? null : () => _itemMenu(item),
           leading: Container(
             width: 42,
             height: 42,
@@ -375,9 +423,10 @@ class _SharedMediaGridTile extends StatefulWidget {
   final ChatAttachment attachment;
   final bool isVideo;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final ChatAttachmentUrlLoader? urlLoader;
 
-  const _SharedMediaGridTile({required this.attachment, required this.isVideo, required this.onTap, this.urlLoader});
+  const _SharedMediaGridTile({super.key, required this.attachment, required this.isVideo, required this.onTap, this.onLongPress, this.urlLoader});
 
   @override
   State<_SharedMediaGridTile> createState() => _SharedMediaGridTileState();
@@ -406,6 +455,7 @@ class _SharedMediaGridTileState extends State<_SharedMediaGridTile> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       child: Container(
         color: WebPalette.neutral100,
         child: Stack(
