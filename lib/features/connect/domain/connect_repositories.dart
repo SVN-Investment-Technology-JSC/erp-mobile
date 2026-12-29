@@ -165,6 +165,9 @@ abstract class ConnectChatRepository {
   /// KHÔNG vào phòng tenant.
   Stream<ConnectEvent> events();
 
+  // ---- trạng thái trực tuyến (svn-connect.md 4.3.15; chỉ hội thoại 1-1, tối đa 50 mã mỗi lần)
+  Future<List<ConnectPresence>> presence(List<String> conversationIds);
+
   // ---- vị trí trực tiếp (svn-connect.md 4.3.6; chỉ người vào được hội thoại thấy, chỉ người gửi cập nhật / dừng)
 
   /// Kênh ghi vào lần chia sẻ trực tiếp (`connect:staff`, `connect:c:<mã-dn>`, `connect:p:<mã-dn>`) để gửi cập nhật đúng đường sau khi mở lại app.

@@ -93,6 +93,9 @@ class MockConnectBackend {
   String nextId(String p) => '$p-${++_seq}';
 
   final StreamController<ConnectEvent> events = StreamController<ConnectEvent>.broadcast();
+
+  /// Trạng thái trực tuyến trả cho `presence` theo mã hội thoại (thử nghiệm đặt).
+  final Map<String, List<ConnectPresence>> presence = {};
   bool featureEnabled = true;
   final registeredDevices = <String>{};
 
@@ -543,8 +546,18 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
   final String? tenantCode;
 
   @override
-  ConnectChatCapabilities get capabilities =>
-      ConnectChatCapabilities(calls: side == MockConnectSide.staff, groupMembers: side == MockConnectSide.staff, reminderAll: side == MockConnectSide.staff);
+  ConnectChatCapabilities get capabilities => ConnectChatCapabilities(
+    calls: side == MockConnectSide.staff,
+    groupMembers: side == MockConnectSide.staff,
+    reminderAll: side == MockConnectSide.staff,
+    // Bản giả không có socket: không nghe tín hiệu `connect.presence.changed` (không mở kết nối realtime trong test).
+    presenceSignals: false,
+  );
+
+  // ---- trạng thái trực tuyến (bản giả: [MockConnectBackend.presence] theo hội thoại; không có mục = không hiện gì)
+  @override
+  Future<List<ConnectPresence>> presence(List<String> conversationIds) =>
+      backend.run(_n('presence'), () => [for (final id in conversationIds) ...?backend.presence[id]]);
 
   String get _code => side == MockConnectSide.customer ? (tenantCode ?? backend.activeTenant()) : MockConnectBackend.staffTenant;
   MockTenantData get _t => backend.tenant(_code);

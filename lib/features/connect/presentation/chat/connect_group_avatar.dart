@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/avatar_image.dart';
@@ -147,3 +148,37 @@ Future<int> setConnectGroupAvatarFromAttachment({
 
 /// Câu lỗi khi không xử lý được ảnh (ảnh hỏng, định dạng lạ).
 String connectAvatarErrorText(Object e) => e is AvatarImageException ? 'connect.group.avatar_bad'.tr() : 'connect.group.avatar_failed'.tr();
+
+/// Chấm xanh "đang trực tuyến" ở góc ảnh (như ảnh chat nội bộ 1-1): đầu khung và dòng 1-1 của tab Khách hàng.
+class ConnectOnlineDot extends StatelessWidget {
+  const ConnectOnlineDot({super.key, required this.online, required this.child, this.size = 40});
+  final bool online;
+  final Widget child;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!online) return child;
+    final dot = (size * 0.3).clamp(10.0, 14.0);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          right: -1,
+          bottom: -1,
+          child: Container(
+            key: const Key('connectOnlineDot'),
+            width: dot,
+            height: dot,
+            decoration: BoxDecoration(
+              color: WebPalette.success500X10b981,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -626,6 +626,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   child: ConnectChatListRow(
                     item: item,
                     selfId: myUserId,
+                    online: _customers.onlineOf(entry),
                     showCase: _customers.scope == ConnectInboxScope.all,
                     repository: _customers.chat,
                     timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
@@ -662,6 +663,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       child: ConnectChatListRow.partner(
         key: Key('partnerChatRow_$key'),
         partner: p,
+        online: _customers.onlineOf(ConnectChatListEntry.partner(p)),
         repository: chat,
         timeText: p.conversation.lastMessageAt == null ? null : _formatTime(p.conversation.lastMessageAt!.toIso8601String()),
         onTap: () {

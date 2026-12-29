@@ -17,6 +17,7 @@ import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart'
 import '../../call/connect_goi_hop_api.dart';
 import '../../call/connect_meeting_chat_card.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/connect_presence.dart';
 import '../../data/api/connect_client_id.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../domain/connect_message_actions.dart';
@@ -212,22 +213,29 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   String? get liveTitle => _liveTitle;
 
+  /// Phía nhân viên: [subtitleOf] tự chen trạng thái trực tuyến (giữ "Đã khoá" / "Chưa mở link mời"). Phía khách: trạng thái của nhân viên
+  /// đang trao đổi (1-1) khi máy chủ có.
   @override
   String? get liveSubtitle {
     final c = _state;
-    return c == null ? null : subtitleOf?.call(c);
+    if (subtitleOf != null) return c == null ? null : subtitleOf!(c);
+    return presenceText;
   }
 
-  /// Ảnh nhóm thật (API ảnh nhóm Connect, như dòng danh sách); 1-1 là chữ cái đầu của tên.
+  /// Ảnh nhóm thật (API ảnh nhóm Connect, như dòng danh sách); 1-1 là chữ cái đầu của tên, kèm chấm xanh khi người bên kia trực tuyến.
   @override
-  Widget? headerAvatar(BuildContext context, {required String displayName, required double size}) => ConnectConversationAvatar(
-    key: const Key('connectHeaderAvatar'),
-    name: displayName,
-    conversationId: conversationId,
-    group: isGroup,
-    avatarVersion: _state?.avatarVersion,
-    repository: repository,
+  Widget? headerAvatar(BuildContext context, {required String displayName, required double size}) => ConnectOnlineDot(
+    online: presence?.online ?? false,
     size: size,
+    child: ConnectConversationAvatar(
+      key: const Key('connectHeaderAvatar'),
+      name: displayName,
+      conversationId: conversationId,
+      group: isGroup,
+      avatarVersion: _state?.avatarVersion,
+      repository: repository,
+      size: size,
+    ),
   );
 
   /// Nhóm đã giải tán: chỉ xem lịch sử. Nhóm tắt "thành viên gửi tin": chỉ trưởng/phó gửi.
@@ -546,14 +554,13 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   VoidCallback subscribe(ChatThreadListener listener) {
     _loadMessageSettings();
     // Mở khung chat của kênh này: nối lại các lần chia sẻ vị trí trực tiếp đã lưu (mở lại app) qua đúng đường Connect.
-    if (repository.capabilities.location) {
-      try {
-        _registerLiveChannel();
-      } catch (_) {}
-    }
+    try {
+      if (repository.capabilities.location) _registerLiveChannel();
+    } catch (_) {}
     _disposedViewing = false;
     _viewingTimer?.cancel();
     _beat();
+    final offPresence = _watchPresence();
     Timer? broadReload;
     final sub = repository.events().where((e) => e.conversationId == conversationId || e.conversationId.isEmpty).listen((e) {
       // Tín hiệu chung tới nhân viên (không kèm mã hội thoại): tin/hội thoại đổi thì tải lại khung đang mở (gom nhịp), "đã đọc" chung bỏ qua.
@@ -584,9 +591,40 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       _disposedViewing = true;
       _viewingTimer?.cancel();
       broadReload?.cancel();
+      offPresence();
       unawaited(sub.cancel());
     };
   }
+
+  // ---- trạng thái trực tuyến (1-1; svn-connect.md 4.3.15)
+  ConnectPresenceStore? _presence;
+
+  /// Theo dõi trạng thái của người bên kia (chỉ 1-1); trả hàm huỷ. Nguồn chưa có thì bỏ qua (trạng thái là phụ, không làm hỏng khung chat).
+  VoidCallback _watchPresence() {
+    if (isGroup) return () {};
+    try {
+      final store = ConnectPresenceStore.of(repository);
+      _presence = store;
+      final off = store.watch([conversationId]);
+      store.addListener(_onPresence);
+      return () {
+        store.removeListener(_onPresence);
+        off();
+      };
+    } catch (_) {
+      return () {};
+    }
+  }
+
+  void _onPresence() {
+    if (!_uiDisposed) _ui.value++;
+  }
+
+  /// Người bên kia (khách / nhân viên) đang trực tuyến hay lần cuối; null = không hiện gì (khách tắt, ngoài phạm vi, nhóm).
+  ConnectPresence? get presence => isGroup ? null : _presence?.presenceOf(conversationId);
+
+  /// "Đang trực tuyến" / "Hoạt động 5 phút trước"; null = giữ dòng phụ cũ.
+  String? get presenceText => connectPresenceText(presence);
 
   @override
   void emitTyping(bool typing) {

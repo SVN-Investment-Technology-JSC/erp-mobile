@@ -450,6 +450,7 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
   ConnectChatCapabilities get capabilities => ConnectChatCapabilities(
     reminders: true,
     reminderAll: t.staffSide,
+    presenceSignals: t.staffSide,
     stickers: true,
     location: true,
     groupManage: true,
@@ -611,6 +612,25 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
 
   @override
   Stream<ConnectEvent> events() => t.events();
+
+  /// `GET chat/presence?conversationIds=a,b` (≤ 50 mã; ba phía cùng hậu tố). Mục thiếu mã thì bỏ.
+  @override
+  Future<List<ConnectPresence>> presence(List<String> conversationIds) async {
+    final ids = conversationIds.where((id) => id.isNotEmpty).take(50).toList();
+    if (ids.isEmpty) return const [];
+    final j = await t.call('GET', 'chat/presence', query: {'conversationIds': ids.join(',')});
+    return [
+      for (final raw in asList(asMap(j)['items']))
+        if (str(asMap(raw)['conversationId']) != null && str(asMap(raw)['participantId']) != null)
+          ConnectPresence(
+            conversationId: str(asMap(raw)['conversationId'])!,
+            participantType: str(asMap(raw)['participantType']) ?? '',
+            participantId: str(asMap(raw)['participantId'])!,
+            online: asMap(raw)['online'] == true,
+            lastSeenAt: date(asMap(raw)['lastSeenAt']),
+          ),
+    ];
+  }
 
   /// Kênh chia sẻ vị trí trực tiếp theo phía: nhân viên, khách (theo doanh nghiệp của thẻ), tài khoản ERP làm khách (theo doanh nghiệp).
   @override

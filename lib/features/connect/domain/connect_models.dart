@@ -396,6 +396,21 @@ class ConnectReplyRef {
   final int? attachmentCount;
 }
 
+/// Trạng thái trực tuyến của người bên kia trong hội thoại 1-1 (`ConnectPresenceItem`, svn-connect.md 4.3.15): nhân viên thấy khách (chỉ khi khách
+/// cho hiện), khách thấy nhân viên đã hiện với mình. Không có mục = không hiện gì.
+class ConnectPresence {
+  const ConnectPresence({required this.conversationId, required this.participantType, required this.participantId, required this.online, this.lastSeenAt});
+  final String conversationId;
+
+  /// `customer` (nhân viên xem) hoặc `staff` (khách xem).
+  final String participantType;
+  final String participantId;
+  final bool online;
+
+  /// Lần cuối còn kết nối; null khi đang trực tuyến hoặc chưa biết.
+  final DateTime? lastSeenAt;
+}
+
 class ConnectLocation {
   const ConnectLocation({required this.lat, required this.lng, this.label, this.accuracy, this.liveMinutes, this.meta});
   final double lat;
@@ -1104,6 +1119,7 @@ class ConnectChatCapabilities {
   const ConnectChatCapabilities({
     this.reminders = true,
     this.reminderAll = false,
+    this.presenceSignals = false,
     this.stickers = true,
     this.location = true,
     this.groupManage = true,
@@ -1124,6 +1140,9 @@ class ConnectChatCapabilities {
 
   /// Nhắc hẹn "Cả cuộc" (`audience: ALL`): chỉ nhân viên; khách chỉ "Nhắc tôi".
   final bool reminderAll;
+
+  /// Có tín hiệu đẩy `connect.presence.changed` (chỉ nhân viên); khách hỏi lại định kỳ.
+  final bool presenceSignals;
   final bool stickers;
   final bool location;
 

@@ -32,14 +32,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Dòng phụ ở đầu khung chat khách phía nhân viên (như web): nhóm "Nhóm khách · 5 thành viên" / "Nhóm khách · Đã giải tán"; 1-1 theo
-/// trạng thái khách: "Chưa mở link mời", "Đã khoá", "Chưa xác minh SĐT", còn lại "Khách hàng".
-String connectStaffThreadSubtitle(ConnectConversation c, ConnectCustomerInfo? customer) {
+/// trạng thái khách: "Chưa mở link mời", "Đã khoá", "Chưa xác minh SĐT", còn lại "Khách hàng". [presence] ("Đang trực tuyến" / "Hoạt động … trước",
+/// khi khách cho hiện) thay "Khách hàng" / "Chưa xác minh SĐT" như web; khách bị khoá / chưa vào vẫn hiện trạng thái đó.
+String connectStaffThreadSubtitle(ConnectConversation c, ConnectCustomerInfo? customer, {String? presence}) {
   if (c.isGroup) {
     return c.isDissolved ? 'connect.chat.staff_sub.group_dissolved'.tr() : 'connect.chat.staff_sub.group'.tr(args: {'n': c.participants.length});
   }
+  if (customer != null && customer.pending) return 'connect.chat.staff_sub.pending'.tr();
+  if (customer != null && customer.blocked) return 'connect.chat.staff_sub.blocked'.tr();
+  if (presence != null) return presence;
   if (customer == null) return 'connect.chat.staff_sub.customer'.tr();
-  if (customer.pending) return 'connect.chat.staff_sub.pending'.tr();
-  if (customer.blocked) return 'connect.chat.staff_sub.blocked'.tr();
   if (!customer.verified) return 'connect.chat.staff_sub.unverified'.tr();
   return 'connect.chat.staff_sub.customer'.tr();
 }
@@ -114,7 +116,7 @@ Future<void> openConnectStaffThread(
     // "Tin nhắn đã lưu" của hội thoại khác: mở hội thoại đó tại đúng tin.
     onOpenMessage: (ctx, conversationId, messageId) =>
         openConnectStaffThreadById(ctx, conversationId, inbox: repo, chat: chatRepo, onChanged: onChanged, initialMessageId: messageId),
-    subtitleOf: (conv) => connectStaffThreadSubtitle(conv, customer),
+    subtitleOf: (conv) => connectStaffThreadSubtitle(conv, customer, presence: backend.presenceText),
     // Nhóm khách: bấm ảnh/tên người gửi để nhắn riêng (web `openMemberDirect`).
     onOpenMemberDirect: (ctx, p) => _openMemberDirect(ctx, p, directory: services.directory, openConversation: open, onChanged: onChanged, openStaffDirect: openStaffDirect),
     // Thẻ nghiệp vụ ERP + "# để gắn chứng từ"; "Xem chi tiết" mở bảng điều khiển đơn hàng của khách (màn 28).

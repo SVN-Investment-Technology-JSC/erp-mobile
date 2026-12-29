@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_inbox_access.dart';
+import '../../data/connect_presence.dart';
 import '../../data/connect_services.dart';
 import '../../../../core/config/app_environment.dart';
 import '../../domain/connect_models.dart';
@@ -202,9 +204,76 @@ class ConnectChatListController extends ChangeNotifier {
       _partners = r.items;
       _syncUnread();
       notifyListeners();
+      _watchPartnerPresence();
     } catch (_) {
       // giữ danh sách cũ
     }
+  }
+
+  // ---- trạng thái trực tuyến ở dòng 1-1 (svn-connect.md 4.3.15): khách của mình (máy chủ áp cài đặt riêng tư của khách) và nhân viên của
+  // doanh nghiệp mình là khách. Trạng thái là phụ: lỗi thì không hiện chấm, danh sách vẫn chạy.
+  ConnectPresenceStore? _staffPresence;
+  VoidCallback? _offStaffPresence;
+  Set<String> _staffPresenceIds = const {};
+  final Map<String, (ConnectPresenceStore, VoidCallback, Set<String>)> _partnerPresence = {};
+
+  void _onPresence() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _watchStaffPresence() {
+    final ids = {for (final i in visibleItems) if (!i.conversation.isGroup) i.conversation.id.toLowerCase()}.take(connectPresenceMaxIds * 2).toSet();
+    if (setEquals(ids, _staffPresenceIds)) return;
+    try {
+      final store = _staffPresence ??= ConnectPresenceStore.of(_chat)..addListener(_onPresence);
+      final off = store.watch(ids);
+      _offStaffPresence?.call();
+      _offStaffPresence = off;
+      _staffPresenceIds = ids;
+    } catch (_) {}
+  }
+
+  void _watchPartnerPresence() {
+    final byTenant = <String, Set<String>>{};
+    for (final p in _partners) {
+      if (!p.conversation.isGroup) (byTenant[p.tenantCode] ??= {}).add(p.conversation.id.toLowerCase());
+    }
+    for (final code in _partnerPresence.keys.toList()) {
+      if (byTenant.containsKey(code)) continue;
+      final (store, off, _) = _partnerPresence.remove(code)!;
+      store.removeListener(_onPresence);
+      off();
+    }
+    byTenant.forEach((code, ids) {
+      final old = _partnerPresence[code];
+      if (old != null && setEquals(old.$3, ids)) return;
+      try {
+        final store = old?.$1 ?? (ConnectPresenceStore.of(partnerChat(code))..addListener(_onPresence));
+        final off = store.watch(ids);
+        old?.$2();
+        _partnerPresence[code] = (store, off, ids);
+      } catch (_) {}
+    });
+  }
+
+  /// Người bên kia của dòng 1-1 đang trực tuyến (chấm xanh ở ảnh).
+  bool onlineOf(ConnectChatListEntry entry) {
+    final c = entry.conversation;
+    if (c.isGroup) return false;
+    final p = entry.partner;
+    if (p != null) return _partnerPresence[p.tenantCode]?.$1.onlineOf(c.id) ?? false;
+    return _staffPresence?.onlineOf(c.id) ?? false;
+  }
+
+  void _stopPresence() {
+    _staffPresence?.removeListener(_onPresence);
+    _offStaffPresence?.call();
+    _offStaffPresence = null;
+    for (final (store, off, _) in _partnerPresence.values) {
+      store.removeListener(_onPresence);
+      off();
+    }
+    _partnerPresence.clear();
   }
 
   void _syncUnread() => unread.value = connectChatListUnread(_items) + connectPartnerListUnread(_partners);
@@ -253,6 +322,7 @@ class ConnectChatListController extends ChangeNotifier {
         _waitingCount = waiting.where((i) => connectCaseStateOf(i) == ConnectCaseState.waiting).length;
       }
       notifyListeners();
+      _watchStaffPresence();
     } catch (_) {
       // giữ danh sách cũ
       if (!_disposed && seq == _seq && _scopeLoading) {
@@ -265,6 +335,7 @@ class ConnectChatListController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopPresence();
     _sub?.cancel();
     _partnerSub?.cancel();
     ConnectInboxAccess.refreshPulse.removeListener(_scheduleReload);
@@ -510,12 +581,31 @@ class ConnectCustomerScopeBar extends StatelessWidget {
 
 /// Dòng hội thoại khách trong tab con "Khách hàng" của danh sách chat: cùng khung với dòng chat nội bộ (đã nằm riêng một tab nên không cần nhãn "Khách").
 class ConnectChatListRow extends StatelessWidget {
-  const ConnectChatListRow({super.key, required this.item, required this.selfId, required this.onTap, this.onLongPress, this.timeText, this.repository, this.showCase = false, this.preview});
+  const ConnectChatListRow({
+    super.key,
+    required this.item,
+    required this.selfId,
+    required this.onTap,
+    this.onLongPress,
+    this.timeText,
+    this.repository,
+    this.showCase = false,
+    this.preview,
+    this.online = false,
+  });
 
   /// Hội thoại mình là khách ở doanh nghiệp khác bằng tài khoản ERP: cùng khung dòng, chỉ tên (không nhãn riêng).
-  factory ConnectChatListRow.partner({Key? key, required ConnectPartnerConversation partner, required VoidCallback onTap, VoidCallback? onLongPress, String? timeText, ConnectChatRepository? repository}) =>
-      ConnectChatListRow(
+  factory ConnectChatListRow.partner({
+    Key? key,
+    required ConnectPartnerConversation partner,
+    required VoidCallback onTap,
+    VoidCallback? onLongPress,
+    String? timeText,
+    ConnectChatRepository? repository,
+    bool online = false,
+  }) => ConnectChatListRow(
         key: key,
+        online: online,
         item: ConnectInboxItem(conversation: partner.conversation.copyWith(title: partner.realTitle), status: ConnectInboxStatus.open),
         selfId: partner.customerId,
         onTap: onTap,
@@ -528,6 +618,9 @@ class ConnectChatListRow extends StatelessWidget {
 
   /// Dòng phụ dựng sẵn; null = theo [connectChatListPreview].
   final String? preview;
+
+  /// Người bên kia (1-1) đang trực tuyến: chấm xanh ở ảnh như dòng chat nội bộ.
+  final bool online;
 
   /// Hiện nhãn Chờ nhận / Đã xong cạnh tên (bộ lọc "Tất cả").
   final bool showCase;
@@ -561,7 +654,10 @@ class ConnectChatListRow extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        leading: ConnectConversationAvatar(name: title, conversationId: c.id, group: c.isGroup, avatarVersion: c.avatarVersion, repository: repository, size: 40),
+        leading: ConnectOnlineDot(
+          online: online && !c.isGroup,
+          child: ConnectConversationAvatar(name: title, conversationId: c.id, group: c.isGroup, avatarVersion: c.avatarVersion, repository: repository, size: 40),
+        ),
         title: Row(
           children: [
             Flexible(
