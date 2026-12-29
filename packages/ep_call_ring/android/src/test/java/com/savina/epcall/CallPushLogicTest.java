@@ -203,4 +203,24 @@ public class CallPushLogicTest {
     assertEquals("conv1", o.getString("conversationId"));
     assertEquals(NOW + 30_000, o.getLong("expiresAtMs"));
   }
+
+  @Test
+  public void partnerCallOnlyForStoredPartnerTenants() {
+    Map<String, String> d = incomingData();
+    d.put("type", "connect.call.incoming");
+    d.put("tenantCode", "Cty-B");
+    String stored = "{\"cty-b\":\"Công ty B\"}";
+    assertTrue(CallPushLogic.isPartnerCall(d, stored));
+    d.put("type", "connect.call.cancelled");
+    assertTrue(CallPushLogic.isPartnerCall(d, stored));
+    // Doanh nghiệp khác (app khách), cuộc gọi nội bộ, chưa có danh sách, danh sách hỏng: giữ đường đổ chuông cũ.
+    d.put("type", "connect.call.incoming");
+    d.put("tenantCode", "cty-c");
+    assertFalse(CallPushLogic.isPartnerCall(d, stored));
+    assertFalse(CallPushLogic.isPartnerCall(incomingData(), stored));
+    d.put("tenantCode", "cty-b");
+    assertFalse(CallPushLogic.isPartnerCall(d, null));
+    assertFalse(CallPushLogic.isPartnerCall(d, "không phải json"));
+    assertEquals("flutter.connect_partner_call_tenants_v1", CallPushLogic.PARTNER_TENANTS_KEY);
+  }
 }

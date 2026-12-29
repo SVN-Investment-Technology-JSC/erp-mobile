@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/config/app_environment.dart';
 import '../domain/connect_partner.dart';
+import '../../call/domain/partner_call_notice.dart';
 import 'connect_services.dart';
 
 /// Push của các doanh nghiệp mình là khách bằng tài khoản ERP (docs/connect-tai-khoan-erp.md mục 3.3): thiết bị đăng ký FCM với TỪNG doanh nghiệp
@@ -49,13 +50,23 @@ class ConnectPartnerPush {
       debugPrint('[ConnectPartnerPush] tenants failed: $e');
       return;
     }
+    // Doanh nghiệp mình là khách: cuộc gọi phía khách của họ chỉ báo thông báo thường, không bật màn nghe máy (isolate nền / native đọc lại).
+    await rememberCallTenants({for (final x in tenants) x.tenantCode: x.tenantName});
     for (final tenant in tenants) {
       await _register(tenant.tenantCode, t);
     }
   }
 
+  /// Ghi danh sách doanh nghiệp cho đường cuộc gọi khi app ở nền / đã tắt ([PartnerCallTenantsStore]); thay được khi thử nghiệm.
+  @visibleForTesting
+  static Future<void> Function(Map<String, String> tenants) rememberCallTenants = PartnerCallTenantsStore.remember;
+
+  @visibleForTesting
+  static Future<void> Function() clearCallTenants = PartnerCallTenantsStore.clear;
+
   /// Vừa vào doanh nghiệp [tenantCode]: đăng ký ngay token đã biết (chưa có token, vd. chưa cho phép thông báo, thì thôi).
-  Future<void> registerTenant(String tenantCode) async {
+  Future<void> registerTenant(String tenantCode, {String tenantName = ''}) async {
+    await rememberCallTenants({tenantCode.toLowerCase(): tenantName});
     final t = _token;
     if (t == null || t.isEmpty) return;
     await _register(tenantCode.toLowerCase(), t);
@@ -72,6 +83,7 @@ class ConnectPartnerPush {
 
   /// Đăng xuất ERP: gỡ thiết bị ở mọi doanh nghiệp đã đăng ký (lỗi mạng bỏ qua).
   Future<void> unregisterAll() async {
+    await clearCallTenants();
     final t = _token;
     final codes = Set.of(_registered);
     _registered.clear();

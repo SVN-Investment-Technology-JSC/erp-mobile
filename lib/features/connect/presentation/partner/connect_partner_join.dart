@@ -358,7 +358,7 @@ class _ConnectPartnerJoinDialogState extends State<ConnectPartnerJoinDialog> {
 /// Trả `true` khi đã mở hội thoại.
 /// [awaitThread]: chờ khung chat đóng mới trả (người gọi dọn việc sau khi đóng khung).
 Future<bool> connectPartnerAfterJoin(BuildContext context, ConnectPartnerJoinResult r, {ConnectPartnerRepository? repository, VoidCallback? onChanged, bool awaitThread = false}) async {
-  unawaited(ConnectPartnerPush.instance.registerTenant(r.tenantCode));
+  unawaited(ConnectPartnerPush.instance.registerTenant(r.tenantCode, tenantName: r.tenantName));
   ConnectInboxAccess.requestRefresh();
   final auth = AuthProvider.instance;
   if (auth != null) ConnectUnreadWatcher.rebind(auth);

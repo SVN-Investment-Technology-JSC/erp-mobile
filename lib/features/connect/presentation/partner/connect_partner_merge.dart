@@ -131,7 +131,7 @@ class _ConnectPartnerMergeScreenState extends State<ConnectPartnerMergeScreen> {
       final partner = widget.partner ?? (ConnectServices.instance..ensureReady()).partner;
       unawaited(partner.tenants(force: true).then((_) {}, onError: (Object _) {}));
       for (final c in r.companies) {
-        if (!c.ownCompany) unawaited(ConnectPartnerPush.instance.registerTenant(c.tenantCode));
+        if (!c.ownCompany) unawaited(ConnectPartnerPush.instance.registerTenant(c.tenantCode, tenantName: c.tenantName));
       }
       if (partner is ApiConnectPartnerRepository) partner.refreshRooms();
       widget.onMerged?.call();

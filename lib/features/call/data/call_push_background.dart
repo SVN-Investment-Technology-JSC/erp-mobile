@@ -12,7 +12,9 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
 import '../domain/call_push_logic.dart';
+import '../domain/partner_call_notice.dart';
 import '../presentation/call_notifications.dart';
+import '../presentation/partner_call_notifications.dart';
 import '../presentation/call_voip_ios.dart';
 import 'call_api_client.dart';
 import 'call_push_store.dart';
@@ -38,6 +40,13 @@ Future<bool> handleCallPushInBackground(RemoteMessage message) async {
   try {
     DartPluginRegistrant.ensureInitialized();
     final plugin = await _initializedPlugin();
+    // Cuộc gọi phía khách của doanh nghiệp mình là khách bằng tài khoản ERP: KHÔNG bật màn nghe máy (bấm Nghe không vào được), chỉ thông báo
+    // thường mở hội thoại cầu nối. Tầng native (EpCallPushHandler) cũng đã nhường gói này cho Dart.
+    final partnerTenants = await PartnerCallTenantsStore.read(reload: true);
+    if (await handlePartnerCallPush(data, tenants: partnerTenants, presenter: PartnerCallNotifications(plugin))) {
+      debugPrint('[CallPush] background partner ${data['type']} ${data['callId']} -> plain notice');
+      return true;
+    }
     final coordinator = CallPushCoordinator(
       store: SharedPrefsCallPushStore.instance,
       presenter: CallNotificationPresenter(CallNotifications(plugin)),

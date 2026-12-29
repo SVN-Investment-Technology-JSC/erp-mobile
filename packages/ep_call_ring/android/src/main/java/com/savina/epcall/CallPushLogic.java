@@ -161,6 +161,28 @@ public final class CallPushLogic {
     return incoming;
   }
 
+  /**
+   * Khoá FlutterSharedPreferences do Dart ghi ({@code connect_partner_call_tenants_v1} của {@code partner_call_notice.dart}): JSON
+   * {@code {"<mã-dn>": "<tên>"}} các doanh nghiệp mình là KHÁCH bằng tài khoản ERP (cầu nối {@code partner/<mã-dn>}).
+   */
+  public static final String PARTNER_TENANTS_KEY = "flutter.connect_partner_call_tenants_v1";
+
+  /**
+   * Gói {@code connect.call.*} của doanh nghiệp mình là khách bằng tài khoản ERP: app nhân viên chưa nghe được cuộc gọi phía khách (bấm Nghe không
+   * vào được) nên native KHÔNG đổ chuông / bật toàn màn hình; nhường cho Dart hiện thông báo thường mở hội thoại cầu nối.
+   */
+  public static boolean isPartnerCall(Map<String, String> data, String partnerTenantsJson) {
+    String type = typeOf(data);
+    if (!TYPE_CONNECT_INCOMING.equals(type) && !TYPE_CONNECT_CANCELLED.equals(type)) return false;
+    String code = text(data, "tenantCode").toLowerCase(Locale.ROOT);
+    if (code.isEmpty() || partnerTenantsJson == null || partnerTenantsJson.trim().isEmpty()) return false;
+    try {
+      return new JSONObject(partnerTenantsJson).has(code);
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
   /** {@code callId} của gói {@code call.cancelled}; {@code null} nếu không phải gói huỷ hợp lệ. */
   public static String parseCancelCallId(Map<String, String> data) {
     if (!isCancelledType(typeOf(data))) return null;

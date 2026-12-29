@@ -37,9 +37,11 @@ import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
 import '../domain/call_push_logic.dart';
+import '../domain/partner_call_notice.dart';
 import 'call_native.dart';
 import 'widgets/call_push_guide.dart';
 import 'call_notifications.dart';
+import 'partner_call_notifications.dart';
 import 'call_headset_watcher.dart';
 import 'call_ringer.dart';
 import 'call_voip_ios.dart';
@@ -1117,8 +1119,14 @@ class CallService with WidgetsBindingObserver {
   Future<void> _onForegroundPush(Map<String, dynamic> data, DateTime? sentAt) async {
     final c = controller.value;
     if (c == null) return;
-    // Chuông phía khách của doanh nghiệp khác (tài khoản ERP làm khách) tới phiên nhân viên: không đổ chuông như cuộc gọi nội bộ.
-    if (isPartnerConnectCallPush(data, customerSession: isCustomer)) return;
+    // Chuông phía khách của doanh nghiệp khác (tài khoản ERP làm khách) tới phiên nhân viên: không đổ chuông như cuộc gọi nội bộ, chỉ thông báo
+    // thường mở hội thoại cầu nối. iOS đã có banner của chính gói push (chữ của máy chủ) nên không hiện thêm.
+    if (isPartnerConnectCallPush(data, customerSession: isCustomer)) {
+      if (Platform.isAndroid) {
+        await handlePartnerCallPush(data, tenants: await PartnerCallTenantsStore.read(), presenter: PartnerCallNotifications(), assumePartner: true);
+      }
+      return;
+    }
     switch (classifyCallPush(data)) {
       case CallPushKind.incoming:
         final push = CallPushIncoming.tryParse(data, sentAt: sentAt);

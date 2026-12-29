@@ -23,16 +23,20 @@ public final class EpCallPushHandler {
   private EpCallPushHandler() {}
 
   /** Kết quả cho bên gọi (và log). */
-  public enum Outcome { NOT_CALL_PUSH, FOREGROUND_LEFT_TO_FLUTTER, RANG, IGNORED, DISMISSED, CANCEL_RECORDED, FAILED }
+  public enum Outcome { NOT_CALL_PUSH, FOREGROUND_LEFT_TO_FLUTTER, PARTNER_LEFT_TO_FLUTTER, RANG, IGNORED, DISMISSED, CANCEL_RECORDED, FAILED }
 
   /**
-   * @return {@code NOT_CALL_PUSH} nếu không phải gói cuộc gọi (để Flutter/Firebase xử lý như cũ);
+   * @return {@code NOT_CALL_PUSH} nếu không phải gói cuộc gọi (để Flutter/Firebase xử lý như cũ); {@code PARTNER_LEFT_TO_FLUTTER} nếu là cuộc
+   *     gọi phía khách của doanh nghiệp mình là khách bằng tài khoản ERP (Dart hiện thông báo thường, không chuông);
    *     {@code FOREGROUND_LEFT_TO_FLUTTER} nếu app đang mở trên màn hình (màn cuộc gọi trong app lo, đã có chuông/rung của app).
    */
   public static Outcome handle(Context context, Map<String, String> data, long sentAtMs) {
     if (!CallPushLogic.isCallPush(data)) return Outcome.NOT_CALL_PUSH;
     Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
     try {
+      // Cuộc gọi phía khách ở doanh nghiệp mình là khách bằng tài khoản ERP: không đổ chuông, Dart hiện thông báo thường.
+      SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+      if (CallPushLogic.isPartnerCall(data, prefs.getString(CallPushLogic.PARTNER_TENANTS_KEY, null))) return Outcome.PARTNER_LEFT_TO_FLUTTER;
       if (isApplicationForeground(app)) return Outcome.FOREGROUND_LEFT_TO_FLUTTER;
       long now = System.currentTimeMillis();
       if (CallPushLogic.isCancelledType(CallPushLogic.typeOf(data))) return cancel(app, data, now);

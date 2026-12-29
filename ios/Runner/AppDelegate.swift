@@ -602,8 +602,10 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     let appActive = UIApplication.shared.applicationState == .active
     let expired = callId.isEmpty || expiresAtMs <= nowMs || wasEnded(callId)
     let busy = busyCallId != nil && busyCallId != callId
+    let partner = Self.isPartnerConnectCall(data)
     let stale = expired
       || busy
+      || partner
       || calls.values.contains(where: { $0.callId == callId })
       || appActive
 
@@ -616,7 +618,7 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         self?.staleProvider.reportCall(with: staleId, endedAt: nil, reason: .remoteEnded)
       }
       // App đang mở: màn trong app đổ chuông — báo Dart nhặt cuộc này NGAY (socket có thể đang đứt, không có `call.incoming`).
-      if appActive && !expired && !busy {
+      if appActive && !expired && !busy && !partner {
         let payload: [String: Any] = ["callId": callId, "callKit": false]
         channel?.invokeMethod("onIncomingPush", arguments: payload)
       }
@@ -879,6 +881,22 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     guard let ended = UserDefaults.standard.dictionary(forKey: Self.endedKey) as? [String: Double],
           let at = ended[callId] else { return false }
     return Date().timeIntervalSince1970 * 1000 - at < 600_000
+  }
+
+  /// Cuộc gọi phía khách (`connect.call.incoming`) của doanh nghiệp mình là KHÁCH bằng tài khoản ERP (cầu nối `partner/<mã-dn>`; Dart ghi danh
+  /// sách `connect_partner_call_tenants_v1` vào UserDefaults với tiền tố `flutter.`): app nhân viên chưa nghe được cuộc gọi này. Máy chủ không gửi
+  /// VoIP cho thiết bị đăng ký qua cầu nối (không có token VoIP); nếu vẫn tới (đăng ký khách cũ cùng máy) thì PushKit buộc báo CallKit, nên báo rồi
+  /// kết thúc ngay như cuộc "cũ", không để màn nghe máy chờ bấm Nghe vô ích.
+  private static func isPartnerConnectCall(_ data: [AnyHashable: Any]) -> Bool {
+    guard (data["type"] as? String) == "connect.call.incoming" else { return false }
+    let code = ((data["tenantCode"] as? String) ?? "").lowercased()
+    guard !code.isEmpty,
+      let raw = UserDefaults.standard.string(forKey: "flutter.connect_partner_call_tenants_v1"),
+      let json = raw.data(using: .utf8),
+      let object = try? JSONSerialization.jsonObject(with: json, options: []),
+      let tenants = object as? [String: Any]
+    else { return false }
+    return tenants[code] != nil
   }
 
   private static func parseIsoMs(_ value: String?) -> Int64? {
