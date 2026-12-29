@@ -48,6 +48,9 @@ class ScriptRoom implements CallRoom {
 
   /// Người khác đang có trong phòng (đổi trong test rồi gọi `handlers.onChange()`).
   List<CallParticipantView> remotes = const [];
+
+  /// Micro của mình đã phát lên phòng (LocalTrackPublished).
+  bool localMicPublished = false;
   final speakerCalls = <bool>[];
   final micCalls = <bool>[];
 
@@ -102,7 +105,7 @@ class ScriptRoom implements CallRoom {
 
   @override
   List<CallParticipantView> participants() => [
-        CallParticipantView(identity: me, name: 'Tôi', isLocal: true, micOn: mic, mediaConnected: connected),
+        CallParticipantView(identity: me, name: 'Tôi', isLocal: true, micOn: mic, mediaConnected: connected, micPublished: localMicPublished),
         ...remotes,
       ];
 

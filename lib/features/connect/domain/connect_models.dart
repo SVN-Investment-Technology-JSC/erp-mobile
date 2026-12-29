@@ -9,6 +9,9 @@
 /// - [CustomerSession] = thẻ THEO DOANH NGHIỆP (workspace): dùng cho mọi API chat của doanh nghiệp đó.
 library;
 
+import '../../chat/data/models/chat_location.dart' show ChatLocation;
+import 'connect_staff_signal.dart';
+
 // ---------------------------------------------------------------- Đăng nhập khách
 
 /// Kênh xác minh số điện thoại: chỉ Zalo (OA chung của SVN). KHÔNG có kênh email.
@@ -394,12 +397,33 @@ class ConnectReplyRef {
   final int? attachmentCount;
 }
 
+/// Trạng thái trực tuyến của người bên kia trong hội thoại 1-1 (`ConnectPresenceItem`, svn-connect.md 4.3.15): nhân viên thấy khách (chỉ khi khách
+/// cho hiện), khách thấy nhân viên đã hiện với mình. Không có mục = không hiện gì.
+class ConnectPresence {
+  const ConnectPresence({required this.conversationId, required this.participantType, required this.participantId, required this.online, this.lastSeenAt});
+  final String conversationId;
+
+  /// `customer` (nhân viên xem) hoặc `staff` (khách xem).
+  final String participantType;
+  final String participantId;
+  final bool online;
+
+  /// Lần cuối còn kết nối; null khi đang trực tuyến hoặc chưa biết.
+  final DateTime? lastSeenAt;
+}
+
 class ConnectLocation {
-  const ConnectLocation({required this.lat, required this.lng, this.label, this.accuracy});
+  const ConnectLocation({required this.lat, required this.lng, this.label, this.accuracy, this.liveMinutes, this.meta});
   final double lat;
   final double lng;
   final String? label;
   final double? accuracy;
+
+  /// Gửi: chia sẻ TRỰC TIẾP trong 15 / 60 / 480 phút (null = vị trí tĩnh).
+  final int? liveMinutes;
+
+  /// Nhận: khối vị trí đủ của máy chủ (`ChatLocationMeta`: bắt đầu, cập nhật, hạn, đã dừng, quãng đường); null ở máy chủ cũ.
+  final ChatLocation? meta;
 }
 
 class ConnectMessage {
@@ -478,6 +502,7 @@ class ConnectMessage {
     bool? isDeleted,
     List<ConnectAttachment>? attachments,
     bool? saved,
+    ConnectLocation? location,
   }) => ConnectMessage(
     id: id,
     conversationId: conversationId,
@@ -492,7 +517,7 @@ class ConnectMessage {
     mentions: mentions,
     reactions: reactions ?? this.reactions,
     sticker: sticker,
-    location: location,
+    location: location ?? this.location,
     isEdited: isEdited ?? this.isEdited,
     isDeleted: isDeleted ?? this.isDeleted,
     call: call,
@@ -609,6 +634,7 @@ class ConnectConversation {
     this.lastMessageAt,
     this.createdAt,
     this.unreadCount = 0,
+    this.unreadMentionCount = 0,
     this.canLeave = false,
     this.pinned = false,
     this.muted = false,
@@ -633,6 +659,9 @@ class ConnectConversation {
   /// Lúc tạo hội thoại (lúc nhân viên mời khách). Dùng làm mốc xếp "mới nhất" khi chưa có tin, vd khách chưa mở link mời.
   final DateTime? createdAt;
   final int unreadCount;
+
+  /// Số tin chưa đọc NHẮC mình (đích danh hoặc `@all`, máy chủ `unreadMentionCount`): cuộc đang tắt thông báo chỉ tính số này vào chấm đỏ.
+  final int unreadMentionCount;
 
   /// Nhóm: khách được rời nhóm.
   final bool canLeave;
@@ -675,6 +704,7 @@ class ConnectConversation {
     String? title,
     List<ConnectParticipant>? participants,
     int? unreadCount,
+    int? unreadMentionCount,
     ConnectMessage? lastMessage,
     DateTime? lastMessageAt,
     bool? pinned,
@@ -699,6 +729,7 @@ class ConnectConversation {
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
     createdAt: createdAt,
     unreadCount: unreadCount ?? this.unreadCount,
+    unreadMentionCount: unreadMentionCount ?? this.unreadMentionCount,
     canLeave: canLeave,
     pinned: pinned ?? this.pinned,
     muted: muted ?? this.muted,
@@ -844,19 +875,10 @@ class ConnectGroupInfo {
   );
 }
 
-class ConnectReminder {
-  const ConnectReminder({required this.id, required this.conversationId, required this.title, required this.remindAt, this.messageId});
-  final String id;
-  final String conversationId;
-  final String title;
-  final DateTime remindAt;
-  final String? messageId;
-}
-
 enum ConnectEventKind { message, read, typing, conversation }
 
 class ConnectEvent {
-  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode, this.actorType, this.actorName});
+  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode, this.actorType, this.actorName, this.staffSignal});
   final ConnectEventKind kind;
   final String conversationId;
   final String? messageId;
@@ -873,6 +895,9 @@ class ConnectEvent {
 
   /// Doanh nghiệp phát sinh sự kiện (lọc theo doanh nghiệp đang mở, không lẫn).
   final String? tenantCode;
+
+  /// Tín hiệu gốc `connect.staff.changed` (nhân viên): đủ để sửa dòng danh sách tại chỗ ([applyConnectStaffSignal]).
+  final ConnectStaffSignal? staffSignal;
 }
 
 class ConnectNotification {
@@ -1103,6 +1128,8 @@ class ConnectOrgInvite {
 class ConnectChatCapabilities {
   const ConnectChatCapabilities({
     this.reminders = true,
+    this.reminderAll = false,
+    this.presenceSignals = false,
     this.stickers = true,
     this.location = true,
     this.groupManage = true,
@@ -1120,6 +1147,12 @@ class ConnectChatCapabilities {
   /// Đổi / gỡ ảnh đại diện nhóm.
   final bool groupAvatar;
   final bool reminders;
+
+  /// Nhắc hẹn "Cả cuộc" (`audience: ALL`): chỉ nhân viên; khách chỉ "Nhắc tôi".
+  final bool reminderAll;
+
+  /// Có tín hiệu đẩy `connect.presence.changed` (chỉ nhân viên); khách hỏi lại định kỳ.
+  final bool presenceSignals;
   final bool stickers;
   final bool location;
 

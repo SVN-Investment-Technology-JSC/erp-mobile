@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../../chat/presentation/widgets/components/chat_emoji_picker.dart';
+import '../../../chat/presentation/widgets/components/chat_thread_status_widgets.dart' show ChatJumpLatestButton;
 import '../../domain/call_controller.dart';
 import '../../domain/call_files.dart';
 import '../../domain/call_models.dart';
@@ -43,7 +44,16 @@ class _CallChatPanelState extends State<CallChatPanel> {
   final ScrollController _scroll = ScrollController();
   final FocusNode _focus = FocusNode();
   bool _emojiOpen = false;
-  int _lastCount = 0;
+
+  /// Tin cuối đã thấy (so theo MÃ tin: khi chat chạm trần lưu giữ, số tin đứng yên mà tin mới vẫn tới).
+  String? _lastId;
+
+  /// Đang ở cuối danh sách (cách cuối < 80 px).
+  bool _atBottom = true;
+
+  /// Có tin mới tới lúc đang cuộn lên đọc tin cũ: hiện nút "Tin mới" thay vì kéo người đọc xuống.
+  bool _unseen = false;
+  double? _lastMaxExtent;
 
   CallController get c => widget.controller;
 
@@ -51,14 +61,38 @@ class _CallChatPanelState extends State<CallChatPanel> {
   void initState() {
     super.initState();
     c.addListener(_onChange);
-    _lastCount = c.chat.length;
+    _lastId = c.chat.isEmpty ? null : c.chat.last.id;
+    _scroll.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final p = _scroll.position;
+    final bottom = p.maxScrollExtent - p.pixels < 80;
+    if (bottom != _atBottom || (bottom && _unseen)) {
+      setState(() {
+        _atBottom = bottom;
+        if (bottom) _unseen = false;
+      });
+    }
+  }
+
+  /// Khung tin thấp lại (bàn phím, bảng biểu tượng, ô soạn nhiều dòng) hoặc cuối dải cao lên khi đang ở cuối: bám theo cuối.
+  bool _onMetrics(ScrollMetricsNotification n) {
+    if (n.depth != 0) return false;
+    final max = n.metrics.maxScrollExtent;
+    final prev = _lastMaxExtent;
+    _lastMaxExtent = max;
+    if (prev != null && max > prev + 0.5 && _atBottom) WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
+    return false;
   }
 
   @override
   void dispose() {
     c.removeListener(_onChange);
     _text.dispose();
+    _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _focus.dispose();
     super.dispose();
@@ -72,15 +106,30 @@ class _CallChatPanelState extends State<CallChatPanel> {
       return;
     }
     c.setChatOpen(true);
-    setState(() {});
-    if (c.chat.length != _lastCount) {
-      _lastCount = c.chat.length;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
-    }
+    final last = c.chat.isEmpty ? null : c.chat.last;
+    final fresh = last != null && last.id != _lastId;
+    _lastId = last?.id;
+    setState(() {
+      // Tin mới của người khác lúc đang đọc tin cũ: không kéo xuống, hiện "Tin mới".
+      if (fresh && !_atBottom && last.from.toLowerCase() != c.me.toLowerCase()) _unseen = true;
+    });
+    if (fresh && (_atBottom || last.from.toLowerCase() == c.me.toLowerCase())) WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
   }
 
-  void _toBottom() {
-    if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  /// Xuống cuối thật (danh sách dựng dần: đích ước lượng có thể hụt, bám thêm vài nhịp).
+  Future<void> _toBottom() async {
+    for (var i = 0; i < 4 && mounted && _scroll.hasClients; i++) {
+      final p = _scroll.position;
+      if (p.maxScrollExtent - p.pixels <= 0.5) break;
+      _scroll.jumpTo(p.maxScrollExtent);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (mounted && (_unseen || !_atBottom)) {
+      setState(() {
+        _unseen = false;
+        _atBottom = true;
+      });
+    }
   }
 
   Future<void> _send() async {
@@ -163,11 +212,24 @@ class _CallChatPanelState extends State<CallChatPanel> {
                 ? const Center(
                     child: Text('Chưa có tin nào trong cuộc gọi này.', style: TextStyle(color: WebPalette.neutral400)),
                   )
-                : ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) => _bubble(messages[index], index == 0 ? null : messages[index - 1]),
+                : Stack(
+                    children: [
+                      NotificationListener<ScrollMetricsNotification>(
+                        onNotification: _onMetrics,
+                        child: ListView.builder(
+                          controller: _scroll,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          itemCount: messages.length,
+                          itemBuilder: (context, index) => _bubble(messages[index], index == 0 ? null : messages[index - 1]),
+                        ),
+                      ),
+                      if (!_atBottom)
+                        Positioned(
+                          right: 12,
+                          bottom: 10,
+                          child: ChatJumpLatestButton(hasNew: _unseen, onTap: () => unawaited(_toBottom())),
+                        ),
+                    ],
                   ),
           ),
           const Divider(height: 1),

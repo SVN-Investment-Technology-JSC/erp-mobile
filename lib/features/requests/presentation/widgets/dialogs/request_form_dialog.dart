@@ -15,6 +15,8 @@ import '../../../../../core/utils/error_handler.dart';
 import 'proxy_request_dialog.dart';
 import '../../../../hrm/absence/presentation/absence_request_sheet.dart';
 import '../../../domain/request_group_logic.dart';
+import '../../../domain/leave_fund_preview.dart';
+import '../components/leave_fund_summary.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -196,6 +198,13 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
   bool isSavingDraft = false;
   String? modalErrorMessage;
 
+  // Quỹ phép năm / nghỉ bù của người được lập đơn (mình hoặc người được tạo hộ): nạp khi chọn lý do nghỉ, theo năm / ngày nghỉ.
+  String selfEmployeeId = attendanceContext?.employeeId ?? '';
+  bool didLoadSelfEmployee = selfEmployeeId.isNotEmpty;
+  final fundBalances = <String, List<Map<String, dynamic>>>{}; // '$empId|$year'
+  final fundCompOff = <String, Map<String, dynamic>?>{}; // '$empId|$yyyy-mm-dd'
+  final fundRequested = <String>{};
+
   return showAppModalBottomSheet<AttendanceCorrection>(
     context: context,
     isScrollControlled: true,
@@ -305,6 +314,72 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
             final corMatch = correctionReasons.where((r) => draftItem.reason.contains(r.name) || (r.code.isNotEmpty && draftItem.reason.contains(r.code))).firstOrNull;
             if (corMatch != null) selectedCorrectionReason = corMatch;
           }
+
+          // Quỹ nghỉ của lý do đang chọn: hiện ngay trên form, cùng chốt chặn máy chủ khi gửi đơn (leave_fund_preview.dart).
+          final fundPreviews = <LeaveFundPreview>[];
+          var fundLoading = false;
+          var fundLoadingLabel = 'Quỹ phép năm';
+          if (selectedCategoryKey == 'leave' && formModeTab == 0) {
+            if (!didLoadSelfEmployee && activeProxy == null) {
+              didLoadSelfEmployee = true;
+              service.getAttendanceContext().then((c) {
+                selfEmployeeId = c?.employeeId ?? '';
+                if (selfEmployeeId.isNotEmpty && modalContext.mounted) setModalState(() {});
+              }).catchError((_) {});
+            }
+            final empId = activeProxy?.employeeId ?? selfEmployeeId;
+            final leaveType = availableLeaveTypes.where((t) => t.id == selectedLeaveReason?.id).firstOrNull;
+            if (empId.isNotEmpty && leaveType != null) {
+              final first = leaveIntervals.first.fromDate;
+              final dateKey =
+                  '${first.year}-${first.month.toString().padLeft(2, '0')}-${first.day.toString().padLeft(2, '0')}';
+              if (deductsAnnualFund(leaveType)) {
+                final byYear = leaveDaysByYear(leaveIntervals.map((iv) => (from: iv.fromDate, days: iv.days)));
+                final years = byYear.isEmpty ? <int>[first.year] : (byYear.keys.toList()..sort());
+                for (final year in years) {
+                  final key = '$empId|$year';
+                  if (fundRequested.add(key)) {
+                    service.getEmployeeLeaveBalances(empId, year: year).then((rows) {
+                      fundBalances[key] = rows;
+                      if (modalContext.mounted) setModalState(() {});
+                    });
+                  }
+                  final rows = fundBalances[key];
+                  if (rows == null) {
+                    fundLoading = true;
+                    continue;
+                  }
+                  final row = leaveBalanceRowOf(rows, leaveType.id);
+                  if (row == null) continue; // không có số quỹ: không đoán, máy chủ vẫn kiểm khi gửi
+                  fundPreviews.add(annualFundPreview(
+                    year: year,
+                    balanceRow: row,
+                    requested: byYear[year] ?? 0,
+                    negativeLimit: leaveType.isAnnual ? 0 : (leaveType.negativeLimit ?? 0),
+                  ));
+                }
+              } else {
+                final key = '$empId|$dateKey';
+                if (fundRequested.add('c:$key')) {
+                  service.getCompOffAvailability(empId, date: dateKey).then((a) {
+                    fundCompOff[key] = a;
+                    if (modalContext.mounted) setModalState(() {});
+                  });
+                }
+                if (!fundCompOff.containsKey(key)) {
+                  fundLoading = leaveType.isCompOff;
+                  fundLoadingLabel = 'Quỹ nghỉ bù';
+                } else if (isManagedCompOffType(fundCompOff[key], leaveType.id)) {
+                  final p = compOffFundPreview(
+                    availability: fundCompOff[key]!,
+                    rangeDays: [for (final iv in leaveIntervals) iv.days],
+                  );
+                  if (p != null) fundPreviews.add(p);
+                }
+              }
+            }
+          }
+          final fundProblem = fundPreviews.where((p) => p.blocked).firstOrNull?.problem;
 
           // Bàn phím mở: thu chiều cao theo `viewInsets` để nút Gửi duyệt đơn luôn nhìn thấy (phần thân tự cuộn).
           final mq = MediaQuery.of(modalContext);
@@ -674,6 +749,11 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                             descController: descController,
                             intervals: leaveIntervals,
                             onClearError: () => setModalState(() => modalErrorMessage = null),
+                            fundSummary: LeaveFundSummary(
+                              previews: fundPreviews,
+                              loading: fundLoading,
+                              loadingLabel: fundLoadingLabel,
+                            ),
                           ),
                         ] else if (selectedCategoryKey == 'ot') ...[
                           _buildOvertimeForm(
@@ -827,8 +907,11 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                     color: Colors.white,
                     border: Border(top: BorderSide(color: WebPalette.neutral200)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  // Chữ to / màn hẹp: hai nút xuống dòng thay vì tràn.
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 10,
+                    runSpacing: 8,
                     children: [
                       // Nút Hủy
                       OutlinedButton(
@@ -847,7 +930,6 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
 
                       // Nút Gửi duyệt đơn
                       ElevatedButton.icon(
@@ -886,6 +968,10 @@ Future<AttendanceCorrection?> showCorrectionFormDialog({
                                   }
                                 }
 
+                                if (selectedCategoryKey == 'leave' && fundProblem != null) {
+                                  setModalState(() => modalErrorMessage = fundProblem);
+                                  return;
+                                }
                                 if (selectedCategoryKey == 'leave') {
                                   final reqDesc = selectedLeaveReason?.requiresDescription ?? false;
                                   if (reqDesc && descController.text.trim().isEmpty) {

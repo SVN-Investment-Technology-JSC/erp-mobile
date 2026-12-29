@@ -45,10 +45,13 @@ class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatTh
     super.isGroup,
     super.onLeftGroup,
     super.onRead,
+    super.onSent,
     super.onDirectInfo,
     super.onOpenMessage,
     super.initialConversation,
     super.erp,
+    super.onOpenMemberDirect,
+    super.subtitleOf,
     this.onOpenConversation,
   }) : _initialParticipants = List.of(participants) {
     ConnectWork.linksVersion.addListener(_reloadLinks);

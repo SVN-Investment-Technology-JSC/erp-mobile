@@ -56,6 +56,41 @@ import livekit_client
         }
       }
     }
+    // Thông báo chat (kênh `ep_notify/native`, phía Dart: `native_notification_bridge.dart`): gỡ thông báo APNs/FCM đã hiện theo
+    // `apns-collapse-id` (= identifier) hoặc `thread-id` khi cuộc đã đọc, và đặt số trên icon app theo số chưa đọc thật.
+    if let registrar = registry.registrar(forPlugin: "EpNotifyNative") {
+      let channel = FlutterMethodChannel(name: "ep_notify/native", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        let args = call.arguments as? [String: Any]
+        if call.method == "removeDelivered" {
+          let keys = Set((args?["keys"] as? [String]) ?? [])
+          if keys.isEmpty {
+            result(nil)
+            return
+          }
+          let center = UNUserNotificationCenter.current()
+          center.getDeliveredNotifications { notifications in
+            let ids = notifications
+              .filter { keys.contains($0.request.identifier) || keys.contains($0.request.content.threadIdentifier) }
+              .map { $0.request.identifier }
+            if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+            DispatchQueue.main.async { result(nil) }
+          }
+        } else if call.method == "setBadge" {
+          let count = max(0, (args?["count"] as? Int) ?? 0)
+          DispatchQueue.main.async {
+            if #available(iOS 16.0, *) {
+              UNUserNotificationCenter.current().setBadgeCount(count) { _ in }
+            } else {
+              UIApplication.shared.applicationIconBadgeNumber = count
+            }
+            result(nil)
+          }
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
     // Cuộc gọi đến qua PushKit/CallKit (kênh `ep_call/voip`, phía Dart: `call_voip_ios.dart`).
     if let registrar = registry.registrar(forPlugin: "EpCallVoip") {
       EpVoipCall.shared.attach(messenger: registrar.messenger())
@@ -602,8 +637,10 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     let appActive = UIApplication.shared.applicationState == .active
     let expired = callId.isEmpty || expiresAtMs <= nowMs || wasEnded(callId)
     let busy = busyCallId != nil && busyCallId != callId
+    let partner = Self.isPartnerConnectCall(data)
     let stale = expired
       || busy
+      || partner
       || calls.values.contains(where: { $0.callId == callId })
       || appActive
 
@@ -616,7 +653,7 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
         self?.staleProvider.reportCall(with: staleId, endedAt: nil, reason: .remoteEnded)
       }
       // App đang mở: màn trong app đổ chuông — báo Dart nhặt cuộc này NGAY (socket có thể đang đứt, không có `call.incoming`).
-      if appActive && !expired && !busy {
+      if appActive && !expired && !busy && !partner {
         let payload: [String: Any] = ["callId": callId, "callKit": false]
         channel?.invokeMethod("onIncomingPush", arguments: payload)
       }
@@ -879,6 +916,22 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
     guard let ended = UserDefaults.standard.dictionary(forKey: Self.endedKey) as? [String: Double],
           let at = ended[callId] else { return false }
     return Date().timeIntervalSince1970 * 1000 - at < 600_000
+  }
+
+  /// Cuộc gọi phía khách (`connect.call.incoming`) của doanh nghiệp mình là KHÁCH bằng tài khoản ERP (cầu nối `partner/<mã-dn>`; Dart ghi danh
+  /// sách `connect_partner_call_tenants_v1` vào UserDefaults với tiền tố `flutter.`): app nhận chuông này qua FCM (bấm thông báo mở màn nghe). Máy chủ không gửi
+  /// VoIP cho thiết bị đăng ký qua cầu nối (không có token VoIP); nếu vẫn tới (đăng ký khách cũ cùng máy) thì PushKit buộc báo CallKit, nên báo rồi
+  /// kết thúc ngay như cuộc "cũ", không để màn nghe máy chờ bấm Nghe vô ích.
+  private static func isPartnerConnectCall(_ data: [AnyHashable: Any]) -> Bool {
+    guard (data["type"] as? String) == "connect.call.incoming" else { return false }
+    let code = ((data["tenantCode"] as? String) ?? "").lowercased()
+    guard !code.isEmpty,
+      let raw = UserDefaults.standard.string(forKey: "flutter.connect_partner_call_tenants_v1"),
+      let json = raw.data(using: .utf8),
+      let object = try? JSONSerialization.jsonObject(with: json, options: []),
+      let tenants = object as? [String: Any]
+    else { return false }
+    return tenants[code] != nil
   }
 
   private static func parseIsoMs(_ value: String?) -> Int64? {

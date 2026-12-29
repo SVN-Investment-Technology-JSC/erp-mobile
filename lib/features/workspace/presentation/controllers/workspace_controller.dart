@@ -2,8 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/datasources/workspace_project_load_api.dart';
+import '../../data/datasources/workspace_user_settings_api.dart';
 import '../../data/models/workspace_models.dart';
 import '../../domain/project_involvement.dart';
+import '../../domain/models/workspace_report_models.dart' show TagItem;
+import '../../domain/project_tabs.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 import '../../data/repositories/workspace_repository_impl.dart';
@@ -20,6 +23,14 @@ class WorkspaceController extends ChangeNotifier {
   static String? _cachedProjectsArchived;
   static List<StandaloneTaskItem>? _cachedTasks;
   static DateTime? _cachedAt;
+  /// Cấu hình tab Danh sách dự án của người dùng (server) và tab đang xem, giữ trong phiên.
+  static ProjectTabConfig? _cachedTabConfig;
+  static String? _lastProjectTabId;
+  /// Bản tab đã sửa trên app mà chưa lên được máy chủ (lỗi mạng): lần đọc sau gửi lại thay vì lấy bản máy chủ đè lên.
+  static bool _tabConfigPending = false;
+  /// Dự án lưu trữ (chỉ tải khi mở tab cần tới) và tổng lưu trữ theo trạng thái của máy chủ (để đếm tab).
+  static List<ProjectItem>? _cachedArchivedProjects;
+  static Map<String, int>? _cachedArchivedTotals;
 
   /// Xoá cache RAM khi đăng xuất / đổi tenant.
   static void clearCache() {
@@ -29,6 +40,11 @@ class WorkspaceController extends ChangeNotifier {
     _cachedProjectsArchived = null;
     _cachedTasks = null;
     _cachedAt = null;
+    _cachedTabConfig = null;
+    _lastProjectTabId = null;
+    _tabConfigPending = false;
+    _cachedArchivedProjects = null;
+    _cachedArchivedTotals = null;
   }
 
   static bool get _hasFreshCache =>
@@ -37,7 +53,11 @@ class WorkspaceController extends ChangeNotifier {
   WorkspaceController({
     IWorkspaceRepository? repository,
     int initialTab = 0,
+    WorkspaceProjectLoadApi? loadApi,
+    WorkspaceUserSettingsApi? settingsApi,
   })  : _repository = repository ?? WorkspaceRepositoryImpl(),
+        _loadApi = loadApi ?? WorkspaceProjectLoadApi(),
+        _settingsApi = settingsApi ?? WorkspaceUserSettingsApi(),
         _activeTab = initialTab {
     if (_hasFreshCache) {
       if (_cachedCustomers != null) {
@@ -52,6 +72,8 @@ class WorkspaceController extends ChangeNotifier {
         for (final p in _projects) {
           _projectMap[p.id] = p.name;
         }
+        if (_cachedArchivedProjects != null) _archivedProjects = List.of(_cachedArchivedProjects!);
+        if (_cachedArchivedTotals != null) _archivedTotals = Map.of(_cachedArchivedTotals!);
       }
       if (_cachedTasks != null) _tasks = List.of(_cachedTasks!);
       final activeHasData = (_activeTab == 0 && _myWorkProjects.isNotEmpty) ||
@@ -69,8 +91,22 @@ class WorkspaceController extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   // Dữ liệu hiển thị (100% dữ liệu thật từ Server)
+  /// Dự án đang làm (chưa lưu trữ), tải đủ theo trang khi mở Dự án.
   List<ProjectItem> _projects = [];
-  List<ProjectItem> get projects => _projects;
+
+  /// Dự án lưu trữ: `null` khi chưa tải. Chỉ tải khi mở tab có thể chứa dự án lưu trữ (khác "Đang làm"), không tải sẵn
+  /// vài trăm dự án chỉ để đếm; số của tab chỉ theo trạng thái lấy từ tổng của máy chủ.
+  List<ProjectItem>? _archivedProjects;
+  bool _archivedLoading = false;
+  Map<String, int> _archivedTotals = {};
+  final Set<String> _archivedTotalsAsked = {};
+  List<ProjectItem>? _allProjects;
+
+  /// Mọi dự án đã tải: đang làm, kèm lưu trữ nếu đã tải.
+  List<ProjectItem> get projects =>
+      _archivedProjects == null ? _projects : (_allProjects ??= [..._projects, ..._archivedProjects!]);
+
+  bool get archivedProjectsLoaded => _archivedProjects != null;
 
   List<ProjectItem> _myWorkProjects = [];
   List<ProjectItem> get myWorkProjects => _myWorkProjects;
@@ -133,7 +169,8 @@ class WorkspaceController extends ChangeNotifier {
   String _projectStatusFilter = 'ALL';
   String get projectStatusFilter => _projectStatusFilter;
 
-  String _archivedFilter = 'exclude'; // 'exclude' (Đang làm - 194 dự án) | 'only' (Lưu trữ - 486 dự án)
+  /// Danh sách chính chỉ tải dự án đang làm ('exclude'); dự án lưu trữ tải riêng khi cần (xem `_archivedProjects`).
+  String _archivedFilter = 'exclude';
   String get archivedFilter => _archivedFilter;
 
   String _projectGroupFilter = 'ALL';
@@ -147,7 +184,207 @@ class WorkspaceController extends ChangeNotifier {
   String get projectRoleFilter => _projectRoleFilter;
   Map<String, ProjectWorkLoad>? _projectLoad;
   Set<String>? _viewerUnits;
-  final WorkspaceProjectLoadApi _loadApi = WorkspaceProjectLoadApi();
+  List<OrgNode> _orgNodes = const [];
+  final WorkspaceProjectLoadApi _loadApi;
+  final WorkspaceUserSettingsApi _settingsApi;
+
+  // Tab Danh sách dự án theo cấu hình của người dùng trên server (tuỳ chỉnh ở web), cùng thứ tự và luật lọc với web.
+  List<ProjectTab> _projectTabs = resolveProjectTabs(_cachedTabConfig);
+  String _projectTabId = _lastProjectTabId ?? kDefaultProjectTabId;
+
+  /// Mọi tab theo thứ tự của người dùng (cả tab đang tắt).
+  List<ProjectTab> get projectTabs => _projectTabs;
+
+  /// Tab đang xem; không còn (tab tự tạo vừa xoá ở web) thì về "Đang làm".
+  ProjectTab get activeProjectTab =>
+      _projectTabs.where((t) => t.id == _projectTabId).firstOrNull ??
+      _projectTabs.where((t) => t.id == kDefaultProjectTabId).firstOrNull ??
+      _projectTabs.first;
+
+  /// Tab trên thanh: tab đang bật (ghim) theo thứ tự, kèm tab đang xem nếu nó đang tắt (như web).
+  List<ProjectTab> get visibleProjectTabs {
+    final activeId = activeProjectTab.id;
+    return _projectTabs.where((t) => t.enabled || t.id == activeId).toList();
+  }
+
+  /// Dữ liệu về người xem để lọc / đếm theo tab.
+  ProjectTabViewer get projectTabViewer => ProjectTabViewer(
+        userId: viewerUserId,
+        load: _projectLoad,
+        unitIds: _viewerUnits,
+        expandUnits: _orgNodes.isEmpty ? null : (ids) => withDescendantUnits(_orgNodes, ids),
+      );
+
+  /// Tab đang xem cần dữ liệu người xem chưa về (danh bạ, việc được giao) hoặc dự án lưu trữ chưa tải xong: chưa kết luận
+  /// "không có dự án".
+  bool get activeProjectTabReady =>
+      projectTabReady(activeProjectTab.role, projectTabViewer) && !activeProjectTabWaitsArchived;
+
+  /// Tab đang xem có thể chứa dự án lưu trữ mà danh sách lưu trữ chưa về.
+  bool get activeProjectTabWaitsArchived => projectTabNeedsArchived(activeProjectTab) && _archivedProjects == null;
+
+  /// Số dự án của từng tab: đủ dữ liệu thì đếm trên máy như web; chưa tải dự án lưu trữ thì tab "Đang làm" đếm trên danh
+  /// sách đang làm, tab chỉ theo trạng thái cộng tổng lưu trữ của máy chủ, tab còn lại chưa có số.
+  Map<String, int> projectTabCounts(List<ProjectTab> tabs) {
+    if (_isLoading) return const {};
+    final viewer = projectTabViewer.memoized();
+    if (_archivedProjects != null) return countProjectTabs(tabs, projects, viewer);
+    return countProjectTabsWithoutArchived(tabs, _projects, viewer, _archivedTotals);
+  }
+
+  /// Chỉ cho kiểm thử: đặt sẵn danh sách dự án đã tải (đang làm và, nếu có, lưu trữ).
+  @visibleForTesting
+  void debugSetProjects(List<ProjectItem> items, {List<ProjectItem>? archived, Map<String, int>? archivedTotals}) {
+    _projects = items;
+    _archivedProjects = archived;
+    _allProjects = null;
+    if (archivedTotals != null) _archivedTotals = Map.of(archivedTotals);
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  void setProjectTab(String id) {
+    if (_projectTabId == id) return;
+    _projectTabId = id;
+    _lastProjectTabId = id;
+    notifyListeners();
+    if (activeProjectTabWaitsArchived) unawaited(_fetchArchivedProjects());
+  }
+
+  /// Bản đang dùng có số lần sửa; kết quả đọc máy chủ về sau một lần lưu thì bỏ (bản vừa lưu mới hơn).
+  int _tabRevision = 0;
+
+  /// Đọc cấu hình tab của người dùng; server cũ (chưa có kho tuỳ chọn) hay lỗi mạng thì giữ bộ đang có (mặc định).
+  /// Còn bản sửa trên app chưa lên máy chủ thì gửi lại bản đó.
+  Future<void> loadProjectTabs() async {
+    if (_tabConfigPending && _cachedTabConfig != null) {
+      final config = _cachedTabConfig!;
+      final res = await _settingsApi.saveProjectTabs(config);
+      if (res.ok) _tabConfigPending = false;
+      return;
+    }
+    final startedAt = _tabRevision;
+    final result = await _settingsApi.loadProjectTabs();
+    if (_disposed) return;
+    if (!result.ok || startedAt != _tabRevision) {
+      unawaited(_ensureArchivedTotals());
+      return;
+    }
+    _cachedTabConfig = result.data;
+    _projectTabs = resolveProjectTabs(result.data);
+    _safeNotify();
+    unawaited(_ensureArchivedTotals());
+    if (activeProjectTabWaitsArchived && _projects.isNotEmpty) unawaited(_fetchArchivedProjects());
+  }
+
+  /// Lưu bộ tab (thêm / ghim / đổi tên / xoá / thứ tự) lên máy chủ cùng khoá với web; trên app đổi ngay. [selectId]: tab
+  /// chọn làm tab đang xem (tab vừa thêm). Trả lời nhắn lỗi khi chưa lưu được lên máy chủ, null khi xong.
+  Future<String?> saveProjectTabs(List<ProjectTab> tabs, {String? selectId}) async {
+    final config = configFromTabs(tabs);
+    _tabRevision += 1;
+    _cachedTabConfig = config;
+    _projectTabs = resolveProjectTabs(config);
+    if (selectId != null) {
+      _projectTabId = selectId;
+      _lastProjectTabId = selectId;
+    }
+    _safeNotify();
+    unawaited(_ensureArchivedTotals());
+    if (activeProjectTabWaitsArchived) unawaited(_fetchArchivedProjects());
+    final res = await _settingsApi.saveProjectTabs(config);
+    if (res.ok) {
+      _tabConfigPending = false;
+      return null;
+    }
+    if (res.statusCode == 404) return 'Máy chủ chưa hỗ trợ lưu tab: tab chỉ giữ trong phiên này.';
+    _tabConfigPending = true;
+    return res.error ?? 'Chưa lưu được tab lên máy chủ. Tab vẫn giữ trên máy và sẽ gửi lại sau.';
+  }
+
+  /// Tổng dự án lưu trữ (mọi trạng thái, và theo trạng thái của tab chỉ theo trạng thái đang hiện) từ máy chủ.
+  Future<void> _ensureArchivedTotals() async {
+    if (_archivedProjects != null) return;
+    final keys = <String>{''};
+    for (final t in visibleProjectTabs) {
+      if (projectTabCountableByServer(t) && t.status != 'any' && t.status != 'archived') keys.add(t.status);
+    }
+    final missing = keys.where(_archivedTotalsAsked.add).toList();
+    if (missing.isEmpty) return;
+    List<int?> totals;
+    try {
+      totals = await Future.wait([
+        for (final k in missing) _repository.countProjects(archived: 'only', status: k.isEmpty ? null : k),
+      ]);
+    } catch (e) {
+      debugPrint('[WorkspaceController] count archived projects error: $e');
+      totals = List.filled(missing.length, null);
+    }
+    if (_disposed) return;
+    for (var i = 0; i < missing.length; i++) {
+      final v = totals[i];
+      if (v != null) {
+        _archivedTotals[missing[i]] = v;
+      } else {
+        _archivedTotalsAsked.remove(missing[i]);
+      }
+    }
+    _cachedArchivedTotals = Map.of(_archivedTotals);
+    _safeNotify();
+  }
+
+  /// Tải dự án lưu trữ (theo trang, như danh sách chính) khi mở tab cần tới.
+  Future<void> _fetchArchivedProjects() async {
+    if (_archivedLoading) return;
+    _archivedLoading = true;
+    try {
+      final list = await _repository.getProjects(customerMap: _customerMap, archived: 'only');
+      if (_disposed) return;
+      for (final p in list) {
+        _projectMap[p.id] = p.name;
+      }
+      _archivedProjects = list;
+      _allProjects = null;
+      _cachedArchivedProjects = List.unmodifiable(list);
+      _safeNotify();
+    } catch (e) {
+      debugPrint('[WorkspaceController] load archived projects error: $e');
+    } finally {
+      _archivedLoading = false;
+    }
+  }
+
+  /// Lựa chọn cho điều kiện "thuộc" của tab tự tạo (trạng thái, nhóm, nhãn, khách hàng, phòng ban, người), như web.
+  Future<Map<String, List<ProjectTabOption>>> loadTabConditionOptions() async {
+    final results = await Future.wait<Object?>([
+      _repository.getProjectGroups().catchError((_) => <String>[]),
+      _repository.getWorkspaceTags().catchError((_) => <TagItem>[]),
+      _repository.getDirectory().catchError((_) => null),
+    ]);
+    final groups = (results[0] as List<String>?) ?? const <String>[];
+    final tags = (results[1] as List<TagItem>?) ?? const <TagItem>[];
+    final directory = results[2] as WorkspaceDirectoryResponse?;
+    final types = <String>{...groups};
+    for (final p in projects) {
+      final t = p.projectType?.trim();
+      if (t != null && t.isNotEmpty) types.add(t);
+    }
+    return {
+      'status': [
+        for (final s in const ['planning', 'active', 'on_hold', 'completed', 'cancelled'])
+          ProjectTabOption(s, kProjectTabStatusLabels[s] ?? s),
+      ],
+      'type': [for (final t in types) ProjectTabOption(t, t)],
+      'tag': [for (final t in tags) ProjectTabOption(t.id, t.name)],
+      'customer': [
+        for (final c in _customers) ProjectTabOption(c.id, c.code.isNotEmpty ? '${c.code} · ${c.name}' : c.name),
+      ],
+      'unit': [
+        for (final n in _orgNodes)
+          if (n.isUnit) ProjectTabOption(n.id, (n.name ?? '').isNotEmpty ? n.name! : n.id),
+      ],
+      'person': [for (final u in directory?.people ?? const <WorkspaceDirectoryPerson>[]) ProjectTabOption(u.userId, u.displayName)],
+    };
+  }
 
   /// Id người xem, để xét chủ nhiệm dự án.
   String? get viewerUserId => AuthProvider.instance?.userId;
@@ -165,7 +402,7 @@ class WorkspaceController extends ChangeNotifier {
   int? projectRoleCount(String role) {
     if (role == 'dept' && _viewerUnits == null) return null;
     if (role == 'pending' && _projectLoad == null) return null;
-    return _projects
+    return projects
         .where((p) => matchesProjectRole(p, role, userId: viewerUserId, load: _projectLoad, unitIds: _viewerUnits))
         .length;
   }
@@ -180,12 +417,16 @@ class WorkspaceController extends ChangeNotifier {
     final uid = viewerUserId;
     final results = await Future.wait([
       _loadApi.loadMine(),
-      if (uid != null && uid.isNotEmpty) _loadApi.loadViewerUnitIds(uid),
+      if (uid != null && uid.isNotEmpty) _loadApi.loadViewerDirectory(uid),
     ]);
     if (_disposed) return;
     final load = results[0];
     if (load.ok) _projectLoad = load.data as Map<String, ProjectWorkLoad>?;
-    if (results.length > 1 && results[1].ok) _viewerUnits = results[1].data as Set<String>?;
+    if (results.length > 1 && results[1].ok) {
+      final directory = results[1].data as ViewerDirectory?;
+      _viewerUnits = directory?.unitIds;
+      _orgNodes = directory?.nodes ?? const [];
+    }
     _safeNotify();
   }
 
@@ -347,6 +588,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> _fetchProjects() async {
     unawaited(_loadViewerContext());
+    unawaited(loadProjectTabs());
     try {
       final pList = await _repository.getProjects(
         customerMap: _customerMap,
@@ -357,10 +599,15 @@ class WorkspaceController extends ChangeNotifier {
         _projectMap[p.id] = p.name;
       }
       _projects = pList;
+      _allProjects = null;
       _cachedProjects = List.unmodifiable(pList);
       _cachedProjectsArchived = _archivedFilter;
       _cachedAt = DateTime.now();
       _safeNotify();
+      // Tải lại: số lưu trữ hỏi lại; danh sách lưu trữ đã có (hoặc tab đang xem cần) thì tải lại luôn.
+      _archivedTotalsAsked.clear();
+      unawaited(_ensureArchivedTotals());
+      if (_archivedProjects != null || activeProjectTabWaitsArchived) unawaited(_fetchArchivedProjects());
     } catch (e) {
       debugPrint('[WorkspaceController] load projects catalog error: $e');
     }

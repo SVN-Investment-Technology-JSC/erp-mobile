@@ -70,4 +70,100 @@ void main() {
       ChatActiveConversation.onChanged = null;
     });
   });
+
+  group('thẻ theo cuộc khớp máy chủ (gỡ được khi mở / đọc)', () {
+    test('thẻ chat nội bộ đúng chatConversationNoticeTag của máy chủ: ep-chat-c:<id>', () {
+      expect(chatConversationTag('ABC-1'), 'ep-chat-c:abc-1');
+      // Gói thật của máy chủ (fcm-dispatcher handleChatMessage) mang data.tag = ep-chat-c:<id>: mở cuộc phải gỡ đúng thẻ đó.
+      final server = {'type': 'chat.message', 'conversationId': 'ABC-1', 'tag': 'ep-chat-c:abc-1'};
+      expect(chatActiveConversationTags('abc-1'), contains(chatPushTag(server)));
+      expect(chatActiveConversationTags('abc-1'), contains('ep-chat-conv:abc-1'), reason: 'thẻ cũ của app còn treo sau khi cập nhật');
+      expect(chatReadCancelTag({'type': 'chat.read', 'conversationId': 'ABC-1'}), 'ep-chat-c:abc-1');
+    });
+
+    test('đọc mã cuộc từ thẻ: nội bộ, thẻ cũ, tin khách phía nhân viên, phía khách / cầu nối; thẻ theo tin thì không', () {
+      expect(chatNoticeConversationOf('ep-chat-c:c1'), 'c1');
+      expect(chatNoticeConversationOf('ep-chat-conv:C2'), 'c2');
+      expect(chatNoticeConversationOf('ep-chat-x:connect:c3'), 'c3');
+      expect(chatNoticeConversationOf('connect:cong-ty-b:c4'), 'c4');
+      expect(chatNoticeConversationOf('ep-chat:msg-1'), isNull, reason: 'chat công việc gắn thẻ theo tin');
+      expect(chatNoticeConversationOf('ep-proc-comment:x'), isNull);
+      expect(chatNoticeConversationOf(null), isNull);
+      expect(chatNoticeConversationOf('connect:c5'), isNull, reason: 'thiếu mã doanh nghiệp: không đoán');
+    });
+
+    test('thông báo app tự hiện (thẻ theo tin): lấy mã cuộc trong payload', () {
+      const n = ShownChatNotice(id: 7, key: 'ep-chat:msg-9', payload: '{"type":"chat.message","module":"workspace","conversationId":"T-1","messageId":"msg-9"}');
+      expect(n.conversationId, 't-1');
+      // Thông báo cuộc gọi / chuông nghiệp vụ cũng mang conversationId: không bị gỡ khi mở cuộc chat.
+      const call = ShownChatNotice(id: 8, key: 'call:abc', payload: '{"type":"call.incoming","conversationId":"T-1","callId":"abc"}');
+      expect(call.conversationId, isNull);
+      const broken = ShownChatNotice(id: 9, payload: '{"conversationId": bad json');
+      expect(broken.conversationId, isNull);
+    });
+
+    test('gỡ mọi thông báo của một cuộc, kể cả thẻ cầu nối có mã doanh nghiệp', () {
+      const shown = [
+        ShownChatNotice(id: 0, key: 'connect:cong-ty-b:c1'),
+        ShownChatNotice(id: 0, key: 'ep-chat-c:c2'),
+        ShownChatNotice(key: 'ep-chat-x:connect:c1'),
+      ];
+      expect(chatNoticesOfConversation(shown, 'C1').map((n) => n.key), ['connect:cong-ty-b:c1', 'ep-chat-x:connect:c1']);
+      expect(chatNoticesOfConversation(shown, ''), isEmpty);
+    });
+  });
+
+  group('dọn thông báo của cuộc đã đọc ở nơi khác', () {
+    const shown = [
+      ShownChatNotice(id: 0, key: 'ep-chat-c:read'),
+      ShownChatNotice(id: 0, key: 'ep-chat-c:unread'),
+      ShownChatNotice(id: 0, key: 'ep-chat-x:connect:unknown'),
+      ShownChatNotice(id: 0, key: 'ep-chat-c:fresh'),
+    ];
+    final fetchedAt = DateTime(2026, 12, 29, 10);
+
+    test('chỉ gỡ cuộc có trong danh sách với số chưa đọc = 0; cuộc chưa biết giữ nguyên', () {
+      final stale = staleChatNotices(shown, {'READ': 0, 'unread': 2}, fetchedAt: fetchedAt);
+      expect(stale.map((n) => n.key), ['ep-chat-c:read']);
+    });
+
+    test('tin mới tới SAU lúc bắt đầu tải danh sách: không gỡ (danh sách có thể chưa có tin đó)', () {
+      final stale = staleChatNotices(shown, {'fresh': 0, 'read': 0}, fetchedAt: fetchedAt, lastNoticeAt: {
+        'fresh': fetchedAt.add(const Duration(milliseconds: 200)),
+        'read': fetchedAt.subtract(const Duration(minutes: 1)),
+      });
+      expect(stale.map((n) => n.key), ['ep-chat-c:read']);
+    });
+  });
+
+  group('không lộ bản mã khi lưu', () {
+    test('chữ có enc:v1: thì thay bằng chữ trung tính', () {
+      expect(chatSafeNoticeText('enc:v1:k1:abcd'), 'Tin nhắn mới');
+      expect(chatSafeNoticeText('An: enc:v1:k1:abcd', fallback: 'SVN ERP'), 'SVN ERP');
+      expect(chatSafeNoticeText('Chào anh'), 'Chào anh');
+    });
+  });
+
+  group('ChatNotices: cầu nối tới dịch vụ đẩy', () {
+    tearDown(() {
+      ChatNotices.onDismiss = null;
+      ChatNotices.onSweep = null;
+    });
+
+    test('dismiss chuẩn hoá mã, bỏ mã rỗng; sweep bỏ danh sách rỗng; chưa gắn thì không lỗi', () {
+      ChatNotices.dismiss('X');
+      ChatNotices.sweep({'a': 0}, DateTime.now());
+      final dismissed = <String>[];
+      final swept = <Map<String, int>>[];
+      ChatNotices.onDismiss = dismissed.add;
+      ChatNotices.onSweep = (m, _) => swept.add(m);
+      ChatNotices.dismiss(' AbC ');
+      ChatNotices.dismiss('');
+      ChatNotices.dismiss(null);
+      ChatNotices.sweep(const {}, DateTime.now());
+      ChatNotices.sweep({'a': 0}, DateTime.now());
+      expect(dismissed, ['abc']);
+      expect(swept, [{'a': 0}]);
+    });
+  });
 }

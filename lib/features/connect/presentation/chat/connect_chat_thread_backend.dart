@@ -7,13 +7,18 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../call/domain/call_launch_inbox.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/thread/chat_attachment_mime.dart';
+import '../../../chat/data/services/chat_service.dart' show LocationGone;
+import '../../../chat/data/services/live_location_service.dart';
 import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/chat_thread_card_hooks.dart';
 import '../../../chat/presentation/thread/core_chat_thread_backend.dart' show ChatUploadFailure;
+import '../../../chat/presentation/widgets/components/chat_image_gallery_source.dart';
 import '../../../chat/presentation/widgets/sheets/chat_thread_search_sheet.dart';
 import '../../call/connect_goi_hop_api.dart';
 import '../../call/connect_meeting_chat_card.dart';
 import '../../data/connect_chat_mapper.dart';
+import '../../data/connect_presence.dart';
+import '../../data/api/connect_client_id.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
@@ -23,6 +28,7 @@ import 'connect_chat_sheets.dart';
 import 'connect_composer_triggers.dart';
 import 'connect_quick_replies.dart';
 import 'connect_saved_messages.dart';
+import 'connect_group_avatar.dart';
 import 'connect_group_info_screen.dart';
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
@@ -31,6 +37,43 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+
+/// Mốc nạp lùi đầu tiên của mục Ảnh/Video Connect cho [images] (đã xếp cũ → mới): máy chủ xếp theo (thứ tự tin, mã tệp) giảm dần nên
+/// lấy mã tệp NHỎ NHẤT của tin cũ nhất đang có — trang sau chỉ gồm ảnh cũ hơn mọi ảnh đã có. Null khi chưa có ảnh nào.
+String? connectGalleryOlderCursor(List<ChatGalleryImage> images) {
+  if (images.isEmpty) return null;
+  final oldest = images.first.messageId;
+  final ids = [for (final i in images) if (i.messageId == oldest) i.attachment.id.toLowerCase()]..sort();
+  return ids.first;
+}
+
+/// Đường gửi vị trí trực tiếp của kênh khách cho [LiveLocationService]: 403 / 404 (không còn quyền, tin không còn) là [LocationGone];
+/// lỗi mạng trả null (thử lại ở nhịp sau).
+class ConnectLiveLocationApi implements LiveLocationApi {
+  const ConnectLiveLocationApi(this.repository);
+  final ConnectChatRepository repository;
+
+  @override
+  Future<bool?> update(String conversationId, String messageId, LiveFix fix) async {
+    try {
+      return await repository.updateLiveLocation(conversationId, messageId, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy);
+    } on ConnectApiException catch (e) {
+      if (e.status == 403 || e.status == 404) throw const LocationGone();
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> stop(String conversationId, String messageId) async {
+    try {
+      await repository.stopLiveLocation(conversationId, messageId);
+    } catch (_) {
+      // Hết hạn tự dừng ở máy chủ.
+    }
+  }
+}
 
 /// Mã "người gõ" ẩn danh ở dòng "đang nhập" (nhân viên mà khách chưa được biết: máy chủ gửi `actorId: null`, không tên).
 const String connectAnonymousTypingId = 'connect-typing-anonymous';
@@ -68,11 +111,14 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     this.isGroup = false,
     this.onLeftGroup,
     this.onRead,
+    this.onSent,
     this.onDirectInfo,
     this.onOpenMessage,
     ConnectConversation? initialConversation,
     ConnectGroupW3Api? w3Api,
     this.erp,
+    this.onOpenMemberDirect,
+    this.subtitleOf,
   }) : _picker = picker ?? _defaultPicker,
        _w3Api = w3Api,
        _participants = List.of(participants),
@@ -99,6 +145,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   /// Gọi sau khi máy chủ đã ghi "đã đọc" (nhân viên: làm mới ngay số chưa đọc ở huy hiệu chat, tab, mục Khách hàng).
   final VoidCallback? onRead;
 
+  /// Gọi sau khi gửi thành công (nhân viên: danh sách Khách hàng tải lại ngay để hội thoại vừa có tin lên đầu, không chờ tín hiệu realtime).
+  final VoidCallback? onSent;
+
+  @override
+  void afterSent() => onSent?.call();
+
   /// Chat 1-1: bấm tiêu đề mở màn thông tin (khách: thông tin hội thoại; nhân viên: thông tin khách). Null là tiêu đề không bấm được.
   final Future<void> Function(BuildContext context, ConnectChatThreadBackend backend)? onDirectInfo;
 
@@ -107,6 +159,13 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn, hợp đồng, công nợ, khuyến mãi...) và bảng chọn "#" của ô soạn. Null = không có (vẽ tin thẻ như chữ).
   final ConnectErpChatBinding? erp;
+
+  /// Nhóm: bấm ảnh/tên người gửi để nhắn riêng (phía nhân viên: khách → hội thoại 1-1 với khách, đồng nghiệp → chat nội bộ 1-1, như web
+  /// `onOpenDirect`). Null = ảnh/tên không bấm được (phía khách).
+  final Future<void> Function(BuildContext context, ConnectParticipant participant)? onOpenMemberDirect;
+
+  /// Dòng phụ ở đầu khung theo trạng thái hội thoại mới nhất (phía nhân viên: "Nhóm khách · 5 thành viên", "Chưa xác minh SĐT"...).
+  final String? Function(ConnectConversation conversation)? subtitleOf;
 
   @override
   Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) =>
@@ -143,11 +202,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Cập nhật trạng thái hội thoại (màn thông tin đổi tên gợi nhớ, nhóm giải tán...): đầu khung và ô soạn vẽ lại.
   void applyConversation(ConnectConversation c) {
-    final before = (composerLockedReason, _liveTitle);
+    final before = (composerLockedReason, _liveTitle, liveSubtitle, _state?.avatarVersion);
     _state = c;
     // 1-1: tên gợi nhớ nếu có, không thì giữ tên lúc mở (khách: tên nhân viên phụ trách). Nhóm: tên nhóm mới nhất.
     _liveTitle = c.isGroup ? c.title : (c.hasAlias ? c.alias!.trim() : _baseTitle);
-    if (!_uiDisposed && before != (composerLockedReason, _liveTitle)) _ui.value++;
+    if (!_uiDisposed && before != (composerLockedReason, _liveTitle, liveSubtitle, c.avatarVersion)) _ui.value++;
+  }
+
+  /// Báo đầu khung vẽ lại khi trạng thái ngoài hội thoại đổi (vd. khách vừa bị khoá: dòng phụ đổi).
+  void refreshHeader() {
+    if (!_uiDisposed) _ui.value++;
   }
 
   @override
@@ -155,6 +219,31 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   String? get liveTitle => _liveTitle;
+
+  /// Phía nhân viên: [subtitleOf] tự chen trạng thái trực tuyến (giữ "Đã khoá" / "Chưa mở link mời"). Phía khách: trạng thái của nhân viên
+  /// đang trao đổi (1-1) khi máy chủ có.
+  @override
+  String? get liveSubtitle {
+    final c = _state;
+    if (subtitleOf != null) return c == null ? null : subtitleOf!(c);
+    return presenceText;
+  }
+
+  /// Ảnh nhóm thật (API ảnh nhóm Connect, như dòng danh sách); 1-1 là chữ cái đầu của tên, kèm chấm xanh khi người bên kia trực tuyến.
+  @override
+  Widget? headerAvatar(BuildContext context, {required String displayName, required double size}) => ConnectOnlineDot(
+    online: presence?.online ?? false,
+    size: size,
+    child: ConnectConversationAvatar(
+      key: const Key('connectHeaderAvatar'),
+      name: displayName,
+      conversationId: conversationId,
+      group: isGroup,
+      avatarVersion: _state?.avatarVersion,
+      repository: repository,
+      size: size,
+    ),
+  );
 
   /// Nhóm đã giải tán: chỉ xem lịch sử. Nhóm tắt "thành viên gửi tin": chỉ trưởng/phó gửi.
   @override
@@ -193,6 +282,41 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   bool get supportsStickers => repository.capabilities.stickers;
   @override
   bool get supportsLocation => repository.capabilities.location;
+
+  /// Vị trí trực tiếp 15 / 60 / 480 phút (svn-connect.md 4.3.6), ba phía; cập nhật / dừng / hành trình qua đường Connect của phía này.
+  @override
+  bool get supportsLiveLocation => repository.capabilities.location;
+
+  @override
+  String get liveLocationChannel => _registerLiveChannel();
+
+  /// Gắn đường gửi của kênh trước khi bắt đầu chia sẻ (và nối lại các lần chia sẻ đã lưu của kênh này).
+  String _registerLiveChannel() {
+    final channel = repository.liveLocationChannel;
+    // App khách không có ChatProvider (nơi chat nội bộ nối lại chia sẻ đã lưu): đọc lại một lần khi mở khung chat đầu tiên.
+    if (!_liveResumed) {
+      _liveResumed = true;
+      unawaited(LiveLocationService.instance.resume());
+    }
+    LiveLocationService.instance.registerChannel(channel, ConnectLiveLocationApi(repository));
+    return channel;
+  }
+
+  static bool _liveResumed = false;
+
+  @override
+  ChatLocationSource? get locationSource => _locationSource ??= ChatLocationSource(
+    api: ConnectLiveLocationApi(repository),
+    trail: (c, m) async {
+      try {
+        return await repository.locationTrail(c, m);
+      } catch (_) {
+        return null;
+      }
+    },
+    changes: (c) => repository.events().where((e) => e.conversationId == c && e.kind == ConnectEventKind.message).map((_) {}),
+  );
+  ChatLocationSource? _locationSource;
   @override
   bool get supportsReminders => repository.capabilities.reminders;
   @override
@@ -204,7 +328,13 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       ? (context) async {
           final left = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
-              builder: (_) => ConnectGroupInfoScreen(repository: repository, conversationId: conversationId, selfId: selfId, onConversationChanged: applyConversation),
+              builder: (_) => ConnectGroupInfoScreen(
+                repository: repository,
+                conversationId: conversationId,
+                selfId: selfId,
+                onConversationChanged: applyConversation,
+                control: threadControl,
+              ),
             ),
           );
           if (left == true) onLeftGroup?.call();
@@ -214,8 +344,19 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   ChatMessagePageData? cachedPage() => _cache;
 
+  /// Tin tự xoá của khách (có hạn / đã tự xoá): không đưa cho Trợ lý tóm tắt (khách đã chọn không lưu lâu).
+  final Set<String> _ephemeral = {};
+
+  /// Như web (`unread-summary.ts`): chỉ phía nhân viên.
+  @override
+  bool get supportsUnreadSummary => staffSide;
+
+  @override
+  bool unreadSummarizable(ChatMessage m) => super.unreadSummarizable(m) && !_ephemeral.contains(m.id);
+
   ChatMessagePageData _map(ConnectMessagePage page) {
     for (final m in page.messages) {
+      if (m.expiresAt != null || m.autoDeleted) _ephemeral.add(m.id);
       if (m.saved) {
         _saved.add(m.id);
       } else {
@@ -296,7 +437,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     ),
   );
 
-  /// Vị trí tĩnh. Chia sẻ trực tiếp (có hạn) cần API realtime riêng nên chưa có: gửi như vị trí tĩnh.
+  /// Vị trí tĩnh, hoặc chia sẻ trực tiếp [liveMinutes] (15 / 60 / 480) — tin trả về có `location.liveUntil` để khung chat bắt đầu gửi vị trí.
   @override
   Future<ChatSendResult> sendLocation({
     required double lat,
@@ -310,7 +451,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       conversationId: conversationId,
       body: label ?? '',
       clientId: clientId,
-      location: ConnectLocation(lat: lat, lng: lng, label: label, accuracy: accuracy),
+      location: ConnectLocation(lat: lat, lng: lng, label: label, accuracy: accuracy, liveMinutes: liveMinutes),
     ),
   );
 
@@ -415,6 +556,10 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     }
   }
 
+  /// Máy chủ Connect lưu mã tin dạng UUID (`connectWireClientId`): cùng mã gốc luôn ra cùng UUID.
+  @override
+  String wireClientId(String clientId) => connectWireClientId(clientId);
+
   @override
   void markRead(String lastMessageId) {
     unawaited(repository.markRead(conversationId, lastMessageId).then((_) => onRead?.call()).catchError((_) {}));
@@ -433,9 +578,14 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   VoidCallback subscribe(ChatThreadListener listener) {
     _loadMessageSettings();
+    // Mở khung chat của kênh này: nối lại các lần chia sẻ vị trí trực tiếp đã lưu (mở lại app) qua đúng đường Connect.
+    try {
+      if (repository.capabilities.location) _registerLiveChannel();
+    } catch (_) {}
     _disposedViewing = false;
     _viewingTimer?.cancel();
     _beat();
+    final offPresence = _watchPresence();
     Timer? broadReload;
     final sub = repository.events().where((e) => e.conversationId == conversationId || e.conversationId.isEmpty).listen((e) {
       // Tín hiệu chung tới nhân viên (không kèm mã hội thoại): tin/hội thoại đổi thì tải lại khung đang mở (gom nhịp), "đã đọc" chung bỏ qua.
@@ -466,9 +616,40 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       _disposedViewing = true;
       _viewingTimer?.cancel();
       broadReload?.cancel();
+      offPresence();
       unawaited(sub.cancel());
     };
   }
+
+  // ---- trạng thái trực tuyến (1-1; svn-connect.md 4.3.15)
+  ConnectPresenceStore? _presence;
+
+  /// Theo dõi trạng thái của người bên kia (chỉ 1-1); trả hàm huỷ. Nguồn chưa có thì bỏ qua (trạng thái là phụ, không làm hỏng khung chat).
+  VoidCallback _watchPresence() {
+    if (isGroup) return () {};
+    try {
+      final store = ConnectPresenceStore.of(repository);
+      _presence = store;
+      final off = store.watch([conversationId]);
+      store.addListener(_onPresence);
+      return () {
+        store.removeListener(_onPresence);
+        off();
+      };
+    } catch (_) {
+      return () {};
+    }
+  }
+
+  void _onPresence() {
+    if (!_uiDisposed) _ui.value++;
+  }
+
+  /// Người bên kia (khách / nhân viên) đang trực tuyến hay lần cuối; null = không hiện gì (khách tắt, ngoài phạm vi, nhóm).
+  ConnectPresence? get presence => isGroup ? null : _presence?.presenceOf(conversationId);
+
+  /// "Đang trực tuyến" / "Hoạt động 5 phút trước"; null = giữ dòng phụ cũ.
+  String? get presenceText => connectPresenceText(presence);
 
   @override
   void emitTyping(bool typing) {
@@ -589,9 +770,100 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   Future<String?> attachmentDownloadUrl(ChatAttachment attachment) => repository.attachmentUrl(attachment.id, download: true);
 
-  /// Bấm tên/avatar người gửi: kênh khách không mở chat riêng với người khác (cô lập, khách không thấy danh bạ).
+  /// Màn xem ảnh lướt CẢ hội thoại (#44): ảnh các tin đã tải (luôn gồm phần mới nhất) rồi nạp lùi bằng mục Ảnh/Video của Connect
+  /// (`GET .../shared?kind=media`, mốc `before` là mã tệp), không phải tải từng trang tin.
+  @override
+  ChatImageGallerySource? gallerySource({
+    required List<ChatGalleryImage> seed,
+    required List<ChatMessage> loaded,
+    required bool hasOlder,
+    String Function(String userId)? nameOf,
+  }) {
+    final images = chatGalleryMergeStable(const [], [...chatGalleryImagesOfMessages(loaded), ...seed]);
+    return ChatOlderPagedGallery(
+      seed: images,
+      olderCursor: hasOlder ? connectGalleryOlderCursor(images) : null,
+      nameOf: nameOf,
+      loader: ({String? before, required int limit}) async {
+        try {
+          return connectSharedPageToChat(await repository.listShared(conversationId, ConnectSharedKind.media, before: before, limit: limit));
+        } catch (_) {
+          return null;
+        }
+      },
+    );
+  }
+
+  /// API bảng tin của nhóm (một đối tượng cho cả khung chat).
+  late final GroupBoardApi _boardApi = repository.groupBoard(conversationId);
+
+  /// Nhóm khách: thanh bảng tin (ghi chú đang ghim, bình chọn đang mở) ở đầu khung qua API nhóm Connect, quyền theo nhóm (như GIS).
+  @override
+  ChatBoardAccess? boardAccess(ChatConversation conversation) {
+    if (!isGroup || !repository.capabilities.groupBoard) return null;
+    final c = _state;
+    final me = _participants.where((p) => p.id.toLowerCase() == selfId.toLowerCase()).firstOrNull;
+    final role = c?.myRole ?? me?.role ?? ConnectRole.member;
+    final settings = c?.groupSettings ?? const ConnectGroupSettings();
+    final live = !(c?.isDissolved ?? false);
+    return ChatBoardAccess(
+      api: _boardApi,
+      canWrite: live && connectMayPin(role, settings),
+      isAdmin: live && connectIsGroupAdmin(role),
+      nameOf: (id) => _participants.where((p) => p.id == id).map((p) => p.displayName).firstOrNull ?? 'connect.group.someone'.tr(),
+    );
+  }
+
+  /// Đặt ảnh làm ảnh nhóm (menu tin, màn xem ảnh): nhóm còn hoạt động, mình là trưởng/phó hoặc nhóm cho thành viên đổi ảnh (như web).
+  @override
+  bool get canSetGroupAvatar {
+    if (!isGroup || !repository.capabilities.groupAvatar) return false;
+    final c = _state;
+    if (c != null) return !c.isDissolved && connectMayEditInfo(c.myRole, c.groupSettings);
+    final me = _participants.where((p) => p.id.toLowerCase() == selfId.toLowerCase()).firstOrNull;
+    return me != null && connectMayEditInfo(me.role, const ConnectGroupSettings());
+  }
+
+  /// Tải ảnh của người gửi khác: thay được khi test.
+  ConnectBytesFetcher? avatarBytesFetcher;
+
+  @override
+  Future<String?> setGroupAvatar(ChatAttachment attachment, {String? senderId}) async {
+    try {
+      final v = await setConnectGroupAvatarFromAttachment(
+        repository: repository,
+        conversationId: conversationId,
+        attachmentId: attachment.id,
+        fileName: attachment.fileName,
+        contentType: attachment.contentType,
+        mine: senderId == null ? null : senderId.toLowerCase() == selfId.toLowerCase(),
+        fetchBytes: avatarBytesFetcher,
+      );
+      final c = _state;
+      if (c != null) applyConversation(c.copyWith(avatarVersion: v));
+      return null;
+    } catch (e) {
+      return _errorText(e, 'connect.group.avatar_failed'.tr());
+    }
+  }
+
+  /// Kênh khách không tạo chat 1-1 nội bộ qua API chat ERP: nhắn riêng đi qua [onOpenMemberDirect] (chỉ phía nhân viên, chỉ nhóm).
   @override
   Future<ChatConversation?> openDirect(String userId) async => null;
+
+  @override
+  bool canOpenSenderDirect(String userId) => isGroup && onOpenMemberDirect != null && userId.toLowerCase() != selfId.toLowerCase();
+
+  /// Người gửi không còn trong nhóm (đã rời): coi như đồng nghiệp, như web (`customerIds` không có → `staff`).
+  @override
+  Future<bool> openSenderDirect(BuildContext context, String userId, String name) async {
+    final open = onOpenMemberDirect;
+    if (open == null || !canOpenSenderDirect(userId)) return true;
+    final who = _participants.where((p) => p.id.toLowerCase() == userId.toLowerCase()).firstOrNull ??
+        ConnectParticipant(id: userId, displayName: name, isStaff: true);
+    await open(context, who);
+    return true;
+  }
 
   // ---------------------------------------------------------------- Thao tác tin theo mẫu màn 12 (web W2)
 

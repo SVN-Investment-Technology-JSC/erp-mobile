@@ -12,6 +12,7 @@ import 'call_ringing_logic.dart';
 import 'call_models.dart';
 import 'call_state_merge.dart';
 import 'call_room.dart';
+import 'call_source.dart';
 import 'call_telemetry.dart';
 import 'meeting_logic.dart';
 
@@ -184,6 +185,8 @@ class CallTimings {
     this.closeWait = const Duration(milliseconds: 1500),
     this.mediaWait = const Duration(seconds: 20),
     this.noMicGrace = kCallNoMicGrace,
+    this.noAudioNotice = kCallNoAudioNotice,
+    this.micPublishWait = const Duration(seconds: 10),
     this.retryDelay,
     this.incomingPoll = const Duration(seconds: 3),
     this.remoteGoneRecheck = const Duration(seconds: 3),
@@ -235,6 +238,12 @@ class CallTimings {
   /// Xem [kCallNoMicGrace].
   final Duration noMicGrace;
 
+  /// Cuộc gọi đôi: bên kia vào phòng chừng này mà vẫn chưa phát micro → hiện "Chưa nghe được tiếng của …" và chạy đồng hồ.
+  final Duration noAudioNotice;
+
+  /// Bắt đầu mở micro của mình chừng này mà micro chưa phát lên phòng → mốc `mic_failed timeout`.
+  final Duration micPublishWait;
+
   /// Thử nghiệm: thay [callConnectRetryDelay].
   final Duration Function(int nextAttempt, Object? error)? retryDelay;
 
@@ -284,11 +293,20 @@ String describeCallMediaProblem(Object error, String? kind) {
   return 'Không bật được $what. Bạn vẫn ở trong cuộc gọi, có thể thử lại.';
 }
 
+/// Lý do ngắn của mốc `mic_failed`: `permission`, `busy`, `timeout`, `other` (không chứa thông điệp gốc).
+String callMicFailReason(Object error) {
+  final text = error.toString().toLowerCase();
+  if (text.contains('permission') || text.contains('notallowed') || text.contains('denied') || text.contains('not allowed')) return 'permission';
+  if (text.contains('notreadable') || text.contains('in use') || text.contains('busy')) return 'busy';
+  if (text.contains('timeout') || text.contains('timed out')) return 'timeout';
+  return 'other';
+}
+
 const int _chatKeep = 300;
 
 class CallController extends ChangeNotifier {
   CallController({
-    required this.me,
+    required String me,
     required CallApi api,
     required CallRoom Function(CallRoomHandlers handlers) createRoom,
     String Function(String userId)? nameOf,
@@ -296,7 +314,9 @@ class CallController extends ChangeNotifier {
     CallTimings timings = const CallTimings(),
     CallPrefs prefs = const CallPrefs(),
     void Function(CallPrefs prefs)? savePrefs,
-  })  : _api = api,
+    bool customer = false,
+    CallTelemetrySink? telemetry,
+  })  : _home = CallSource(id: kCallHomeSourceId, me: me, api: api, customer: customer, telemetry: telemetry),
         _createRoom = createRoom,
         _nameOf = nameOf ?? ((id) => id),
         _now = now ?? DateTime.now,
@@ -304,8 +324,35 @@ class CallController extends ChangeNotifier {
         _prefs = prefs,
         _savePrefs = savePrefs;
 
-  final String me;
-  final CallApi _api;
+  /// Nguồn mặc định (phiên đang gắn) và nguồn của cuộc đang / vừa diễn ra ([CallSource]): mỗi cuộc gọi đi đúng máy chủ của nó (nội bộ, khách,
+  /// cầu nối tài khoản ERP). Chỉ đổi khi rảnh, ở chỗ bắt đầu một cuộc (gọi đi, vào họp, có chuông, nhận từ thông báo).
+  final CallSource _home;
+  late CallSource _source = _home;
+
+  String get _me => _source.me;
+  CallApi get _api => _source.api;
+
+  /// Mình trong cuộc đang diễn ra (rảnh: của phiên đang gắn).
+  String get me => _view.me;
+
+  /// Nguồn đang hiển thị: của cuộc đang diễn ra; rảnh thì nguồn mặc định.
+  CallSource get source => _view;
+
+  /// Nguồn mặc định của phiên.
+  CallSource get homeSource => _home;
+
+  /// Nguồn của cuộc gần nhất (kể cả lúc vừa xong): đo đạc / dọn dẹp của cuộc đó.
+  CallSource get lastSource => _source;
+
+  CallSource get _view => busy ? _source : _home;
+
+  bool _enabledOf(CallSource s) => s.isHome ? _enabled : (s.config?.enabled ?? false);
+
+  /// Chọn nguồn [next] cho cuộc sắp bắt đầu (chỉ gọi khi rảnh).
+  void _use(CallSource? next) => _source = next ?? _home;
+
+  /// Nguồn của sự kiện máy chủ có phải nguồn của cuộc đang theo dõi không (sự kiện nguồn khác bỏ qua).
+  bool _fromCurrent(CallSource? source) => (source?.id ?? kCallHomeSourceId) == _source.id;
   final CallRoom Function(CallRoomHandlers handlers) _createRoom;
   String Function(String userId) _nameOf;
   final DateTime Function() _now;
@@ -368,6 +415,24 @@ class CallController extends ChangeNotifier {
 
   /// Người khác đã nối xong phương tiện (ICE) từ lúc nào (identity viết thường).
   final Map<String, DateTime> _remoteConnectedSince = {};
+
+  // ---- Cuộc gọi đôi: TIẾNG THẬT của bên kia (giao diện "Đang chờ tiếng…" / đồng hồ) và mốc đo đạc micro (một lần mỗi cuộc).
+
+  /// Người khác vào phòng (theo tín hiệu) lúc nào (identity viết thường); [_remoteJoinedFirst] = người đầu tiên.
+  final Map<String, DateTime> _remoteJoinedAt = {};
+  DateTime? _remoteJoinedFirst;
+
+  /// Lần đầu thật sự có tiếng của bên kia (nhận được gói tiếng), hoặc họ đã phát micro rồi tự tắt — mốc đồng hồ.
+  DateTime? _heardAt;
+
+  /// Bên kia vào phòng [CallTimings.noAudioNotice] mà vẫn chưa phát micro: hiện "Chưa nghe được tiếng của …", đồng hồ chạy từ đây.
+  DateTime? _noAudioAt;
+  Timer? _noAudioTimer;
+
+  /// Mốc đo đạc đã ghi trong cuộc này (mỗi mốc tiếng/micro chỉ một lần).
+  final Set<String> _markedOnce = {};
+  DateTime? _micOpeningAt;
+  Timer? _micPublishTimer;
   String _remoteCaller = '';
   String? _meetingCode;
   String? _meetingTitle;
@@ -413,8 +478,20 @@ class CallController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  bool get enabled => _enabled;
-  int get maxParticipants => _maxParticipants;
+  /// Mốc chỉ ghi MỘT lần mỗi cuộc (mốc micro / tiếng).
+  void _markOnce(String? callId, String stage, {String? detail}) {
+    if (callId == null || callId.isEmpty || !_markedOnce.add(stage)) return;
+    _mark(callId, stage, detail: detail);
+  }
+
+  /// Cuộc gọi đôi đang ở trong phòng (không phải họp / nhóm): mới có giao diện "Đang chờ tiếng…" và mốc micro/tiếng.
+  bool get _pairInCall {
+    final call = _call;
+    return call != null && _phase == CallPhase.inCall && !call.isMeeting && callIsPair(call);
+  }
+
+  bool get enabled => _enabledOf(_view);
+  int get maxParticipants => _view.isHome ? _maxParticipants : (_view.config?.maxParticipants ?? kCallDefaultMaxParticipants);
   CallPhase get phase => _phase;
   CallState? get call => _call;
   CallIncomingView? get incoming => _incoming;
@@ -478,7 +555,7 @@ class CallController extends ChangeNotifier {
     if (_phase != CallPhase.inCall || call == null) return CallMediaStage.none;
     return callMediaStageOf(
       call,
-      me: me,
+      me: _me,
       mediaLive: _mediaLiveAt != null,
       remotePresent: _participants.any((p) => !p.isLocal),
     );
@@ -490,9 +567,31 @@ class CallController extends ChangeNotifier {
     final call = _call;
     if (call == null) return null;
     if (call.isMeeting) return DateTime.tryParse(call.startedAt)?.toLocal();
-    if (callIsPair(call)) return _mediaLiveAt;
+    // Cuộc gọi đôi: từ lúc có TIẾNG THẬT của bên kia; họ vào phòng lâu mà chưa có micro thì từ lúc báo "Chưa nghe được tiếng".
+    // (Đã chạy đồng hồ theo nhánh "chưa có micro" rồi mới nghe được: giữ mốc cũ, đồng hồ không nhảy về 00:00.)
+    if (callIsPair(call)) {
+      final heard = _heardAt, noAudio = _noAudioAt;
+      if (heard == null || noAudio == null) return heard ?? noAudio;
+      return heard.isBefore(noAudio) ? heard : noAudio;
+    }
     final answered = call.answeredAt;
     return answered == null ? null : DateTime.tryParse(answered)?.toLocal();
+  }
+
+  /// Cuộc gọi đôi, sau khi bên kia đã vào phòng: chờ tiếng thật ([CallAudioWait.waiting], "Đang chờ tiếng…", chưa tính giờ), đã có
+  /// tiếng ([CallAudioWait.heard]) hay họ vào lâu mà chưa có micro ([CallAudioWait.noMic], "Chưa nghe được tiếng của …" + đồng hồ).
+  CallAudioWait get audioWait {
+    if (!_pairInCall) return CallAudioWait.none;
+    if (_heardAt != null) return CallAudioWait.heard;
+    if (_noAudioAt != null) return CallAudioWait.noMic;
+    if (_remoteJoinedFirst != null) return CallAudioWait.waiting;
+    return CallAudioWait.none;
+  }
+
+  /// Tên người bên kia trong cuộc gọi đôi (dòng "Chưa nghe được tiếng của …").
+  String? get otherName {
+    final call = _call;
+    return call == null ? null : _otherName(call);
   }
 
   String get remoteCaller => _remoteCaller;
@@ -543,9 +642,10 @@ class CallController extends ChangeNotifier {
   /* ------------------------------------------------------------ bắt đầu và nhận */
 
   /// Bấm nút gọi: mở màn xem trước (chưa gọi ai).
-  void beginStart(String conversationId, CallMedia media, String title, {bool group = false}) {
-    if (!_enabled) return _fail('Tính năng gọi chưa được bật cho công ty của bạn.');
+  void beginStart(String conversationId, CallMedia media, String title, {bool group = false, CallSource? source}) {
+    if (!_enabledOf(source ?? _home)) return _fail('Tính năng gọi chưa được bật cho công ty của bạn.');
     if (busy) return _fail('Bạn đang trong một cuộc gọi khác.');
+    _use(source);
     _openPreview(
       CallPreviewIntent.start(conversationId: conversationId, media: media, title: title),
       // Gọi thoại không tự bật camera; loa ngoài mặc định cho gọi video và gọi nhóm, loa trong cho gọi thoại 1-1.
@@ -554,9 +654,10 @@ class CallController extends ChangeNotifier {
   }
 
   /// Mở màn xem trước mic/camera để vào họp bằng link [code] (tên [title] chỉ để hiển thị).
-  void beginMeeting(String code, String title) {
-    if (!_enabled) return _fail('Tính năng họp chưa được bật cho công ty của bạn.');
+  void beginMeeting(String code, String title, {CallSource? source}) {
+    if (!_enabledOf(source ?? _home)) return _fail('Tính năng họp chưa được bật cho công ty của bạn.');
     if (busy) return _fail('Bạn đang trong một cuộc gọi khác.');
+    _use(source);
     _openPreview(
       CallPreviewIntent.meeting(meetingCode: code, title: title),
       // Họp: micro theo lần trước, camera theo lần trước, loa ngoài.
@@ -633,6 +734,7 @@ class CallController extends ChangeNotifier {
     bool viaCallKit = false,
     String via = 'notification',
     DateTime? tappedAt,
+    CallSource? source,
   }) async {
     if (callId.isEmpty || _disposed) return;
     final incoming = _incoming;
@@ -644,6 +746,7 @@ class CallController extends ChangeNotifier {
       return;
     }
     if (_phase != CallPhase.idle) return;
+    _use(source);
     _phase = CallPhase.joining;
     _remoteCallId = callId;
     _joiningCallId = callId;
@@ -704,7 +807,7 @@ class CallController extends ChangeNotifier {
       return;
     }
     final call = ack.ok ? ack.call : null;
-    final mine = call?.statusOf(me);
+    final mine = call?.statusOf(_me);
     if (call == null || call.isEnded || mine != 'invited') {
       _showRemoteEnded(_remoteUnavailableText(ack, call, mine));
       return;
@@ -721,12 +824,13 @@ class CallController extends ChangeNotifier {
   /// App vừa khởi động lại (bị hệ điều hành tắt / văng) giữa một cuộc gọi MÀ MÁY NÀY đang ở trong ([callId] lấy từ cờ đã lưu
   /// trên máy): máy chủ còn giữ mình trong cuộc (chờ nối lại / chờ nhịp tim) thì vào lại phòng ngay, như Zalo — không để bên kia
   /// nói vào khoảng không. Camera tắt khi vào lại. Trả `true` nếu đang vào lại.
-  Future<bool> resumeActive(String callId) async {
+  Future<bool> resumeActive(String callId, {CallSource? source}) async {
     if (_disposed || callId.isEmpty || _phase != CallPhase.idle || _incoming != null) return false;
+    _use(source);
     final ack = await _api.heartbeat(callId);
     final call = ack.ok ? ack.call : null;
     if (_disposed || _phase != CallPhase.idle || _incoming != null) return false;
-    if (call == null || call.isEnded || call.statusOf(me) != 'joined') return false;
+    if (call == null || call.isEnded || call.statusOf(_me) != 'joined') return false;
     _joinClock = Stopwatch()..start();
     _viaCallKit = false;
     _phase = CallPhase.joining;
@@ -770,7 +874,7 @@ class CallController extends ChangeNotifier {
     try {
       for (final item in await _api.ringing()) {
         final call = item.call;
-        if (call.callId == callId && !call.isEnded && call.statusOf(me) == 'invited') return call;
+        if (call.callId == callId && !call.isEnded && call.statusOf(_me) == 'invited') return call;
       }
     } catch (_) {}
     return null;
@@ -788,7 +892,7 @@ class CallController extends ChangeNotifier {
     _meetingCode = null;
     _meetingTitle = null;
     _clearChat();
-    _isHost = call.hostId.toLowerCase() == me.toLowerCase();
+    _isHost = call.hostId.toLowerCase() == _me.toLowerCase();
     _pinned = null;
     _emit();
     _joinChoice = choice.toJoin(callKit: _viaCallKit);
@@ -949,7 +1053,7 @@ class CallController extends ChangeNotifier {
     _joiningCallId = ack.call!.callId;
     _call = ack.call;
     _clearChat();
-    _isHost = ack.call!.hostId.toLowerCase() == me.toLowerCase();
+    _isHost = ack.call!.hostId.toLowerCase() == _me.toLowerCase();
     _pinned = null;
     _emit();
     _joinChoice = choice.toJoin(callKit: intent.isAccept && _viaCallKit);
@@ -1201,11 +1305,12 @@ class CallController extends ChangeNotifier {
 
   /* ------------------------------------------------------------ sự kiện từ máy chủ */
 
-  void onIncoming(CallIncoming message) {
+  void onIncoming(CallIncoming message, {CallSource? source}) {
     final call = message.call;
     if (_phase != CallPhase.idle || _incoming != null) return;
-    if (call.initiatorId.toLowerCase() == me.toLowerCase() || call.isEnded) return;
-    if (call.statusOf(me) != null && call.statusOf(me) != 'invited') return;
+    _use(source);
+    if (call.initiatorId.toLowerCase() == _me.toLowerCase() || call.isEnded) return;
+    if (call.statusOf(_me) != null && call.statusOf(_me) != 'invited') return;
     // Gói `call.incoming` lặp / đến muộn của cuộc máy này vừa xử lý (nhận, từ chối, tắt, hết chuông): không đổ chuông lại.
     final resolved = _resolvedAt[call.callId];
     if (resolved != null && _now().difference(resolved) < kCallRingTimeout + _timings.incomingGrace) return;
@@ -1261,16 +1366,18 @@ class CallController extends ChangeNotifier {
   /// Nhặt cuộc gọi đang đổ chuông do máy chủ báo (`calls/ringing`) mà socket/push đã lỡ: dựng hộp Nhận/Từ chối như
   /// `call.incoming`, với thời gian chuông còn lại. Chỉ khi đang rảnh; bỏ qua cuộc đã xử lý ở máy này và các cuộc trong
   /// [skip]. Trả cuộc được nhặt (hoặc `null`).
-  CallIncoming? adoptRinging(List<CallIncoming> items, {Set<String> skip = const {}}) {
+  CallIncoming? adoptRinging(List<CallIncoming> items, {Set<String> skip = const {}, CallSource? source}) {
     if (_disposed || _phase != CallPhase.idle || _incoming != null) return null;
-    final picked = pickRingingCall(items, me: me, skip: {...skip, ..._resolvedIncoming});
+    final picked = pickRingingCall(items, me: (source ?? _home).me, skip: {...skip, ..._resolvedIncoming});
     if (picked == null) return null;
-    onIncoming(picked);
+    onIncoming(picked, source: source);
     return _incoming?.call.callId == picked.call.callId ? picked : null;
   }
 
-  void onState(CallState call) {
-    final mine = call.statusOf(me);
+  void onState(CallState call, {CallSource? source}) {
+    // Sự kiện của nguồn khác (vd. cuộc nội bộ khi đang ở cuộc cầu nối): không phải cuộc mình đang theo dõi.
+    if (!_fromCurrent(source)) return;
+    final mine = call.statusOf(_me);
     final incoming = _incoming;
     if (incoming != null && incoming.call.callId == call.callId) {
       if (call.isEnded) {
@@ -1312,9 +1419,9 @@ class CallController extends ChangeNotifier {
     // bỏ, không quay lại "Đang gọi...". Máy chủ không bao giờ xoá `answeredAt` của một cuộc chưa kết thúc.
     if (!call.isEnded && call.answeredAt == null && _call!.callId == call.callId && _call!.answeredAt != null) return;
     // Gói cũ / lặp ghi mình còn "được mời" sau khi máy này đã nhận (REST trả về trước, socket đến sau): bỏ — không lùi trạng thái.
-    if (callStateRegressesMe(_call!, call, me: me)) return;
+    if (callStateRegressesMe(_call!, call, me: _me)) return;
     _call = call;
-    _isHost = call.hostId.toLowerCase() == me.toLowerCase();
+    _isHost = call.hostId.toLowerCase() == _me.toLowerCase();
     _emit();
     if (call.isEnded) return _finish(call);
     if (mine == 'left' || mine == 'declined' || mine == 'missed') {
@@ -1355,7 +1462,7 @@ class CallController extends ChangeNotifier {
         text = 'Chủ phòng đã kết thúc cuộc gọi.';
       case kCallEndJoinTimeout:
         // Máy chủ: đã bắt máy mà không vào được phòng trong hạn (~20 giây).
-        final outgoing = call.initiatorId.toLowerCase() == me.toLowerCase();
+        final outgoing = call.initiatorId.toLowerCase() == _me.toLowerCase();
         text = callJoinTimeoutText(outgoing: outgoing, otherName: outgoing ? _otherName(call) : null);
       default:
         text = duration > Duration.zero ? 'Cuộc gọi đã kết thúc · ${formatCallDuration(duration)}' : 'Cuộc gọi đã kết thúc.';
@@ -1367,7 +1474,7 @@ class CallController extends ChangeNotifier {
   String? _otherName(CallState call) {
     String? other;
     for (final p in call.participants) {
-      if (p.userId.toLowerCase() == me.toLowerCase()) continue;
+      if (p.userId.toLowerCase() == _me.toLowerCase()) continue;
       final name = _nameOf(p.userId).trim();
       if (name.isNotEmpty && name != p.userId && name != 'Người dùng') other = name;
     }
@@ -1401,7 +1508,8 @@ class CallController extends ChangeNotifier {
     _phase = CallPhase.idle;
     _ended = null;
     _call = null;
-    beginStart(conversationId, media, title, group: group);
+    // Gọi lại đúng nguồn của cuộc vừa xong (cuộc cầu nối gọi lại qua cầu nối).
+    beginStart(conversationId, media, title, group: group, source: _source);
     if (_phase != CallPhase.preview) _emit();
     return _phase == CallPhase.preview;
   }
@@ -1449,7 +1557,7 @@ class CallController extends ChangeNotifier {
 
   /// Câu tóm tắt khi chính mình rời: gọi đôi có thời lượng nói chuyện (tính từ lúc có tiếng của bên kia), nhóm / họp → "đã rời".
   String _hangupSummary(CallState call) {
-    final others = call.participants.where((p) => p.userId.toLowerCase() != me.toLowerCase() && p.status == 'joined').length;
+    final others = call.participants.where((p) => p.userId.toLowerCase() != _me.toLowerCase() && p.status == 'joined').length;
     if (others > 1 || call.isMeeting || !callIsPair(call)) return 'Bạn đã rời cuộc gọi.';
     final talked = talkStartedAt;
     if (talked == null) return 'Cuộc gọi đã kết thúc.';
@@ -1675,7 +1783,7 @@ class CallController extends ChangeNotifier {
     if (body.length > 2000) body = body.substring(0, 2000);
     final room = _room;
     if (body.isEmpty || room == null) return;
-    final message = CallChatMessage(id: _newId(), from: me, text: body, at: _now().toUtc().toIso8601String());
+    final message = CallChatMessage(id: _newId(), from: _me, text: body, at: _now().toUtc().toIso8601String());
     _pushChat(message);
     try {
       await room.sendChat(message);
@@ -1706,10 +1814,10 @@ class CallController extends ChangeNotifier {
       }
       held += file.size;
       final messageId = _newId();
-      final id = '$me:$messageId';
+      final id = '$_me:$messageId';
       final type = callFileTypeOf(name, file.mimeType);
       _pushChat(
-        CallChatMessage(id: id, from: me, text: '', at: _now().toUtc().toIso8601String(), file: CallChatFile(id: id, name: name, size: file.size, type: type)),
+        CallChatMessage(id: id, from: _me, text: '', at: _now().toUtc().toIso8601String(), file: CallChatFile(id: id, name: name, size: file.size, type: type)),
         fileState: const CallChatFileState(status: CallFileStatus.sending, progress: 0, available: false),
       );
       queue.add((id: id, messageId: messageId, name: name, type: type, file: file));
@@ -1744,7 +1852,7 @@ class CallController extends ChangeNotifier {
 
   bool _acceptIncomingFile(CallIncomingFile incoming) {
     final call = _call;
-    if (_phase != CallPhase.inCall || call == null || incoming.from.toLowerCase() == me.toLowerCase()) return false;
+    if (_phase != CallPhase.inCall || call == null || incoming.from.toLowerCase() == _me.toLowerCase()) return false;
     if (call.statusOf(incoming.from) != 'joined') return false;
     final name = sanitizeCallFileName(incoming.name);
     if (problemOfCallFile(name: name, size: incoming.size) != null) return false;
@@ -1809,11 +1917,14 @@ class CallController extends ChangeNotifier {
         if (current()) _syncRoom();
       },
       onChat: (message) {
-        if (!current() || message.from.toLowerCase() == me.toLowerCase()) return;
+        if (!current() || message.from.toLowerCase() == _me.toLowerCase()) return;
         // Chỉ tin chữ: tệp chỉ đi qua byte stream, tin trên kênh chat không được tự khai có tệp.
         _pushChat(CallChatMessage(id: message.id, from: message.from, text: message.text, at: message.at), unread: true);
       },
       onFileStart: (file) => current() && _acceptIncomingFile(file),
+      onMicOpening: () {
+        if (current()) _onMicOpening();
+      },
       onFileProgress: (id, progress) {
         if (current() && _chatFiles[id]?.status == CallFileStatus.receiving) _updateFile(id, (s) => s.copyWith(progress: progress));
       },
@@ -1845,6 +1956,12 @@ class CallController extends ChangeNotifier {
       },
       onDeviceError: (error, kind) {
         if (!current()) return;
+        final call = _call;
+        if (kind == 'mic' && call != null && !call.isMeeting && callIsPair(call)) {
+          _markOnce(call.callId, CallTelemetryStage.micFailed, detail: callMicFailReason(error));
+          _micPublishTimer?.cancel();
+          _micPublishTimer = null;
+        }
         _fail(describeCallMediaProblem(error, kind));
         _syncRoom();
       },
@@ -1903,6 +2020,7 @@ class CallController extends ChangeNotifier {
     final room = _room;
     if (room == null) return;
     _participants = room.participants();
+    _checkLocalMic();
     // Người được mời đã vào phòng (nghe/nói được rồi) mà chưa có gói "đã nhận" của máy chủ: coi như đã bắt máy ngay — tắt nhạc chờ.
     // Gói thật của máy chủ (socket / nhịp tim) đến sau thay bản này. Giờ nói chuyện chỉ tính khi đã có tiếng ([_updateMediaLive]).
     final current = _call;
@@ -1910,10 +2028,11 @@ class CallController extends ChangeNotifier {
       final answered = callAnsweredByMedia(
         current,
         [for (final p in _participants) if (!p.isLocal) p.identity],
-        me: me,
+        me: _me,
         now: _now(),
       );
       if (answered != null) _call = answered;
+      _updateAudio();
       _updateMediaLive();
       // Cuộc gọi đôi: bên kia vừa rời phòng LiveKit → hỏi máy chủ ngay (họ cúp bằng REST thì máy chủ hiện không phát `call.state`;
       // không hỏi thì ngồi trong phòng trống tới nhịp tim kế). Họ chỉ rớt mạng thì máy chủ vẫn báo cuộc còn → không làm gì.
@@ -1945,7 +2064,9 @@ class CallController extends ChangeNotifier {
       _noMicTimer?.cancel();
       _noMicTimer = null;
       final since = _awaitMediaSince;
-      _mark(call.callId, CallTelemetryStage.remoteAudio, detail: since == null ? null : 'wait_ms=${now.difference(since).inMilliseconds}');
+      // `heard`: đã có tiếng (hoặc hình) thật của bên kia; `no_mic`: thông theo nhánh "nối xong mà không phát micro" (chưa có tiếng).
+      final kind = callRemoteMediaReady(_participants, connectedSince: const {}, now: now, noMicGrace: _timings.noMicGrace) ? 'heard' : 'no_mic';
+      _mark(call.callId, CallTelemetryStage.remoteAudio, detail: since == null ? kind : 'wait_ms=${now.difference(since).inMilliseconds} $kind');
       return;
     }
     final recheck = callNoMicRecheckIn(_participants, connectedSince: _remoteConnectedSince, now: now, noMicGrace: _timings.noMicGrace);
@@ -1958,12 +2079,79 @@ class CallController extends ChangeNotifier {
     _checkMediaWait();
   }
 
+  /// Cuộc gọi đôi: theo dõi micro của mình (`mic_published`) và tiếng thật của bên kia (`remote_mic`, `audio_heard`, giao diện "Đang chờ
+  /// tiếng…" → đồng hồ, nhánh [CallTimings.noAudioNotice]). Không đụng việc nối / thử lại / kết thúc (vẫn theo [_updateMediaLive]).
+  void _updateAudio() {
+    if (!_pairInCall) return;
+    final call = _call!;
+    final now = _now();
+    for (final p in _participants) {
+      if (p.isLocal) continue;
+      final id = p.identity.toLowerCase();
+      final joined = _remoteJoinedAt.putIfAbsent(id, () => now);
+      _remoteJoinedFirst ??= joined;
+      if (p.micPublished && p.audioReceiving) {
+        _markOnce(call.callId, CallTelemetryStage.remoteMic, detail: 'ms=${now.difference(joined).inMilliseconds}');
+      }
+      if (p.audioHeard) _markOnce(call.callId, CallTelemetryStage.audioHeard);
+    }
+    if (_heardAt == null && callRemoteAudioHeard(_participants)) {
+      _heardAt = now;
+      _noAudioTimer?.cancel();
+      _noAudioTimer = null;
+    }
+    final first = _remoteJoinedFirst;
+    if (_heardAt != null || _noAudioAt != null || first == null) return;
+    if (_participants.any((p) => !p.isLocal && p.micPublished)) {
+      // Họ đã phát micro (tiếng đang về): chờ tiếng thật, không báo "chưa nghe được".
+      _noAudioTimer?.cancel();
+      _noAudioTimer = null;
+      return;
+    }
+    final due = first.add(_timings.noAudioNotice);
+    if (!now.isBefore(due)) {
+      _noAudioAt = now;
+      return;
+    }
+    _noAudioTimer ??= Timer(due.difference(now) + const Duration(milliseconds: 20), () {
+      _noAudioTimer = null;
+      if (_disposed) return;
+      _syncRoom();
+    });
+  }
+
+  /// Micro của mình đã phát lên phòng (LocalTrackPublished): `mic_published ms=<từ mic_opening>`.
+  void _checkLocalMic() {
+    final call = _call;
+    final opening = _micOpeningAt;
+    if (call == null || opening == null || _markedOnce.contains(CallTelemetryStage.micPublished)) return;
+    if (!_participants.any((p) => p.isLocal && p.micPublished)) return;
+    _markOnce(call.callId, CallTelemetryStage.micPublished, detail: 'ms=${_now().difference(opening).inMilliseconds}');
+    _micPublishTimer?.cancel();
+    _micPublishTimer = null;
+  }
+
+  /// Phòng báo bắt đầu mở micro của mình (lần đầu trong cuộc: `mic_opening`); quá [CallTimings.micPublishWait] mà chưa phát lên phòng
+  /// thì `mic_failed timeout`.
+  void _onMicOpening() {
+    if (_phase != CallPhase.inCall && _phase != CallPhase.joining) return;
+    final call = _call;
+    if (call == null || call.isMeeting || !callIsPair(call) || _micOpeningAt != null) return;
+    _micOpeningAt = _now();
+    _markOnce(call.callId, CallTelemetryStage.micOpening);
+    _micPublishTimer = Timer(_timings.micPublishWait, () {
+      _micPublishTimer = null;
+      if (_disposed || _markedOnce.contains(CallTelemetryStage.micPublished)) return;
+      _markOnce(call.callId, CallTelemetryStage.micFailed, detail: 'timeout');
+    });
+  }
+
   /// Cuộc gọi đôi: từ lúc bên kia bắt máy (mình gọi đi) / mình vào phòng (mình nhận) mà chưa có tiếng của họ → hẹn giờ
   /// [CallTimings.mediaWait]; quá giờ thì báo "Không kết nối được" (cho gọi lại).
   void _checkMediaWait() {
     final call = _call;
     if (call == null || _phase != CallPhase.inCall || _mediaLiveAt != null || call.isMeeting || !callIsPair(call)) return;
-    if (call.initiatorId.toLowerCase() == me.toLowerCase() && call.answeredAt == null) return; // bên kia còn đổ chuông
+    if (call.initiatorId.toLowerCase() == _me.toLowerCase() && call.answeredAt == null) return; // bên kia còn đổ chuông
     if (_awaitMediaSince != null) return;
     _awaitMediaSince = _now();
     _mediaWaitTimer?.cancel();
@@ -1995,6 +2183,16 @@ class CallController extends ChangeNotifier {
   }
 
   void _resetMedia() {
+    _remoteJoinedAt.clear();
+    _remoteJoinedFirst = null;
+    _heardAt = null;
+    _noAudioAt = null;
+    _noAudioTimer?.cancel();
+    _noAudioTimer = null;
+    _markedOnce.clear();
+    _micOpeningAt = null;
+    _micPublishTimer?.cancel();
+    _micPublishTimer = null;
     _mediaLiveAt = null;
     _awaitMediaSince = null;
     _mediaWaitTimer?.cancel();
@@ -2060,7 +2258,7 @@ class CallController extends ChangeNotifier {
         }
         // Máy chủ báo mình không còn trong cuộc (không tìm thấy / không thuộc / đã bị cho rời): thôi vào lại.
         if (!heartbeat.ok && heartbeat.error != 'unavailable') break;
-        if (server != null && server.statusOf(me) != null && server.statusOf(me) != 'joined') break;
+        if (server != null && server.statusOf(_me) != null && server.statusOf(_me) != 'joined') break;
         // Còn trong cuộc, hoặc chưa hỏi được máy chủ (mất mạng): vẫn thử vào lại phòng (mỗi lần có hạn, không treo).
         if (await _joinRoom(_call ?? call, _rejoinMedia(), rejoin: true)) {
           _mark(call.callId, CallTelemetryStage.reconnected, detail: 'rejoin');

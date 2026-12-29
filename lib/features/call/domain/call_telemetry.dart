@@ -26,6 +26,15 @@ abstract final class CallTelemetryStage {
   static const String connectFailed = 'connect_failed';
   static const String endedLocal = 'ended_local';
 
+  /// Micro / tiếng (cùng tên với web, 29/12): bắt đầu mở micro của mình; micro đã phát lên phòng (`ms=` từ mic_opening); mở / phát
+  /// micro hỏng (`permission|busy|timeout|other`); lần đầu thấy micro người kia đã phát và đã nhận track (`ms=` từ lúc họ vào phòng);
+  /// lần đầu thật sự nhận được tiếng người kia.
+  static const String micOpening = 'mic_opening';
+  static const String micPublished = 'mic_published';
+  static const String micFailed = 'mic_failed';
+  static const String remoteMic = 'remote_mic';
+  static const String audioHeard = 'audio_heard';
+
   static const Set<String> all = {
     incomingShown,
     answerTapped,
@@ -39,10 +48,15 @@ abstract final class CallTelemetryStage {
     connectRetry,
     connectFailed,
     endedLocal,
+    micOpening,
+    micPublished,
+    micFailed,
+    remoteMic,
+    audioHeard,
   };
 
   /// Mốc quan trọng: gửi ngay (không chờ gom), vì sau đó app có thể bị tắt / cuộc gọi đã xong.
-  static const Set<String> urgent = {remoteAudio, connectFailed, endedLocal};
+  static const Set<String> urgent = {remoteAudio, connectFailed, endedLocal, audioHeard, micFailed};
 }
 
 /// Tối đa số mốc một lần gửi (máy chủ cũng chặn ở mức này).

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import '../../../../core/config/app_environment.dart';
+import '../../../chat/data/models/chat_location.dart';
+import '../../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../../chat/data/models/chat_group_models.dart';
 import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_crm_models.dart';
@@ -26,7 +28,7 @@ class MockTenantData {
   final Map<String, ConnectAttachment> attachments = {};
   final Map<String, Map<String, DateTime>> reads = {};
   final Map<String, List<ConnectPinned>> pins = {};
-  final Map<String, ConnectReminder> reminders = {};
+  final Map<String, ChatReminder> reminders = {};
   final Map<String, String> inviteLinks = {};
   final Set<String> hidden = {};
 
@@ -91,6 +93,9 @@ class MockConnectBackend {
   String nextId(String p) => '$p-${++_seq}';
 
   final StreamController<ConnectEvent> events = StreamController<ConnectEvent>.broadcast();
+
+  /// Trạng thái trực tuyến trả cho `presence` theo mã hội thoại (thử nghiệm đặt).
+  final Map<String, List<ConnectPresence>> presence = {};
   bool featureEnabled = true;
   final registeredDevices = <String>{};
 
@@ -144,6 +149,9 @@ class MockConnectBackend {
 
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
   final List<String> calls = [];
+
+  /// Nhóm khách đang nhờ "Thêm người" mà nhân viên đang thử chưa vào (Hộp thư chung): mở nhóm thì 403 `group_add_request`.
+  final Set<String> addPeopleRequests = {};
 
   Future<T> run<T>(String name, T Function() body) async {
     calls.add(name);
@@ -541,7 +549,18 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
   final String? tenantCode;
 
   @override
-  ConnectChatCapabilities get capabilities => ConnectChatCapabilities(calls: side == MockConnectSide.staff, groupMembers: side == MockConnectSide.staff);
+  ConnectChatCapabilities get capabilities => ConnectChatCapabilities(
+    calls: side == MockConnectSide.staff,
+    groupMembers: side == MockConnectSide.staff,
+    reminderAll: side == MockConnectSide.staff,
+    // Bản giả không có socket: không nghe tín hiệu `connect.presence.changed` (không mở kết nối realtime trong test).
+    presenceSignals: false,
+  );
+
+  // ---- trạng thái trực tuyến (bản giả: [MockConnectBackend.presence] theo hội thoại; không có mục = không hiện gì)
+  @override
+  Future<List<ConnectPresence>> presence(List<String> conversationIds) =>
+      backend.run(_n('presence'), () => [for (final id in conversationIds) ...?backend.presence[id]]);
 
   String get _code => side == MockConnectSide.customer ? (tenantCode ?? backend.activeTenant()) : MockConnectBackend.staffTenant;
   MockTenantData get _t => backend.tenant(_code);
@@ -690,7 +709,84 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
       final r = _findMessage(replyToId);
       if (r != null) reply = mockConnectReplyRef(r, replyToAttachmentId);
     }
-    return backend.append(_code, conversationId, _me, body.trim(), files: files, clientId: clientId, replyTo: reply, mentions: mentions, sticker: sticker, location: location);
+    // Chia sẻ trực tiếp: dựng khối vị trí như máy chủ (`liveUntil` = giờ gửi + số phút).
+    final minutes = location?.liveMinutes;
+    final now = DateTime.now();
+    final loc = location == null || minutes == null
+        ? location
+        : ConnectLocation(
+            lat: location.lat,
+            lng: location.lng,
+            label: location.label,
+            accuracy: location.accuracy,
+            meta: ChatLocation(lat: location.lat, lng: location.lng, accuracy: location.accuracy, label: location.label, startedAt: now, updatedAt: now, liveUntil: now.add(Duration(minutes: minutes)), live: true),
+          );
+    return backend.append(_code, conversationId, _me, body.trim(), files: files, clientId: clientId, replyTo: reply, mentions: mentions, sticker: sticker, location: loc);
+  });
+
+  // ---- vị trí trực tiếp
+  @override
+  String get liveLocationChannel => 'mock:${side.name}:$_code';
+
+  /// Điểm hành trình đã nhận theo tin (bản giả).
+  static final Map<String, List<ChatLocationPoint>> trails = {};
+
+  void _replaceMessage(ConnectMessage next) {
+    final list = _t.messages[next.conversationId];
+    final i = list?.indexWhere((m) => m.id == next.id) ?? -1;
+    if (i >= 0) list![i] = next;
+  }
+
+  @override
+  Future<bool> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy}) =>
+      backend.run(_n('liveLocation'), () {
+        final m = _findMessage(messageId);
+        if (m == null || m.conversationId != conversationId || m.location == null) throw const ConnectApiException(status: 404);
+        if (m.senderId != _me) throw const ConnectApiException(status: 403);
+        final meta = m.location!.meta;
+        if (meta == null || !meta.isLiveAt(DateTime.now())) return false;
+        final now = DateTime.now();
+        (trails[messageId] ??= []).add(ChatLocationPoint(lat: lat, lng: lng, at: now));
+        _replaceMessage(m.copyWith(
+          location: ConnectLocation(
+            lat: lat,
+            lng: lng,
+            label: m.location!.label,
+            accuracy: accuracy,
+            meta: ChatLocation(lat: lat, lng: lng, accuracy: accuracy, label: meta.label, startedAt: meta.startedAt, updatedAt: now, liveUntil: meta.liveUntil, live: true, distanceMeters: meta.distanceMeters),
+          ),
+        ));
+        backend.events.add(ConnectEvent(ConnectEventKind.message, conversationId: conversationId, messageId: messageId, participantId: _me, tenantCode: _code));
+        return true;
+      });
+
+  @override
+  Future<ConnectMessage?> stopLiveLocation(String conversationId, String messageId) => backend.run(_n('liveLocationStop'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.location?.meta == null) throw const ConnectApiException(status: 404);
+    if (m.senderId != _me) throw const ConnectApiException(status: 403);
+    final meta = m.location!.meta!;
+    if (meta.endedAt != null) return m;
+    final now = DateTime.now();
+    final next = m.copyWith(
+      location: ConnectLocation(
+        lat: m.location!.lat,
+        lng: m.location!.lng,
+        label: m.location!.label,
+        meta: ChatLocation(lat: meta.lat, lng: meta.lng, label: meta.label, startedAt: meta.startedAt, updatedAt: now, liveUntil: meta.liveUntil, endedAt: now, distanceMeters: meta.distanceMeters),
+      ),
+    );
+    _replaceMessage(next);
+    backend.events.add(ConnectEvent(ConnectEventKind.message, conversationId: conversationId, messageId: messageId, participantId: _me, tenantCode: _code));
+    return next;
+  });
+
+  @override
+  Future<ChatLocationTrail> locationTrail(String conversationId, String messageId) => backend.run(_n('liveLocationTrail'), () {
+    final m = _findMessage(messageId);
+    final meta = m?.location?.meta;
+    if (m == null || meta == null) throw const ConnectApiException(status: 404);
+    return ChatLocationTrail(points: List.of(trails[messageId] ?? const []), location: meta);
   });
 
   @override
@@ -838,17 +934,70 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
   @override
   Stream<ConnectEvent> events() => backend.events.stream.where((e) => e.tenantCode == null || e.tenantCode == _code);
 
-  // ---- nhắc hẹn
+  // ---- nhắc hẹn (như máy chủ: của mình + "Cả cuộc"; khách không đặt được "Cả cuộc")
   @override
-  Future<List<ConnectReminder>> listReminders(String conversationId) =>
-      backend.run(_n('reminders'), () => [for (final r in _t.reminders.values) if (r.conversationId == conversationId) r]);
+  Future<List<ChatReminder>> listReminders(String conversationId) => backend.run(
+    _n('reminders'),
+    () => [
+      for (final r in _t.reminders.values)
+        if (r.conversationId == conversationId && (r.createdBy == _me || r.audience == 'ALL')) _viewOf(r),
+    ]..sort((a, b) => a.remindAt.compareTo(b.remindAt)),
+  );
+
+  ChatReminder _viewOf(ChatReminder r) => ChatReminder(
+    id: r.id,
+    conversationId: r.conversationId,
+    messageId: r.messageId,
+    title: r.title,
+    remindAt: r.remindAt,
+    repeat: r.repeat,
+    audience: r.audience,
+    createdBy: r.createdBy,
+    createdByName: r.createdByName,
+    done: r.done,
+    fired: r.fired,
+    canManage: r.createdBy == _me,
+  );
 
   @override
-  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId}) =>
+  Future<ChatReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId}) =>
       backend.run(_n('createReminder'), () {
-        final r = ConnectReminder(id: backend.nextId('rem'), conversationId: conversationId, title: title, remindAt: remindAt, messageId: messageId);
+        if (audience == 'ALL' && side == MockConnectSide.customer) throw StateError('Khách chỉ đặt được nhắc cho mình.');
+        final r = ChatReminder(
+          id: backend.nextId('rem'),
+          conversationId: conversationId,
+          title: title,
+          remindAt: remindAt.toUtc().toIso8601String(),
+          repeat: repeat,
+          audience: audience,
+          messageId: messageId,
+          createdBy: _me,
+          canManage: true,
+        );
         _t.reminders[r.id] = r;
-        return r;
+        return _viewOf(r);
+      });
+
+  @override
+  Future<ChatReminder> updateReminder(String reminderId, {String? title, DateTime? remindAt, String? repeat, String? audience, bool? done}) =>
+      backend.run(_n('updateReminder'), () {
+        final r = _t.reminders[reminderId];
+        if (r == null || r.createdBy != _me) throw StateError('forbidden');
+        final next = ChatReminder(
+          id: r.id,
+          conversationId: r.conversationId,
+          messageId: r.messageId,
+          title: title ?? r.title,
+          remindAt: remindAt?.toUtc().toIso8601String() ?? r.remindAt,
+          repeat: repeat ?? r.repeat,
+          audience: audience ?? r.audience,
+          createdBy: r.createdBy,
+          createdByName: r.createdByName,
+          done: done ?? r.done,
+          canManage: true,
+        );
+        _t.reminders[r.id] = next;
+        return _viewOf(next);
       });
 
   @override
@@ -1298,8 +1447,19 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
 
   @override
   Future<ConnectInboxItem> conversation(String conversationId) => backend.run('inbox.conversation', () {
+    if (backend.addPeopleRequests.contains(conversationId)) {
+      throw const ConnectApiException(status: 403, code: kConnectGroupAddRequestCode, message: 'Khách nhờ thêm người vào nhóm này.');
+    }
     final i = _t.inbox[conversationId];
     if (i == null) throw StateError('not found');
+    return i;
+  });
+
+  @override
+  Future<ConnectInboxItem> takeAddRequest(String conversationId) => backend.run('inbox.takeAddRequest', () {
+    if (!backend.addPeopleRequests.remove(conversationId)) throw const ConnectApiException(status: 404, message: 'Yêu cầu đã có người nhận.');
+    final i = _t.inbox[conversationId];
+    if (i == null) throw const ConnectApiException(status: 404, message: 'Không tìm thấy hội thoại.');
     return i;
   });
 

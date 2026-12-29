@@ -94,6 +94,10 @@ class NotificationRouter {
   /// Xử lý sự kiện nhấn thông báo khi app đang chạy hoặc mở từ nền/terminated
   static void handleAppNotificationTap(Map<String, dynamic> data) {
     debugPrint('[NotificationRouter] Handling notification tap: $data');
+    _handleTap(data);
+  }
+
+  static void _handleTap(Map<String, dynamic> data) {
     // Phiên khách: chỉ nhận thông báo của kênh khách (mở hội thoại trong vỏ khách), TUYỆT ĐỐI không mở màn ERP.
     final auth = AuthProvider.instance;
     // Thông báo kênh khách (`connect.*`): chờ app đọc xong phiên (mở từ trạng thái tắt hẳn) rồi chuyển doanh nghiệp + mở hội thoại.
@@ -230,7 +234,7 @@ class NotificationRouter {
       case NotificationTargetKind.workChatHub:
         push(const CommunicationHubScreen(initialIndex: 1));
       case NotificationTargetKind.coreChat:
-        await _openChatConversation(context, target.id!, data);
+        await _openChatConversation(context, target.id!, data, orCustomer: target.view == NotificationTarget.anyChatView);
       case NotificationTargetKind.socialPost:
         push(SocialPostScreen(postId: target.id!, openComments: target.openComments));
       case NotificationTargetKind.socialGroup:
@@ -396,8 +400,19 @@ class NotificationRouter {
   static Future<void> _openChatConversation(
     BuildContext context,
     String conversationId,
-    Map<String, dynamic> data,
-  ) async {
+    Map<String, dynamic> data, {
+    bool orCustomer = false,
+  }) async {
+    // Mở theo mã chưa rõ loại (`?conversation=<id>` của trợ lý): không phải cuộc nội bộ thì là hội thoại khách (cả "Chờ nhận", nhóm nhờ "Thêm người").
+    if (orCustomer) {
+      final internal = await ChatService().getConversation(conversationId);
+      if (!context.mounted) return;
+      if (internal == null) {
+        openConnectInboxConversation(context, conversationId);
+        return;
+      }
+    }
+    if (!context.mounted) return;
     // Tin nội bộ: danh sách chat về tab con "Nội bộ" (đối xứng với tin khách sang tab "Khách hàng").
     unawaited(ChatListTabMemory.select(ChatListTab.internal));
     final nav = Navigator.of(context);

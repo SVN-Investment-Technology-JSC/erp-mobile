@@ -161,7 +161,9 @@ class CallApiClient implements CallApi, CallTelemetrySink {
   /// Từ chối từ **isolate nền** (bấm "Từ chối" trên thông báo khi app tắt): REST bằng cookie đã lưu, KHÔNG qua interceptor làm
   /// mới phiên (isolate nền làm mới sẽ xoay mã làm mới, tranh chấp với isolate chính). `true` = máy chủ đã nhận; `false` = chưa
   /// gửi được; `null` = máy chủ cũ chưa có route.
-  static Future<bool?> declineWithCookies(String callId, String cookies) async {
+  ///
+  /// [base]: gốc REST khác `/api/realtime/v1/calls` (cầu nối: `connect-partner/<mã-dn>/calls`, [connectPartnerCallRoot]).
+  static Future<bool?> declineWithCookies(String callId, String cookies, {String base = root}) async {
     final dio = Dio(BaseOptions(
       baseUrl: AuthProvider.authBaseUrl,
       connectTimeout: const Duration(seconds: 8),
@@ -172,7 +174,7 @@ class CallApiClient implements CallApi, CallTelemetrySink {
     try {
       final csrf = AuthProvider.extractCsrf(cookies);
       final res = await dio.post(
-        '$root/${Uri.encodeComponent(callId)}/decline',
+        '$base/${Uri.encodeComponent(callId)}/decline',
         data: const <String, dynamic>{},
         options: Options(headers: {
           'cookie': cookies,

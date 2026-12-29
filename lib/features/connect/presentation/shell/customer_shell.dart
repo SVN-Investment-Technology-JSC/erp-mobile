@@ -23,9 +23,11 @@ import '../../data/connect_services.dart';
 import '../../data/connect_workspace_actions.dart';
 import '../../domain/connect_account_models.dart';
 import '../../domain/connect_crm_models.dart';
+import '../../domain/connect_crm_repository.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
+import '../../domain/connect_repositories.dart';
 import '../auth/connect_biometric_offer.dart';
 import '../auth/customer_entry_screen.dart';
 import '../auth/invite_start_screen.dart';
@@ -643,12 +645,32 @@ class _CxRail extends StatelessWidget {
   );
 }
 
+/// Khung chat phía KHÁCH mở bằng nguồn KHÁC ví khách: tài khoản ERP là khách của doanh nghiệp khác (cầu nối `partner/<mã-dn>`, phiên nhân viên).
+/// Cùng màn/backend với app khách; khác: [repository] riêng, thẻ ERP qua [cards] (null = không có), menu "⋯" riêng ([menuActions]), nút gọi riêng
+/// ([callActions], gọi qua cầu nối), màu mặc định (không theo màu doanh nghiệp).
+class CustomerThreadSource {
+  const CustomerThreadSource({required this.repository, this.cards, this.menuActions, this.onOpenMessage, this.callActions, this.wrap});
+  final ConnectChatRepository repository;
+  final ConnectErpCardRepository? cards;
+  final Future<List<ChatThreadMenuAction>> Function()? menuActions;
+
+  /// Nút gọi thoại / video ở đầu khung (cầu nối: gọi qua `connect-partner/<mã-dn>/calls`); null = không có nút gọi.
+  final List<Widget> Function(BuildContext context)? callActions;
+
+  /// Bọc màn khung chat (cầu nối: nguồn cuộc gọi cho thẻ cuộc gọi / thẻ cuộc họp trong khung).
+  final Widget Function(Widget child)? wrap;
+
+  /// "Tin nhắn đã lưu" / tìm: mở hội thoại khác của cùng doanh nghiệp tại đúng tin.
+  final Future<void> Function(BuildContext context, String conversationId, String messageId)? onOpenMessage;
+}
+
 /// Mở khung chat của KHÁCH cho [t]: đầu khung là ảnh + tên NHÂN VIÊN (chat 1-1, hoặc tên gợi nhớ mình đặt) kèm "(Doanh nghiệp) · đang
 /// hoạt động", nút gọi (khi có), khung tin dùng chung với chat nội bộ (bong bóng, đã xem, tệp dạng thẻ, ảnh, trả lời, cảm xúc...).
 /// Bấm tên: nhóm -> thông tin nhóm; 1-1 -> "Thông tin hội thoại" (tên gợi nhớ, tắt thông báo, ghim, Ảnh/Video - Tệp - Liên kết, ẩn, xoá).
-Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String? initialMessageId}) async {
+/// [source]: mở bằng nguồn khác ví khách ([CustomerThreadSource]); null = thẻ của doanh nghiệp [t] trong ví.
+Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String? initialMessageId, CustomerThreadSource? source}) async {
   final c = t.conversation;
-  final repo = (ConnectServices.instance..ensureReady()).customerChatFor(t.tenantCode);
+  final repo = source?.repository ?? (ConnectServices.instance..ensureReady()).customerChatFor(t.tenantCode);
   final staff = t.staff;
   final title = customerChannelName(t);
   final subtitle = c.isGroup
@@ -664,14 +686,17 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
     isGroup: c.isGroup,
     initialConversation: c,
     // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) + "gõ # để gắn đơn"; "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách.
-    erp: ConnectErpChatBinding(
-      side: 'customer',
-      cards: ConnectCrmServices.instance.customerCards(t.tenantCode),
-      onOpenPath: (ctx, path) {
-        final order = parseCustomerOrderPath(path);
-        if (order != null) unawaited(openCustomerOrderDetail(ctx, tenantCode: t.tenantCode, orderId: order.orderId));
-      },
-    ),
+    // Nguồn khác ví (cầu nối): thẻ đi cùng đường cầu nối; trang đơn hàng của khách không có qua cầu nối nên không mở chi tiết đơn.
+    erp: source != null
+        ? (source.cards == null ? null : ConnectErpChatBinding(side: 'customer', cards: source.cards!))
+        : ConnectErpChatBinding(
+            side: 'customer',
+            cards: ConnectCrmServices.instance.customerCards(t.tenantCode),
+            onOpenPath: (ctx, path) {
+              final order = parseCustomerOrderPath(path);
+              if (order != null) unawaited(openCustomerOrderDetail(ctx, tenantCode: t.tenantCode, orderId: order.orderId));
+            },
+          ),
     onLeftGroup: () => navigator.maybePop(),
     onDirectInfo: (ctx, b) async {
       final closed = await Navigator.of(ctx).push<bool>(
@@ -688,28 +713,32 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
               return null;
             },
             onConversationChanged: b.applyConversation,
+            control: b.threadControl,
           ),
         ),
       );
       if (closed == true) await navigator.maybePop();
     },
     // "Tin nhắn đã lưu" của hội thoại khác (cùng doanh nghiệp): mở hội thoại đó tại đúng tin.
-    onOpenMessage: (ctx, conversationId, messageId) => openCustomerConversationAt(ctx, t.tenantCode, conversationId, messageId: messageId),
+    onOpenMessage: source?.onOpenMessage ?? (ctx, conversationId, messageId) => openCustomerConversationAt(ctx, t.tenantCode, conversationId, messageId: messageId),
   );
   await navigator.push<void>(
     cxRoute(
-      tenantCode: t.tenantCode,
-      (ctx) => ChatThreadScreen(
-        conversation: connectConversationToChat(c.copyWith(title: title)),
-        title: title,
-        subtitle: subtitle,
-        backend: backend,
-        toolsInMenu: true,
-        look: kCxThreadLook,
-        initialMessageId: initialMessageId,
-        trailingActions: CustomerShell.callActions?.call(ctx, t) ?? const [],
-        menuActionsLoader: CustomerShell.menuActions == null ? null : () => CustomerShell.menuActions!(t),
-      ),
+      tenantCode: source == null ? t.tenantCode : null,
+      (ctx) {
+        final screen = ChatThreadScreen(
+          conversation: connectConversationToChat(c.copyWith(title: title)),
+          title: title,
+          subtitle: subtitle,
+          backend: backend,
+          toolsInMenu: true,
+          look: kCxThreadLook,
+          initialMessageId: initialMessageId,
+          trailingActions: source != null ? (source.callActions?.call(ctx) ?? const []) : (CustomerShell.callActions?.call(ctx, t) ?? const []),
+          menuActionsLoader: source != null ? source.menuActions : (CustomerShell.menuActions == null ? null : () => CustomerShell.menuActions!(t)),
+        );
+        return source?.wrap?.call(screen) ?? screen;
+      },
     ),
   );
 }

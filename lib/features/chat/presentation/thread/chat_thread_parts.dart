@@ -599,6 +599,13 @@ class ChatMessageBody extends StatelessWidget {
   }
 }
 
+/// Nhãn mục trả lời của menu tin (như web): mở trên MỘT ảnh/tệp của tin nhiều tệp (và nguồn nhận trả lời đúng tệp) thì "Trả lời ảnh này" /
+/// "Trả lời tệp này", còn lại "Trả lời".
+String chatReplyActionLabel(ChatMessage msg, ChatAttachment? focus, {bool perAttachment = true}) {
+  if (!perAttachment || focus == null || msg.attachments.length < 2 || !msg.attachments.any((a) => a.id == focus.id)) return 'Trả lời';
+  return focus.isImage ? 'Trả lời ảnh này' : 'Trả lời tệp này';
+}
+
 void showChatMessageActionSheet(
   BuildContext context, {
   required ChatMessage msg,
@@ -628,6 +635,8 @@ void showChatMessageActionSheet(
   void Function(List<ChatAttachment> attachments)? onDownload,
   /// Ảnh/tệp đang được nhấn giữ trong tin (album): khung xem trước ghi rõ "Ảnh 2/5"; nơi gọi cho "Trả lời" trả lời đúng ảnh đó.
   ChatAttachment? focusAttachment,
+  /// Nguồn nhận trả lời đúng một ảnh/tệp: mục trả lời ghi "Trả lời ảnh này" / "Trả lời tệp này" khi mở trên một ảnh/tệp của album.
+  bool replyPerAttachment = true,
   /// Mục riêng của nguồn chat ([ChatThreadMessageHooks]), đứng đầu menu (vd. "⚡ Biến thành…").
   List<ChatMessageExtraAction> extraActions = const [],
 }) {
@@ -779,9 +788,10 @@ void showChatMessageActionSheet(
                   ],
                   if (showReply) ...[
                     _ActionMenuItem(
+                      key: const Key('msgAction-reply'),
                       slot: MobileIconSlots.chatMessageReply,
                       icon: LucideIcons.reply,
-                      title: 'Trả lời',
+                      title: chatReplyActionLabel(msg, focusAttachment, perAttachment: replyPerAttachment),
                       onTap: () {
                         Navigator.pop(ctx);
                         onReply();
@@ -1012,9 +1022,14 @@ class _ActionMenuItem extends StatelessWidget {
             else
               BrandSlotIcon.lucide(slot, icon, size: 20, color: itemColor),
             const SizedBox(width: 14),
-            Text(
-              title,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: itemColor),
+            // Màn hẹp / chữ to: nhãn dài ("Trả lời ảnh này", "Đánh dấu chưa đọc") xuống dòng thay vì tràn.
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: itemColor),
+              ),
             ),
           ],
         ),
@@ -1075,9 +1090,14 @@ class ChatComposerBanner extends StatelessWidget {
                   children: [
                     BrandSlotIcon.lucide(slot, icon, size: 14, color: accent),
                     const SizedBox(width: 4),
-                    Text(
-                      title,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                    // Tên dài / chữ to: cắt "…" thay vì tràn (thanh "Trả lời …" ở màn 320 px).
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                      ),
                     ),
                   ],
                 ),

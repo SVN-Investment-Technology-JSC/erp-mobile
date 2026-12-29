@@ -6,6 +6,9 @@ import '../../../../core/config/app_environment.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../call/presentation/call_voip_ios.dart';
 import '../../../chat/data/models/chat_group_models.dart';
+import '../../../chat/data/models/chat_location.dart';
+import '../../../chat/data/models/chat_models.dart' show ChatReminder;
+import 'connect_partner_api.dart' show PartnerChatTransport;
 import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
@@ -441,11 +444,13 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
   /// Chữ link mời nhóm đã tạo trên máy (mã gốc chỉ trả một lần).
   final ConnectGroupLinkStore _links;
 
-  /// Nhắc hẹn vẫn "Làm sau" ở backend. Nhãn dán, vị trí tĩnh, vai trò nhóm, đổi tên nhóm đã có route (4.3.5-4.3.6); thêm/bớt thành viên và link nhóm chỉ nhân viên;
-  /// "Gọi" chỉ nhân viên (họp bằng link, 4.3.7).
+  /// Nhắc hẹn (4.3.16, "Cả cuộc" chỉ nhân viên), nhãn dán, vị trí (tĩnh + trực tiếp), vai trò nhóm, đổi tên nhóm đã có route (4.3.5-4.3.6); thêm/bớt
+  /// thành viên và link nhóm chỉ nhân viên; "Gọi" chỉ nhân viên (họp bằng link, 4.3.7).
   @override
   ConnectChatCapabilities get capabilities => ConnectChatCapabilities(
-    reminders: false,
+    reminders: true,
+    reminderAll: t.staffSide,
+    presenceSignals: t.staffSide,
     stickers: true,
     location: true,
     groupManage: true,
@@ -530,7 +535,14 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
       if (replyToId != null && replyToAttachmentId != null) 'replyToAttachmentId': replyToAttachmentId,
       if (mentions.isNotEmpty) 'mentions': mentions,
       if (sticker != null) 'sticker': sticker,
-      if (location != null) 'location': {'lat': location.lat, 'lng': location.lng, if (location.label != null) 'label': location.label},
+      if (location != null)
+        'location': {
+          'lat': location.lat,
+          'lng': location.lng,
+          'label': ?location.label,
+          'accuracy': ?location.accuracy,
+          'liveMinutes': ?location.liveMinutes,
+        },
     }));
     return parseMessage(j['message']);
   }
@@ -601,12 +613,106 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
   @override
   Stream<ConnectEvent> events() => t.events();
 
+  /// `GET chat/presence?conversationIds=a,b` (≤ 50 mã; ba phía cùng hậu tố). Mục thiếu mã thì bỏ.
   @override
-  Future<List<ConnectReminder>> listReminders(String conversationId) async => const [];
+  Future<List<ConnectPresence>> presence(List<String> conversationIds) async {
+    final ids = conversationIds.where((id) => id.isNotEmpty).take(50).toList();
+    if (ids.isEmpty) return const [];
+    final j = await t.call('GET', 'chat/presence', query: {'conversationIds': ids.join(',')});
+    return [
+      for (final raw in asList(asMap(j)['items']))
+        if (str(asMap(raw)['conversationId']) != null && str(asMap(raw)['participantId']) != null)
+          ConnectPresence(
+            conversationId: str(asMap(raw)['conversationId'])!,
+            participantType: str(asMap(raw)['participantType']) ?? '',
+            participantId: str(asMap(raw)['participantId'])!,
+            online: asMap(raw)['online'] == true,
+            lastSeenAt: date(asMap(raw)['lastSeenAt']),
+          ),
+    ];
+  }
+
+  /// Kênh chia sẻ vị trí trực tiếp theo phía: nhân viên, khách (theo doanh nghiệp của thẻ), tài khoản ERP làm khách (theo doanh nghiệp).
   @override
-  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId}) async => _na('chat.createReminder');
+  String get liveLocationChannel {
+    final transport = t;
+    if (transport is PartnerChatTransport) return 'connect:p:${transport.tenantCode}';
+    if (transport is CustomerChatTransport) return 'connect:c:${transport.client.access.active?.tenantCode ?? ''}';
+    return t.staffSide ? 'connect:staff' : 'connect:c:';
+  }
+
+  String _loc(String conversationId, String messageId) => '${_conv(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location';
+
   @override
-  Future<void> deleteReminder(String reminderId) async => _na('chat.deleteReminder');
+  Future<bool> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy}) async {
+    final j = await t.call('POST', _loc(conversationId, messageId), data: {'lat': lat, 'lng': lng, 'accuracy': ?accuracy});
+    return j is Map ? j['live'] == true : true;
+  }
+
+  @override
+  Future<ConnectMessage?> stopLiveLocation(String conversationId, String messageId) async {
+    final j = await t.call('POST', '${_loc(conversationId, messageId)}/stop');
+    final raw = j is Map ? (j['message'] ?? j) : null;
+    return raw is Map && raw['id'] != null ? parseMessage(raw) : null;
+  }
+
+  @override
+  Future<ChatLocationTrail> locationTrail(String conversationId, String messageId) async {
+    final j = asMap(await t.call('GET', '${_loc(conversationId, messageId)}/trail'));
+    final location = ChatLocation.tryParse(j['location']);
+    if (location == null) throw const ConnectApiException(status: 404, message: 'Không tải được hành trình.');
+    return ChatLocationTrail(
+      location: location,
+      points: [
+        for (final p in asList(j['points']))
+          if (p is Map && p['lat'] is num && p['lng'] is num && DateTime.tryParse('${p['at']}') != null)
+            ChatLocationPoint(lat: (p['lat'] as num).toDouble(), lng: (p['lng'] as num).toDouble(), at: DateTime.parse('${p['at']}').toLocal()),
+      ],
+    );
+  }
+
+  /// Nhắc hẹn (svn-connect.md 4.3.16): cùng hậu tố ba phía (`chat/reminders/...` sau gốc nhân viên / khách / cầu nối). DB chưa chạy core 0087: danh
+  /// sách rỗng, ghi trả 503 (lỗi hiện ở hộp nhắc).
+  @override
+  Future<List<ChatReminder>> listReminders(String conversationId) async {
+    final j = await t.call('GET', 'chat/reminders/conversations/${Uri.encodeComponent(conversationId)}');
+    final raw = j is Map ? asList(j['reminders']) : asList(j);
+    return [for (final r in raw) if (r is Map) ChatReminder.fromJson(Map<String, dynamic>.from(r))];
+  }
+
+  @override
+  Future<ChatReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId}) async {
+    final j = await t.call('POST', 'chat/reminders/conversations/${Uri.encodeComponent(conversationId)}', data: {
+      'title': title.trim(),
+      'remindAt': remindAt.toUtc().toIso8601String(),
+      'repeat': repeat,
+      // Khách: máy chủ chỉ nhận `SELF` (mặc định), không gửi lựa chọn nhân viên.
+      'audience': t.staffSide ? audience : 'SELF',
+      if (messageId != null && messageId.isNotEmpty) 'messageId': messageId,
+    });
+    return _reminderOf(j);
+  }
+
+  @override
+  Future<ChatReminder> updateReminder(String reminderId, {String? title, DateTime? remindAt, String? repeat, String? audience, bool? done}) async {
+    final j = await t.call('PATCH', 'chat/reminders/${Uri.encodeComponent(reminderId)}', data: {
+      if (title != null) 'title': title.trim(),
+      if (remindAt != null) 'remindAt': remindAt.toUtc().toIso8601String(),
+      'repeat': ?repeat,
+      if (audience != null && t.staffSide) 'audience': audience,
+      'done': ?done,
+    });
+    return _reminderOf(j);
+  }
+
+  @override
+  Future<void> deleteReminder(String reminderId) => t.call('DELETE', 'chat/reminders/${Uri.encodeComponent(reminderId)}');
+
+  /// `ChatReminder` (bản cũ có thể bọc `{ reminder }`).
+  static ChatReminder _reminderOf(Object? j) {
+    final m = asMap(j);
+    return ChatReminder.fromJson(Map<String, dynamic>.from(m['reminder'] is Map ? asMap(m['reminder']) : m));
+  }
 
   @override
   Future<ConnectGroupInfo> getGroup(String conversationId) async {
@@ -937,6 +1043,10 @@ class ApiConnectInboxRepository implements ConnectInboxRepository {
   @override
   Future<ConnectInboxItem> conversation(String conversationId) async =>
       parseStaffConversation(await api.call('GET', 'chat/conversations/${Uri.encodeComponent(conversationId)}'), selfId: selfIdProvider());
+
+  @override
+  Future<ConnectInboxItem> takeAddRequest(String conversationId) async =>
+      parseStaffConversation(await api.call('POST', 'chat/conversations/${Uri.encodeComponent(conversationId)}/add-request/take', data: const <String, dynamic>{}), selfId: selfIdProvider());
 
   @override
   Future<int> unreadTotal() async {

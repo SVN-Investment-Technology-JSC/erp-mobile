@@ -4,10 +4,13 @@ import '../../domain/connect_models.dart';
 
 /// Lỗi gọi API Connect đã chuẩn hoá. [code] là mã máy chủ (`{statusCode, code, message}`), [message] là câu tiếng Việt của máy chủ.
 class ConnectApiException implements Exception {
-  const ConnectApiException({this.status, this.code, this.message, this.network = false});
+  const ConnectApiException({this.status, this.code, this.message, this.network = false, this.body});
   final int? status;
   final String? code;
   final String? message;
+
+  /// Thân lỗi của máy chủ (vd. 409 `merge_conflict` kèm `conflicts`); null khi không có.
+  final Map<String, dynamic>? body;
 
   /// Không tới được máy chủ (mất mạng, hết hạn kết nối).
   final bool network;
@@ -28,7 +31,7 @@ class ConnectApiException implements Exception {
     }
     final network = e.response == null &&
         (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout || e.type == DioExceptionType.sendTimeout);
-    return ConnectApiException(status: e.response?.statusCode, code: code, message: message, network: network);
+    return ConnectApiException(status: e.response?.statusCode, code: code, message: message, network: network, body: data is Map ? Map<String, dynamic>.from(data) : null);
   }
 
   /// Chuyển sang lỗi đăng nhập CHUNG (chống dò): 429 -> hạn mức, mạng -> mạng, 401/403/404/400 -> mã không đúng hoặc yêu cầu không hợp lệ.

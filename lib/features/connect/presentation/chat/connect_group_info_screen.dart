@@ -5,9 +5,12 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../data/api/connect_http.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
+import '../../../chat/presentation/thread/chat_thread_control.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
+import '../../../chat/presentation/widgets/components/chat_info_pins.dart';
 import '../../../chat/presentation/widgets/sheets/group_board_screens.dart';
 import '../connect_style.dart';
+import 'connect_chat_sheets.dart';
 import 'connect_conversation_info_parts.dart';
 import 'connect_conversation_menu.dart';
 import 'connect_group_avatar.dart';
@@ -28,8 +31,11 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// - Nhóm đã giải tán: chỉ xem lại (không đổi tên/ảnh/thành viên).
 /// Dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`). Trả `true` khi đã rời / giải tán (màn chat đóng).
 class ConnectGroupInfoScreen extends StatefulWidget {
-  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api});
+  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control});
   final ConnectChatRepository repository;
+
+  /// Khung chat đang mở phía sau (mở từ khung chat): có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
+  final ChatThreadControl? control;
 
   /// API phần W3 (cây người mời, link nhóm có truy vết, lịch nhóm); mặc định theo [repository]. Null (nguồn không hỗ trợ) thì ẩn.
   final ConnectGroupW3Api? w3Api;
@@ -307,6 +313,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
           children: [
             ...connectPrefsQuickActions(conv, onMute: _busy ? null : () => _pref((c) => _actions.toggleMute(context, c)), onPin: _busy ? null : () => _pref((c) => _actions.togglePin(context, c))),
             if (canMembers) ChatInfoQuickAction(key: const Key('addMembersButton'), slot: MobileIconSlots.connectGroupAddMember, icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
+            ?connectSearchQuickAction(widget.control),
             if (canManage) ChatInfoQuickAction(key: const Key('quickManage'), slot: MobileIconSlots.connectGroupManage, icon: LucideIcons.settings, label: 'connect.group.manage'.tr(), onTap: _openManage),
           ],
         ),
@@ -398,10 +405,21 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
             ],
           ),
         ],
+        // Tin đã ghim (tới tin, bỏ ghim theo quyền ghim của nhóm).
+        if (widget.control != null) ChatInfoPinnedSection(control: widget.control!, nameOf: _nameOf, canUnpin: live && connectMayPin(info.myRole, info.settings)),
+        ConnectRemindersInfoCard(repository: widget.repository, conversationId: widget.conversationId),
         const SizedBox(height: 14),
 
         // Ảnh/Video, Tệp, Liên kết
-        ConnectSharedMediaCard(repository: widget.repository, conversationId: widget.conversationId, isGroup: true, people: info.members),
+        ConnectSharedMediaCard(
+          repository: widget.repository,
+          conversationId: widget.conversationId,
+          isGroup: true,
+          people: info.members,
+          canSetGroupAvatar: canAvatar,
+          selfId: widget.selfId,
+          onAvatarChanged: _load,
+        ),
 
         if (_error != null)
           Padding(

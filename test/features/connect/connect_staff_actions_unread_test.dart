@@ -92,7 +92,7 @@ void main() {
     });
 
     test('mở hội thoại khách gỡ cả thẻ tin khách lẫn thẻ chat nội bộ; gói tin khách/chuông khách làm mới số', () {
-      expect(chatActiveConversationTags('ABC'), ['ep-chat-conv:abc', 'ep-chat-x:connect:abc']);
+      expect(chatActiveConversationTags('ABC'), ['ep-chat-c:abc', 'ep-chat-conv:abc', 'ep-chat-x:connect:abc', 'ep-chat-w:abc']);
       expect(isConnectStaffPush({'type': 'connect.inbox.message', 'conversationId': 'c'}), isTrue);
       expect(isConnectStaffPush({'type': 'connect.inbox.call-missed', 'conversationId': 'c'}), isTrue);
       expect(isConnectStaffPush({'type': 'notification.created', 'module': 'chat', 'category': 'customer-chat'}), isTrue);

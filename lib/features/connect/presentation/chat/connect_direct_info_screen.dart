@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../chat/presentation/thread/chat_thread_control.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
+import '../../../chat/presentation/widgets/components/chat_info_pins.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
+import 'connect_chat_sheets.dart';
 import 'connect_conversation_info_parts.dart';
 import 'connect_conversation_menu.dart';
 import 'connect_shared_media.dart';
@@ -23,7 +26,11 @@ class ConnectDirectInfoScreen extends StatefulWidget {
     this.subtitle,
     this.reload,
     this.onConversationChanged,
+    this.control,
   });
+
+  /// Khung chat đang mở phía sau: có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
+  final ChatThreadControl? control;
 
   final ConnectChatRepository repository;
   final ConnectConversation conversation;
@@ -98,14 +105,24 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
         ),
         const SizedBox(height: 18),
         ChatInfoQuickActions(
-          children: connectPrefsQuickActions(
-            c,
-            onMute: _busy ? null : () => _do(() => _actions.toggleMute(context, c), (x) => x.copyWith(muted: !x.isMutedNow)),
-            onPin: _busy ? null : () => _do(() => _actions.togglePin(context, c), (x) => x.copyWith(pinned: !x.pinned, pinnedAt: x.pinned ? null : DateTime.now())),
-          ),
+          children: [
+            ...connectPrefsQuickActions(
+              c,
+              onMute: _busy ? null : () => _do(() => _actions.toggleMute(context, c), (x) => x.copyWith(muted: !x.isMutedNow)),
+              onPin: _busy ? null : () => _do(() => _actions.togglePin(context, c), (x) => x.copyWith(pinned: !x.pinned, pinnedAt: x.pinned ? null : DateTime.now())),
+            ),
+            ?connectSearchQuickAction(widget.control),
+          ],
         ),
         ?muteNote,
-        const SizedBox(height: 22),
+        const SizedBox(height: 8),
+        if (widget.control != null)
+          ChatInfoPinnedSection(
+            control: widget.control!,
+            nameOf: (id) => c.participants.where((p) => p.id == id).map((p) => p.displayName).firstOrNull ?? widget.personName,
+          ),
+        ConnectRemindersInfoCard(repository: widget.repository, conversationId: c.id),
+        const SizedBox(height: 14),
         ConnectSharedMediaCard(repository: widget.repository, conversationId: c.id, people: c.participants),
         const SizedBox(height: 18),
         ChatInfoSectionLabel('connect.chat.settings_section'.tr()),

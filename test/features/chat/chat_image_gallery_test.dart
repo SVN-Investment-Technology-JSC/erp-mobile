@@ -148,6 +148,50 @@ void main() {
     });
   });
 
+  group('nguồn chỉ nạp lùi (kênh khách, mốc là mã tệp)', () {
+    ChatSharedItem server(String messageId, String id, String createdAt, {bool video = false}) => ChatSharedItem(
+      kind: 'media',
+      key: id,
+      messageId: messageId,
+      senderId: 'u2',
+      createdAt: createdAt,
+      attachment: video ? ChatAttachment(id: id, fileName: '$id.mp4', contentType: 'video/mp4', sizeBytes: 1) : _att(id),
+      isVideo: video,
+    );
+
+    test('bắt đầu từ ảnh mới nhất đã có, nạp lùi theo mốc máy chủ, gộp bỏ trùng, xếp cũ → mới; mốc lặp hoặc lỗi thì dừng', () async {
+      final asked = <String?>[];
+      final g = ChatOlderPagedGallery(
+        seed: [_img(_m3, 0, 'c', _t3), _img(_m2, 0, 'b', _t2)],
+        olderCursor: 'b',
+        loader: ({String? before, required int limit}) async {
+          asked.add(before);
+          if (before == 'b') {
+            return ChatSharedPage(items: [server(_m2, 'b', _t2), server(_m1, 'a2', _t1), server(_m1, 'a1', _t1), server(_m0, 'v', _t0, video: true)], hasMore: true, nextBefore: 'v');
+          }
+          return ChatSharedPage(items: const [], hasMore: true, nextBefore: 'v');
+        },
+      );
+      expect(g.items.map((i) => i.attachment.id), ['b', 'c']);
+      expect((g.hasOlder, g.hasNewer), (true, false));
+      g.loadOlder();
+      await Future<void>.delayed(Duration.zero);
+      expect(g.items.map((i) => i.attachment.id), ['a1', 'a2', 'b', 'c'], reason: 'bỏ video, bỏ trùng, cùng tin xếp theo mã tệp');
+      expect(g.items.first.key, '$_m1:a1', reason: 'khoá theo mã tin để xếp đúng tin');
+      g.loadOlder();
+      await Future<void>.delayed(Duration.zero);
+      expect(asked, ['b', 'v']);
+      expect(g.hasOlder, isFalse, reason: 'mốc không tiến: dừng');
+
+      final failing = ChatOlderPagedGallery(seed: [_img(_m1, 0, 'a', _t1)], olderCursor: 'a', loader: ({String? before, required int limit}) async => null);
+      failing.loadOlder();
+      await Future<void>.delayed(Duration.zero);
+      expect(failing.hasOlder, isFalse);
+      expect(failing.items, hasLength(1));
+      expect(ChatOlderPagedGallery(seed: const [], loader: ({String? before, required int limit}) async => null).hasOlder, isFalse);
+    });
+  });
+
   group('ChatImageGalleryScreen', () {
     Future<void> open(
       WidgetTester tester,
@@ -284,6 +328,50 @@ void main() {
       expect(position(tester), startsWith('2 / 3'));
       expect(tester.getSize(find.byKey(const Key('galleryNext'))).width, greaterThanOrEqualTo(44 * 1.5));
     });
+
+    testWidgets('dải ảnh nhỏ: có khi nhiều ảnh, ảnh đang xem nổi bật, bấm ảnh nhỏ tới đúng ảnh; một ảnh thì không có dải', (tester) async {
+      await open(tester, three(), 'a');
+      expect(find.byKey(const Key('galleryThumbs')), findsOneWidget);
+      for (final id in ['a', 'b', 'c']) {
+        expect(find.byKey(Key('galleryThumb-$id')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const Key('galleryThumb-c')));
+      await _settle(tester);
+      expect(position(tester), startsWith('3 / 3'));
+      await tester.tap(find.byKey(const Key('galleryThumb-a')));
+      await _settle(tester);
+      expect(position(tester), startsWith('1 / 3'));
+
+      await open(tester, ChatLoadedGallery(images: [_img(_m1, 0, 'a', _t1)]), 'a');
+      expect(find.byKey(const Key('galleryThumbs')), findsNothing);
+    });
+
+    for (final w in [320.0, 480.0]) {
+      testWidgets('${w.toInt()}px chữ 1.6x: dải ảnh nhỏ + thanh nút (Trả lời, Chuyển tiếp, Tải xuống, Chia sẻ) không tràn', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(w, 700);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.6)), child: child!),
+            home: ChatImageGalleryScreen(
+              source: three(),
+              initialId: 'b',
+              actionsMessageId: _m2,
+              onReply: () {},
+              onForward: () {},
+              isGroup: true,
+              onSetGroupAvatar: (_) {},
+              urlLoader: (a) async => 'https://kho.test/${a.id}',
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('galleryThumbs')), findsOneWidget);
+        expect(find.byKey(const Key('galleryShare')), findsOneWidget);
+      });
+    }
 
     testWidgets('danh sách cố định (chỉ có tệp đính kèm): giữ thứ tự đưa vào, không nạp thêm', (tester) async {
       final fixed = ChatLoadedGallery(

@@ -8,6 +8,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../call/presentation/call_service.dart';
+import '../../call/presentation/call_source_scope.dart';
 import '../../chat/data/models/chat_models.dart';
 import 'connect_call_colors.dart';
 import 'connect_goi_hop.dart';
@@ -46,11 +47,14 @@ class _ConnectMeetingChatCardState extends State<ConnectMeetingChatCard> {
   bool _busy = false;
   String? _notice;
 
-  bool get _customer => widget.customerSide ?? (AuthProvider.instance?.isCustomerSession == true);
+  /// Khung chat phía khách qua cầu nối tài khoản ERP: thẻ là phía KHÁCH của doanh nghiệp đó (xem, vào phòng qua cầu nối).
+  String? get _partnerTenant => CallSourceScope.maybeOf(context)?.tenantCode;
+
+  bool get _customer => widget.customerSide ?? (_partnerTenant != null || AuthProvider.instance?.isCustomerSession == true);
 
   Future<ConnectMeetingView> _view() async {
     if (_customer) {
-      final api = widget.customerApi ?? ConnectGoiHop.customer();
+      final api = widget.customerApi ?? ConnectGoiHop.customer(_partnerTenant);
       if (api == null) throw StateError('no api');
       return api.get(widget.meta.meetingId);
     }
@@ -63,7 +67,7 @@ class _ConnectMeetingChatCardState extends State<ConnectMeetingChatCard> {
     final custom = widget.onJoin;
     if (custom != null) return custom(widget.meta);
     if (_customer) {
-      final tenant = AuthProvider.instance?.customerSession?.tenantCode ?? '';
+      final tenant = _partnerTenant ?? AuthProvider.instance?.customerSession?.tenantCode ?? '';
       await joinConnectCustomerMeeting(context, tenantCode: tenant, meetingId: widget.meta.meetingId, title: widget.meta.title);
       return;
     }

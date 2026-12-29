@@ -1,3 +1,5 @@
+import '../../chat/data/models/chat_location.dart' show ChatLocationTrail;
+import '../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../chat/data/services/group_board_api.dart';
 import 'connect_crm_models.dart';
 import 'connect_models.dart';
@@ -163,9 +165,29 @@ abstract class ConnectChatRepository {
   /// KHÔNG vào phòng tenant.
   Stream<ConnectEvent> events();
 
-  // ---- nhắc hẹn
-  Future<List<ConnectReminder>> listReminders(String conversationId);
-  Future<ConnectReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String? messageId});
+  // ---- trạng thái trực tuyến (svn-connect.md 4.3.15; chỉ hội thoại 1-1, tối đa 50 mã mỗi lần)
+  Future<List<ConnectPresence>> presence(List<String> conversationIds);
+
+  // ---- vị trí trực tiếp (svn-connect.md 4.3.6; chỉ người vào được hội thoại thấy, chỉ người gửi cập nhật / dừng)
+
+  /// Kênh ghi vào lần chia sẻ trực tiếp (`connect:staff`, `connect:c:<mã-dn>`, `connect:p:<mã-dn>`) để gửi cập nhật đúng đường sau khi mở lại app.
+  String get liveLocationChannel;
+
+  /// Báo vị trí mới: `true` còn chia sẻ, `false` hết hạn / đã dừng / tin tĩnh. 403 / 404 ném ConnectApiException.
+  Future<bool> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy});
+
+  /// Người gửi dừng chia sẻ: tin sau khi dừng (null khi máy chủ không trả).
+  Future<ConnectMessage?> stopLiveLocation(String conversationId, String messageId);
+
+  /// Hành trình (tối đa 1000 điểm; tin tĩnh: rỗng).
+  Future<ChatLocationTrail> locationTrail(String conversationId, String messageId);
+
+  // ---- nhắc hẹn (`chat/reminders/...`, cùng DTO `ChatReminder` với chat nội bộ; svn-connect.md 4.3.16). Lỗi máy chủ ném ConnectApiException.
+  Future<List<ChatReminder>> listReminders(String conversationId);
+
+  /// [audience] `ALL` ("Cả cuộc") chỉ nhân viên; khách gửi `ALL` máy chủ trả 400.
+  Future<ChatReminder> createReminder(String conversationId, {required String title, required DateTime remindAt, String repeat = 'NONE', String audience = 'SELF', String? messageId});
+  Future<ChatReminder> updateReminder(String reminderId, {String? title, DateTime? remindAt, String? repeat, String? audience, bool? done});
   Future<void> deleteReminder(String reminderId);
 
   // ---- nhóm (vai trò owner / phó / thành viên)
@@ -210,6 +232,9 @@ abstract class ConnectChatRepository {
 }
 
 /// Customer Inbox cho NHÂN VIÊN (cần quyền `connect.inbox.view`; thao tác cần `connect.inbox.manage`).
+/// Mã lỗi 403 khi người giữ Hộp thư chung mở nhóm khách đang nhờ "Thêm người" (`CONNECT_GROUP_ADD_REQUEST_CODE`): hiện nút "Nhận".
+const String kConnectGroupAddRequestCode = 'group_add_request';
+
 abstract class ConnectInboxRepository {
   /// Máy chủ đã bật kênh khách cho tenant này chưa (ẩn tab nếu chưa).
   Future<bool> isFeatureEnabled();
@@ -220,8 +245,12 @@ abstract class ConnectInboxRepository {
   /// Hội thoại khách hiện trong danh sách chat nội bộ (`GET chat-list`): khách mình mời/phụ trách, hội thoại mình là thành viên.
   Future<List<ConnectInboxItem>> chatList();
 
-  /// Một hội thoại theo mã (`GET chat/conversations/:id`), đã kiểm phạm vi ở máy chủ.
+  /// Một hội thoại theo mã (`GET chat/conversations/:id`), đã kiểm phạm vi ở máy chủ. Nhóm khách đang nhờ "Thêm người" mà mình (Hộp thư
+  /// chung) chưa vào: [ConnectApiException] 403 mã [kConnectGroupAddRequestCode].
   Future<ConnectInboxItem> conversation(String conversationId);
+
+  /// "Nhận" yêu cầu "Thêm người" của khách (`POST chat/conversations/:id/add-request/take`): vào nhóm. Người khác đã nhận: lỗi 404/409.
+  Future<ConnectInboxItem> takeAddRequest(String conversationId);
 
   Future<List<ConnectInboxItem>> listConversations({ConnectInboxFilter filter = const ConnectInboxFilter()});
 

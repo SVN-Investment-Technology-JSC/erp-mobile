@@ -7,6 +7,8 @@ import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
 import '../thread/chat_names.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../notifications/data/services/app_icon_badge.dart';
+import '../../../notifications/domain/chat_push_logic.dart' show ChatNotices;
 
 class ChatProvider extends ChangeNotifier {
   final ChatService _chatService = ChatService();
@@ -22,6 +24,13 @@ class ChatProvider extends ChangeNotifier {
   final Map<String, ChatMessagePageData> _threadCache = {};
   PresenceSnapshot? _presence;
   int _unreadTotal = 0;
+
+  /// Đổi tổng chưa đọc, kèm số trên icon app.
+  set _unread(int value) {
+    _unreadTotal = value;
+    AppIconBadge.internal.value = value;
+  }
+
   bool _isLoading = false;
   PollingController? _polling;
   Timer? _realtimeRefreshDebounce;
@@ -114,7 +123,7 @@ class ChatProvider extends ChangeNotifier {
     _peopleLoadedAt = null;
     _threadCache.clear();
     _presence = null;
-    _unreadTotal = 0;
+    _unread = 0;
     _settings = const ChatSettings();
     // Đăng xuất / đổi tài khoản: dừng mọi lần chia sẻ vị trí trực tiếp của tài khoản cũ (hết hạn sẽ tự dừng ở máy chủ).
     LiveLocationService.instance.dispose();
@@ -122,7 +131,19 @@ class ChatProvider extends ChangeNotifier {
   }
 
   ChatProvider() {
+    // Đọc ở nơi khác lúc app ở nền (gói `chat.read`) / quay lại app: số trên icon tải lại tổng chưa đọc rồi mới đặt.
+    AppIconBadge.addReloader(_badgeReloader);
     init();
+  }
+
+  /// Tải tổng chưa đọc cho số trên icon; lỗi thì ném (không coi là 0).
+  Future<void> _badgeReloader() async {
+    final count = await _chatService.getUnreadCountOrNull();
+    if (count == null) throw StateError('chat unread unavailable');
+    if (_unreadTotal != count) {
+      _unread = count;
+      notifyListeners();
+    }
   }
 
   void init() {
@@ -166,6 +187,8 @@ class ChatProvider extends ChangeNotifier {
       if (last != null && DateTime.now().difference(last) < const Duration(seconds: 3)) return;
     }
     final convId = data['conversationId']?.toString();
+    // Mình đã đọc cuộc này ở máy khác (web, trợ lý máy tính): gỡ thông báo của cuộc còn treo trên máy này.
+    if (change == 'read') ChatNotices.dismiss(convId);
     // Mục 4 & 7: `prefs.changed` chỉ tải lại danh sách + tên gợi nhớ + tổng chưa đọc, KHÔNG xoá cache luồng đang mở.
     if (change != 'prefs.changed' && convId != null && convId.isNotEmpty) {
       _threadCache.remove(convId);
@@ -220,7 +243,8 @@ class ChatProvider extends ChangeNotifier {
       rescheduleOn: RealtimeService.instance.connection,
       onTick: () async {
         await Future.wait([
-          loadUnreadCount(notify: false),
+          // Chỉ báo khi số đổi; không báo thì huy hiệu (bong bóng, tab, icon) có thể đứng số cũ khi danh sách không đổi.
+          loadUnreadCount(),
           loadConversations(silent: true),
           loadPresence(silent: true),
         ]);
@@ -286,7 +310,7 @@ class ChatProvider extends ChangeNotifier {
   Future<void> loadUnreadCount({bool notify = true}) async {
     final count = await _chatService.getUnreadCount();
     if (_unreadTotal != count) {
-      _unreadTotal = count;
+      _unread = count;
       if (notify) notifyListeners();
     }
   }
@@ -299,9 +323,12 @@ class ChatProvider extends ChangeNotifier {
     if (_people.isEmpty) {
       unawaited(loadPeople());
     }
+    final fetchedAt = DateTime.now();
     final items = await _chatService.getConversations();
     final changed = _conversationsChanged(_conversations, items);
     _conversations = items;
+    // Cuộc đã đọc hết (đọc trên web / trợ lý / máy khác) mà thông báo còn treo trên máy: gỡ.
+    ChatNotices.sweep({for (final c in items) c.id: c.unreadCount}, fetchedAt);
     // Mục 1: KHÔNG tự cộng unreadCount ở client — luôn dùng `unreadTotal` từ server (`GET /chat/unread`)
     // vì server đã cộng cuộc `markedUnread` là 1 và trừ các cuộc đang tắt thông báo (`muted`).
     final wasLoading = _isLoading;
@@ -386,7 +413,7 @@ class ChatProvider extends ChangeNotifier {
 
   void decrementUnread(int amount) {
     if (amount <= 0) return;
-    _unreadTotal = (_unreadTotal - amount).clamp(0, 9999);
+    _unread = (_unreadTotal - amount).clamp(0, 9999);
     notifyListeners();
   }
 
@@ -491,6 +518,7 @@ class ChatProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    AppIconBadge.removeReloader(_badgeReloader);
     _polling?.dispose();
     _realtimeRefreshDebounce?.cancel();
     _readRefresh?.cancel();

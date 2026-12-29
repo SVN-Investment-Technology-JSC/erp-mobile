@@ -34,6 +34,15 @@ const Duration kCallPushDeclineGrace = Duration(seconds: 5);
 
 enum CallPushKind { incoming, cancelled, other }
 
+/// Gói chuông của kênh khách (`connect.call.*`) tới máy đang ở phiên NHÂN VIÊN: đó là cuộc gọi phía khách ở doanh nghiệp khác (tài khoản ERP làm
+/// khách, thiết bị đăng ký FCM qua cầu nối `partner/<mã-dn>/devices`). Không được đổ chuông như cuộc gọi nội bộ (bộ điều khiển nội bộ không nhận
+/// được cuộc này: Nghe sẽ lỗi).
+bool isPartnerConnectCallPush(Map<String, dynamic>? data, {required bool customerSession}) {
+  if (customerSession || data == null) return false;
+  final type = data['type']?.toString().trim();
+  return type == kConnectCallPushIncomingType || type == kConnectCallPushCancelledType;
+}
+
 /// Phân loại gói data của FCM (đọc `type`).
 CallPushKind classifyCallPush(Map<String, dynamic>? data) {
   switch (data?['type']?.toString().trim()) {
@@ -410,6 +419,7 @@ class CallNotificationPayload {
     this.media = CallMedia.audio,
     this.expiresAtMs = 0,
     this.conversationId = '',
+    this.tenantCode = '',
   });
 
   static const String type = 'ep.call';
@@ -422,6 +432,10 @@ class CallNotificationPayload {
   final int expiresAtMs;
   final String conversationId;
 
+  /// Doanh nghiệp của cuộc gọi phía khách (gói `connect.call.incoming`): nhân viên là khách ở đó qua cầu nối tài khoản ERP thì Nghe / Từ chối đi
+  /// đúng nguồn `connect-partner/<mã-dn>/calls`. Rỗng với cuộc gọi nội bộ.
+  final String tenantCode;
+
   String encode() => jsonEncode({
         'type': type,
         'kind': kind,
@@ -430,6 +444,7 @@ class CallNotificationPayload {
         'media': media.wire,
         if (expiresAtMs > 0) 'expiresAtMs': expiresAtMs,
         if (conversationId.isNotEmpty) 'conversationId': conversationId,
+        if (tenantCode.isNotEmpty) 'tenantCode': tenantCode,
       });
 
   static CallNotificationPayload? tryParse(String? payload) {
@@ -444,6 +459,7 @@ class CallNotificationPayload {
           media: CallMedia.parse(data['media']),
           expiresAtMs: _intOf(data['expiresAtMs']) ?? 0,
           conversationId: data['conversationId']?.toString() ?? '',
+          tenantCode: (data['tenantCode']?.toString() ?? '').trim().toLowerCase(),
         );
       }
     } catch (_) {}
@@ -453,12 +469,15 @@ class CallNotificationPayload {
 
 /// Ý định mở cuộc gọi từ thông báo, giữ lại tới khi app đăng nhập xong và có bộ điều khiển cuộc gọi.
 class CallLaunchIntent {
-  const CallLaunchIntent({required this.callId, required this.action, this.caller = '', this.expiresAtMs = 0});
+  const CallLaunchIntent({required this.callId, required this.action, this.caller = '', this.expiresAtMs = 0, this.tenantCode = ''});
 
   final String callId;
   final CallNotificationAction action;
   final String caller;
   final int expiresAtMs;
+
+  /// Doanh nghiệp của cuộc gọi phía khách (xem [CallNotificationPayload.tenantCode]); rỗng = nguồn mặc định của phiên.
+  final String tenantCode;
 
   bool isExpired(DateTime now) => expiresAtMs > 0 && now.millisecondsSinceEpoch >= expiresAtMs;
 
@@ -471,6 +490,7 @@ class CallLaunchIntent {
       action: callActionFromId(actionId),
       caller: parsed.caller,
       expiresAtMs: parsed.expiresAtMs,
+      tenantCode: parsed.tenantCode,
     );
   }
 
@@ -483,6 +503,7 @@ class CallLaunchIntent {
       action: CallNotificationAction.open,
       caller: incoming.fromName,
       expiresAtMs: incoming.expiresAt.millisecondsSinceEpoch,
+      tenantCode: incoming.tenantCode,
     );
   }
 }

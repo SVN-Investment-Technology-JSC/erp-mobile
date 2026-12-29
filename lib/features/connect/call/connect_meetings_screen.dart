@@ -22,7 +22,18 @@ Future<bool> joinConnectCustomerMeeting(BuildContext context, {required String t
   void say(String text) => messenger?.showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
   final code = tenantCode.toLowerCase();
   final auth = AuthProvider.instance;
-  if (auth != null && code.isNotEmpty && auth.customerSession?.tenantCode != code) {
+  // Phiên NHÂN VIÊN: doanh nghiệp mình là khách bằng tài khoản ERP — vào phòng qua nguồn cầu nối (`connect-partner/<mã-dn>/calls/meetings/:id/join`).
+  final staff = auth != null && !auth.isCustomerSession;
+  String? sourceId;
+  if (staff) {
+    final source = await CallService.instance.ensurePartnerSource(code);
+    if (source == null) {
+      say('Chưa vào được phòng họp, vui lòng thử lại.');
+      return false;
+    }
+    sourceId = source.id;
+  }
+  if (!staff && auth != null && code.isNotEmpty && auth.customerSession?.tenantCode != code) {
     await auth.setActiveWorkspace(code);
     // Phiên cuộc gọi gắn lại theo doanh nghiệp mới (vi tác vụ): chờ một nhịp ngắn.
     final want = auth.customerSession?.accountId.toLowerCase();
@@ -52,7 +63,7 @@ Future<bool> joinConnectCustomerMeeting(BuildContext context, {required String t
     return false;
   }
   final prefs = await api.prefs();
-  return CallService.instance.openConnectMeeting(meetingId, name, micOn: prefs.micOn, cameraOn: prefs.cameraOn);
+  return CallService.instance.openConnectMeeting(meetingId, name, micOn: prefs.micOn, cameraOn: prefs.cameraOn, sourceId: sourceId);
 }
 
 /// Sao chép link cuộc họp ("Sao chép link"); báo "Đã sao chép link cuộc họp.".

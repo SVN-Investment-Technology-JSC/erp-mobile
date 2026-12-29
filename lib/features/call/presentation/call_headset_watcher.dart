@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -13,10 +14,12 @@ class CallHeadsetWatcher {
   static final ValueNotifier<CallHeadsetKind> headset = ValueNotifier(CallHeadsetKind.none);
   static StreamSubscription<List<MediaDevice>>? _sub;
   static DateTime? _lastRefresh;
+  static final bool _underTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   /// Bắt đầu theo dõi (gọi nhiều lần không sao, kể cả trong build), đọc lại danh sách tối đa mỗi 3 giây một lần.
   static void ensureStarted() {
-    if (kIsWeb) return;
+    // Chạy test (không có plugin WebRTC): không đọc thiết bị, giữ "không có tai nghe".
+    if (kIsWeb || _underTest) return;
     try {
       _sub ??= Hardware.instance.onDeviceChange.stream.listen(_update);
     } catch (e) {

@@ -51,7 +51,10 @@ class ChatService {
   }
 
   /// Lấy tổng số tin nhắn chưa đọc
-  Future<int> getUnreadCount() async {
+  Future<int> getUnreadCount() async => await getUnreadCountOrNull() ?? 0;
+
+  /// Như [getUnreadCount] nhưng lỗi / máy chủ không trả số thì `null` (không coi là 0: số trên icon app không bị đè thành 0 khi mất mạng).
+  Future<int?> getUnreadCountOrNull() async {
     try {
       final res = await _dio.get('/api/platform/v1/chat/unread');
       if (res.statusCode == 200 && res.data != null) {
@@ -62,7 +65,7 @@ class ChatService {
     } catch (e) {
       debugPrint('[ChatService] getUnreadCount error: $e');
     }
-    return 0;
+    return null;
   }
 
   /// Lấy danh sách tin nhắn và mốc đã đọc của thành viên trong cuộc hội thoại

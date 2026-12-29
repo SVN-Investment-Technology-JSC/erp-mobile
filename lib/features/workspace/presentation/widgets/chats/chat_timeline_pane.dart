@@ -48,6 +48,10 @@ class ChatTimelinePane extends StatefulWidget {
   final bool showFilterBar;
   final ValueChanged<bool>? onFilterActiveChanged;
 
+  /// Thay nguồn dữ liệu và tín hiệu realtime (thử nghiệm); vắng là API Workspace + socket ERP.
+  final WorkspaceChatTimelineApi? api;
+  final VoidCallback Function(String event, void Function(Map<String, dynamic> data) onData, {VoidCallback? onReconnected})? realtimeListen;
+
   const ChatTimelinePane({
     super.key,
     required this.projectId,
@@ -62,6 +66,8 @@ class ChatTimelinePane extends StatefulWidget {
     this.onColumnChanged,
     this.showFilterBar = true,
     this.onFilterActiveChanged,
+    @visibleForTesting this.api,
+    @visibleForTesting this.realtimeListen,
   });
 
   @override
@@ -69,7 +75,7 @@ class ChatTimelinePane extends StatefulWidget {
 }
 
 class _ChatTimelinePaneState extends State<ChatTimelinePane> {
-  final WorkspaceChatTimelineApi _api = WorkspaceChatTimelineApi();
+  late final WorkspaceChatTimelineApi _api = widget.api ?? WorkspaceChatTimelineApi();
   final Map<String, GlobalKey> _messageKeys = {};
   final ScrollController _workScroll = ScrollController();
   final ScrollController _projectScroll = ScrollController();
@@ -106,7 +112,7 @@ class _ChatTimelinePaneState extends State<ChatTimelinePane> {
     _pendingInitialMessageId = widget.initialMessageId;
     _reload();
     _loadDocuments();
-    _offRealtime = RealtimeService.instance.listen(
+    _offRealtime = (widget.realtimeListen ?? RealtimeService.instance.listen)(
       'workspace.chat.changed',
       _onChatSignal,
       onReconnected: _scheduleRefresh,

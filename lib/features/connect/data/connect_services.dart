@@ -3,11 +3,14 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/connect_repositories.dart';
 import 'api/api_connect_repositories.dart';
 import 'api/connect_api_client.dart';
+import 'api/connect_partner_api.dart';
 import 'api/connect_realtime.dart';
 import 'api/staff_connect_api.dart';
 import 'connect_account_service.dart';
 import '../domain/connect_models.dart';
 import 'mock/mock_connect_backend.dart';
+import 'mock/mock_connect_partner.dart';
+import '../domain/connect_partner.dart';
 
 /// Điểm cấp repository cho kênh khách. Mặc định theo `AppEnvironment.connectUseMock`; test gọi [useMock] hoặc gán thẳng.
 /// Mọi UI chỉ dùng interface qua lớp này, nên đổi sang API thật không đụng giao diện.
@@ -22,6 +25,9 @@ class ConnectServices {
   late ConnectPushRepository push;
   late ConnectInviteRepository invite;
   late ConnectCustomerDirectoryRepository directory;
+
+  /// Tài khoản ERP là khách của doanh nghiệp khác (cầu nối `partner/*`, phiên nhân viên). Chỉ dùng khi là nhân viên.
+  late ConnectPartnerRepository partner;
   MockConnectBackend? mockBackend;
   bool _ready = false;
 
@@ -69,6 +75,7 @@ class ConnectServices {
     push = MockConnectPushRepository(b);
     invite = MockConnectInviteRepository(b);
     directory = MockConnectDirectoryRepository(b);
+    partner = MockConnectPartnerRepository(backend: b);
     _customerChats.clear();
     _customerChatFactory = (code) => MockConnectChatRepository(b, side: MockConnectSide.customer, tenantCode: code);
     _ready = true;
@@ -87,6 +94,7 @@ class ConnectServices {
     push = ApiConnectPushRepository(client, wallet: () => AuthProvider.instance?.customerWallet ?? const []);
     invite = ApiConnectInviteRepository(staff, selfIdProvider: selfId);
     directory = ApiConnectDirectoryRepository(staff);
+    partner = ApiConnectPartnerRepository(staff);
     mockBackend = null;
     _customerChats.clear();
     _customerChatFactory = (code) {

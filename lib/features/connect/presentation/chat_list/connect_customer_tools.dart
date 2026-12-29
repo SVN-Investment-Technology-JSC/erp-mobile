@@ -80,10 +80,19 @@ class ConnectCustomerTools {
 
 /// Nút "⋯" công cụ khách hàng (cạnh "Mời khách" ở đầu danh sách khách).
 class ConnectCustomerToolsButton extends StatefulWidget {
-  const ConnectCustomerToolsButton({super.key, this.onChanged});
+  const ConnectCustomerToolsButton({super.key, this.onChanged, this.staffTools = true, this.onJoin, this.onMerge});
 
   /// Sau thao tác có thể đổi danh sách (mở hội thoại từ danh bạ / tin đã lưu…): danh sách tải lại.
   final VoidCallback? onChanged;
+
+  /// Công cụ Khách hàng của công ty mình (danh bạ, tin đã lưu, mẫu trả lời…). false = chỉ là khách ở doanh nghiệp khác: chỉ "Nhập link mời".
+  final bool staffTools;
+
+  /// "Nhập link mời" (vào doanh nghiệp khác bằng tài khoản ERP); null = không có mục này.
+  final Future<void> Function()? onJoin;
+
+  /// "Gộp tài khoản khách" (tài khoản SĐT cũ vào tài khoản ERP, docs/connect-tai-khoan-erp.md 3.6); null = không có.
+  final Future<void> Function()? onMerge;
 
   @override
   State<ConnectCustomerToolsButton> createState() => _ConnectCustomerToolsButtonState();
@@ -97,6 +106,18 @@ class _ConnectCustomerToolsButtonState extends State<ConnectCustomerToolsButton>
   @override
   void initState() {
     super.initState();
+    // Không có Khách hàng ở công ty mình: không hỏi quyền cấu hình / CRM / Liên kết (các mục đó không hiện).
+    if (widget.staffTools) _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant ConnectCustomerToolsButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Danh sách khách vừa bật (tải xong sau khung đầu): giờ mới hỏi.
+    if (widget.staffTools && !oldWidget.staffTools) _resolve();
+  }
+
+  void _resolve() {
     final auth = context.read<AuthProvider>();
     _canConfigure = ConnectInboxAccess.canConfigureCached(auth);
     ConnectInboxAccess.resolveConfigure(auth, directory: (ConnectServices.instance..ensureReady()).directory).then((ok) {
@@ -138,15 +159,22 @@ class _ConnectCustomerToolsButtonState extends State<ConnectCustomerToolsButton>
         'quickReplies' => unawaited(openConnectStaffQuickReplies(context)),
         'links' => unawaited(ConnectCustomerTools.workHub(context, onChanged: changed)),
         'promotions' => unawaited(openConnectPromotionComposer(context)),
+        'join' => unawaited(widget.onJoin?.call()),
+        'merge' => unawaited(widget.onMerge?.call()),
         _ => unawaited(ConnectCustomerTools.settings(context)),
       },
       itemBuilder: (_) => [
-        item('directory', LucideIcons.bookUser, 'connect.customers.directory'.tr(), slot: MobileIconSlots.connectCustomers),
-        item('saved', LucideIcons.bookmark, 'Tin nhắn đã lưu', slot: MobileIconSlots.connectToolsSavedMessages),
-        item('quickReplies', LucideIcons.zap, 'Mẫu trả lời nhanh', slot: MobileIconSlots.connectToolsQuickReplies),
-        if (_workHub) item('links', LucideIcons.link2, 'connect.work.hub_title'.tr(), slot: MobileIconSlots.connectToolsWorkHub),
-        if (_canPromote) item('promotions', LucideIcons.megaphone, 'Thông báo khuyến mãi', slot: MobileIconSlots.connectToolsPromotions),
-        if (_canConfigure) item('settings', LucideIcons.settings, 'connect.settings.title'.tr(), slot: MobileIconSlots.connectSettings),
+        if (widget.staffTools) ...[
+          item('directory', LucideIcons.bookUser, 'connect.customers.directory'.tr(), slot: MobileIconSlots.connectCustomers),
+          item('saved', LucideIcons.bookmark, 'Tin nhắn đã lưu', slot: MobileIconSlots.connectToolsSavedMessages),
+          item('quickReplies', LucideIcons.zap, 'Mẫu trả lời nhanh', slot: MobileIconSlots.connectToolsQuickReplies),
+          if (_workHub) item('links', LucideIcons.link2, 'connect.work.hub_title'.tr(), slot: MobileIconSlots.connectToolsWorkHub),
+          if (_canPromote) item('promotions', LucideIcons.megaphone, 'Thông báo khuyến mãi', slot: MobileIconSlots.connectToolsPromotions),
+          if (_canConfigure) item('settings', LucideIcons.settings, 'connect.settings.title'.tr(), slot: MobileIconSlots.connectSettings),
+        ],
+        // Web: mục cuối "Nhập link mời" (dán link / QR / mã của doanh nghiệp khác, vào bằng tài khoản ERP).
+        if (widget.onJoin != null) item('join', LucideIcons.link, 'Nhập link mời'),
+        if (widget.onMerge != null) item('merge', LucideIcons.merge, 'Gộp tài khoản khách'),
       ],
     );
   }

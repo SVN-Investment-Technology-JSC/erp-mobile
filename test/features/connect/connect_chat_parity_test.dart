@@ -160,10 +160,13 @@ void main() {
     expect(find.byKey(const Key('chatToolsSearch')), findsOneWidget);
     await tester.tap(find.byKey(const Key('chatToolsReminders')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('remind1h')));
+    await tester.tap(find.byKey(const Key('remindersCreate')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('reminderTitle')), 'Gọi lại');
+    await tester.tap(find.byKey(const Key('reminderSave')));
     await tester.pumpAndSettle();
     expect(backend.tenant('demo').reminders.length, 1);
-    expect(find.byType(ListTile), findsWidgets);
+    expect(find.text('Gọi lại'), findsOneWidget);
   });
 
   test('repository mock: sửa/thu hồi chỉ tin của mình; cảm xúc bật/tắt; chuyển tiếp ngoài doanh nghiệp bị chặn; ghi chú nội bộ không có trong DTO khách', () async {

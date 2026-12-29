@@ -193,6 +193,20 @@ class WorkspaceRepositoryImpl with _WorkspaceChatReportsRepository implements IW
     return [];
   }
 
+  @override
+  Future<int?> countProjects({String? status, String? archived}) async {
+    try {
+      final raw = await _remoteDataSource.getProjectsRaw(status: status, archived: archived, page: 1, pageSize: 1);
+      if (raw is Map) {
+        final total = raw['total'] ?? (raw['data'] is Map ? raw['data']['total'] : null);
+        if (total is num) return total.toInt();
+      }
+    } catch (e) {
+      debugPrint('[WorkspaceRepositoryImpl] countProjects error: $e');
+    }
+    return null;
+  }
+
   List<ProjectItem> _extractProjectsList(dynamic raw, Map<String, String>? customerMap) {
     if (raw == null) return [];
     dynamic items = raw;

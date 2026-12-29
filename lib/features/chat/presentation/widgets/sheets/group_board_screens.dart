@@ -567,10 +567,13 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
                 ),
               ),
             ),
-          Row(
+          // Màn hẹp / chữ to: "Thêm lựa chọn" xuống dòng thay vì tràn.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               Text('${poll.voterCount} người đã bình chọn', style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
-              const Spacer(),
               if (canAdd)
                 TextButton(
                   onPressed: () => _addOption(poll),

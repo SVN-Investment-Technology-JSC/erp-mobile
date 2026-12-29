@@ -72,7 +72,7 @@ ChatMessage connectMessageToChat(ConnectMessage m) => m.autoDeleted ? _autoDelet
   sticker: m.sticker,
   location: m.location == null
       ? null
-      : ChatLocation(
+      : m.location!.meta ?? ChatLocation(
           lat: m.location!.lat,
           lng: m.location!.lng,
           accuracy: m.location!.accuracy,
@@ -99,6 +99,7 @@ ChatMessage connectMessageToChat(ConnectMessage m) => m.autoDeleted ? _autoDelet
   isEdited: m.isEdited,
   createdAt: _iso(m.createdAt),
   updatedAt: _iso(m.updatedAt ?? m.createdAt),
+  clientId: m.clientId,
 );
 
 ChatPerson connectParticipantToPerson(ConnectParticipant p) => ChatPerson(id: p.id, fullName: p.displayName, email: '');
@@ -110,6 +111,7 @@ ChatConversation connectConversationToChat(ConnectConversation c) => ChatConvers
   memberIds: [for (final p in c.participants) p.id],
   memberCount: c.participants.length,
   myRole: connectRoleName(c.myRole),
+  avatarVersion: c.avatarVersion,
   muted: c.muted,
   pinnedAt: c.pinned ? _iso(c.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)) : null,
   markedUnread: c.markedUnread,

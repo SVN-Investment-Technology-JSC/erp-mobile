@@ -18,7 +18,10 @@ class OrgNode {
   final String? parentId;
   final bool isUnit;
 
-  const OrgNode({required this.id, this.parentId, required this.isUnit});
+  /// Tên node (để chọn "Phòng ban phụ trách" trong điều kiện của tab tự tạo).
+  final String? name;
+
+  const OrgNode({required this.id, this.parentId, required this.isUnit, this.name});
 }
 
 /// Đổi phản hồi `GET /my-work/project-load` thành bản đồ theo id dự án (web `workLoadByProject`).

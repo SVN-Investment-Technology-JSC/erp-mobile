@@ -311,6 +311,12 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
                     initialLeaveTypeName: _request.type == HrmRequestType.leave ? _request.title : null,
                     expectedUpdatedAt: _request.updatedAt,
                     onSuccess: widget.onRefreshData,
+                    employeeId: _request.employeeId,
+                    initialDurationDays: _request.type == HrmRequestType.leave &&
+                            _request.leaveUnit != 'HOURS' &&
+                            (_request.groupRanges?.length ?? 0) <= 1
+                        ? _request.durationDays
+                        : null,
                   ),
                 ),
         icon: const Icon(LucideIcons.pencil, size: 16),

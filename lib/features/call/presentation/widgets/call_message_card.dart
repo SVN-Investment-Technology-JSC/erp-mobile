@@ -8,6 +8,7 @@ import '../../domain/call_controller.dart';
 import '../../domain/call_models.dart';
 import '../../../connect/call/connect_goi_hop.dart';
 import '../call_service.dart';
+import '../call_source_scope.dart';
 import 'call_header_buttons.dart' show callConversationTitle;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -157,20 +158,23 @@ class _CallBackButton extends StatelessWidget {
     final connect = conversation.kind == 'connect';
     // Nhóm khách (đợt 23/12): gọi lại = gọi cả nhóm (máy chủ đổ chuông mọi người; công ty tắt gọi nhóm thì máy chủ báo lỗi).
     final callable = conversation.kind == 'direct' || conversation.kind == 'group' || connect;
-    final target = connect && !CallService.instance.isCustomer ? '$kConnectCallPrefix${conversation.id}' : conversation.id;
+    // Khung chat phía khách qua cầu nối tài khoản ERP: gọi lại qua nguồn cầu nối của doanh nghiệp đó (gọi như khách).
+    final scope = CallSourceScope.maybeOf(context);
+    final target = connect && scope == null && !CallService.instance.isCustomer ? '$kConnectCallPrefix${conversation.id}' : conversation.id;
     return ValueListenableBuilder<CallController?>(
       valueListenable: CallService.instance.controller,
       builder: (context, controller, _) {
         if (controller == null || !callable) return _button(null);
         return ListenableBuilder(
-          listenable: controller,
+          listenable: Listenable.merge([controller, CallService.instance.sourcesRevision]),
           builder: (context, _) {
-            final enabled = controller.enabled && !controller.busy;
+            final enabled = (scope == null ? controller.enabled : CallService.instance.sourceEnabled(scope.sourceId)) && !controller.busy;
             return _button(enabled
                 ? () => CallService.instance.startCallTo(
                       target,
                       media,
                       connect ? (conversation.title ?? '') : callConversationTitle(context, conversation),
+                      sourceId: scope?.sourceId,
                     )
                 : null);
           },

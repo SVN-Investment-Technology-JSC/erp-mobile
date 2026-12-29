@@ -4,10 +4,14 @@ import '../../call/data/call_api_client.dart' show connectInviteAckOf;
 import '../../call/domain/call_accept_logic.dart';
 import '../../call/domain/call_api.dart';
 import '../../call/domain/call_models.dart';
+import '../../call/domain/partner_call_notice.dart' show connectPartnerCallRoot;
 import '../../call/domain/call_ringing_logic.dart';
 import '../../call/domain/call_telemetry.dart';
 import '../data/api/connect_api_client.dart';
 import '../data/api/connect_http.dart';
+
+/// Gốc REST cuộc gọi của KHÁCH (thẻ doanh nghiệp).
+const String kConnectCustomerCallRoot = '/api/connect/v1/calls';
 
 /// Cách gửi một lời gọi REST cuộc gọi của KHÁCH bằng thẻ của doanh nghiệp [tenant] (thay được khi test).
 typedef ConnectCallSend = Future<dynamic> Function(String tenant, String method, String path, {Object? data});
@@ -15,8 +19,18 @@ typedef ConnectCallSend = Future<dynamic> Function(String tenant, String method,
 /// [CallApi] của KHÁCH (hợp đồng `connect-goi-hop-dong.md` mục 3): `/api/connect/v1/calls`, Bearer thẻ doanh nghiệp, lỗi nghiệp vụ trả
 /// HTTP 200 `{ok:false, error, message}`. Khách có nhiều doanh nghiệp: thao tác theo `callId` thử doanh nghiệp đang gắn trước, gặp
 /// `not_found` thì thử các doanh nghiệp còn lại (bấm Nghe trên CallKit không mang mã doanh nghiệp) và nhớ cuộc gọi thuộc đâu.
+///
+/// Cầu nối tài khoản ERP (nhân viên là khách của doanh nghiệp [tenantCode]): cùng hợp đồng, [root] = `/api/realtime/v1/connect-partner/<mã-dn>/calls`
+/// gửi bằng phiên ERP ([ConnectCustomerCallApi.partner]).
 class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
-  ConnectCustomerCallApi({required this.tenantCode, required this.send, required this.tenants});
+  ConnectCustomerCallApi({required this.tenantCode, required this.send, required this.tenants, this.root = kConnectCustomerCallRoot});
+
+  /// Cuộc gọi phía khách của doanh nghiệp [tenantCode] qua cầu nối tài khoản ERP: realtime-api `connect-partner/<mã-dn>/calls` bằng phiên ERP
+  /// ([send] gửi đường tuyệt đối bằng cookie/JWT nhân viên). Chỉ một doanh nghiệp.
+  factory ConnectCustomerCallApi.partner({required String tenantCode, required ConnectCallSend send}) {
+    final code = tenantCode.trim().toLowerCase();
+    return ConnectCustomerCallApi(tenantCode: code, send: send, tenants: () => [code], root: connectPartnerCallRoot(code));
+  }
 
   final String tenantCode;
   final ConnectCallSend send;
@@ -24,7 +38,8 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   /// Mọi doanh nghiệp trong ví (gồm [tenantCode]).
   final List<String> Function() tenants;
 
-  static const String _root = '/api/connect/v1/calls';
+  /// Gốc REST cuộc gọi: `/api/connect/v1/calls` (thẻ khách) hoặc `connect-partner/<mã-dn>/calls` (cầu nối).
+  final String root;
 
   /// Cuộc gọi -> doanh nghiệp (dùng chung mọi phiên trong lần chạy app).
   static final Map<String, String> callTenants = {};
@@ -64,7 +79,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
 
   @override
   Future<CallAck> invite(String conversationId, CallMedia media) async {
-    final r = await _post(tenantCode, _root, data: {'conversationId': conversationId, 'media': media.wire});
+    final r = await _post(tenantCode, root, data: {'conversationId': conversationId, 'media': media.wire});
     if (r.status == null) return CallAck.offline;
     final ack = connectInviteAckOf(r.body, _tokens);
     _remember(ack, tenantCode);
@@ -75,7 +90,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   Future<CallAcceptResult> acceptWithToken(String callId) async {
     CallAcceptResult? last;
     for (final t in _order(callId)) {
-      final r = await _post(t, '$_root/${Uri.encodeComponent(callId)}/accept');
+      final r = await _post(t, '$root/${Uri.encodeComponent(callId)}/accept');
       final result = parseCallAcceptResponse(status: r.status, body: r.body);
       last = result;
       if (result.ack.ok) {
@@ -93,7 +108,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   Future<CallAck> _op(String callId, String action) async {
     CallAck? last;
     for (final t in _order(callId)) {
-      final r = await _post(t, '$_root/${Uri.encodeComponent(callId)}/$action');
+      final r = await _post(t, '$root/${Uri.encodeComponent(callId)}/$action');
       if (r.status == null) return CallAck.offline;
       final ack = action == 'heartbeat' ? (parseCallHeartbeatResponse(status: r.status, body: r.body) ?? CallAck.offline) : callSimpleAckOf(r.body);
       last = ack;
@@ -123,7 +138,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   Future<CallAck> addPeople(String callId, {List<String> userIds = const [], List<String> customerIds = const []}) async {
     if (userIds.isEmpty && customerIds.isEmpty) return const CallAck.fail('invalid', 'Chọn người để mời.');
     final tenant = callTenants[callId] ?? tenantCode;
-    final r = await _post(tenant, '$_root/${Uri.encodeComponent(callId)}/add', data: {
+    final r = await _post(tenant, '$root/${Uri.encodeComponent(callId)}/add', data: {
       if (userIds.isNotEmpty) 'userIds': userIds,
       if (customerIds.isNotEmpty) 'customerIds': customerIds,
     });
@@ -139,7 +154,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   Future<CallAck> joinMeeting(String code) async {
     final id = code.trim();
     if (id.isEmpty) return const CallAck.fail('not_found', 'Không tìm thấy cuộc họp.');
-    final r = await _post(tenantCode, '$_root/meetings/${Uri.encodeComponent(id)}/join');
+    final r = await _post(tenantCode, '$root/meetings/${Uri.encodeComponent(id)}/join');
     if (r.status == null) return CallAck.offline;
     final ack = connectInviteAckOf(r.body, _tokens);
     _remember(ack, tenantCode);
@@ -155,7 +170,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
     if (ready != null) return ready;
     final tenant = callTenants[callId] ?? tenantCode;
     try {
-      final body = await send(tenant, 'POST', '$_root/${Uri.encodeComponent(callId)}/token', data: const <String, dynamic>{});
+      final body = await send(tenant, 'POST', '$root/${Uri.encodeComponent(callId)}/token', data: const <String, dynamic>{});
       final t = CallTokenResponse.fromJson(asMap(body));
       if (t.url.isNotEmpty && t.token.isNotEmpty) return t;
     } on ConnectApiException catch (e) {
@@ -170,7 +185,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   @override
   Future<CallConfig?> config() async {
     try {
-      return CallConfig.fromJson(asMap(await send(tenantCode, 'GET', '$_root/config')));
+      return CallConfig.fromJson(asMap(await send(tenantCode, 'GET', '$root/config')));
     } catch (e) {
       debugPrint('[ConnectCall] config failed: $e');
       return null;
@@ -185,7 +200,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   @override
   Future<int?> post(String callId, Map<String, dynamic> body) async {
     try {
-      await send(callTenants[callId] ?? tenantCode, 'POST', '$_root/${Uri.encodeComponent(callId)}/events', data: body);
+      await send(callTenants[callId] ?? tenantCode, 'POST', '$root/${Uri.encodeComponent(callId)}/events', data: body);
       return 204;
     } on ConnectApiException catch (e) {
       return e.network ? null : e.status;
@@ -197,7 +212,7 @@ class ConnectCustomerCallApi extends CallApi implements CallTelemetrySink {
   /// Cuộc đang đổ chuông cho khách ở doanh nghiệp [tenant] (tối đa 1).
   Future<List<CallIncoming>> ringingOf(String tenant) async {
     try {
-      final items = parseRingingResponse(await send(tenant, 'GET', '$_root/ringing'));
+      final items = parseRingingResponse(await send(tenant, 'GET', '$root/ringing'));
       for (final i in items) {
         callTenants[i.call.callId] = tenant;
       }

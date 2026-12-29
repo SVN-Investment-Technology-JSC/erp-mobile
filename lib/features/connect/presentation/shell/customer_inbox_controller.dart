@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/lifecycle/polling_controller.dart';
+import '../../../notifications/data/services/app_icon_badge.dart';
+import '../../../notifications/domain/chat_push_logic.dart' show ChatNotices;
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 
@@ -95,7 +97,11 @@ class CustomerInboxController extends ChangeNotifier {
     ];
   }
 
+  /// Tải lại cho số trên icon app ([AppIconBadge.resync]: đọc ở nơi khác lúc app ở nền, quay lại app).
+  Future<void> _badgeReloader() => reload(silent: true);
+
   void start() {
+    AppIconBadge.addReloader(_badgeReloader);
     _syncSubscriptions();
     _poll ??= PollingController(name: 'connect_customer_inbox', interval: pollInterval, onTick: () => reload(silent: true))..start();
     unawaited(reload());
@@ -134,6 +140,7 @@ class CustomerInboxController extends ChangeNotifier {
       _safeNotify();
     }
     var okCount = 0;
+    final fetchedAt = DateTime.now();
     await Future.wait([
       for (final s in sessions)
         repositoryFor(s.tenantCode).listConversations().then((list) {
@@ -145,6 +152,8 @@ class CustomerInboxController extends ChangeNotifier {
     _failed = sessions.isNotEmpty && okCount == 0 && _byTenant.isEmpty;
     _loading = false;
     _rebuild();
+    // Hội thoại đã đọc hết (ở cổng web / máy khác) mà thông báo `connect:<mã-dn>:<id>` còn treo trên máy: gỡ.
+    if (okCount > 0) ChatNotices.sweep({for (final t in _items) t.conversation.id: t.conversation.unreadCount}, fetchedAt);
   }
 
   void _rebuild() {
@@ -156,6 +165,8 @@ class CustomerInboxController extends ChangeNotifier {
     ];
     // Như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo tin mới nhất.
     _items = connectSortPinnedFirst(list, (t) => t.conversation, (t) => t.conversation.lastMessageAt ?? t.conversation.lastMessage?.createdAt);
+    // Số trên icon app khách = tổng tin chưa đọc mọi doanh nghiệp (như huy hiệu tab Tin nhắn).
+    if (!_disposed) AppIconBadge.customerApp.value = unreadTotal;
     _safeNotify();
   }
 
@@ -201,6 +212,8 @@ class CustomerInboxController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    AppIconBadge.removeReloader(_badgeReloader);
+    AppIconBadge.customerApp.value = 0;
     for (final s in _subs.values) {
       s.cancel();
     }

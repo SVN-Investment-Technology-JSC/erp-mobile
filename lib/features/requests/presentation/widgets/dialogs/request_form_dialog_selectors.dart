@@ -71,21 +71,18 @@ Widget _buildReasonSelectorField({
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
+                    // Chữ to / màn hẹp: nhãn lý do và các nhãn phụ xuống dòng thay vì tràn.
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: Text(
-                            selectedReason.name,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                        Text(
+                          selectedReason.name,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: WebPalette.neutral800),
                         ),
-                        if (showPaid) ...[
-                          const SizedBox(width: 6),
-                          _buildPaidBadge(selectedReason.paid),
-                        ],
+                        if (showPaid) _buildPaidBadge(selectedReason.paid),
                         if (isAnnual) ...[
-                          const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
@@ -104,7 +101,6 @@ Widget _buildReasonSelectorField({
                           ),
                         ],
                         if (isCompOff) ...[
-                          const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(

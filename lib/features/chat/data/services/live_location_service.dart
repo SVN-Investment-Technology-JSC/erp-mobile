@@ -5,17 +5,28 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/chat_location.dart';
 import 'chat_service.dart';
 
-/// Một lần CHIA SẺ VỊ TRÍ TRỰC TIẾP của mình đang chạy.
+/// Kênh của chat nội bộ (mặc định; bản lưu cũ không có `channel`).
+const String kLiveChatChannel = 'chat';
+
+/// Một lần CHIA SẺ VỊ TRÍ TRỰC TIẾP của mình đang chạy. [channel]: nguồn chat gửi vị trí (chat nội bộ `chat`; chat với khách `connect:staff`,
+/// `connect:c:<mã-dn>`, `connect:p:<mã-dn>`), để gửi cập nhật đúng đường của kênh đó.
 class LiveShare {
-  const LiveShare({required this.conversationId, required this.messageId, required this.liveUntil});
+  const LiveShare({required this.conversationId, required this.messageId, required this.liveUntil, this.channel = kLiveChatChannel});
 
   final String conversationId;
   final String messageId;
   final DateTime liveUntil;
+  final String channel;
 
-  Map<String, Object> toJson() => {'conversationId': conversationId, 'messageId': messageId, 'liveUntil': liveUntil.toUtc().toIso8601String()};
+  Map<String, Object> toJson() => {
+    'conversationId': conversationId,
+    'messageId': messageId,
+    'liveUntil': liveUntil.toUtc().toIso8601String(),
+    if (channel != kLiveChatChannel) 'channel': channel,
+  };
 
   static LiveShare? tryParse(Object? raw) {
     if (raw is! Map) return null;
@@ -23,7 +34,8 @@ class LiveShare {
     final c = raw['conversationId'];
     final m = raw['messageId'];
     if (until == null || c is! String || m is! String || c.isEmpty || m.isEmpty) return null;
-    return LiveShare(conversationId: c, messageId: m, liveUntil: until);
+    final ch = raw['channel'];
+    return LiveShare(conversationId: c, messageId: m, liveUntil: until, channel: ch is String && ch.isNotEmpty ? ch : kLiveChatChannel);
   }
 }
 
@@ -94,6 +106,18 @@ class ChatLiveLocationApi implements LiveLocationApi {
   }
 }
 
+/// Nguồn vị trí RIÊNG của một khung chat (chat với khách): dừng / hành trình qua đường của kênh đó, bản đồ OpenStreetMap (ảnh Google qua máy
+/// chủ chỉ có ở chat nội bộ), tín hiệu "có thay đổi" để màn hành trình tải lại. Chat nội bộ không có (null).
+class ChatLocationSource {
+  const ChatLocationSource({required this.api, required this.trail, this.changes});
+
+  final LiveLocationApi api;
+  final Future<ChatLocationTrail?> Function(String conversationId, String messageId) trail;
+
+  /// Tín hiệu hội thoại [conversationId] vừa đổi (vị trí mới); null là không nghe.
+  final Stream<void> Function(String conversationId)? changes;
+}
+
 /// Giữ các lần chia sẻ vị trí trực tiếp của mình: theo dõi vị trí thiết bị và gửi lên máy chủ mỗi 15 giây cho tới khi hết hạn hoặc bấm dừng.
 /// Ghi vào bộ nhớ để tiếp tục khi mở lại app. LƯU Ý: chỉ gửi khi app đang chạy (trước nền); app bị hệ điều hành dừng ở nền thì vị trí đứng lại
 /// ở lần gửi cuối cho tới khi mở lại app (chạy nền liên tục cần dịch vụ nền riêng của hệ điều hành).
@@ -104,7 +128,7 @@ class LiveLocationService {
     DateTime Function()? now,
     Future<SharedPreferences> Function()? prefs,
     this.sendEvery = const Duration(seconds: 15),
-  }) : _api = api,
+  }) : _apis = {kLiveChatChannel: api},
        _source = source,
        _now = now ?? DateTime.now,
        _prefs = prefs ?? SharedPreferences.getInstance;
@@ -113,8 +137,12 @@ class LiveLocationService {
 
   static const String storageKey = 'ep_chat_live_locations';
 
-  final LiveLocationApi _api;
+  /// Đường gửi theo kênh ([LiveShare.channel]); chat nội bộ có sẵn, kênh khách đăng ký khi mở khung chat ([registerChannel]).
+  final Map<String, LiveLocationApi> _apis;
   final LivePositionSource _source;
+
+  /// Lần chia sẻ đã lưu mà kênh chưa đăng ký (mở lại app, chưa mở chat với khách): chạy tiếp khi kênh đăng ký.
+  final List<LiveShare> _pending = [];
   final DateTime Function() _now;
   final Future<SharedPreferences> Function() _prefs;
   final Duration sendEvery;
@@ -128,10 +156,31 @@ class LiveLocationService {
 
   bool isSharing(String messageId) => _active.containsKey(messageId);
 
+  /// Gắn đường gửi cho kênh [channel] (chat với khách); lần chia sẻ đã lưu của kênh này chạy tiếp ngay.
+  void registerChannel(String channel, LiveLocationApi api) {
+    if (channel.isEmpty) return;
+    _apis[channel] = api;
+    final waiting = [for (final s in _pending) if (s.channel == channel) s];
+    if (waiting.isEmpty) return;
+    _pending.removeWhere((s) => s.channel == channel);
+    for (final s in waiting) {
+      start(s);
+    }
+    unawaited(_persist());
+  }
+
+  @visibleForTesting
+  List<LiveShare> get pending => List.unmodifiable(_pending);
+
   /// Bắt đầu theo dõi và gửi vị trí cho một lần chia sẻ; đã hết hạn thì không làm gì (`false`).
   bool start(LiveShare share) {
     if (_active.containsKey(share.messageId)) return true;
     if (!share.liveUntil.isAfter(_now())) return false;
+    // Kênh chưa có đường gửi (chưa mở chat với khách sau khi mở lại app): giữ lại, chạy khi kênh đăng ký.
+    if (!_apis.containsKey(share.channel)) {
+      if (!_pending.any((s) => s.messageId == share.messageId)) _pending.add(share);
+      return false;
+    }
     final entry = _Active(share);
     entry.sub = _source.watch().listen(
       (fix) {
@@ -166,7 +215,9 @@ class LiveLocationService {
     if (fix == null || !_active.containsKey(entry.share.messageId)) return;
     entry.lastSentAt = _now();
     try {
-      final live = await _api.update(entry.share.conversationId, entry.share.messageId, fix);
+      final api = _apis[entry.share.channel];
+      if (api == null) return;
+      final live = await api.update(entry.share.conversationId, entry.share.messageId, fix);
       if (live == false) _finish(entry, LiveStopReason.endedByServer);
     } on LocationGone {
       _finish(entry, LiveStopReason.gone);
@@ -182,7 +233,7 @@ class LiveLocationService {
     final share = entry.share;
     _finish(entry, LiveStopReason.user);
     try {
-      await _api.stop(share.conversationId, share.messageId);
+      await _apis[share.channel]?.stop(share.conversationId, share.messageId);
     } catch (_) {
       // Hết hạn tự dừng ở máy chủ.
     }
@@ -198,6 +249,7 @@ class LiveLocationService {
 
   /// Dừng mọi lần chia sẻ (đăng xuất). Không báo máy chủ: hết hạn sẽ tự dừng.
   void dispose() {
+    _pending.clear();
     for (final entry in List<_Active>.of(_active.values)) {
       _finish(entry, LiveStopReason.user);
     }
@@ -206,7 +258,12 @@ class LiveLocationService {
   Future<void> _persist() async {
     try {
       final prefs = await _prefs();
-      await prefs.setString(storageKey, jsonEncode([for (final s in shares) s.toJson()]));
+      final now = _now();
+      await prefs.setString(storageKey, jsonEncode([
+        for (final s in shares) s.toJson(),
+        for (final s in _pending)
+          if (s.liveUntil.isAfter(now)) s.toJson(),
+      ]));
     } catch (e) {
       debugPrint('[LiveLocation] persist failed: $e');
     }

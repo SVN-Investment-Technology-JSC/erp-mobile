@@ -3,6 +3,7 @@ import '../../../../../core/i18n/app_i18n.dart';
 import '../../../data/models/chat_models.dart';
 import '../../thread/chat_composer_menu_logic.dart';
 import '../../../../../shared/widgets/user_avatar.dart';
+import 'chat_thread_status_widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
@@ -33,11 +34,8 @@ class ChatTypingIndicatorBar extends StatelessWidget {
       color: WebPalette.neutral50,
       child: Row(
         children: [
-          const SizedBox(
-            width: 12,
-            height: 12,
-            child: CircularProgressIndicator(strokeWidth: 1.8, color: WebPalette.info500),
-          ),
+          // Ba chấm nhấp nhô như web (thay vòng quay).
+          const ChatTypingDots(),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

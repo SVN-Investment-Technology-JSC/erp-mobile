@@ -12,6 +12,7 @@ import '../../auth/presentation/providers/auth_provider.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
 import '../domain/call_push_logic.dart';
+import '../domain/partner_call_notice.dart';
 import '../presentation/call_notifications.dart';
 import '../presentation/call_voip_ios.dart';
 import 'call_api_client.dart';
@@ -38,6 +39,8 @@ Future<bool> handleCallPushInBackground(RemoteMessage message) async {
   try {
     DartPluginRegistrant.ensureInitialized();
     final plugin = await _initializedPlugin();
+    // Cuộc gọi phía khách của doanh nghiệp mình là khách bằng tài khoản ERP (tầng native EpCallPushHandler nhường gói này cho Dart): đổ chuông
+    // toàn màn hình như cuộc gọi nội bộ; thông báo mang mã doanh nghiệp để Nghe / Từ chối đi nguồn cầu nối `connect-partner/<mã-dn>/calls`.
     final coordinator = CallPushCoordinator(
       store: SharedPrefsCallPushStore.instance,
       presenter: CallNotificationPresenter(CallNotifications(plugin)),
@@ -75,7 +78,9 @@ Future<void> callNotificationBackgroundResponse(NotificationResponse response) a
       presenter: CallNotificationPresenter(CallNotifications(plugin)),
     );
     await coordinator.finishRinging(intent.callId);
-    final sent = await declineCallWithStoredSession(intent.callId);
+    // Cuộc cầu nối (thông báo mang mã doanh nghiệp, phiên nhân viên): từ chối qua `connect-partner/<mã-dn>/calls/:id/decline`.
+    final partner = intent.tenantCode.isNotEmpty && isPartnerCallTenant(intent.tenantCode, await PartnerCallTenantsStore.read(reload: true));
+    final sent = partner ? await declinePartnerCallWithStoredSession(intent.tenantCode, intent.callId) : await declineCallWithStoredSession(intent.callId);
     if (!sent) {
       final until = DateTime.fromMillisecondsSinceEpoch(intent.expiresAtMs > 0 ? intent.expiresAtMs : DateTime.now().add(const Duration(seconds: 45)).millisecondsSinceEpoch)
           .add(kCallPushDeclineGrace);
@@ -84,6 +89,18 @@ Future<void> callNotificationBackgroundResponse(NotificationResponse response) a
     debugPrint('[CallPush] background decline ${intent.callId} sent=$sent');
   } catch (e, stack) {
     debugPrint('[CallPush] background response error: $e\n$stack');
+  }
+}
+
+/// Từ chối cuộc gọi phía khách của doanh nghiệp [tenantCode] (cầu nối tài khoản ERP) bằng cookie phiên ERP đã lưu: REST, không có socket dự phòng.
+Future<bool> declinePartnerCallWithStoredSession(String tenantCode, String callId) async {
+  try {
+    final stored = await SessionVault.readCookies();
+    if (stored == null || stored.isEmpty) return false;
+    if (AuthProvider.isAccessTokenExpiringSoon(stored, leadMargin: Duration.zero)) return false;
+    return await CallApiClient.declineWithCookies(callId, stored, base: connectPartnerCallRoot(tenantCode)) == true;
+  } catch (_) {
+    return false;
   }
 }
 

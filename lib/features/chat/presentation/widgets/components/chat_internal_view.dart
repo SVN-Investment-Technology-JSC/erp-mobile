@@ -32,8 +32,12 @@ import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
 import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
 import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
+import '../../../../connect/presentation/partner/connect_partner_merge.dart';
 import '../../../../connect/presentation/inbox/connect_staff_conversation_menu.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
+import '../../../../connect/domain/connect_partner.dart';
+import '../../../../connect/presentation/partner/connect_partner_join.dart';
+import '../../../../connect/presentation/partner/connect_partner_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -290,11 +294,9 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       byTime: q.isEmpty,
     );
     final onCustomers = _onCustomers;
-    // Tab Khách hàng: ô tìm chung chỉ lọc khách (tên, nhóm, số điện thoại).
-    final customerItems = sortConnectChatItemsByLatest([
-      for (final i in _customers.visibleItems)
-        if (connectChatListMatches(i, q)) i,
-    ]);
+    // Tab Khách hàng: ô tìm chung chỉ lọc khách (tên, nhóm, số điện thoại). Hội thoại mình là khách ở doanh nghiệp khác (tài khoản ERP) nằm lẫn,
+    // xếp chung, chỉ tên.
+    final customerItems = mergeConnectChatEntries(_customers.visibleItems, _customers.visiblePartners, query: q);
 
     // Thanh tìm kiếm (và nút tạo nhóm) GHIM ở trên: lướt danh sách xuống vẫn tìm được ngay, như tab Nội bộ / Công việc phía trên.
     final searchBar = Padding(
@@ -379,7 +381,18 @@ class _ChatInternalViewState extends State<ChatInternalView> {
             Container(
               height: 40,
               decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
-              child: ConnectCustomerToolsButton(onChanged: () => unawaited(_customers.reload())),
+              child: ConnectCustomerToolsButton(
+                onChanged: () => unawaited(_customers.reload()),
+                // Chỉ là khách ở doanh nghiệp khác (không có Khách hàng ở công ty mình): menu chỉ còn "Nhập link mời".
+                staffTools: _customers.staffEnabled,
+                onJoin: _joinPartner,
+                // Gộp tài khoản khách bằng SĐT vào tài khoản ERP (chỉ khi có máy chủ cầu nối thật).
+                onMerge: ConnectPartnerMergeApi.resolve() == null
+                    ? null
+                    : () async {
+                        if (await openConnectPartnerMerge(context, partner: _customers.partner)) unawaited(_customers.reloadPartners());
+                      },
+              ),
             ),
           ],
           const SizedBox(width: 8),
@@ -558,7 +571,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
   /// Tab con "Khách hàng": hội thoại với khách của mình (mới nhất lên đầu); bấm mở khung chat khách, nhấn giữ là menu thao tác
   /// (phụ trách, giao trao đổi, tạo nhóm...) như trước.
-  Widget _buildCustomersList(List<ConnectInboxItem> items, String myUserId) {
+  Widget _buildCustomersList(List<ConnectChatListEntry> items, String myUserId) {
     // Bộ lọc Của tôi | Chờ nhận | Tất cả | Đã xong nằm ngay đầu danh sách (ô tìm lọc tiếp trong bộ lọc đang chọn).
     return Column(
       children: [
@@ -568,7 +581,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     );
   }
 
-  Widget _buildCustomersRows(List<ConnectInboxItem> items, String myUserId) {
+  Widget _buildCustomersRows(List<ConnectChatListEntry> items, String myUserId) {
     final searching = _searchQuery.isNotEmpty;
     if (_customers.scopeLoading) return const Center(child: CircularProgressIndicator(color: AppColors.emerald));
     return RefreshIndicator(
@@ -605,7 +618,10 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               itemCount: items.length,
               itemBuilder: (context, index) {
-                final item = items[index];
+                final entry = items[index];
+                final partner = entry.partner;
+                if (partner != null) return _buildPartnerRow(partner);
+                final item = entry.staff!;
                 final id = item.conversation.id;
                 // Như dòng chat nội bộ: vuốt trái lộ nút Xóa, nhấn giữ mở menu.
                 return SwipeableConversationRow(
@@ -617,6 +633,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                   child: ConnectChatListRow(
                     item: item,
                     selfId: myUserId,
+                    online: _customers.onlineOf(entry),
                     showCase: _customers.scope == ConnectInboxScope.all,
                     repository: _customers.chat,
                     timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
@@ -632,6 +649,50 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               },
             ),
     );
+  }
+
+  /// Dòng hội thoại mình là khách ở doanh nghiệp khác: cùng khung với dòng khách (vuốt Xóa, nhấn giữ menu), mở khung phía khách qua cầu nối.
+  Widget _buildPartnerRow(ConnectPartnerConversation p) {
+    final key = p.itemId;
+    final chat = _customers.partnerChat(p.tenantCode);
+    return SwipeableConversationRow(
+      conversationId: key,
+      isOpen: _swipedConversationId == key,
+      onOpenChanged: () => setState(() => _swipedConversationId = key),
+      onDeleteTap: () async {
+        setState(() => _swipedConversationId = null);
+        if (await confirmDeleteConnectConversation(context, chat: chat, conversation: p.conversation)) unawaited(_customers.reloadPartners());
+      },
+      onLongPress: () async {
+        if (_swipedConversationId != null) setState(() => _swipedConversationId = null);
+        if (await showConnectPartnerConversationMenu(context, p, repository: _customers.partner)) unawaited(_customers.reloadPartners());
+      },
+      child: ConnectChatListRow.partner(
+        key: Key('partnerChatRow_$key'),
+        partner: p,
+        online: _customers.onlineOf(ConnectChatListEntry.partner(p)),
+        repository: chat,
+        timeText: p.conversation.lastMessageAt == null ? null : _formatTime(p.conversation.lastMessageAt!.toIso8601String()),
+        onTap: () {
+          if (_swipedConversationId != null) {
+            setState(() => _swipedConversationId = null);
+            return;
+          }
+          unawaited(_openPartner(p));
+        },
+      ),
+    );
+  }
+
+  Future<void> _openPartner(ConnectPartnerConversation p) async {
+    await openConnectPartnerThread(context, p, repository: _customers.partner, onChanged: () => unawaited(_customers.reloadPartners()));
+    _rebindDrafts();
+  }
+
+  /// "Nhập link mời" (menu ⋯): vào doanh nghiệp khác bằng tài khoản ERP rồi mở hội thoại vừa vào.
+  Future<void> _joinPartner() async {
+    await runConnectPartnerJoinDialog(context, repository: _customers.partner, onChanged: () => unawaited(_customers.reload()));
+    _rebindDrafts();
   }
 
   Widget _buildAssistantChatCard() {

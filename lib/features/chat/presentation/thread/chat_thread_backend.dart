@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import '../../data/services/live_location_service.dart' show ChatLocationSource, kLiveChatChannel;
+export '../../data/services/live_location_service.dart' show ChatLocationSource, kLiveChatChannel;
+import '../widgets/components/chat_group_board_bar.dart';
+import '../widgets/components/chat_image_gallery_source.dart';
 import 'chat_composer_trigger.dart';
+import 'chat_thread_control.dart';
 
+export '../widgets/components/chat_group_board_bar.dart' show ChatBoardAccess;
 export 'chat_composer_trigger.dart';
+export 'chat_thread_control.dart';
 
 /// Kết quả ghim / bỏ ghim: danh sách ghim mới hoặc lời nhắn lỗi.
 typedef ChatPinResult = ({List<ChatPinnedMessage>? pins, String? error});
@@ -50,6 +57,10 @@ abstract class ChatThreadBackend {
   /// Hội thoại (hoặc kênh công việc dựng giả) mà màn thread hiển thị.
   ChatConversation get conversation;
 
+  /// Điều khiển khung chat đang mở (tin ghim, tới tin, bỏ ghim, tìm tin) cho các màn nguồn mở từ khung (thông tin khách / nhóm khách).
+  /// Khung chat gắn khi mở, gỡ khi đóng; null khi chưa mở.
+  ChatThreadControl? threadControl;
+
   /// Chat công việc / dự án xoá tin là xoá hẳn; chat nội bộ để lại dòng "Tin nhắn đã được thu hồi".
   bool get tombstoneOnRecall;
 
@@ -93,6 +104,15 @@ abstract class ChatThreadBackend {
   /// Có chia sẻ vị trí / hành trình (chat nội bộ).
   bool get supportsLocation => false;
 
+  /// Có chia sẻ vị trí TRỰC TIẾP (15 / 60 / 480 phút) ngoài vị trí tĩnh.
+  bool get supportsLiveLocation => true;
+
+  /// Kênh ghi vào [LiveShare] (đường gửi cập nhật vị trí trực tiếp); chat nội bộ [kLiveChatChannel].
+  String get liveLocationChannel => kLiveChatChannel;
+
+  /// Dừng / hành trình / bản đồ riêng của nguồn (chat với khách); null là chat nội bộ.
+  ChatLocationSource? get locationSource => null;
+
   /// Gửi vị trí (tĩnh hoặc chia sẻ trực tiếp). Chỉ gọi khi [supportsLocation].
   Future<ChatSendResult> sendLocation({
     required double lat,
@@ -113,6 +133,12 @@ abstract class ChatThreadBackend {
 
   /// Người để gợi ý `@`; null là dùng danh bạ toàn công ty của [ChatProvider].
   List<ChatPerson>? get mentionPeople => null;
+
+  /// "Trợ lý tóm tắt tin chưa đọc" (web, khoá `chat.unread.summary`): khung này có thẻ "Tóm tắt N tin chưa đọc" khi mở cuộc có nhiều tin chưa đọc.
+  bool get supportsUnreadSummary => false;
+
+  /// Tin được đưa cho Trợ lý tóm tắt: tin chữ còn nội dung.
+  bool unreadSummarizable(ChatMessage m) => m.kind == 'text' && !m.isDeleted && m.body.trim().isNotEmpty;
 
   /// Tin đã tải gần nhất (cache), hiện ngay khi mở màn.
   ChatMessagePageData? cachedPage() => null;
@@ -165,8 +191,11 @@ abstract class ChatThreadBackend {
   /// Bỏ một tệp đã tải lên mà chưa gửi (chat công việc dọn tệp mồ côi).
   Future<void> discardAttachment(ChatAttachment attachment) async {}
 
-  /// Báo đã đọc tới tin [lastMessageId].
+  /// Báo đã đọc tới tin [lastMessageId]. Khung chat chỉ gọi khi người xem đang ở cuối dải tin (như web).
   void markRead(String lastMessageId);
+
+  /// Mã tin của máy gửi như máy chủ lưu (`ChatMessage.clientId` của tin trả về) cho mã [clientId] khung chat tạo; mặc định giữ nguyên.
+  String wireClientId(String clientId) => clientId;
 
   /// Gọi sau khi gửi thành công (làm mới danh sách hội thoại bên ngoài).
   void afterSent() {}
@@ -205,6 +234,40 @@ abstract class ChatThreadBackend {
 
   /// Mở (hoặc tạo) chat 1-1 với [userId] khi bấm avatar / tên người gửi (web `onOpenDirect`).
   Future<ChatConversation?> openDirect(String userId) => ChatService().createDirectChat(userId);
+
+  /// Bấm avatar / tên người gửi [userId] có mở chat riêng không (false: avatar / tên không bấm được).
+  bool canOpenSenderDirect(String userId) => true;
+
+  /// Nguồn tự mở chat riêng với người gửi (kênh khách: khách → hội thoại 1-1 với khách, đồng nghiệp → chat nội bộ 1-1). Trả `true` khi
+  /// đã xử lý; `false` là để khung chat mở chat 1-1 nội bộ qua [openDirect].
+  Future<bool> openSenderDirect(BuildContext context, String userId, String name) async => false;
+
+  /// Ảnh ở đầu khung riêng của nguồn (kênh khách: ảnh nhóm thật qua API ảnh nhóm Connect); null là ảnh hội thoại mặc định.
+  Widget? headerAvatar(BuildContext context, {required String displayName, required double size}) => null;
+
+  /// Dòng phụ ở đầu khung, thay dòng phụ lúc mở (kênh khách: "Nhóm khách · 5 thành viên", "Chưa xác minh SĐT"); null là giữ nguyên.
+  /// Đổi thì báo qua [uiChanges].
+  String? get liveSubtitle => null;
+
+  /// Nguồn ảnh của màn xem ảnh cho CẢ cuộc ([seed]: ảnh của tin vừa bấm; [loaded]: các tin đang có, luôn gồm tin mới nhất; [hasOlder]:
+  /// còn tin cũ hơn chưa tải). Null là để khung chat tự chọn (chat nội bộ: mục Ảnh/Video của hội thoại; chat công việc: ảnh các tin đã tải).
+  ChatImageGallerySource? gallerySource({
+    required List<ChatGalleryImage> seed,
+    required List<ChatMessage> loaded,
+    required bool hasOlder,
+    String Function(String userId)? nameOf,
+  }) => null;
+
+  /// Bảng tin nhóm (ghi chú, bình chọn) cho thanh ở đầu khung của [conversation] (bản mới nhất khung chat có), như web `BoardBar`; null
+  /// là không có (1-1, chat công việc).
+  ChatBoardAccess? boardAccess(ChatConversation conversation) => null;
+
+  /// Người xem đặt được một ảnh trong tin làm ảnh nhóm QUA NGUỒN NÀY (kênh khách: trưởng/phó nhóm, hoặc nhóm cho thành viên đổi ảnh).
+  /// Chat nội bộ để `false`: khung chat tự xét nhóm và gọi API nhóm nội bộ như cũ.
+  bool get canSetGroupAvatar => false;
+
+  /// Đặt ảnh [attachment] (trong tin của [senderId], null là chưa biết) làm ảnh nhóm; trả lời nhắn lỗi, hoặc null khi xong.
+  Future<String?> setGroupAvatar(ChatAttachment attachment, {String? senderId}) async => 'Không đặt được ảnh nhóm.';
 
   /// Việc làm khi bấm vào tiêu đề khung chat (chat công việc: nhảy sang dự án); null là tiêu đề không bấm được.
   /// Khung chat vẽ thêm mũi tên `›` bên phải tiêu đề để người dùng biết bấm được.

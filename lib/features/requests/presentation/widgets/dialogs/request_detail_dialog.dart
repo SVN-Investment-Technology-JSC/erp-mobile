@@ -667,6 +667,9 @@ void showCorrectionDetailDialog({
                             initialReasonId: (c.rawDetails?['reasonId'] ?? c.rawDetails?['reason_id'])?.toString(),
                             expectedUpdatedAt: c.updatedAt,
                             onSuccess: () {},
+                            employeeId: c.employeeId,
+                            initialDurationDays:
+                                c.leaveUnit != 'HOURS' && (c.groupRanges?.length ?? 0) <= 1 ? c.duration : null,
                           ),
                         );
                       },

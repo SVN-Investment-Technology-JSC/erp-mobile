@@ -37,6 +37,7 @@ import '../domain/call_launch_inbox.dart';
 import '../domain/call_models.dart';
 import '../domain/call_push_coordinator.dart';
 import '../domain/call_push_logic.dart';
+import '../domain/call_source.dart';
 import 'call_native.dart';
 import 'widgets/call_push_guide.dart';
 import 'call_notifications.dart';
@@ -172,10 +173,68 @@ class CallService with WidgetsBindingObserver {
   /// Dựng phiên khách cho doanh nghiệp đang mở (gắn ở `main.dart`, tránh phân hệ call phụ thuộc phân hệ connect).
   static CallBinding? Function()? customerBindingFactory;
 
-  CallBinding? _binding;
+  /// Nguồn cuộc gọi THÊM của phiên nhân viên (cầu nối tài khoản ERP: mình là khách của doanh nghiệp khác), gắn ở `main.dart`.
+  static CallExtraSources? Function()? extraSourcesFactory;
 
-  /// Phiên đang gắn là của KHÁCH.
-  bool get isCustomer => _debugCustomer ?? (_binding?.isCustomer == true);
+  CallBinding? _binding;
+  CallExtraSources? _extra;
+
+  /// Đổi khi nguồn thêm (doanh nghiệp mình là khách) hoặc cấu hình gọi của chúng đổi: nút gọi ở khung cầu nối vẽ lại.
+  final ValueNotifier<int> sourcesRevision = ValueNotifier<int>(0);
+
+  /// Cuộc đang hiển thị là cuộc phía KHÁCH (phiên khách, hoặc cuộc cầu nối của nhân viên): màn gọi / họp / cuộc gọi đến theo mẫu của khách.
+  bool get isCustomer {
+    final source = controller.value?.source;
+    if (source != null && !source.isHome) return source.customer;
+    return isCustomerSession;
+  }
+
+  /// Phiên đang gắn là phiên KHÁCH (không tính cuộc cầu nối của nhân viên).
+  bool get isCustomerSession => _debugCustomer ?? (_binding?.isCustomer == true);
+
+  /// Nguồn cuộc gọi theo id (null / không thấy = nguồn mặc định của phiên).
+  CallSource? sourceById(String? id) {
+    if (id == null || id.isEmpty || id == kCallHomeSourceId) return null;
+    return _extra?.byId(id);
+  }
+
+  /// Nguồn cầu nối của doanh nghiệp [tenantCode] (null khi không phải doanh nghiệp mình là khách / chưa tải).
+  CallSource? partnerSource(String tenantCode) => _extra?.byTenant(tenantCode);
+
+  /// Như [partnerSource], chưa có thì tải lại danh sách doanh nghiệp một lần.
+  Future<CallSource?> ensurePartnerSource(String tenantCode) async => _extra?.ensureTenant(tenantCode);
+
+  /// Gọi được qua nguồn [sourceId] chưa (máy chủ của nguồn bật gọi).
+  bool sourceEnabled(String? sourceId) {
+    final c = controller.value;
+    if (c == null) return false;
+    final s = sourceById(sourceId);
+    if (s == null) return c.source.isHome ? c.enabled : false;
+    return s.config?.enabled ?? false;
+  }
+
+  /// Test: gắn sẵn nguồn thêm (không socket).
+  @visibleForTesting
+  void debugUseExtraSources(CallExtraSources? extra) {
+    _extra = extra;
+    sourcesRevision.value++;
+  }
+
+  /// Test: như bấm thông báo cuộc gọi ([CallLaunchInbox]).
+  @visibleForTesting
+  void debugLaunchIntent(CallLaunchIntent intent) => _onLaunchIntent(intent);
+
+  /// Test: gói FCM cuộc gọi khi app đang mở.
+  @visibleForTesting
+  Future<void> debugForegroundPush(Map<String, dynamic> data, {DateTime? sentAt}) => _onForegroundPush(data, sentAt);
+
+  /// Test: sự kiện của nguồn thêm (như `connect.partner.call` trên socket).
+  @visibleForTesting
+  void debugListenExtra() {
+    final c = controller.value;
+    final extra = _extra;
+    if (c != null && extra != null) _listenExtra(c, extra);
+  }
 
   bool? _debugCustomer;
 
@@ -186,7 +245,7 @@ class CallService with WidgetsBindingObserver {
     _debugCustomer = c == null ? null : customer;
   }
 
-  CallApi get _api => _binding?.api ?? CallApiClient();
+  CallApi get _api => _binding?.api ?? controller.value?.homeSource.api ?? CallApiClient();
 
   /// Ý định mở từ thông báo / CallKit của doanh nghiệp khác: giữ lại, làm sau khi phiên khách của doanh nghiệp đó sẵn sàng.
   CallLaunchIntent? _afterRebind;
@@ -229,14 +288,24 @@ class CallService with WidgetsBindingObserver {
       createRoom: LiveKitCallRoom.new,
       nameOf: _nameOf,
       savePrefs: _savePrefs,
+      customer: binding.isCustomer,
+      telemetry: binding.telemetry,
     );
     c.addListener(_onControllerChanged);
     c.onMissedCall = _onMissedCall;
+    // Phiên nhân viên: các doanh nghiệp mình là khách bằng tài khoản ERP (cầu nối) là nguồn cuộc gọi thêm.
+    final extra = binding.isCustomer ? null : extraSourcesFactory?.call();
+    _extra = extra;
+    // Mốc đo đạc về đúng nguồn của từng cuộc (nội bộ / khách / cầu nối).
     final sink = binding.telemetry;
-    final telemetry = sink == null ? null : CallTelemetry(sink: sink, context: _telemetryContext);
+    final routed = sink == null && extra == null ? null : CallSourceTelemetrySink(sink);
+    final telemetry = routed == null ? null : CallTelemetry(sink: routed, context: _telemetryContext);
     _telemetry = telemetry;
     if (telemetry != null) {
-      c.onTelemetry = (callId, stage, {detail, at}) => telemetry.record(callId, stage, detail: detail, at: at);
+      c.onTelemetry = (callId, stage, {detail, at}) {
+        routed!.route(callId, c.lastSource.telemetry);
+        telemetry.record(callId, stage, detail: detail, at: at);
+      };
     }
     c.onIncomingShown = (call) => _warmUpForIncoming(c, call);
     // Trạng thái hỏi được trong lúc đổ chuông (máy chủ hiện không phát `call.state` cho thao tác REST): tắt màn CallKit với đúng lý
@@ -276,6 +345,7 @@ class CallService with WidgetsBindingObserver {
           Future<void>.delayed(const Duration(milliseconds: 4000), () => _chat?.loadConversations(silent: true));
         }
       }));
+    if (extra != null) _listenExtra(c, extra);
     // Socket vừa nối (lần đầu hoặc nối lại): nhặt cuộc đang đổ chuông NGAY, không chờ nhịp rải 0–2 giây của onReconnected.
     realtime.connection.addListener(_onSocketConnection);
     _subscriptions.add(() => realtime.connection.removeListener(_onSocketConnection));
@@ -283,6 +353,53 @@ class CallService with WidgetsBindingObserver {
     _subscriptions.add(() => CallHeadsetWatcher.headset.removeListener(_onHeadsetChanged));
     unawaited(refreshConfig(force: true));
     unawaited(_afterStart(c));
+  }
+
+  /// Sự kiện cuộc gọi của các nguồn cầu nối (`connect.partner.call` trên socket ERP): chuông / trạng thái đi vào cùng bộ điều khiển, kèm nguồn.
+  void _listenExtra(CallController c, CallExtraSources extra) {
+    void changed() => sourcesRevision.value++;
+    extra.revision.addListener(changed);
+    _subscriptions.add(() => extra.revision.removeListener(changed));
+    _subscriptions.add(extra.listen(
+      onIncoming: (source, incoming) {
+        _sourceOfCall[incoming.call.callId] = source;
+        unawaited(_coordinator.markSeen(incoming.call.callId));
+        _rememberConnectNames(incoming.call);
+        controller.value?.onIncoming(incoming, source: source);
+      },
+      onState: (source, state) {
+        _sourceOfCall[state.callId] = source;
+        _rememberConnectNames(state);
+        controller.value?.onState(state, source: source);
+        _endCallKitIfSettled(state);
+      },
+      onReconnected: () => unawaited(pickupRinging()),
+    ));
+    unawaited(extra.load().then((_) => changed(), onError: (Object e) => debugPrint('[Call] partner sources failed: $e')));
+  }
+
+  /// Nguồn của cuộc [callId] đã biết (sự kiện / push của cầu nối).
+  final Map<String, CallSource> _sourceOfCall = {};
+
+  /// Nguồn đã biết của [callId] (null = nguồn mặc định / chưa biết).
+  CallSource? _knownSourceOf(String callId) => _sourceOfCall[callId];
+
+  /// Nhịp tim [callId] ở nguồn đã biết; chưa biết thì nguồn mặc định trước, không thấy (`not_found`...) thì thử các nguồn cầu nối. Trả nguồn
+  /// tìm thấy (null = mặc định) cùng câu trả lời.
+  Future<({CallSource? source, CallAck ack})> _heartbeatAnySource(String callId) async {
+    final known = _knownSourceOf(callId);
+    if (known != null) return (source: known, ack: await known.api.heartbeat(callId));
+    final home = await _api.heartbeat(callId);
+    final extra = _extra;
+    if (home.ok || home.error == 'unavailable' || extra == null || extra.sources.isEmpty) return (source: null, ack: home);
+    for (final s in extra.sources) {
+      final ack = await s.api.heartbeat(callId);
+      if (ack.ok) {
+        _sourceOfCall[callId] = s;
+        return (source: s, ack: ack);
+      }
+    }
+    return (source: null, ack: home);
   }
 
   void _onSocketConnection() {
@@ -357,9 +474,15 @@ class CallService with WidgetsBindingObserver {
     final last = _warmedAt;
     if (last != null && now.difference(last) < const Duration(seconds: 8)) return;
     _warmedAt = now;
-    if (!isCustomer) unawaited(AuthProvider.refreshIfExpiringSoon().then((_) {}, onError: (Object _) {}));
-    unawaited(_api.config().then((config) {
-      if (config != null && controller.value == c) c.setConfig(config);
+    if (!isCustomerSession) unawaited(AuthProvider.refreshIfExpiringSoon().then((_) {}, onError: (Object _) {}));
+    final source = c.lastSource;
+    unawaited(source.api.config().then((config) {
+      if (config == null || controller.value != c) return;
+      if (source.isHome) {
+        c.setConfig(config);
+      } else {
+        source.config = config;
+      }
     }, onError: (Object _) {}));
     unawaited(CallWarmup.warmLiveKit());
     _kickRealtime();
@@ -475,14 +598,19 @@ class CallService with WidgetsBindingObserver {
     _pickupAt = now;
     try {
       final items = await _api.ringing();
-      if (controller.value != c || items.isEmpty) return;
-      final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
-      final skip = <String>{...state.pendingDeclines.keys, ...state.cancelled.keys};
-      final picked = c.adoptRinging(items, skip: skip);
-      if (picked != null) {
-        _chat?.loadPeople();
-        unawaited(_coordinator.markSeen(picked.call.callId));
+      if (controller.value != c) return;
+      if (items.isNotEmpty) {
+        final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
+        final skip = <String>{...state.pendingDeclines.keys, ...state.cancelled.keys};
+        final picked = c.adoptRinging(items, skip: skip);
+        if (picked != null) {
+          _chat?.loadPeople();
+          unawaited(_coordinator.markSeen(picked.call.callId));
+          return;
+        }
       }
+      // Cầu nối: chuông của các doanh nghiệp mình là khách (`connect-partner/<mã-dn>/calls/ringing`).
+      await _pickupExtraRinging(c);
     } catch (e) {
       debugPrint('[Call] pickupRinging failed: $e');
     } finally {
@@ -495,6 +623,26 @@ class CallService with WidgetsBindingObserver {
   }
 
   bool _pickupAgain = false;
+
+  Future<void> _pickupExtraRinging(CallController c) async {
+    final extra = _extra;
+    if (extra == null || extra.sources.isEmpty) return;
+    final sources = List<CallSource>.of(extra.sources);
+    final results = await Future.wait([for (final s in sources) s.api.ringing().catchError((Object _) => const <CallIncoming>[])]);
+    if (controller.value != c || c.busy) return;
+    final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
+    final skip = <String>{...state.pendingDeclines.keys, ...state.cancelled.keys};
+    for (var i = 0; i < sources.length; i++) {
+      if (results[i].isEmpty) continue;
+      final picked = c.adoptRinging(results[i], skip: skip, source: sources[i]);
+      if (picked != null) {
+        _sourceOfCall[picked.call.callId] = sources[i];
+        _rememberConnectNames(picked.call);
+        unawaited(_coordinator.markSeen(picked.call.callId));
+        return;
+      }
+    }
+  }
 
   void _onMissedCall(CallState call) {
     _missedShown.add(call.callId);
@@ -530,11 +678,25 @@ class CallService with WidgetsBindingObserver {
   Future<void> _flushPendingDeclines() async {
     final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
     for (final callId in state.duePendingDeclines(DateTime.now())) {
-      final ack = await _api.decline(callId);
+      final ack = await _declineAnySource(callId);
       if (ack.ok || ack.error != 'unavailable') {
         await SharedPrefsCallPushStore.instance.transact((s) => s.removePendingDecline(callId));
       }
     }
+  }
+
+  /// Từ chối [callId] ở nguồn của nó (chưa biết: nguồn mặc định; không thấy thì các nguồn cầu nối).
+  Future<CallAck> _declineAnySource(String callId, {CallSource? source}) async {
+    final known = source ?? _knownSourceOf(callId);
+    if (known != null) return known.api.decline(callId);
+    final home = await _api.decline(callId);
+    final extra = _extra;
+    if (home.ok || home.error == 'unavailable' || extra == null) return home;
+    for (final s in extra.sources) {
+      final ack = await s.api.decline(callId);
+      if (ack.ok) return ack;
+    }
+    return home;
   }
 
   /// Mở app (bấm biểu tượng app, không bấm thông báo) đang lúc thông báo cuộc gọi do push còn đổ chuông: hiện hộp nhận cuộc gọi
@@ -545,17 +707,21 @@ class CallService with WidgetsBindingObserver {
     final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(DateTime.now()));
     final callId = state.ringingCallId;
     if (callId == null || !state.isRinging(DateTime.now())) return;
-    final ack = await _api.heartbeat(callId);
+    // Chuông có thể của cuộc cầu nối (thông báo do isolate nền hiện): hỏi đúng nguồn của cuộc.
+    final found = await _heartbeatAnySource(callId);
+    final ack = found.ack;
     final call = ack.call;
     if (controller.value != c || c.incoming != null || c.phase != CallPhase.idle) return;
     // Chưa hỏi được máy chủ (socket chưa nối): để nguyên thông báo, không đoán.
     if (!ack.ok && ack.error == 'unavailable') return;
     final left = Duration(milliseconds: state.ringingUntilMs - DateTime.now().millisecondsSinceEpoch);
-    if (!ack.ok || call == null || call.isEnded || call.statusOf(c.me) != 'invited' || left <= Duration.zero) {
+    final me = found.source?.me ?? c.homeSource.me;
+    if (!ack.ok || call == null || call.isEnded || call.statusOf(me) != 'invited' || left <= Duration.zero) {
       await _coordinator.finishRinging(callId, cancelled: call == null || call.isEnded);
       return;
     }
-    c.onIncoming(CallIncoming(call: call, ringTimeout: left));
+    if (found.source != null) _rememberConnectNames(call);
+    c.onIncoming(CallIncoming(call: call, ringTimeout: left), source: found.source);
   }
 
   void _stop() {
@@ -613,6 +779,11 @@ class CallService with WidgetsBindingObserver {
     _releaseSocket = null;
     _binding?.dispose();
     _binding = null;
+    final extra = _extra;
+    _extra = null;
+    extra?.dispose();
+    _sourceOfCall.clear();
+    if (extra != null) sourcesRevision.value++;
     _ringingCallId = null;
     unawaited(_ringer.stop());
     unawaited(_ringback.stop());
@@ -748,9 +919,12 @@ class CallService with WidgetsBindingObserver {
 
   /// KHÁCH ERP Connect vào phòng họp của cuộc họp [meetingId] gắn hội thoại (mẫu màn 14): mở màn xem trước mic/camera (theo thiết bị mặc định
   /// trong Cài đặt của khách), rồi vào phòng qua `POST calls/meetings/:id/join` (phòng chưa có nhân viên: "Đang chờ nhân viên vào phòng…").
-  Future<bool> openConnectMeeting(String meetingId, String title, {bool? micOn, bool? cameraOn}) async {
+  ///
+  /// [sourceId]: nguồn cầu nối (nhân viên là khách của doanh nghiệp khác): vào phòng qua `connect-partner/<mã-dn>/calls/meetings/:id/join`.
+  Future<bool> openConnectMeeting(String meetingId, String title, {bool? micOn, bool? cameraOn, String? sourceId}) async {
     final c = controller.value;
-    if (c == null || !isCustomer) {
+    final source = sourceById(sourceId);
+    if (c == null || (source == null && !isCustomerSession) || (source != null && !source.customer)) {
       _toast('Chưa vào được phòng họp, vui lòng thử lại.', isError: true);
       return false;
     }
@@ -762,21 +936,32 @@ class CallService with WidgetsBindingObserver {
       _toast('Bạn đang trong một cuộc gọi khác.', isError: true);
       return false;
     }
-    if (!c.enabled) await refreshConfig(force: true);
+    if (source == null && !c.enabled) await refreshConfig(force: true);
+    if (source != null && source.config?.enabled != true) await _refreshSourceConfig(source);
     if (controller.value != c || c.busy) return false;
     if (micOn != null || cameraOn != null) c.setPrefs(c.prefs.copyWith(micOn: micOn, cameraOn: cameraOn));
-    c.beginMeeting(meetingId, title);
+    c.beginMeeting(meetingId, title, source: source);
     return c.phase == CallPhase.preview;
   }
 
   /// Gọi lại từ lịch sử cuộc gọi: mở màn xem trước tới hội thoại [conversationId]. `false` nếu không gọi được lúc này
   /// (chưa đăng nhập, tính năng gọi tắt, đang bận) — khi đó đã báo lỗi bằng toast.
-  bool startCallTo(String conversationId, CallMedia media, String title, {bool group = false}) {
+  ///
+  /// [sourceId]: gọi qua nguồn khác nguồn mặc định (cầu nối tài khoản ERP: `connect-partner/<mã-dn>/calls`).
+  bool startCallTo(String conversationId, CallMedia media, String title, {bool group = false, String? sourceId}) {
     final c = controller.value;
     if (c == null || conversationId.isEmpty) return false;
     _titles[conversationId] = title;
-    c.beginStart(conversationId, media, title, group: group);
+    c.beginStart(conversationId, media, title, group: group, source: sourceById(sourceId));
     return c.phase == CallPhase.preview;
+  }
+
+  Future<void> _refreshSourceConfig(CallSource source) async {
+    final config = await source.api.config();
+    if (config != null) {
+      source.config = config;
+      sourcesRevision.value++;
+    }
   }
 
   /// Mở lại màn cuộc gọi (bấm thanh nổi hoặc thông báo "đang trong cuộc gọi").
@@ -997,6 +1182,8 @@ class CallService with WidgetsBindingObserver {
       conversationId: incoming.call.conversationId,
       meetingTitle: incoming.call.isMeeting ? (incoming.call.meetingTitle ?? 'Cuộc họp') : null,
       expiresAt: incoming.receivedAt.add(incoming.ringTimeout),
+      // Cuộc cầu nối: Nghe / Từ chối từ thông báo đi đúng nguồn.
+      tenantCode: c.lastSource.tenantCode,
     );
   }
 
@@ -1040,6 +1227,19 @@ class CallService with WidgetsBindingObserver {
   void _onLaunchIntent(CallLaunchIntent intent) {
     final c = controller.value;
     if (c == null) return;
+    // Phiên nhân viên + cuộc gọi phía khách của doanh nghiệp mình là khách (thông báo mang mã doanh nghiệp): đi nguồn cầu nối. Danh sách doanh
+    // nghiệp có thể chưa tải xong (app vừa mở từ thông báo): chờ tải.
+    final extra = _extra;
+    if (extra != null && intent.tenantCode.isNotEmpty) {
+      unawaited(extra.ensureTenant(intent.tenantCode).then((source) {
+        if (controller.value != c) return;
+        if (source != null) _sourceOfCall[intent.callId] = source;
+        _handleLaunchIntent(c, intent, source: source);
+      }, onError: (Object _) {
+        if (controller.value == c) _handleLaunchIntent(c, intent);
+      }));
+      return;
+    }
     final binding = _binding;
     if (binding != null && binding.isCustomer && c.phase == CallPhase.idle && intent.action != CallNotificationAction.show) {
       // Khách nhiều doanh nghiệp: cuộc gọi của doanh nghiệp khác -> chuyển doanh nghiệp trước, làm tiếp ở phiên mới.
@@ -1055,7 +1255,8 @@ class CallService with WidgetsBindingObserver {
     _handleLaunchIntent(c, intent);
   }
 
-  void _handleLaunchIntent(CallController c, CallLaunchIntent intent) {
+  void _handleLaunchIntent(CallController c, CallLaunchIntent intent, {CallSource? source}) {
+    source ??= _knownSourceOf(intent.callId);
     // Thông báo cuộc gọi kiểu điện thoại: thân thông báo / màn toàn màn hình khi máy khoá → hiện màn cuộc gọi đến đang đổ
     // chuông (không tự nhận, không tắt chuông, không ghi chống trùng để nút Nghe/Từ chối bấm sau vẫn chạy).
     if (!callLaunchStopsRinging(intent.action)) {
@@ -1085,11 +1286,12 @@ class CallService with WidgetsBindingObserver {
           viaCallKit: _acceptViaCallKit.remove(intent.callId),
           via: fromCallKit ? 'callkit' : 'notification',
           tappedAt: tappedAt,
+          source: source,
         ));
       case CallNotificationAction.open:
-        unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller));
+        unawaited(c.beginAcceptRemote(intent.callId, withPreview: true, callerName: intent.caller, source: source));
       case CallNotificationAction.decline:
-        unawaited(_declineRemote(c, intent.callId));
+        unawaited(_declineRemote(c, intent.callId, source: source));
       case CallNotificationAction.show:
         break;
     }
@@ -1104,11 +1306,11 @@ class CallService with WidgetsBindingObserver {
     await pickupRinging();
   }
 
-  Future<void> _declineRemote(CallController c, String callId) async {
+  Future<void> _declineRemote(CallController c, String callId, {CallSource? source}) async {
     if (c.incoming?.call.callId == callId) {
       await c.decline();
     } else {
-      await _api.decline(callId);
+      await _declineAnySource(callId, source: source);
     }
   }
 
@@ -1117,6 +1319,12 @@ class CallService with WidgetsBindingObserver {
   Future<void> _onForegroundPush(Map<String, dynamic> data, DateTime? sentAt) async {
     final c = controller.value;
     if (c == null) return;
+    // Chuông phía khách của doanh nghiệp khác (tài khoản ERP làm khách) tới phiên nhân viên: đổ chuông trong app như cuộc gọi nội bộ, Nghe / Từ
+    // chối đi nguồn cầu nối của doanh nghiệp đó.
+    if (isPartnerConnectCallPush(data, customerSession: isCustomerSession)) {
+      await _onPartnerForegroundPush(c, data, sentAt);
+      return;
+    }
     switch (classifyCallPush(data)) {
       case CallPushKind.incoming:
         final push = CallPushIncoming.tryParse(data, sentAt: sentAt);
@@ -1158,6 +1366,56 @@ class CallService with WidgetsBindingObserver {
         c.dismissIncoming(cancel.callId);
         // Gói "tắt chuông" đến cả máy VỪA NHẬN cuộc này: native chỉ tắt chuông, không kết thúc cuộc đã bấm Nghe trên CallKit.
         unawaited(CallVoipIos.endCall(cancel.callId, reason: 'cancel'));
+        await _coordinator.finishRinging(cancel.callId, cancelled: true);
+      case CallPushKind.other:
+        return;
+    }
+  }
+
+  Future<void> _onPartnerForegroundPush(CallController c, Map<String, dynamic> data, DateTime? sentAt) async {
+    switch (classifyCallPush(data)) {
+      case CallPushKind.incoming:
+        final push = CallPushIncoming.tryParse(data, sentAt: sentAt);
+        final now = DateTime.now();
+        if (push == null || push.tenantCode.isEmpty || c.incoming != null || c.phase != CallPhase.idle) return;
+        final source = await ensurePartnerSource(push.tenantCode);
+        if (source == null || controller.value != c || c.incoming != null || c.phase != CallPhase.idle) return;
+        final state = await SharedPrefsCallPushStore.instance.transact((s) => s.prune(now));
+        if (decideIncoming(push, state, now) != CallPushVerdict.ring || controller.value != c || c.incoming != null) return;
+        _sourceOfCall[push.callId] = source;
+        await _coordinator.markSeen(push.callId);
+        if (push.fromUserId.isNotEmpty && push.fromName.isNotEmpty) _pushNames[push.fromUserId] = push.fromName;
+        c.onIncoming(
+          CallIncoming(
+            call: CallState(
+              callId: push.callId,
+              conversationId: push.conversationId,
+              media: push.media,
+              initiatorId: push.fromUserId,
+              hostId: push.fromUserId,
+              mode: 'pair',
+              status: 'ringing',
+              participants: [
+                CallParticipant(userId: push.fromUserId, status: 'joined'),
+                CallParticipant(userId: source.me, status: 'invited'),
+              ],
+              maxParticipants: kCallDefaultMaxParticipants,
+              startedAt: now.toUtc().toIso8601String(),
+            ),
+            ringTimeout: push.ringFor(now),
+          ),
+          source: source,
+        );
+        unawaited(source.api.heartbeat(push.callId).then((ack) {
+          final call = ack.call;
+          if (!ack.ok || call == null || controller.value != c) return;
+          _rememberConnectNames(call);
+          c.onState(call, source: source);
+        }));
+      case CallPushKind.cancelled:
+        final cancel = CallPushCancel.tryParse(data);
+        if (cancel == null) return;
+        c.dismissIncoming(cancel.callId);
         await _coordinator.finishRinging(cancel.callId, cancelled: true);
       case CallPushKind.other:
         return;

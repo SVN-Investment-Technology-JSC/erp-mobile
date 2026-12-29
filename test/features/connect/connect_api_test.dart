@@ -351,11 +351,11 @@ void main() {
       expect(server.requests.last.uri.queryParameters['download'], 'true');
     });
 
-    test('chức năng backend còn "Làm sau" (nhắc hẹn, thêm người, link nhóm từ phía khách): ẩn qua capabilities, gọi thì ném ConnectApiNotReady, không gọi mạng', () async {
+    test('chức năng chỉ nhân viên (thêm người, link nhóm từ phía khách): ẩn qua capabilities, gọi thì ném ConnectApiNotReady, không gọi mạng', () async {
       final repo = repoOf();
-      expect(repo.capabilities.reminders, isFalse);
+      expect(repo.capabilities.reminders, isTrue);
+      expect(repo.capabilities.reminderAll, isFalse);
       expect(repo.capabilities.groupMembers, isFalse);
-      await expectLater(repo.createReminder('c1', title: 't', remindAt: DateTime.now()), throwsA(isA<ConnectApiNotReady>()));
       await expectLater(repo.addGroupMembers('g1', ['x']), throwsA(isA<ConnectApiNotReady>()));
       await expectLater(repo.createGroupInviteLink('g1'), throwsA(isA<ConnectApiNotReady>()));
       expect(server.requests, isEmpty);
@@ -725,10 +725,10 @@ void syncTests() {
   group('chat khách: nhóm nâng cao, nhãn dán, vị trí, đang xem', () {
     ApiConnectChatRepository repoOf() => ApiConnectChatRepository(CustomerChatTransport(client));
 
-    test('capabilities: nhãn dán + vị trí + vai trò nhóm đã có; nhắc hẹn còn ẩn; khách không thêm người/không gọi', () {
+    test('capabilities: nhãn dán + vị trí + vai trò nhóm + nhắc hẹn ("Nhắc tôi") đã có; khách không "Cả cuộc"/thêm người/gọi', () {
       final c = repoOf().capabilities;
-      expect((c.stickers, c.location, c.groupManage), (true, true, true));
-      expect((c.reminders, c.groupMembers, c.groupInviteLink, c.calls), (false, false, false, false));
+      expect((c.stickers, c.location, c.groupManage, c.reminders), (true, true, true, true));
+      expect((c.reminderAll, c.groupMembers, c.groupInviteLink, c.calls), (false, false, false, false));
     });
 
     test('group-info: vai trò + quyền; đổi tên, đặt phó nhóm, nhường quyền đúng route', () async {
