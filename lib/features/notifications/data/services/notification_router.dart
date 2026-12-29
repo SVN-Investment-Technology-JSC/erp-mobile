@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../../call/domain/call_push_logic.dart' show kConnectCallPushIncomingType, kConnectCallPushCancelledType;
-import '../../../call/domain/partner_call_notice.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/app_toast.dart';
@@ -96,22 +94,6 @@ class NotificationRouter {
   /// Xử lý sự kiện nhấn thông báo khi app đang chạy hoặc mở từ nền/terminated
   static void handleAppNotificationTap(Map<String, dynamic> data) {
     debugPrint('[NotificationRouter] Handling notification tap: $data');
-    // Thông báo cuộc gọi phía khách (`connect.call.*`, iOS hiện chữ của máy chủ) của doanh nghiệp mình là khách bằng tài khoản ERP: mở hội thoại
-    // cầu nối (app nhân viên chưa nghe được cuộc gọi phía khách). Doanh nghiệp khác (app khách) giữ đường cũ.
-    final type = (data['type'] ?? '').toString();
-    if (type == kConnectCallPushIncomingType || type == kConnectCallPushCancelledType) {
-      unawaited(_routeCallTap(data));
-      return;
-    }
-    _handleTap(data);
-  }
-
-  static Future<void> _routeCallTap(Map<String, dynamic> data) async {
-    final partner = partnerCallTapRedirect(data, await PartnerCallTenantsStore.read());
-    if (partner != null) {
-      await _routeConnectPush(partner);
-      return;
-    }
     _handleTap(data);
   }
 

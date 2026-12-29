@@ -166,6 +166,9 @@ class ConnectGoiHop {
     if (code.isEmpty) return null;
     final override = customerOverride;
     if (override != null) return override(code);
+    // Phiên NHÂN VIÊN: doanh nghiệp [code] là nơi mình là khách bằng tài khoản ERP (cầu nối `partner/<mã-dn>/...`, bằng phiên ERP).
+    final auth = AuthProvider.instance;
+    if (auth != null && !auth.isCustomerSession && auth.isLoggedIn) return partner(code);
     if (!_real) return null;
     // Vùng CÁ NHÂN (`ca-nhan`): cổng gọi/họp (người mời thêm, "Nhận cuộc gọi đến") gửi bằng thẻ cá nhân, không phải thẻ doanh nghiệp.
     if (code == kPersonalTenantCode) {
@@ -178,6 +181,25 @@ class ConnectGoiHop {
       send: (method, path, {data, query}) => (ConnectServices.instance..ensureReady()).customerClientFor(code).call(method, path, data: data, query: query),
     );
   }
+
+  /// Cổng phía KHÁCH của doanh nghiệp [tenantCode] qua CẦU NỐI tài khoản ERP (nhân viên là khách ở đó): cùng đường `/api/connect/v1/<đường>` nhưng gửi
+  /// `partner/<mã-dn>/<đường>` bằng phiên ERP (họp online, thiết bị mặc định, người mời thêm). Đường ngoài danh sách cầu nối bị chặn trước.
+  static ConnectCustomerGoiHopApi? partner(String tenantCode) {
+    final code = tenantCode.trim().toLowerCase();
+    if (code.isEmpty) return null;
+    final override = partnerOverride;
+    if (override != null) return override(code);
+    if (!_real) return null;
+    return _partners[code] ??= ConnectCustomerGoiHopApi(
+      tenantCode: code,
+      send: (method, path, {data, query}) =>
+          (ConnectServices.instance..ensureReady()).partner.call(code, method, path.replaceFirst(RegExp(r'^/api/connect/v1/'), ''), data: data, query: query),
+    );
+  }
+
+  /// Thay khi test.
+  static ConnectCustomerGoiHopApi Function(String tenantCode)? partnerOverride;
+  static final Map<String, ConnectCustomerGoiHopApi> _partners = {};
 
   /// Cổng của NHÂN VIÊN.
   static ConnectStaffGoiHopApi? staff() {
@@ -221,6 +243,8 @@ class ConnectGoiHop {
   static void reset() {
     customerOverride = null;
     staffOverride = null;
+    partnerOverride = null;
+    _partners.clear();
     _customers.clear();
     _staff = null;
     _configs.clear();

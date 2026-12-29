@@ -98,6 +98,7 @@ class CallNotifications {
     String conversationId = '',
     DateTime? expiresAt,
     String? meetingTitle,
+    String tenantCode = '',
   }) =>
       _showIncoming(
         callId: callId,
@@ -111,6 +112,7 @@ class CallNotifications {
           media: video ? CallMedia.video : CallMedia.audio,
           expiresAtMs: (expiresAt ?? DateTime.now().add(ringFor)).millisecondsSinceEpoch,
           conversationId: conversationId,
+          tenantCode: tenantCode,
         ),
       );
 
@@ -127,6 +129,7 @@ class CallNotifications {
           media: incoming.media,
           expiresAtMs: incoming.expiresAt.millisecondsSinceEpoch,
           conversationId: incoming.conversationId,
+          tenantCode: incoming.connect ? incoming.tenantCode : '',
         ),
       );
 

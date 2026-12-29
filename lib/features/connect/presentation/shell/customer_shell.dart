@@ -646,13 +646,19 @@ class _CxRail extends StatelessWidget {
 }
 
 /// Khung chat phía KHÁCH mở bằng nguồn KHÁC ví khách: tài khoản ERP là khách của doanh nghiệp khác (cầu nối `partner/<mã-dn>`, phiên nhân viên).
-/// Cùng màn/backend với app khách; khác: [repository] riêng, thẻ ERP qua [cards] (null = không có), menu "⋯" riêng ([menuActions]), không nút gọi /
-/// "Họp online" (máy chủ chưa có cầu nối cho gọi), màu mặc định (không theo màu doanh nghiệp).
+/// Cùng màn/backend với app khách; khác: [repository] riêng, thẻ ERP qua [cards] (null = không có), menu "⋯" riêng ([menuActions]), nút gọi riêng
+/// ([callActions], gọi qua cầu nối), màu mặc định (không theo màu doanh nghiệp).
 class CustomerThreadSource {
-  const CustomerThreadSource({required this.repository, this.cards, this.menuActions, this.onOpenMessage});
+  const CustomerThreadSource({required this.repository, this.cards, this.menuActions, this.onOpenMessage, this.callActions, this.wrap});
   final ConnectChatRepository repository;
   final ConnectErpCardRepository? cards;
   final Future<List<ChatThreadMenuAction>> Function()? menuActions;
+
+  /// Nút gọi thoại / video ở đầu khung (cầu nối: gọi qua `connect-partner/<mã-dn>/calls`); null = không có nút gọi.
+  final List<Widget> Function(BuildContext context)? callActions;
+
+  /// Bọc màn khung chat (cầu nối: nguồn cuộc gọi cho thẻ cuộc gọi / thẻ cuộc họp trong khung).
+  final Widget Function(Widget child)? wrap;
 
   /// "Tin nhắn đã lưu" / tìm: mở hội thoại khác của cùng doanh nghiệp tại đúng tin.
   final Future<void> Function(BuildContext context, String conversationId, String messageId)? onOpenMessage;
@@ -719,17 +725,20 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
   await navigator.push<void>(
     cxRoute(
       tenantCode: source == null ? t.tenantCode : null,
-      (ctx) => ChatThreadScreen(
-        conversation: connectConversationToChat(c.copyWith(title: title)),
-        title: title,
-        subtitle: subtitle,
-        backend: backend,
-        toolsInMenu: true,
-        look: kCxThreadLook,
-        initialMessageId: initialMessageId,
-        trailingActions: source != null ? const [] : (CustomerShell.callActions?.call(ctx, t) ?? const []),
-        menuActionsLoader: source != null ? source.menuActions : (CustomerShell.menuActions == null ? null : () => CustomerShell.menuActions!(t)),
-      ),
+      (ctx) {
+        final screen = ChatThreadScreen(
+          conversation: connectConversationToChat(c.copyWith(title: title)),
+          title: title,
+          subtitle: subtitle,
+          backend: backend,
+          toolsInMenu: true,
+          look: kCxThreadLook,
+          initialMessageId: initialMessageId,
+          trailingActions: source != null ? (source.callActions?.call(ctx) ?? const []) : (CustomerShell.callActions?.call(ctx, t) ?? const []),
+          menuActionsLoader: source != null ? source.menuActions : (CustomerShell.menuActions == null ? null : () => CustomerShell.menuActions!(t)),
+        );
+        return source?.wrap?.call(screen) ?? screen;
+      },
     ),
   );
 }

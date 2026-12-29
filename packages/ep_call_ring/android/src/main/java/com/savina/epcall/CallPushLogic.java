@@ -168,8 +168,8 @@ public final class CallPushLogic {
   public static final String PARTNER_TENANTS_KEY = "flutter.connect_partner_call_tenants_v1";
 
   /**
-   * Gói {@code connect.call.*} của doanh nghiệp mình là khách bằng tài khoản ERP: app nhân viên chưa nghe được cuộc gọi phía khách (bấm Nghe không
-   * vào được) nên native KHÔNG đổ chuông / bật toàn màn hình; nhường cho Dart hiện thông báo thường mở hội thoại cầu nối.
+   * Gói {@code connect.call.*} của doanh nghiệp mình là khách bằng tài khoản ERP: native nhường cho Dart, Dart bật toàn màn hình như cuộc gọi nội
+   * bộ với thông báo mang mã doanh nghiệp (Nghe / Từ chối đi nguồn cầu nối {@code connect-partner/<mã-dn>/calls}).
    */
   public static boolean isPartnerCall(Map<String, String> data, String partnerTenantsJson) {
     String type = typeOf(data);

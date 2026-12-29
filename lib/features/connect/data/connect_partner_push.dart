@@ -50,7 +50,7 @@ class ConnectPartnerPush {
       debugPrint('[ConnectPartnerPush] tenants failed: $e');
       return;
     }
-    // Doanh nghiệp mình là khách: cuộc gọi phía khách của họ chỉ báo thông báo thường, không bật màn nghe máy (isolate nền / native đọc lại).
+    // Doanh nghiệp mình là khách: isolate nền / native đọc lại để nhận ra cuộc gọi cầu nối (Từ chối ở thông báo đi nguồn cầu nối).
     await rememberCallTenants({for (final x in tenants) x.tenantCode: x.tenantName});
     for (final tenant in tenants) {
       await _register(tenant.tenantCode, t);

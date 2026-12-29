@@ -39,6 +39,7 @@ import 'features/connect/connect_customer_integration.dart';
 import 'features/auth/data/services/login_theme_service.dart';
 import 'features/connect/presentation/chat_list/connect_chat_list.dart';
 import 'features/connect/presentation/partner/connect_partner_join.dart';
+import 'features/connect/call/connect_partner_call_sources.dart';
 import 'features/connect/data/connect_brand_themes.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = NotificationRouter.navigatorKey;
@@ -86,6 +87,8 @@ Future<void> main() async {
   installCallChatHooks();
   // Gọi thoại/video giữa KHÁCH và nhân viên (ERP Connect): phiên cuộc gọi của khách (nút gọi ở khung chat khách có sẵn trong CustomerShell).
   CallService.customerBindingFactory = ConnectCallBinding.forActive;
+  // Tài khoản ERP là khách của doanh nghiệp khác: gọi / nghe / họp phía khách qua cầu nối (`connect-partner/<mã-dn>/calls`), mỗi cuộc một nguồn.
+  CallService.extraSourcesFactory = ConnectPartnerCallSources.forStaff;
   // ERP Connect phía khách (gộp 23/12): nối các ô cắm vỏ khách (M1) với nội dung M3/M4/M7 và gắn bản thật M0 (tài khoản, sinh trắc học).
   installConnectCustomerIntegration();
   // Tài khoản ERP là khách của doanh nghiệp khác: link mời / QR / thông báo của doanh nghiệp đó mở bằng phiên nhân viên.

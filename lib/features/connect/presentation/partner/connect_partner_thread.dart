@@ -5,6 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../call/domain/call_source.dart' show partnerCallSourceId;
+import '../../../call/presentation/call_source_scope.dart';
+import '../../call/connect_call_buttons.dart';
 import '../../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../data/api/api_connect_crm.dart';
 import '../../data/api/connect_w3_api.dart';
@@ -18,8 +21,9 @@ import '../w3/connect_customer_plus_menu.dart';
 import '../w3/connect_invite_colleagues_screen.dart';
 
 /// Khung chat của tài khoản ERP là KHÁCH ở doanh nghiệp khác (docs/connect-tai-khoan-erp.md): CÙNG khung phía khách với app khách
-/// ([openCustomerThread] + [ConnectChatThreadBackend]), mọi lời gọi qua cầu nối `partner/<mã-dn>` bằng phiên ERP. Menu "⋯" có "Tạo nhóm" và
-/// "Mời đồng nghiệp" (như web). Gọi thoại/video và họp online chưa có qua cầu nối nên không hiện.
+/// ([openCustomerThread] + [ConnectChatThreadBackend]), mọi lời gọi qua cầu nối `partner/<mã-dn>` bằng phiên ERP. Menu "⋯" có "Tạo nhóm",
+/// "Mời đồng nghiệp" và "Họp online" (như web). Gọi thoại/video và vào phòng họp như khách, qua nguồn cuộc gọi cầu nối
+/// (`connect-partner/<mã-dn>/calls`, [partnerConnectCallActions]); thẻ cuộc gọi / cuộc họp trong khung cũng đi nguồn đó ([CallSourceScope]).
 
 ConnectPartnerRepository _repo(ConnectPartnerRepository? r) => r ?? (ConnectServices.instance..ensureReady()).partner;
 
@@ -100,7 +104,17 @@ Future<void> openConnectPartnerThread(
       repository: chat,
       // Thẻ nghiệp vụ ERP: `chat/erp-refs`, `chat/conversations/:id/erp-cards` có trong danh sách cầu nối.
       cards: ApiConnectErpCardRepository((method, path, {data, query}) => repo.call(p.tenantCode, method, path, data: data, query: query)),
-      menuActions: () async => connectPartnerMenuActions(p, repository: repository, onGroupCreated: openCreated),
+      menuActions: () async => [
+        ...connectPartnerMenuActions(p, repository: repository, onGroupCreated: openCreated),
+        ...await partnerConnectMeetingActions(tenantCode: p.tenantCode, conversationId: p.conversation.id, title: p.realTitle),
+      ],
+      callActions: (_) => partnerConnectCallActions(
+        tenantCode: p.tenantCode,
+        conversationId: p.conversation.id,
+        title: p.realTitle,
+        isGroup: p.conversation.isGroup,
+      ),
+      wrap: (child) => CallSourceScope(sourceId: partnerCallSourceId(p.tenantCode), tenantCode: p.tenantCode, child: child),
       onOpenMessage: (ctx, conversationId, messageId) =>
           openConnectPartnerThreadById(ctx, p.tenantCode, conversationId, messageId: messageId, onChanged: onChanged, repository: repository),
     ),

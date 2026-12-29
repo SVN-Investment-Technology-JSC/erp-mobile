@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
+import '../../../call/presentation/call_service.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../chat/data/services/chat_list_tab_memory.dart';
@@ -359,6 +360,8 @@ class _ConnectPartnerJoinDialogState extends State<ConnectPartnerJoinDialog> {
 /// [awaitThread]: chờ khung chat đóng mới trả (người gọi dọn việc sau khi đóng khung).
 Future<bool> connectPartnerAfterJoin(BuildContext context, ConnectPartnerJoinResult r, {ConnectPartnerRepository? repository, VoidCallback? onChanged, bool awaitThread = false}) async {
   unawaited(ConnectPartnerPush.instance.registerTenant(r.tenantCode, tenantName: r.tenantName));
+  // Nguồn cuộc gọi cầu nối của doanh nghiệp vừa vào (nút gọi / chuông ngay, không chờ lượt tải lại).
+  unawaited(CallService.instance.ensurePartnerSource(r.tenantCode));
   ConnectInboxAccess.requestRefresh();
   final auth = AuthProvider.instance;
   if (auth != null) ConnectUnreadWatcher.rebind(auth);

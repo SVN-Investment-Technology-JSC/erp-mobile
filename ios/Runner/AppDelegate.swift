@@ -884,7 +884,7 @@ final class EpVoipCall: NSObject, PKPushRegistryDelegate, CXProviderDelegate {
   }
 
   /// Cuộc gọi phía khách (`connect.call.incoming`) của doanh nghiệp mình là KHÁCH bằng tài khoản ERP (cầu nối `partner/<mã-dn>`; Dart ghi danh
-  /// sách `connect_partner_call_tenants_v1` vào UserDefaults với tiền tố `flutter.`): app nhân viên chưa nghe được cuộc gọi này. Máy chủ không gửi
+  /// sách `connect_partner_call_tenants_v1` vào UserDefaults với tiền tố `flutter.`): app nhận chuông này qua FCM (bấm thông báo mở màn nghe). Máy chủ không gửi
   /// VoIP cho thiết bị đăng ký qua cầu nối (không có token VoIP); nếu vẫn tới (đăng ký khách cũ cùng máy) thì PushKit buộc báo CallKit, nên báo rồi
   /// kết thúc ngay như cuộc "cũ", không để màn nghe máy chờ bấm Nghe vô ích.
   private static func isPartnerConnectCall(_ data: [AnyHashable: Any]) -> Bool {

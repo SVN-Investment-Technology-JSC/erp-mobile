@@ -5,6 +5,7 @@ import '../../../core/i18n/app_i18n.dart';
 import '../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
+import '../../call/domain/call_source.dart' show partnerCallSourceId;
 import '../../call/presentation/call_service.dart';
 import '../presentation/customer/cx_scope.dart';
 import '../presentation/shell/customer_inbox_controller.dart';
@@ -21,7 +22,10 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// đổ chuông mọi khách đang hoạt động + nhân viên thành viên (máy chủ quyết, trong trần `groupCallMax`).
 /// Ẩn khi máy chủ tắt gọi (`calls/config.enabled = false`) hoặc chưa có phiên cuộc gọi; khoá khi đang trong cuộc khác.
 class ConnectCallButtons extends StatelessWidget {
-  const ConnectCallButtons({super.key, required this.conversationId, required this.title, required this.staffSide, this.expectMe, this.group = false});
+  const ConnectCallButtons({super.key, required this.conversationId, required this.title, required this.staffSide, this.expectMe, this.group = false, this.sourceId});
+
+  /// Gọi qua nguồn khác nguồn mặc định của phiên (cầu nối tài khoản ERP: nhân viên gọi doanh nghiệp mình là khách, như khách).
+  final String? sourceId;
 
   /// Gọi cả nhóm (hội thoại nhóm): loa ngoài mặc định như gọi nhóm nội bộ.
   final bool group;
@@ -44,14 +48,20 @@ class ConnectCallButtons extends StatelessWidget {
       valueListenable: CallService.instance.controller,
       builder: (context, controller, _) {
         if (controller == null) return const SizedBox.shrink();
-        if (CallService.instance.isCustomer == staffSide) return const SizedBox.shrink();
+        final via = sourceId;
+        if (via == null && CallService.instance.isCustomerSession == staffSide) return const SizedBox.shrink();
         return ListenableBuilder(
-          listenable: controller,
+          listenable: Listenable.merge([controller, CallService.instance.sourcesRevision]),
           builder: (context, _) {
-            if (!controller.enabled) return const SizedBox.shrink();
-            final ready = !controller.busy && (expectMe == null || controller.me.toLowerCase() == expectMe!.toLowerCase());
-            void start(CallMedia media) =>
-                CallService.instance.startCallTo(staffSide ? '$kConnectCallPrefix$conversationId' : conversationId, media, title, group: group);
+            if (via != null ? !CallService.instance.sourceEnabled(via) : !controller.enabled) return const SizedBox.shrink();
+            final ready = !controller.busy && (via != null || expectMe == null || controller.me.toLowerCase() == expectMe!.toLowerCase());
+            void start(CallMedia media) => CallService.instance.startCallTo(
+              staffSide ? '$kConnectCallPrefix$conversationId' : conversationId,
+              media,
+              title,
+              group: group,
+              sourceId: via,
+            );
             // Phía khách kiểu ERP (thanh tiêu đề trắng): biểu tượng xám `neutral-600` như `.icbtn` của mẫu.
             final color = CxScope.of(context) ? ConnectCustomerPalette.n600 : WebPalette.info800X0f766e;
             return Row(
@@ -160,3 +170,43 @@ List<ChatThreadMenuAction> staffConnectMenuActions({required String conversation
       },
     ),
 ];
+
+/// Nút gọi trên khung chat phía khách qua CẦU NỐI tài khoản ERP (nhân viên là khách của doanh nghiệp [tenantCode]): gọi như khách, qua
+/// `connect-partner/<mã-dn>/calls`. Nhóm: khi doanh nghiệp đó bật gọi nhóm. Ẩn khi doanh nghiệp tắt gọi / chưa tải xong danh sách cầu nối.
+List<Widget> partnerConnectCallActions({required String tenantCode, required String conversationId, required String title, required bool isGroup}) {
+  final buttons = ConnectCallButtons(
+    conversationId: conversationId,
+    title: title,
+    staffSide: false,
+    group: isGroup,
+    sourceId: partnerCallSourceId(tenantCode),
+  );
+  return [
+    if (isGroup)
+      FutureBuilder<ConnectMeetingConfig>(
+        future: ConnectGoiHop.customerConfig(tenantCode),
+        builder: (context, snap) => snap.data?.groupCallsEnabled == true ? buttons : const SizedBox.shrink(),
+      )
+    else
+      buttons,
+  ];
+}
+
+/// Mục menu "⋯" "Họp online" của khung chat phía khách qua cầu nối (khi doanh nghiệp [tenantCode] bật họp): cùng trang họp online của khách, vào
+/// phòng qua cầu nối.
+Future<List<ChatThreadMenuAction>> partnerConnectMeetingActions({required String tenantCode, required String conversationId, required String title}) async {
+  final config = await ConnectGoiHop.customerConfig(tenantCode);
+  if (!config.enabled) return const [];
+  return [
+    ChatThreadMenuAction(
+      id: 'meeting',
+      label: 'Họp online',
+      slot: MobileIconSlots.connectMeetingOpen,
+      icon: LucideIcons.monitorPlay,
+      run: (ctx) async {
+        await openConnectCustomerMeetings(ctx, tenantCode: tenantCode, conversationId: conversationId, conversationTitle: title);
+        return null;
+      },
+    ),
+  ];
+}
