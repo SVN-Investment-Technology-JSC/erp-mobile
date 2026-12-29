@@ -401,7 +401,15 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         const SizedBox(height: 14),
 
         // Ảnh/Video, Tệp, Liên kết
-        ConnectSharedMediaCard(repository: widget.repository, conversationId: widget.conversationId, isGroup: true, people: info.members),
+        ConnectSharedMediaCard(
+          repository: widget.repository,
+          conversationId: widget.conversationId,
+          isGroup: true,
+          people: info.members,
+          canSetGroupAvatar: canAvatar,
+          selfId: widget.selfId,
+          onAvatarChanged: _load,
+        ),
 
         if (_error != null)
           Padding(

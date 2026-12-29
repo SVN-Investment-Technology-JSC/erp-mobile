@@ -567,7 +567,19 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
         // Ảnh/Video, Tệp, Liên kết
         if (widget.chat != null) ...[
           const SizedBox(height: 14),
-          ConnectSharedMediaCard(repository: widget.chat!, conversationId: _id, isGroup: c.isGroup, people: c.participants),
+          ConnectSharedMediaCard(
+            repository: widget.chat!,
+            conversationId: _id,
+            isGroup: c.isGroup,
+            people: c.participants,
+            // Nhóm cho mình đổi ảnh: "Đặt ảnh nhóm" ở màn xem ảnh của kho lưu trữ.
+            canSetGroupAvatar: c.isGroup && !c.isDissolved && widget.chat!.capabilities.groupAvatar && connectMayEditInfo(c.myRole, c.groupSettings),
+            selfId: widget.selfId,
+            onAvatarChanged: () {
+              widget.onChanged?.call();
+              _refreshItem();
+            },
+          ),
         ],
 
         // Thiết lập của riêng mình (như chat nội bộ): tên gợi nhớ (1-1), ẩn, xoá lịch sử, xoá hội thoại phía mình.

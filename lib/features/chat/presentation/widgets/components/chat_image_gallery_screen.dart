@@ -339,11 +339,13 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
             child: Container(
               color: Colors.black.withValues(alpha: 0.7),
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              // Mỗi nút chia đều bề ngang, chữ cắt "…" khi hẹp / chữ to (320 px, cỡ chữ lớn không tràn).
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Row(
                 children: [
                   if ((widget.onReplyImage != null || widget.onReply != null) && ownsMessage)
-                    GalleryAction(
+                    Expanded(child: GalleryAction(
                       key: const Key('galleryReply'),
                       slot: MobileIconSlots.chatMessageReply,
                       icon: LucideIcons.reply,
@@ -357,9 +359,9 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                           widget.onReply!();
                         }
                       },
-                    ),
+                    )),
                   if (widget.onForward != null && ownsMessage)
-                    GalleryAction(
+                    Expanded(child: GalleryAction(
                       key: const Key('galleryForward'),
                       slot: MobileIconSlots.chatMessageForward,
                       icon: LucideIcons.forward,
@@ -368,22 +370,23 @@ class _ChatImageGalleryScreenState extends State<ChatImageGalleryScreen> {
                         Navigator.of(context).pop();
                         widget.onForward!();
                       },
-                    ),
-                  GalleryAction(
+                    )),
+                  Expanded(child: GalleryAction(
                     key: const Key('galleryDownload'),
                     slot: MobileIconSlots.chatMessageDownload,
                     icon: LucideIcons.download,
                     label: 'Tải xuống',
                     onTap: _downloading ? null : _saveCurrentImage,
-                  ),
-                  GalleryAction(
+                  )),
+                  Expanded(child: GalleryAction(
                     key: const Key('galleryShare'),
                     slot: MobileIconSlots.chatShareOut,
                     icon: LucideIcons.share,
                     label: 'Chia sẻ',
                     onTap: _downloading ? null : _shareCurrentImage,
-                  ),
+                  )),
                 ],
+              ),
               ),
             ),
           ),
@@ -534,13 +537,19 @@ class GalleryAction extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             BrandSlotIcon.lucide(slot, icon, color: onTap == null ? Colors.white38 : Colors.white, size: 22),
             const SizedBox(height: 2),
-            Text(label, style: TextStyle(color: onTap == null ? Colors.white38 : Colors.white, fontSize: 12)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: onTap == null ? Colors.white38 : Colors.white, fontSize: 12),
+            ),
           ],
         ),
       ),

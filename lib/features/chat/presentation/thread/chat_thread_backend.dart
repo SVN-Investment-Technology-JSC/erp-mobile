@@ -220,6 +220,13 @@ abstract class ChatThreadBackend {
   /// Đổi thì báo qua [uiChanges].
   String? get liveSubtitle => null;
 
+  /// Người xem đặt được một ảnh trong tin làm ảnh nhóm QUA NGUỒN NÀY (kênh khách: trưởng/phó nhóm, hoặc nhóm cho thành viên đổi ảnh).
+  /// Chat nội bộ để `false`: khung chat tự xét nhóm và gọi API nhóm nội bộ như cũ.
+  bool get canSetGroupAvatar => false;
+
+  /// Đặt ảnh [attachment] (trong tin của [senderId], null là chưa biết) làm ảnh nhóm; trả lời nhắn lỗi, hoặc null khi xong.
+  Future<String?> setGroupAvatar(ChatAttachment attachment, {String? senderId}) async => 'Không đặt được ảnh nhóm.';
+
   /// Việc làm khi bấm vào tiêu đề khung chat (chat công việc: nhảy sang dự án); null là tiêu đề không bấm được.
   /// Khung chat vẽ thêm mũi tên `›` bên phải tiêu đề để người dùng biết bấm được.
   Future<void> Function(BuildContext context)? get onHeaderTap => null;

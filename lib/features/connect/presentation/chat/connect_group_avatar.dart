@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/utils/avatar_image.dart';
 import '../../../../shared/widgets/avatar_crop_screen.dart';
+import '../../../../shared/widgets/in_app_file_viewer_screen.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
@@ -102,6 +105,44 @@ Future<int?> pickAndSetConnectGroupAvatar(BuildContext context, {required Connec
   final v = await repository.setGroupAvatar(conversationId, att.id);
   ConnectConversationAvatar.forget(conversationId);
   return v ?? 1;
+}
+
+/// Tải nội dung một tệp theo URL ký (thay được khi test).
+typedef ConnectBytesFetcher = Future<Uint8List?> Function(String url);
+
+/// Đặt một ảnh ĐÃ GỬI trong hội thoại làm ảnh nhóm (từ menu tin, màn xem ảnh, kho lưu trữ), như web: ảnh do chính mình tải lên thì đặt
+/// thẳng; ảnh người khác gửi (máy chủ chỉ nhận ảnh do người đặt tải lên) thì tải ảnh về rồi tải lên lại như "Đổi ảnh nhóm". [mine] null =
+/// chưa biết người gửi: thử đặt thẳng trước, máy chủ từ chối thì tải lại. Trả phiên bản ảnh mới; lỗi ném lên cho người gọi hiện câu.
+Future<int> setConnectGroupAvatarFromAttachment({
+  required ConnectChatRepository repository,
+  required String conversationId,
+  required String attachmentId,
+  String fileName = 'group-avatar.jpg',
+  String contentType = 'image/jpeg',
+  bool? mine,
+  ConnectBytesFetcher? fetchBytes,
+}) async {
+  int? version;
+  var done = false;
+  if (mine != false) {
+    try {
+      version = await repository.setGroupAvatar(conversationId, attachmentId);
+      done = true;
+    } catch (_) {
+      done = false;
+    }
+  }
+  if (!done) {
+    final url = await repository.attachmentUrl(attachmentId, download: true);
+    if (url == null || url.isEmpty) throw StateError('no url');
+    final bytes = await (fetchBytes ?? InAppFileViewerScreen.fetchFileBytes)(url);
+    if (bytes == null || bytes.isEmpty) throw StateError('no bytes');
+    final type = contentType.startsWith('image/') ? contentType : 'image/jpeg';
+    final att = await repository.uploadAttachment(conversationId: conversationId, bytes: bytes, fileName: fileName.trim().isEmpty ? 'group-avatar.jpg' : fileName, contentType: type);
+    version = await repository.setGroupAvatar(conversationId, att.id);
+  }
+  ConnectConversationAvatar.forget(conversationId);
+  return version ?? 1;
 }
 
 /// Câu lỗi khi không xử lý được ảnh (ảnh hỏng, định dạng lạ).

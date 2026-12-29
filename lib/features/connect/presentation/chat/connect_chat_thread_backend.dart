@@ -622,6 +622,39 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   Future<String?> attachmentDownloadUrl(ChatAttachment attachment) => repository.attachmentUrl(attachment.id, download: true);
 
+  /// Đặt ảnh làm ảnh nhóm (menu tin, màn xem ảnh): nhóm còn hoạt động, mình là trưởng/phó hoặc nhóm cho thành viên đổi ảnh (như web).
+  @override
+  bool get canSetGroupAvatar {
+    if (!isGroup || !repository.capabilities.groupAvatar) return false;
+    final c = _state;
+    if (c != null) return !c.isDissolved && connectMayEditInfo(c.myRole, c.groupSettings);
+    final me = _participants.where((p) => p.id.toLowerCase() == selfId.toLowerCase()).firstOrNull;
+    return me != null && connectMayEditInfo(me.role, const ConnectGroupSettings());
+  }
+
+  /// Tải ảnh của người gửi khác: thay được khi test.
+  ConnectBytesFetcher? avatarBytesFetcher;
+
+  @override
+  Future<String?> setGroupAvatar(ChatAttachment attachment, {String? senderId}) async {
+    try {
+      final v = await setConnectGroupAvatarFromAttachment(
+        repository: repository,
+        conversationId: conversationId,
+        attachmentId: attachment.id,
+        fileName: attachment.fileName,
+        contentType: attachment.contentType,
+        mine: senderId == null ? null : senderId.toLowerCase() == selfId.toLowerCase(),
+        fetchBytes: avatarBytesFetcher,
+      );
+      final c = _state;
+      if (c != null) applyConversation(c.copyWith(avatarVersion: v));
+      return null;
+    } catch (e) {
+      return _errorText(e, 'connect.group.avatar_failed'.tr());
+    }
+  }
+
   /// Kênh khách không tạo chat 1-1 nội bộ qua API chat ERP: nhắn riêng đi qua [onOpenMemberDirect] (chỉ phía nhân viên, chỉ nhóm).
   @override
   Future<ChatConversation?> openDirect(String userId) async => null;

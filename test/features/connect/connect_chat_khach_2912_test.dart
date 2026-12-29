@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,9 @@ import 'package:power_quality_analysis/features/connect/data/connect_chat_mapper
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_repositories.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_chat_thread_backend.dart';
+import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_avatar.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_staff_thread.dart';
 
 import 'connect_test_support.dart';
@@ -131,10 +134,99 @@ void main() {
     }
   });
 
+  group('#26/#45 đặt ảnh làm ảnh nhóm (nhóm khách)', () {
+    test('ảnh của mình: đặt thẳng; ảnh người khác: tải về rồi tải lên lại; chưa biết: thử thẳng, bị từ chối thì tải lại', () async {
+      final repo = _AvatarRepo(acceptIds: {'mine'});
+      expect(await setConnectGroupAvatarFromAttachment(repository: repo, conversationId: 'g', attachmentId: 'mine', mine: true), 7);
+      expect(repo.uploads, isEmpty);
+      expect(repo.setCalls, ['mine']);
+
+      final fetched = <String>[];
+      await setConnectGroupAvatarFromAttachment(
+        repository: repo,
+        conversationId: 'g',
+        attachmentId: 'other',
+        fileName: 'a.png',
+        contentType: 'image/png',
+        mine: false,
+        fetchBytes: (url) async {
+          fetched.add(url);
+          return Uint8List.fromList([1, 2, 3]);
+        },
+      );
+      expect(fetched, ['https://files/other?download=1']);
+      expect(repo.uploads, ['a.png|image/png|3']);
+      expect(repo.setCalls.last, 'up-1', reason: 'đặt bằng ảnh vừa tải lên lại');
+      expect(repo.setCalls, isNot(contains('other')), reason: 'ảnh người khác: không thử đặt thẳng');
+
+      repo.setCalls.clear();
+      await setConnectGroupAvatarFromAttachment(repository: repo, conversationId: 'g', attachmentId: 'x', fetchBytes: (_) async => Uint8List.fromList([9]));
+      expect(repo.setCalls, ['x', 'up-2'], reason: 'thử thẳng trước, máy chủ từ chối thì tải lại');
+    });
+
+    testWidgets('menu nhấn giữ ảnh của tin: "Đặt làm ảnh nhóm" (trưởng nhóm) → gọi API ảnh nhóm Connect; màn xem ảnh có "Đặt ảnh nhóm"', (tester) async {
+      final t = backend.tenant('demo');
+      const img = ConnectAttachment(id: 'att-img-1', fileName: 'anh.jpg', contentType: 'image/jpeg', sizeBytes: 10, isImage: true);
+      t.attachments[img.id] = img;
+      backend.append('demo', 'conv-group', MockConnectBackend.staffId, '', files: const [img]);
+      await openStaff(tester, 'conv-group');
+      await tester.longPress(find.byKey(const Key('msgImage-att-img-1')));
+      await settle(tester);
+      expect(find.byKey(const Key('msgMenu-groupAvatar')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('msgMenu-groupAvatar')));
+      await settle(tester, frames: 10);
+      expect(backend.calls, contains('chat.staff.setAvatar'));
+      expect(find.text('Đã đặt làm ảnh đại diện nhóm'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('msgImage-att-img-1')));
+      await settle(tester);
+      expect(find.text('Đặt ảnh nhóm'), findsOneWidget);
+    });
+
+    testWidgets('1-1 với khách: không có "Đặt làm ảnh nhóm"', (tester) async {
+      final t = backend.tenant('demo');
+      const img = ConnectAttachment(id: 'att-img-2', fileName: 'anh.jpg', contentType: 'image/jpeg', sizeBytes: 10, isImage: true);
+      t.attachments[img.id] = img;
+      backend.append('demo', 'conv-direct', MockConnectBackend.staffId, '', files: const [img]);
+      await openStaff(tester, 'conv-direct');
+      await tester.longPress(find.byKey(const Key('msgImage-att-img-2')));
+      await settle(tester);
+      expect(find.byKey(const Key('msgMenu')), findsOneWidget);
+      expect(find.byKey(const Key('msgMenu-groupAvatar')), findsNothing);
+    });
+  });
+
   test('mapper: hội thoại kênh khách giữ kind connect (ảnh mặc định không gọi API ảnh nhóm ERP)', () {
     final c = connectConversationToChat(const ConnectConversation(id: 'x', kind: ConnectConversationKind.group, title: 'X', participants: [], avatarVersion: 2));
     expect(c.kind, kConnectConversationKind);
     expect(c.avatarVersion, 2);
     expect(c, isA<ChatConversation>());
   });
+}
+
+/// Kho giả tối thiểu cho "đặt ảnh nhóm từ ảnh đã gửi": máy chủ chỉ nhận ảnh trong [acceptIds] hoặc ảnh vừa tải lên lại.
+class _AvatarRepo implements ConnectChatRepository {
+  _AvatarRepo({this.acceptIds = const {}});
+  final Set<String> acceptIds;
+  final setCalls = <String>[];
+  final uploads = <String>[];
+
+  @override
+  Future<int?> setGroupAvatar(String conversationId, String attachmentId) async {
+    setCalls.add(attachmentId);
+    if (!acceptIds.contains(attachmentId) && !attachmentId.startsWith('up-')) throw StateError('not yours');
+    return 7;
+  }
+
+  @override
+  Future<String?> attachmentUrl(String attachmentId, {bool download = false}) async => 'https://files/$attachmentId${download ? '?download=1' : ''}';
+
+  @override
+  Future<ConnectAttachment> uploadAttachment({required String conversationId, required List<int> bytes, required String fileName, required String contentType}) async {
+    uploads.add('$fileName|$contentType|${bytes.length}');
+    return ConnectAttachment(id: 'up-${uploads.length}', fileName: fileName, contentType: contentType, isImage: true);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(invocation.memberName.toString());
 }

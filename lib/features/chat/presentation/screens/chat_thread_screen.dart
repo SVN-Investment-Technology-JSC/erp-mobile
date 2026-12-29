@@ -654,7 +654,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   /// Nguồn ảnh của màn xem ảnh (ảnh trước/sau theo thời gian): chat nội bộ nạp cả cuộc bằng mục Ảnh/Video của hội thoại; chat công
   /// việc (chưa có mục đó) dùng ảnh của các tin đã tải và tải thêm tin cũ khi người xem tới ảnh đầu.
-  ChatImageGallerySource _gallerySource(List<ChatGalleryImage> seed, List<ChatPerson> people) {
+  ChatImageGallerySource _gallerySource(List<ChatGalleryImage> seed, List<ChatPerson> people) => _lastGallery = _buildGallerySource(seed, people);
+
+  ChatImageGallerySource _buildGallerySource(List<ChatGalleryImage> seed, List<ChatPerson> people) {
     String nameOf(String id) => chatSenderName(id, people);
     if (_conv.kind != 'work' && _backend.usesStaffDirectory) return ChatConversationGallery(conversationId: _conv.id, seed: seed, nameOf: nameOf);
     return ChatLoadedGallery(
@@ -915,7 +917,42 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (att != null) await _backend.discardAttachment(att);
   }
 
+  /// Đặt ảnh làm ảnh nhóm được không: nhóm chat nội bộ (API nhóm nội bộ) hoặc nguồn tự đặt ảnh nhóm (kênh khách, theo quyền nhóm).
+  bool get _canSetGroupAvatar => _conv.kind == 'group' || _backend.canSetGroupAvatar;
+
+  /// Nguồn ảnh của lần mở màn xem ảnh gần nhất (tìm ảnh cũ chưa có trong dải tin khi "Đặt ảnh nhóm" từ màn xem ảnh).
+  ChatImageGallerySource? _lastGallery;
+
   Future<void> _setGroupAvatarFromMessage(String attachmentId) async {
+    if (_backend.canSetGroupAvatar) {
+      ChatAttachment? att;
+      String? senderId;
+      for (final m in _messages) {
+        final hit = m.attachments.where((a) => a.id == attachmentId).firstOrNull;
+        if (hit != null) {
+          att = hit;
+          senderId = m.senderId;
+          break;
+        }
+      }
+      if (att == null) {
+        final image = _lastGallery?.items.where((i) => i.attachment.id == attachmentId).firstOrNull;
+        att = image?.attachment;
+        senderId = image?.senderId;
+      }
+      final error = await _backend.setGroupAvatar(
+        att ?? ChatAttachment(id: attachmentId, fileName: 'group-avatar.jpg', contentType: 'image/jpeg', isImage: true),
+        senderId: senderId,
+      );
+      if (!mounted) return;
+      if (error != null) {
+        _snack(error, error: true);
+      } else {
+        setState(() {});
+        _snack('Đã đặt làm ảnh đại diện nhóm');
+      }
+      return;
+    }
     final updated = await context.read<ChatProvider>().setGroupAvatar(_conv.id, attachmentId);
     if (!mounted) return;
     if (updated != null) {
@@ -1601,6 +1638,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
     final recallable = !readOnly && (_backend.canRecallLate || _withinRecallWindow(msg));
     final downloadLabel = text ? chatDownloadActionLabel(msg) : null;
+    // "Đặt làm ảnh nhóm": ảnh đang nhấn giữ trong album, hoặc ảnh duy nhất của tin (như web).
+    final pointed = msg.isDeleted ? null : (msg.attachments.length > 1 ? focus : msg.attachments.firstOrNull);
+    final avatarImage = !readOnly && _canSetGroupAvatar && pointed != null && pointed.isImage ? pointed : null;
     final items = ChatExtendedMenuItems(
       onReact: _backend.supportsReactions && !readOnly && text ? (r) => _toggleReaction(msg, r, myUserId) : null,
       myReaction: myReaction,
@@ -1621,6 +1661,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             label: downloadLabel,
             onTap: () => downloadChatAttachmentsToDevice(context, msg.attachments, urlLoader: _backend.attachmentUrl, downloadUrlLoader: _backend.attachmentDownloadUrl),
           ),
+        if (avatarImage != null)
+          ChatMenuExtraItem(key: 'groupAvatar', icon: '🖼', label: 'Đặt làm ảnh nhóm', onTap: () => _setGroupAvatarFromMessage(avatarImage.id)),
         if (text && _backend.hasMessageReminder && !readOnly)
           ChatMenuExtraItem(key: 'remind', icon: '⏰', label: 'Nhắc về tin này', onTap: () => _backend.openReminders(context, message: msg)),
         // Mục thêm của nguồn chat (M5: "⚡ Biến thành…" nghiệp vụ ERP) — giữ khoá widget riêng của mục (vd. workMenuItem).
@@ -2408,8 +2450,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           ChatAttachmentBubbleList(
                             attachments: msg.attachments,
                             isMe: isMe,
-                            isGroup: _conv.kind == 'group',
-                            onSetGroupAvatar: _conv.kind == 'group' ? _setGroupAvatarFromMessage : null,
+                            isGroup: _canSetGroupAvatar,
+                            onSetGroupAvatar: _canSetGroupAvatar ? _setGroupAvatarFromMessage : null,
                             urlLoader: _backend.attachmentUrl,
                             downloadUrlLoader: _backend.attachmentDownloadUrl,
                             pdfLoader: _backend.attachmentPdfPreview,
