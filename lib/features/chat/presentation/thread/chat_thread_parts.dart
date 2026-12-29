@@ -1085,9 +1085,14 @@ class ChatComposerBanner extends StatelessWidget {
                   children: [
                     BrandSlotIcon.lucide(slot, icon, size: 14, color: accent),
                     const SizedBox(width: 4),
-                    Text(
-                      title,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                    // Tên dài / chữ to: cắt "…" thay vì tràn (thanh "Trả lời …" ở màn 320 px).
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                      ),
                     ),
                   ],
                 ),

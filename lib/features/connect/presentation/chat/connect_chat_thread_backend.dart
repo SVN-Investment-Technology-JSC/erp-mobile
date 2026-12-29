@@ -111,6 +111,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     this.isGroup = false,
     this.onLeftGroup,
     this.onRead,
+    this.onSent,
     this.onDirectInfo,
     this.onOpenMessage,
     ConnectConversation? initialConversation,
@@ -143,6 +144,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Gọi sau khi máy chủ đã ghi "đã đọc" (nhân viên: làm mới ngay số chưa đọc ở huy hiệu chat, tab, mục Khách hàng).
   final VoidCallback? onRead;
+
+  /// Gọi sau khi gửi thành công (nhân viên: danh sách Khách hàng tải lại ngay để hội thoại vừa có tin lên đầu, không chờ tín hiệu realtime).
+  final VoidCallback? onSent;
+
+  @override
+  void afterSent() => onSent?.call();
 
   /// Chat 1-1: bấm tiêu đề mở màn thông tin (khách: thông tin hội thoại; nhân viên: thông tin khách). Null là tiêu đề không bấm được.
   final Future<void> Function(BuildContext context, ConnectChatThreadBackend backend)? onDirectInfo;

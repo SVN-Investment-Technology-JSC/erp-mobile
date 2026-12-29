@@ -45,6 +45,7 @@ class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatTh
     super.isGroup,
     super.onLeftGroup,
     super.onRead,
+    super.onSent,
     super.onDirectInfo,
     super.onOpenMessage,
     super.initialConversation,

@@ -109,6 +109,8 @@ Future<void> openConnectStaffThread(
     initialConversation: c,
     // Đã đọc xong ở máy chủ: số chưa đọc ở huy hiệu chat, tab Nội bộ / Khách hàng và mục Khách hàng giảm ngay.
     onRead: ConnectInboxAccess.requestRefresh,
+    // Vừa gửi: hội thoại lên đầu tab Khách hàng ngay.
+    onSent: ConnectInboxAccess.requestRefresh,
     // Rời / giải tán / ẩn nhóm từ màn thông tin nhóm: đóng khung chat.
     onLeftGroup: () => navigator.maybePop(),
     // Chat 1-1: bấm tên ở đầu khung mở "Thông tin khách" (như bấm tên chat nội bộ).

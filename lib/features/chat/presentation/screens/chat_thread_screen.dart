@@ -1237,6 +1237,38 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _backend.markRead(last);
   }
 
+  /// Cuối dải tin cao lên mà người xem đang ở cuối (ảnh vừa tải xong đổi tỉ lệ khung, thanh "Trả lời", dòng "đang nhập", bàn phím, ô soạn
+  /// nhiều dòng làm khung tin thấp lại): bám theo cuối để tin mới nhất luôn hiện đủ, như chat nội bộ trên web.
+  double? _lastMaxExtent;
+  bool _stickQueued = false;
+
+  bool _onListMetrics(ScrollMetricsNotification n) {
+    if (n.metrics.axis != Axis.vertical || n.depth != 0) return false;
+    final max = n.metrics.maxScrollExtent;
+    final prev = _lastMaxExtent;
+    _lastMaxExtent = max;
+    // Quyết định theo vị trí NGAY trước khi khung đổi (sau đó `_onScroll` có thể thấy "không còn ở cuối" chỉ vì khung vừa thấp lại).
+    if (prev == null || max <= prev + 0.5 || !_atBottom || _isLoadingMore || _dragging || _stickQueued) return false;
+    _stickQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _stickQueued = false;
+      if (!mounted || _dragging || !_scrollController.hasClients) return;
+      final pos = _scrollController.position;
+      if ((pos.maxScrollExtent - pos.pixels).abs() > 0.5) _scrollController.jumpTo(pos.maxScrollExtent);
+    });
+    return false;
+  }
+
+  /// Người xem đang kéo tay danh sách tin: không giành cuộn.
+  bool _dragging = false;
+
+  bool _onListScroll(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollStartNotification && n.dragDetails != null) _dragging = true;
+    if (n is ScrollEndNotification) _dragging = false;
+    return false;
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
@@ -2237,7 +2269,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             ],
                           ),
                         )
-                      : ListView.builder(
+                      : NotificationListener<ScrollMetricsNotification>(
+                          onNotification: _onListMetrics,
+                          child: NotificationListener<ScrollNotification>(
+                          onNotification: _onListScroll,
+                          child: ListView.builder(
                           controller: _scrollController,
                           physics: const BouncingScrollPhysics(),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
@@ -2288,6 +2324,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                               myUserId: myUserId,
                             );
                           },
+                        ),
+                        ),
                         ),
                 ),
                 // Nút "xuống tin mới nhất" khi đang đọc tin cũ; có tin mới tới thì ghi "Tin mới" (web `unseenBelow`).
