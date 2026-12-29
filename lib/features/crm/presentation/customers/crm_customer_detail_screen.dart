@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/related_projects_card.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../shared/widgets/app_create_fab.dart';
 import '../../data/customers/customers_repository.dart';
@@ -165,7 +166,14 @@ class _CrmCustomerDetailScreenState extends State<CrmCustomerDetailScreen> {
         Expanded(
           child: TabBarView(
             children: [
-              scroll(CrmCustomerInfoTab(customer: customer, canWrite: canWrite, onSaved: _set)),
+              scroll(Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CrmCustomerInfoTab(customer: customer, canWrite: canWrite, onSaved: _set),
+                  // Dự án, công việc đã gắn khách hàng này ở Không gian làm việc; ẩn khi chưa có.
+                  RelatedProjectsCard(kind: 'crm.customer', objectId: customer.id, margin: const EdgeInsets.only(top: 12)),
+                ],
+              )),
               scroll(CrmCustomerContactsTab(customer: customer, canWrite: canWrite, onChanged: _set)),
               CrmCustomerOpportunitiesTab(key: _opportunities, customer: customer, canWrite: canWrite),
               // Kéo để làm mới ở tab Hoạt động / Tài liệu tải lại chính danh sách của tab.

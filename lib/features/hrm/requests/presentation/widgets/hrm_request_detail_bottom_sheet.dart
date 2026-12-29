@@ -1,4 +1,5 @@
 import 'package:power_quality_analysis/shared/utils/erp_share_link.dart';
+import '../../../../../shared/widgets/related_projects_card.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:power_quality_analysis/features/hrm/data/models/hrm_models.dart';
@@ -318,6 +319,20 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
     );
   }
 
+  /// Khoá loại `linkable` của HRM theo loại đơn (cùng `linkable.mapper.ts` của máy chủ).
+  static String? _relatedKind(String apiKind) {
+    switch (apiKind) {
+      case 'leave':
+        return 'hrm.leave-request';
+      case 'ot':
+        return 'hrm.ot-request';
+      case 'business_trip':
+        return 'hrm.business-trip';
+      default:
+        return null;
+    }
+  }
+
   Widget _buildDetailRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -561,6 +576,9 @@ class _HrmRequestDetailBottomSheetState extends State<HrmRequestDetailBottomShee
               const Divider(color: WebPalette.neutral100, height: 1),
               _buildDetailRow(quantityLabel, quantityValue),
               const Divider(color: WebPalette.neutral100, height: 1),
+              // Dự án, công việc đã gắn đơn này ở Không gian làm việc; ẩn khi chưa có hoặc loại đơn chưa gắn được.
+              if (_relatedKind(_request.apiKind) != null)
+                RelatedProjectsCard(kind: _relatedKind(_request.apiKind)!, objectId: _request.id, margin: const EdgeInsets.only(top: 10)),
               if (_request.type == HrmRequestType.overtime) ...[
                 Builder(builder: (_) {
                   final restText = formatNextDayRestLabel(

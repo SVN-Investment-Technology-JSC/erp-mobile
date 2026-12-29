@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/related_projects_card.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/contracts/contracts_repository.dart';
 import '../../domain/contracts/crm_contract_models.dart';
@@ -353,6 +354,7 @@ class _CrmContractDetailScreenState extends State<CrmContractDetailScreen> {
           history: d.history,
           statusLabel: (s) => kCrmContractStatuses.contains(s) ? crmContractStatusLabel(s) : null,
         ),
+        RelatedProjectsCard(kind: 'crm.contract', objectId: d.id, margin: const EdgeInsets.only(top: 12)),
       ],
     );
   }

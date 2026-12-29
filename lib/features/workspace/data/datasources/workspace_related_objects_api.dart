@@ -39,6 +39,15 @@ class WorkspaceRelatedObjectsApi extends WorkspaceApiBase {
     return _kindsCache!;
   }
 
+  /// Dự án, công việc đang gắn một hồ sơ của phân hệ khác (`kind` như `crm.customer`, `finance.receipt`). Máy chủ lọc theo
+  /// quyền người xem; 401/403/404 (không dùng được Dự án hoặc máy chủ cũ) thì nơi gọi ẩn khung.
+  Future<WorkspaceApiResult<List<RelatedPlacement>>> listByObject(String kind, String objectId) => send(
+        'GET',
+        '$_root/related-objects/by-object',
+        query: {'kind': kind, 'objectId': objectId},
+        parse: (data) => WorkspaceApiBase.itemsOf(data).map(RelatedPlacement.fromJson).toList(),
+      );
+
   Future<WorkspaceApiResult<RelatedObjectList>> listForProject(String projectId) => send(
         'GET',
         '$_root/projects/$projectId/related-objects',
