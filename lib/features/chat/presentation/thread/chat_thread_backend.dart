@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import '../../data/services/live_location_service.dart' show ChatLocationSource, kLiveChatChannel;
+export '../../data/services/live_location_service.dart' show ChatLocationSource, kLiveChatChannel;
 import '../widgets/components/chat_group_board_bar.dart';
 import '../widgets/components/chat_image_gallery_source.dart';
 import 'chat_composer_trigger.dart';
@@ -101,6 +103,15 @@ abstract class ChatThreadBackend {
 
   /// Có chia sẻ vị trí / hành trình (chat nội bộ).
   bool get supportsLocation => false;
+
+  /// Có chia sẻ vị trí TRỰC TIẾP (15 / 60 / 480 phút) ngoài vị trí tĩnh.
+  bool get supportsLiveLocation => true;
+
+  /// Kênh ghi vào [LiveShare] (đường gửi cập nhật vị trí trực tiếp); chat nội bộ [kLiveChatChannel].
+  String get liveLocationChannel => kLiveChatChannel;
+
+  /// Dừng / hành trình / bản đồ riêng của nguồn (chat với khách); null là chat nội bộ.
+  ChatLocationSource? get locationSource => null;
 
   /// Gửi vị trí (tĩnh hoặc chia sẻ trực tiếp). Chỉ gọi khi [supportsLocation].
   Future<ChatSendResult> sendLocation({

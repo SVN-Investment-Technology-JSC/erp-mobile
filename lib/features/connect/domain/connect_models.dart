@@ -9,6 +9,8 @@
 /// - [CustomerSession] = thẻ THEO DOANH NGHIỆP (workspace): dùng cho mọi API chat của doanh nghiệp đó.
 library;
 
+import '../../chat/data/models/chat_location.dart' show ChatLocation;
+
 // ---------------------------------------------------------------- Đăng nhập khách
 
 /// Kênh xác minh số điện thoại: chỉ Zalo (OA chung của SVN). KHÔNG có kênh email.
@@ -395,11 +397,17 @@ class ConnectReplyRef {
 }
 
 class ConnectLocation {
-  const ConnectLocation({required this.lat, required this.lng, this.label, this.accuracy});
+  const ConnectLocation({required this.lat, required this.lng, this.label, this.accuracy, this.liveMinutes, this.meta});
   final double lat;
   final double lng;
   final String? label;
   final double? accuracy;
+
+  /// Gửi: chia sẻ TRỰC TIẾP trong 15 / 60 / 480 phút (null = vị trí tĩnh).
+  final int? liveMinutes;
+
+  /// Nhận: khối vị trí đủ của máy chủ (`ChatLocationMeta`: bắt đầu, cập nhật, hạn, đã dừng, quãng đường); null ở máy chủ cũ.
+  final ChatLocation? meta;
 }
 
 class ConnectMessage {
@@ -478,6 +486,7 @@ class ConnectMessage {
     bool? isDeleted,
     List<ConnectAttachment>? attachments,
     bool? saved,
+    ConnectLocation? location,
   }) => ConnectMessage(
     id: id,
     conversationId: conversationId,
@@ -492,7 +501,7 @@ class ConnectMessage {
     mentions: mentions,
     reactions: reactions ?? this.reactions,
     sticker: sticker,
-    location: location,
+    location: location ?? this.location,
     isEdited: isEdited ?? this.isEdited,
     isDeleted: isDeleted ?? this.isDeleted,
     call: call,

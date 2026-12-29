@@ -1,3 +1,4 @@
+import '../../../chat/data/models/chat_location.dart' show ChatLocation;
 import '../../domain/connect_models.dart';
 import 'connect_http.dart';
 
@@ -75,7 +76,13 @@ ConnectMessage parseMessage(Object? raw) {
     sticker: str(j['sticker']),
     location: loc == null || loc['lat'] is! num
         ? null
-        : ConnectLocation(lat: (loc['lat'] as num).toDouble(), lng: (loc['lng'] as num).toDouble(), label: str(loc['label']), accuracy: loc['accuracy'] is num ? (loc['accuracy'] as num).toDouble() : null),
+        : ConnectLocation(
+            lat: (loc['lat'] as num).toDouble(),
+            lng: (loc['lng'] as num).toDouble(),
+            label: str(loc['label']),
+            accuracy: loc['accuracy'] is num ? (loc['accuracy'] as num).toDouble() : null,
+            meta: ChatLocation.tryParse(loc),
+          ),
     isEdited: j['isEdited'] == true,
     isDeleted: j['isDeleted'] == true,
     call: j['kind'] == 'call' && j['call'] is Map ? asMap(j['call']) : null,

@@ -915,7 +915,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   /// Chia sẻ vị trí / hành trình: chọn cách chia sẻ, gửi, và với chia sẻ trực tiếp thì bắt đầu theo dõi vị trí để cập nhật lên máy chủ.
   Future<void> _shareLocation() async {
     if (_isSendingMessage) return;
-    final choice = await showShareLocationSheet(context, allowLive: widget.conversation.kind != 'company' && widget.conversation.kind != 'connect');
+    final choice = await showShareLocationSheet(
+      context,
+      allowLive: widget.conversation.kind != 'company' && _backend.supportsLiveLocation,
+      googleMaps: _backend.locationSource == null,
+    );
     if (choice == null || !mounted) return;
     final clientId = 'mob-loc-${DateTime.now().microsecondsSinceEpoch}-${widget.conversation.id.hashCode.abs()}';
     setState(() => _isSendingMessage = true);
@@ -934,7 +938,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _backend.afterSent();
     final until = sent.location?.liveUntil;
     if (sent.location?.live == true && until != null) {
-      final started = LiveLocationService.instance.start(LiveShare(conversationId: sent.conversationId, messageId: sent.id, liveUntil: until));
+      final started = LiveLocationService.instance.start(LiveShare(conversationId: sent.conversationId, messageId: sent.id, liveUntil: until, channel: _backend.liveLocationChannel));
       if (!started) _snack('Thiết bị không theo dõi được vị trí nên không cập nhật vị trí trực tiếp.', error: true);
     }
   }
@@ -2453,7 +2457,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
 
     // Tin nhắn hệ thống (tạo nhóm, đổi tên, đổi/gỡ ảnh, thêm/xóa/rời nhóm) — khớp 1:1 Web `systemText`
-    if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && msg.sticker == null && !msg.isDeleted)) {
+    if (msg.kind == 'system' || (msg.body.trim().isEmpty && msg.attachments.isEmpty && msg.sticker == null && msg.location == null && !msg.isDeleted)) {
       String resolveMemberName(String uid) {
         if (uid.toLowerCase() == myUserId.toLowerCase()) return 'Bạn';
         final p = people.where((x) => x.id.toLowerCase() == uid.toLowerCase()).firstOrNull;
@@ -2684,7 +2688,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                               padding: const EdgeInsets.only(bottom: 6),
                               child: ChatMessageBody(text: typedTextOfLocationMessage(msg.body), isMe: isMe, mentionNames: [for (final p in people) p.fullName]),
                             ),
-                          ChatLocationCard(message: msg, isMe: isMe),
+                          ChatLocationCard(message: msg, isMe: isMe, source: _backend.locationSource),
                         ]
                         else if (msg.body.trim().isNotEmpty && ChatContactCard.tryParse(msg.body) != null)
                           ChatContactCardView(card: ChatContactCard.tryParse(msg.body)!, isMe: isMe)

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../../core/config/app_environment.dart';
+import '../../../chat/data/models/chat_location.dart';
 import '../../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../../chat/data/models/chat_group_models.dart';
 import '../../../chat/data/services/group_board_api.dart';
@@ -692,7 +693,84 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
       final r = _findMessage(replyToId);
       if (r != null) reply = mockConnectReplyRef(r, replyToAttachmentId);
     }
-    return backend.append(_code, conversationId, _me, body.trim(), files: files, clientId: clientId, replyTo: reply, mentions: mentions, sticker: sticker, location: location);
+    // Chia sẻ trực tiếp: dựng khối vị trí như máy chủ (`liveUntil` = giờ gửi + số phút).
+    final minutes = location?.liveMinutes;
+    final now = DateTime.now();
+    final loc = location == null || minutes == null
+        ? location
+        : ConnectLocation(
+            lat: location.lat,
+            lng: location.lng,
+            label: location.label,
+            accuracy: location.accuracy,
+            meta: ChatLocation(lat: location.lat, lng: location.lng, accuracy: location.accuracy, label: location.label, startedAt: now, updatedAt: now, liveUntil: now.add(Duration(minutes: minutes)), live: true),
+          );
+    return backend.append(_code, conversationId, _me, body.trim(), files: files, clientId: clientId, replyTo: reply, mentions: mentions, sticker: sticker, location: loc);
+  });
+
+  // ---- vị trí trực tiếp
+  @override
+  String get liveLocationChannel => 'mock:${side.name}:$_code';
+
+  /// Điểm hành trình đã nhận theo tin (bản giả).
+  static final Map<String, List<ChatLocationPoint>> trails = {};
+
+  void _replaceMessage(ConnectMessage next) {
+    final list = _t.messages[next.conversationId];
+    final i = list?.indexWhere((m) => m.id == next.id) ?? -1;
+    if (i >= 0) list![i] = next;
+  }
+
+  @override
+  Future<bool> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy}) =>
+      backend.run(_n('liveLocation'), () {
+        final m = _findMessage(messageId);
+        if (m == null || m.conversationId != conversationId || m.location == null) throw const ConnectApiException(status: 404);
+        if (m.senderId != _me) throw const ConnectApiException(status: 403);
+        final meta = m.location!.meta;
+        if (meta == null || !meta.isLiveAt(DateTime.now())) return false;
+        final now = DateTime.now();
+        (trails[messageId] ??= []).add(ChatLocationPoint(lat: lat, lng: lng, at: now));
+        _replaceMessage(m.copyWith(
+          location: ConnectLocation(
+            lat: lat,
+            lng: lng,
+            label: m.location!.label,
+            accuracy: accuracy,
+            meta: ChatLocation(lat: lat, lng: lng, accuracy: accuracy, label: meta.label, startedAt: meta.startedAt, updatedAt: now, liveUntil: meta.liveUntil, live: true, distanceMeters: meta.distanceMeters),
+          ),
+        ));
+        backend.events.add(ConnectEvent(ConnectEventKind.message, conversationId: conversationId, messageId: messageId, participantId: _me, tenantCode: _code));
+        return true;
+      });
+
+  @override
+  Future<ConnectMessage?> stopLiveLocation(String conversationId, String messageId) => backend.run(_n('liveLocationStop'), () {
+    final m = _findMessage(messageId);
+    if (m == null || m.location?.meta == null) throw const ConnectApiException(status: 404);
+    if (m.senderId != _me) throw const ConnectApiException(status: 403);
+    final meta = m.location!.meta!;
+    if (meta.endedAt != null) return m;
+    final now = DateTime.now();
+    final next = m.copyWith(
+      location: ConnectLocation(
+        lat: m.location!.lat,
+        lng: m.location!.lng,
+        label: m.location!.label,
+        meta: ChatLocation(lat: meta.lat, lng: meta.lng, label: meta.label, startedAt: meta.startedAt, updatedAt: now, liveUntil: meta.liveUntil, endedAt: now, distanceMeters: meta.distanceMeters),
+      ),
+    );
+    _replaceMessage(next);
+    backend.events.add(ConnectEvent(ConnectEventKind.message, conversationId: conversationId, messageId: messageId, participantId: _me, tenantCode: _code));
+    return next;
+  });
+
+  @override
+  Future<ChatLocationTrail> locationTrail(String conversationId, String messageId) => backend.run(_n('liveLocationTrail'), () {
+    final m = _findMessage(messageId);
+    final meta = m?.location?.meta;
+    if (m == null || meta == null) throw const ConnectApiException(status: 404);
+    return ChatLocationTrail(points: List.of(trails[messageId] ?? const []), location: meta);
   });
 
   @override

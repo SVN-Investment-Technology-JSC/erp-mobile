@@ -1,3 +1,4 @@
+import '../../chat/data/models/chat_location.dart' show ChatLocationTrail;
 import '../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../chat/data/services/group_board_api.dart';
 import 'connect_crm_models.dart';
@@ -163,6 +164,20 @@ abstract class ConnectChatRepository {
   /// Sự kiện realtime (tin mới, đã đọc, đang nhập) của doanh nghiệp đang mở. Bản thật nối socket loại "customer",
   /// KHÔNG vào phòng tenant.
   Stream<ConnectEvent> events();
+
+  // ---- vị trí trực tiếp (svn-connect.md 4.3.6; chỉ người vào được hội thoại thấy, chỉ người gửi cập nhật / dừng)
+
+  /// Kênh ghi vào lần chia sẻ trực tiếp (`connect:staff`, `connect:c:<mã-dn>`, `connect:p:<mã-dn>`) để gửi cập nhật đúng đường sau khi mở lại app.
+  String get liveLocationChannel;
+
+  /// Báo vị trí mới: `true` còn chia sẻ, `false` hết hạn / đã dừng / tin tĩnh. 403 / 404 ném ConnectApiException.
+  Future<bool> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy});
+
+  /// Người gửi dừng chia sẻ: tin sau khi dừng (null khi máy chủ không trả).
+  Future<ConnectMessage?> stopLiveLocation(String conversationId, String messageId);
+
+  /// Hành trình (tối đa 1000 điểm; tin tĩnh: rỗng).
+  Future<ChatLocationTrail> locationTrail(String conversationId, String messageId);
 
   // ---- nhắc hẹn (`chat/reminders/...`, cùng DTO `ChatReminder` với chat nội bộ; svn-connect.md 4.3.16). Lỗi máy chủ ném ConnectApiException.
   Future<List<ChatReminder>> listReminders(String conversationId);

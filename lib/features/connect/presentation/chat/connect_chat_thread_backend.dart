@@ -7,6 +7,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../call/domain/call_launch_inbox.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/thread/chat_attachment_mime.dart';
+import '../../../chat/data/services/chat_service.dart' show LocationGone;
+import '../../../chat/data/services/live_location_service.dart';
 import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/chat_thread_card_hooks.dart';
 import '../../../chat/presentation/thread/core_chat_thread_backend.dart' show ChatUploadFailure;
@@ -42,6 +44,34 @@ String? connectGalleryOlderCursor(List<ChatGalleryImage> images) {
   final oldest = images.first.messageId;
   final ids = [for (final i in images) if (i.messageId == oldest) i.attachment.id.toLowerCase()]..sort();
   return ids.first;
+}
+
+/// Đường gửi vị trí trực tiếp của kênh khách cho [LiveLocationService]: 403 / 404 (không còn quyền, tin không còn) là [LocationGone];
+/// lỗi mạng trả null (thử lại ở nhịp sau).
+class ConnectLiveLocationApi implements LiveLocationApi {
+  const ConnectLiveLocationApi(this.repository);
+  final ConnectChatRepository repository;
+
+  @override
+  Future<bool?> update(String conversationId, String messageId, LiveFix fix) async {
+    try {
+      return await repository.updateLiveLocation(conversationId, messageId, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy);
+    } on ConnectApiException catch (e) {
+      if (e.status == 403 || e.status == 404) throw const LocationGone();
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> stop(String conversationId, String messageId) async {
+    try {
+      await repository.stopLiveLocation(conversationId, messageId);
+    } catch (_) {
+      // Hết hạn tự dừng ở máy chủ.
+    }
+  }
 }
 
 /// Mã "người gõ" ẩn danh ở dòng "đang nhập" (nhân viên mà khách chưa được biết: máy chủ gửi `actorId: null`, không tên).
@@ -237,6 +267,34 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   bool get supportsStickers => repository.capabilities.stickers;
   @override
   bool get supportsLocation => repository.capabilities.location;
+
+  /// Vị trí trực tiếp 15 / 60 / 480 phút (svn-connect.md 4.3.6), ba phía; cập nhật / dừng / hành trình qua đường Connect của phía này.
+  @override
+  bool get supportsLiveLocation => repository.capabilities.location;
+
+  @override
+  String get liveLocationChannel => _registerLiveChannel();
+
+  /// Gắn đường gửi của kênh trước khi bắt đầu chia sẻ (và nối lại các lần chia sẻ đã lưu của kênh này).
+  String _registerLiveChannel() {
+    final channel = repository.liveLocationChannel;
+    LiveLocationService.instance.registerChannel(channel, ConnectLiveLocationApi(repository));
+    return channel;
+  }
+
+  @override
+  ChatLocationSource? get locationSource => _locationSource ??= ChatLocationSource(
+    api: ConnectLiveLocationApi(repository),
+    trail: (c, m) async {
+      try {
+        return await repository.locationTrail(c, m);
+      } catch (_) {
+        return null;
+      }
+    },
+    changes: (c) => repository.events().where((e) => e.conversationId == c && e.kind == ConnectEventKind.message).map((_) {}),
+  );
+  ChatLocationSource? _locationSource;
   @override
   bool get supportsReminders => repository.capabilities.reminders;
   @override
@@ -346,7 +404,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     ),
   );
 
-  /// Vị trí tĩnh. Chia sẻ trực tiếp (có hạn) cần API realtime riêng nên chưa có: gửi như vị trí tĩnh.
+  /// Vị trí tĩnh, hoặc chia sẻ trực tiếp [liveMinutes] (15 / 60 / 480) — tin trả về có `location.liveUntil` để khung chat bắt đầu gửi vị trí.
   @override
   Future<ChatSendResult> sendLocation({
     required double lat,
@@ -360,7 +418,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
       conversationId: conversationId,
       body: label ?? '',
       clientId: clientId,
-      location: ConnectLocation(lat: lat, lng: lng, label: label, accuracy: accuracy),
+      location: ConnectLocation(lat: lat, lng: lng, label: label, accuracy: accuracy, liveMinutes: liveMinutes),
     ),
   );
 
@@ -487,6 +545,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   VoidCallback subscribe(ChatThreadListener listener) {
     _loadMessageSettings();
+    // Mở khung chat của kênh này: nối lại các lần chia sẻ vị trí trực tiếp đã lưu (mở lại app) qua đúng đường Connect.
+    if (repository.capabilities.location) {
+      try {
+        _registerLiveChannel();
+      } catch (_) {}
+    }
     _disposedViewing = false;
     _viewingTimer?.cancel();
     _beat();

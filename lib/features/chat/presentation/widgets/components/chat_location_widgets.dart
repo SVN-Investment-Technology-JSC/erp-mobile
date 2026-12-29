@@ -228,11 +228,14 @@ Future<void> _open(BuildContext context, String url) async {
 
 /// Thẻ vị trí trong bong bóng tin (như Zalo): bản đồ có ghim, mô tả, trạng thái và các nút Mở bản đồ / Chỉ đường / Hành trình / Dừng chia sẻ.
 class ChatLocationCard extends StatefulWidget {
-  const ChatLocationCard({super.key, required this.message, required this.isMe, this.width = 240, this.now});
+  const ChatLocationCard({super.key, required this.message, required this.isMe, this.width = 240, this.now, this.source});
 
   final ChatMessage message;
   final bool isMe;
   final double width;
+
+  /// Nguồn riêng của khung chat (chat với khách: dừng / hành trình qua đường Connect, bản đồ OpenStreetMap); null là chat nội bộ.
+  final ChatLocationSource? source;
 
   /// Đồng hồ (thử nghiệm).
   final DateTime Function()? now;
@@ -272,6 +275,8 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
     try {
       if (LiveLocationService.instance.isSharing(message.id)) {
         await LiveLocationService.instance.stop(message.id);
+      } else if (widget.source != null) {
+        await widget.source!.api.stop(message.conversationId, message.id);
       } else {
         await ChatService().stopLiveLocation(message.conversationId, message.id);
       }
@@ -296,7 +301,7 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
             marker: location.point,
             width: widget.width,
             height: 140,
-            googlePath: messageMapPath(widget.message.conversationId, widget.message.id, widget.width, 140, location.updatedAt.toUtc().toIso8601String()),
+            googlePath: widget.source != null ? null : messageMapPath(widget.message.conversationId, widget.message.id, widget.width, 140, location.updatedAt.toUtc().toIso8601String()),
           ),
           const SizedBox(height: 6),
           Text(
@@ -342,7 +347,15 @@ class _ChatLocationCardState extends State<ChatLocationCard> {
                   isMe: widget.isMe,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => LocationTrailScreen(conversationId: widget.message.conversationId, messageId: widget.message.id, initial: location),
+                      builder: (_) => LocationTrailScreen(
+                        conversationId: widget.message.conversationId,
+                        messageId: widget.message.id,
+                        initial: location,
+                        loader: widget.source?.trail,
+                        realtime: widget.source == null,
+                        changes: widget.source?.changes?.call(widget.message.conversationId),
+                        googleMaps: widget.source == null,
+                      ),
                     ),
                   ),
                 ),
@@ -378,9 +391,14 @@ class _CardAction extends StatelessWidget {
           children: [
             BrandSlotIcon.lucide(slot, icon, size: 15, color: onTap == null ? color.withValues(alpha: 0.5) : color),
             const SizedBox(width: 3),
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: onTap == null ? color.withValues(alpha: 0.5) : color),
+            // Chữ to / thẻ hẹp: nhãn co lại (cắt "…") thay vì tràn khỏi thẻ.
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: onTap == null ? color.withValues(alpha: 0.5) : color),
+              ),
             ),
           ],
         ),
@@ -391,7 +409,22 @@ class _CardAction extends StatelessWidget {
 
 /// Màn xem HÀNH TRÌNH của một lần chia sẻ vị trí trực tiếp: bản đồ lớn với đường đã đi, quãng đường, thời gian; tự cập nhật khi có điểm mới.
 class LocationTrailScreen extends StatefulWidget {
-  const LocationTrailScreen({super.key, required this.conversationId, required this.messageId, required this.initial, this.loader, this.realtime = true});
+  const LocationTrailScreen({
+    super.key,
+    required this.conversationId,
+    required this.messageId,
+    required this.initial,
+    this.loader,
+    this.realtime = true,
+    this.changes,
+    this.googleMaps = true,
+  });
+
+  /// Tín hiệu "hội thoại vừa đổi" của nguồn riêng (chat với khách): tải lại hành trình.
+  final Stream<void>? changes;
+
+  /// Dùng ảnh bản đồ Google qua máy chủ chat nội bộ (chat với khách: chỉ OpenStreetMap).
+  final bool googleMaps;
 
   final String conversationId;
   final String messageId;
@@ -414,11 +447,15 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
   String? _error;
   PollingController? _tick;
   VoidCallback? _offRealtime;
+  StreamSubscription<void>? _changes;
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
+    _changes = widget.changes?.listen((_) {
+      if (mounted) unawaited(_load());
+    });
     _tick = PollingController(
       name: 'chat_location_trail_tick',
       interval: const Duration(seconds: 30),
@@ -440,6 +477,7 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
   void dispose() {
     _tick?.dispose();
     _offRealtime?.call();
+    unawaited(_changes?.cancel());
     super.dispose();
   }
 
@@ -487,7 +525,9 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
                   track: track,
                   width: width,
                   height: (width * 0.9).clamp(240, 460).toDouble(),
-                  googlePath: messageMapPath(widget.conversationId, widget.messageId, width, (width * 0.9).clamp(240, 460).toDouble(), '${_location.updatedAt.toUtc().toIso8601String()}.${_points.length}'),
+                  googlePath: !widget.googleMaps
+                      ? null
+                      : messageMapPath(widget.conversationId, widget.messageId, width, (width * 0.9).clamp(240, 460).toDouble(), '${_location.updatedAt.toUtc().toIso8601String()}.${_points.length}'),
                 ),
                 const SizedBox(height: 12),
                 if (_loading) const LinearProgressIndicator(minHeight: 2),
@@ -524,7 +564,12 @@ class _Stat extends StatelessWidget {
           Expanded(
             child: Text(label, style: const TextStyle(color: WebPalette.neutral500, fontSize: 13)),
           ),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+          const SizedBox(width: 8),
+          // Trạng thái dài ("Đang chia sẻ trực tiếp, còn …") xuống dòng thay vì tràn ở màn hẹp / chữ to.
+          Flexible(
+            flex: 2,
+            child: Text(value, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+          ),
         ],
       ),
     );
@@ -545,15 +590,22 @@ class LocationShareChoice {
 }
 
 /// Hộp "Chia sẻ vị trí" (như Zalo): lấy vị trí hiện tại, xem trên bản đồ, nhập mô tả rồi chọn gửi một lần hoặc chia sẻ trực tiếp 15 phút / 1 giờ / 8 giờ.
-/// [allowLive] tắt ở cuộc chung toàn công ty. [locate] thay cách lấy vị trí (thử nghiệm).
-Future<LocationShareChoice?> showShareLocationSheet(BuildContext context, {required bool allowLive, Future<DeviceFixLike> Function()? locate, Widget Function(PlacedTile tile)? tileBuilder}) {
+/// [allowLive] tắt ở cuộc chung toàn công ty. [locate] thay cách lấy vị trí (thử nghiệm). [googleMaps]: ảnh bản đồ Google qua máy chủ chat nội
+/// bộ (chat với khách: chỉ OpenStreetMap, không gọi API ERP).
+Future<LocationShareChoice?> showShareLocationSheet(
+  BuildContext context, {
+  required bool allowLive,
+  Future<DeviceFixLike> Function()? locate,
+  Widget Function(PlacedTile tile)? tileBuilder,
+  bool googleMaps = true,
+}) {
   return showModalBottomSheet<LocationShareChoice>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-    builder: (ctx) => ShareLocationSheet(allowLive: allowLive, locate: locate, tileBuilder: tileBuilder),
+    builder: (ctx) => ShareLocationSheet(allowLive: allowLive, locate: locate ?? ShareLocationSheet.debugLocate, tileBuilder: tileBuilder, googleMaps: googleMaps),
   );
 }
 
@@ -579,9 +631,14 @@ Future<DeviceFixLike> _realLocate() async {
 }
 
 class ShareLocationSheet extends StatefulWidget {
-  const ShareLocationSheet({super.key, required this.allowLive, this.locate, this.tileBuilder});
+  const ShareLocationSheet({super.key, required this.allowLive, this.locate, this.tileBuilder, this.googleMaps = true});
+
+  /// Thay cách lấy vị trí cho mọi hộp mở từ khung chat (thử nghiệm); null là vị trí thật của máy.
+  @visibleForTesting
+  static Future<DeviceFixLike> Function()? debugLocate;
 
   final bool allowLive;
+  final bool googleMaps;
   final Future<DeviceFixLike> Function()? locate;
   final Widget Function(PlacedTile tile)? tileBuilder;
 
@@ -640,7 +697,7 @@ class _ShareLocationSheetState extends State<ShareLocationSheet> {
                   children: [
                     SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     SizedBox(width: 10),
-                    Text('Đang xác định vị trí của bạn…'),
+                    Flexible(child: Text('Đang xác định vị trí của bạn…')),
                   ],
                 ),
               )
@@ -663,7 +720,7 @@ class _ShareLocationSheetState extends State<ShareLocationSheet> {
                   height: 200,
                   zoom: 17,
                   tileBuilder: widget.tileBuilder,
-                  googlePath: pointMapPath(LatLng(fix.lat!, fix.lng!), 17, constraints.maxWidth, 200),
+                  googlePath: widget.googleMaps ? pointMapPath(LatLng(fix.lat!, fix.lng!), 17, constraints.maxWidth, 200) : null,
                 ),
               ),
               const SizedBox(height: 6),

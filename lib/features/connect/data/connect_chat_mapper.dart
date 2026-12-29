@@ -72,7 +72,7 @@ ChatMessage connectMessageToChat(ConnectMessage m) => m.autoDeleted ? _autoDelet
   sticker: m.sticker,
   location: m.location == null
       ? null
-      : ChatLocation(
+      : m.location!.meta ?? ChatLocation(
           lat: m.location!.lat,
           lng: m.location!.lng,
           accuracy: m.location!.accuracy,

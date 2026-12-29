@@ -6,7 +6,9 @@ import '../../../../core/config/app_environment.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../call/presentation/call_voip_ios.dart';
 import '../../../chat/data/models/chat_group_models.dart';
+import '../../../chat/data/models/chat_location.dart';
 import '../../../chat/data/models/chat_models.dart' show ChatReminder;
+import 'connect_partner_api.dart' show PartnerChatTransport;
 import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
@@ -532,7 +534,14 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
       if (replyToId != null && replyToAttachmentId != null) 'replyToAttachmentId': replyToAttachmentId,
       if (mentions.isNotEmpty) 'mentions': mentions,
       if (sticker != null) 'sticker': sticker,
-      if (location != null) 'location': {'lat': location.lat, 'lng': location.lng, if (location.label != null) 'label': location.label},
+      if (location != null)
+        'location': {
+          'lat': location.lat,
+          'lng': location.lng,
+          'label': ?location.label,
+          'accuracy': ?location.accuracy,
+          'liveMinutes': ?location.liveMinutes,
+        },
     }));
     return parseMessage(j['message']);
   }
@@ -602,6 +611,45 @@ class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectC
 
   @override
   Stream<ConnectEvent> events() => t.events();
+
+  /// Kênh chia sẻ vị trí trực tiếp theo phía: nhân viên, khách (theo doanh nghiệp của thẻ), tài khoản ERP làm khách (theo doanh nghiệp).
+  @override
+  String get liveLocationChannel {
+    final transport = t;
+    if (transport is PartnerChatTransport) return 'connect:p:${transport.tenantCode}';
+    if (transport is CustomerChatTransport) return 'connect:c:${transport.client.access.active?.tenantCode ?? ''}';
+    return t.staffSide ? 'connect:staff' : 'connect:c:';
+  }
+
+  String _loc(String conversationId, String messageId) => '${_conv(conversationId)}/messages/${Uri.encodeComponent(messageId)}/location';
+
+  @override
+  Future<bool> updateLiveLocation(String conversationId, String messageId, {required double lat, required double lng, double? accuracy}) async {
+    final j = await t.call('POST', _loc(conversationId, messageId), data: {'lat': lat, 'lng': lng, 'accuracy': ?accuracy});
+    return j is Map ? j['live'] == true : true;
+  }
+
+  @override
+  Future<ConnectMessage?> stopLiveLocation(String conversationId, String messageId) async {
+    final j = await t.call('POST', '${_loc(conversationId, messageId)}/stop');
+    final raw = j is Map ? (j['message'] ?? j) : null;
+    return raw is Map && raw['id'] != null ? parseMessage(raw) : null;
+  }
+
+  @override
+  Future<ChatLocationTrail> locationTrail(String conversationId, String messageId) async {
+    final j = asMap(await t.call('GET', '${_loc(conversationId, messageId)}/trail'));
+    final location = ChatLocation.tryParse(j['location']);
+    if (location == null) throw const ConnectApiException(status: 404, message: 'Không tải được hành trình.');
+    return ChatLocationTrail(
+      location: location,
+      points: [
+        for (final p in asList(j['points']))
+          if (p is Map && p['lat'] is num && p['lng'] is num && DateTime.tryParse('${p['at']}') != null)
+            ChatLocationPoint(lat: (p['lat'] as num).toDouble(), lng: (p['lng'] as num).toDouble(), at: DateTime.parse('${p['at']}').toLocal()),
+      ],
+    );
+  }
 
   /// Nhắc hẹn (svn-connect.md 4.3.16): cùng hậu tố ba phía (`chat/reminders/...` sau gốc nhân viên / khách / cầu nối). DB chưa chạy core 0087: danh
   /// sách rỗng, ghi trả 503 (lỗi hiện ở hộp nhắc).
