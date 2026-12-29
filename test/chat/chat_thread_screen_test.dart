@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_draft_store.dart';
 import 'package:power_quality_analysis/features/chat/data/services/chat_draft_logic.dart';
+import 'package:power_quality_analysis/features/chat/data/models/chat_group_models.dart';
+import 'package:power_quality_analysis/features/chat/data/services/group_board_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
@@ -93,6 +95,12 @@ class _FakeBackend extends ChatThreadBackend {
 
   /// Tải trang mới nhất lỗi (dòng lỗi + Thử lại).
   bool failLoad = false;
+
+  /// Bảng tin nhóm (thanh ghi chú / bình chọn ở đầu khung); null là không có.
+  GroupBoardApi? board;
+
+  @override
+  ChatBoardAccess? boardAccess(ChatConversation conversation) => board == null ? null : ChatBoardAccess(api: board!, canWrite: true, isAdmin: true, nameOf: (_) => 'Lan');
 
   @override
   ChatConversation get conversation => ChatConversation(id: 'conv', kind: work ? 'work' : 'group', title: 'Kênh', memberCount: 3, createdAt: '');
@@ -983,6 +991,21 @@ void main() {
     }
   });
 
+  testWidgets('#18 nhóm nội bộ: thanh bảng tin (ghi chú ghim, bình chọn mở) ở đầu khung; không có gì thì không có thanh', (tester) async {
+    final board = _Board(notes: [const ChatNote(id: 'n1', body: 'Họp 9h thứ 2', pinned: true)], polls: [const ChatPoll(id: 'p1', question: 'Ăn trưa ở đâu?')]);
+    await _pump(tester, _FakeBackend(messages: _thread())..board = board);
+    await tester.pump();
+    expect(find.byKey(const Key('chatBoardNote')), findsOneWidget);
+    expect(find.byKey(const Key('chatBoardPoll')), findsOneWidget);
+    expect(find.textContaining('Họp 9h thứ 2'), findsOneWidget);
+    expect(board.loads, greaterThanOrEqualTo(1));
+
+    final empty = _Board(notes: [const ChatNote(id: 'n2', body: 'Chưa ghim')], polls: [const ChatPoll(id: 'p2', question: 'Đã đóng', closed: true)]);
+    await _pump(tester, _FakeBackend(messages: _thread())..board = empty);
+    await tester.pump();
+    expect(find.byKey(const Key('chatBoardBar')), findsNothing);
+  });
+
   test('gợi ý @ trong nhóm chỉ gồm thành viên nhóm; chat 1-1 chỉ người kia; kênh chung là mọi người', () {
     final people = [
       ChatPerson(id: 'u1', fullName: 'An', email: ''),
@@ -998,3 +1021,26 @@ void main() {
   });
 }
 
+/// Bảng tin giả cho thanh ghi chú / bình chọn.
+class _Board extends GroupBoardApi {
+  _Board({this.notesList = const [], this.pollsList = const [], List<ChatNote>? notes, List<ChatPoll>? polls})
+    : _notes = notes ?? notesList,
+      _polls = polls ?? pollsList;
+  final List<ChatNote> notesList;
+  final List<ChatPoll> pollsList;
+  final List<ChatNote> _notes;
+  final List<ChatPoll> _polls;
+  int loads = 0;
+
+  @override
+  Future<GroupResult<List<ChatNote>>> notes() async {
+    loads++;
+    return GroupResult.ok(_notes);
+  }
+
+  @override
+  Future<GroupResult<List<ChatPoll>>> polls() async => GroupResult.ok(_polls);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}

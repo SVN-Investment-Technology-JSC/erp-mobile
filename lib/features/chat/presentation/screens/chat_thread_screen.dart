@@ -37,7 +37,11 @@ import '../widgets/components/chat_sticker_widgets.dart';
 import '../../domain/chat_sticker_logic.dart';
 import '../widgets/components/chat_pinned_messages_bar.dart';
 import '../widgets/components/chat_thread_status_widgets.dart';
+import '../widgets/sheets/group_board_screens.dart';
 import '../widgets/sheets/group_info_sheet.dart';
+import '../widgets/components/chat_group_board_bar.dart';
+import '../../data/models/chat_group_models.dart';
+import '../../data/services/chat_group_service.dart' show GroupResult;
 import '../../domain/chat_group_logic.dart';
 import '../thread/chat_thread_backend.dart';
 import '../thread/chat_thread_card_hooks.dart';
@@ -1055,6 +1059,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (!silent) {
       _scrollToBottom();
     }
+    _scheduleBoardReload(delay: Duration.zero);
     // Mở tại một tin cũ (thông báo / tin đã lưu): chưa ở cuối nên chưa đánh dấu đã đọc; cuộn tới cuối mới đánh dấu.
     final openingAtMessage = !_jumpedToInitial && (widget.initialMessageId ?? '').isNotEmpty;
     if (!openingAtMessage) _markLastRead();
@@ -1141,7 +1146,60 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (countChanged) {
       if (_atBottom) _scrollToBottom();
       _markLastRead();
+      _scheduleBoardReload();
     }
+  }
+
+  // ---- Thanh bảng tin nhóm (ghi chú đang ghim, bình chọn đang mở) ----
+
+  List<ChatNote> _boardNotes = const [];
+  List<ChatPoll> _boardPolls = const [];
+  Timer? _boardTimer;
+  int _boardSeq = 0;
+
+  /// Bảng tin của nhóm đang mở (nguồn nội bộ hoặc nhóm khách); null là không có thanh.
+  ChatBoardAccess? get _board => _backend.boardAccess(_conv);
+
+  /// Tải lại ghi chú + bình chọn (gom nhịp: nhiều tin tới liền chỉ tải một lần), như web tải lại khi số tin đổi.
+  void _scheduleBoardReload({Duration delay = const Duration(milliseconds: 600)}) {
+    if (_board == null) return;
+    _boardTimer?.cancel();
+    _boardTimer = Timer(delay, () => unawaited(_loadBoard()));
+  }
+
+  Future<void> _loadBoard() async {
+    final board = _board;
+    if (board == null || !mounted) return;
+    final seq = ++_boardSeq;
+    GroupResult<List<ChatNote>> notesRes;
+    GroupResult<List<ChatPoll>> pollsRes;
+    try {
+      (notesRes, pollsRes) = await (board.api.notes(), board.api.polls()).wait;
+    } catch (_) {
+      return; // Lỗi mạng: giữ thanh như cũ.
+    }
+    if (!mounted || seq != _boardSeq) return;
+    final notes = notesRes.data;
+    final polls = pollsRes.data;
+    setState(() {
+      if (notes != null) _boardNotes = notes;
+      if (polls != null) _boardPolls = polls;
+    });
+  }
+
+  /// Mở màn Ghi chú / Bình chọn của nhóm (cùng màn với Thông tin nhóm), đóng lại thì tải lại thanh.
+  Future<void> _openBoard({required bool polls}) async {
+    final board = _board;
+    if (board == null) return;
+    final me = _backend.selfParticipantId ?? context.read<AuthProvider>().userId ?? '';
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => polls
+            ? GroupPollsScreen(conversationId: _conv.id, myUserId: me, canCreate: board.canWrite, isAdmin: board.isAdmin, api: board.api, nameOf: board.nameOf)
+            : GroupNotesScreen(conversationId: _conv.id, myUserId: me, canWrite: board.canWrite, isAdmin: board.isAdmin, api: board.api, nameOf: board.nameOf),
+      ),
+    );
+    if (mounted) unawaited(_loadBoard());
   }
 
   /// Có tin tới trong lúc khung chat không hiện (app ở nền / màn khác che): chờ hiện lại mới đánh dấu đã đọc.
@@ -1835,6 +1893,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _emitTyping(false);
     _poll?.dispose();
     _reloadTimer?.cancel();
+    _boardTimer?.cancel();
     _stopTypingTimer?.cancel();
     _flashTimer?.cancel();
     _voiceTick?.dispose();
@@ -2127,6 +2186,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               actionLabel: _errorIsLoad ? 'Thử lại' : null,
               onAction: _errorIsLoad ? () => _loadMessages(silent: _messages.isNotEmpty) : null,
             ),
+          // Nhóm: ghi chú đang ghim / bình chọn đang mở (như web `BoardBar`), trên thanh tin đã ghim.
+          if (_board != null) ChatGroupBoardBar(notes: _boardNotes, polls: _boardPolls, onOpenNotes: () => _openBoard(polls: false), onOpenPolls: () => _openBoard(polls: true)),
           if (_pins.isNotEmpty)
             ChatPinnedMessagesBar(pins: _pins, onTapMessage: _scrollToMessageById, onUnpin: _unpinById),
           // Message List

@@ -667,6 +667,26 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     );
   }
 
+  /// API bảng tin của nhóm (một đối tượng cho cả khung chat).
+  late final GroupBoardApi _boardApi = repository.groupBoard(conversationId);
+
+  /// Nhóm khách: thanh bảng tin (ghi chú đang ghim, bình chọn đang mở) ở đầu khung qua API nhóm Connect, quyền theo nhóm (như GIS).
+  @override
+  ChatBoardAccess? boardAccess(ChatConversation conversation) {
+    if (!isGroup || !repository.capabilities.groupBoard) return null;
+    final c = _state;
+    final me = _participants.where((p) => p.id.toLowerCase() == selfId.toLowerCase()).firstOrNull;
+    final role = c?.myRole ?? me?.role ?? ConnectRole.member;
+    final settings = c?.groupSettings ?? const ConnectGroupSettings();
+    final live = !(c?.isDissolved ?? false);
+    return ChatBoardAccess(
+      api: _boardApi,
+      canWrite: live && connectMayPin(role, settings),
+      isAdmin: live && connectIsGroupAdmin(role),
+      nameOf: (id) => _participants.where((p) => p.id == id).map((p) => p.displayName).firstOrNull ?? 'connect.group.someone'.tr(),
+    );
+  }
+
   /// Đặt ảnh làm ảnh nhóm (menu tin, màn xem ảnh): nhóm còn hoạt động, mình là trưởng/phó hoặc nhóm cho thành viên đổi ảnh (như web).
   @override
   bool get canSetGroupAvatar {

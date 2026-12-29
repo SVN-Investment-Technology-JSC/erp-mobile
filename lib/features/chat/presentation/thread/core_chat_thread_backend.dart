@@ -5,6 +5,8 @@ import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../providers/chat_provider.dart';
 import '../../data/services/chat_service.dart';
+import '../../data/services/group_board_api.dart';
+import '../../domain/chat_group_logic.dart';
 import '../../data/services/chat_upload_source.dart';
 import '../widgets/sheets/chat_forward_sheet.dart';
 import '../widgets/sheets/chat_reminders_sheet.dart';
@@ -32,6 +34,12 @@ class CoreChatThreadBackend extends ChatThreadBackend {
 
   @override
   bool get hasInfoScreen => true;
+
+  /// Nhóm: thanh bảng tin ở đầu khung qua API nhóm chat nội bộ (quyền ghim của nhóm như màn Thông tin nhóm).
+  @override
+  ChatBoardAccess? boardAccess(ChatConversation c) => c.kind == 'group'
+      ? ChatBoardAccess(api: InternalGroupBoardApi(c.id), canWrite: chatMayPin(c.myRole, c.groupSettings), isAdmin: chatIsGroupAdmin(c.myRole))
+      : null;
 
   @override
   ChatMessagePageData? cachedPage() => _chat.getCachedThread(conversation.id);

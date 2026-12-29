@@ -336,6 +336,47 @@ void main() {
     });
   });
 
+  group('#18 thanh bảng tin nhóm khách', () {
+    testWidgets('nhóm khách: ghi chú đang ghim + bình chọn đang mở ở đầu khung; bấm mở màn Ghi chú / Bình chọn (API nhóm Connect)', (tester) async {
+      final board = ConnectServices.instance.staffChat.groupBoard('conv-group');
+      await board.createNote(title: 'Lịch giao', body: 'Giao hàng thứ 2 hằng tuần', pinned: true);
+      await board.createPoll(question: 'Chọn ngày họp?', options: const ['Thứ 3', 'Thứ 5']);
+      await openStaff(tester, 'conv-group');
+      expect(find.byKey(const Key('chatBoardBar')), findsOneWidget);
+      expect(find.byKey(const Key('chatBoardNote')), findsOneWidget);
+      expect(find.byKey(const Key('chatBoardPoll')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('chatBoardNote')));
+      await settle(tester, frames: 8);
+      expect(find.text('Giao hàng thứ 2 hằng tuần'), findsWidgets, reason: 'màn Ghi chú của nhóm');
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await settle(tester, frames: 20);
+      expect(find.byType(ChatThreadScreen), findsOneWidget);
+      await tester.tap(find.byKey(const Key('chatBoardPoll')));
+      await settle(tester, frames: 8);
+      expect(find.text('Chọn ngày họp?'), findsWidgets, reason: 'màn Bình chọn của nhóm');
+    });
+
+    testWidgets('1-1 với khách, nhóm chưa có gì ghim / bình chọn: không có thanh', (tester) async {
+      await openStaff(tester, 'conv-group');
+      expect(find.byKey(const Key('chatBoardBar')), findsNothing);
+      await openStaff(tester, 'conv-direct');
+      expect(find.byKey(const Key('chatBoardBar')), findsNothing);
+    });
+
+    for (final w in [320.0, 480.0]) {
+      testWidgets('${w.toInt()}px chữ 1.5x: thanh bảng tin một dòng mỗi mục, không tràn', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        final board = ConnectServices.instance.staffChat.groupBoard('conv-group');
+        await board.createNote(body: 'Một ghi chú rất dài để kiểm tra dòng cắt gọn ở màn hẹp và chữ to', pinned: true);
+        await board.createPoll(question: 'Một câu hỏi bình chọn cũng khá dài để thử', options: const ['A', 'B']);
+        await openStaff(tester, 'conv-group', width: w);
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('chatBoardBar')), findsOneWidget);
+      });
+    }
+  });
+
   test('mapper: hội thoại kênh khách giữ kind connect (ảnh mặc định không gọi API ảnh nhóm ERP)', () {
     final c = connectConversationToChat(const ConnectConversation(id: 'x', kind: ConnectConversationKind.group, title: 'X', participants: [], avatarVersion: 2));
     expect(c.kind, kConnectConversationKind);

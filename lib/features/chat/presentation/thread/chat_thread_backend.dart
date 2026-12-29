@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../data/models/chat_models.dart';
 import '../../data/services/chat_service.dart';
+import '../widgets/components/chat_group_board_bar.dart';
 import '../widgets/components/chat_image_gallery_source.dart';
 import 'chat_composer_trigger.dart';
 import 'chat_thread_control.dart';
 
+export '../widgets/components/chat_group_board_bar.dart' show ChatBoardAccess;
 export 'chat_composer_trigger.dart';
 export 'chat_thread_control.dart';
 
@@ -238,6 +240,10 @@ abstract class ChatThreadBackend {
     required bool hasOlder,
     String Function(String userId)? nameOf,
   }) => null;
+
+  /// Bảng tin nhóm (ghi chú, bình chọn) cho thanh ở đầu khung của [conversation] (bản mới nhất khung chat có), như web `BoardBar`; null
+  /// là không có (1-1, chat công việc).
+  ChatBoardAccess? boardAccess(ChatConversation conversation) => null;
 
   /// Người xem đặt được một ảnh trong tin làm ảnh nhóm QUA NGUỒN NÀY (kênh khách: trưởng/phó nhóm, hoặc nhóm cho thành viên đổi ảnh).
   /// Chat nội bộ để `false`: khung chat tự xét nhóm và gọi API nhóm nội bộ như cũ.
