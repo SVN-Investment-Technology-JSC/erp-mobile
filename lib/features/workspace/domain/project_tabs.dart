@@ -3,8 +3,8 @@ import '../data/models/workspace_models.dart';
 import 'project_involvement.dart';
 
 /// Tab Danh sách dự án theo cấu hình của người dùng, giống web (`project-list-tabs.ts`, hợp đồng chung
-/// `contracts-workspace/project-tab-config.ts`). Cấu hình lưu ở server (`GET /me/settings/project-tabs`), tuỳ chỉnh trên web
-/// (Tab khác → Tuỳ chỉnh); app chỉ đọc: hiện các tab đang bật theo đúng thứ tự, lọc và đếm theo cùng luật với web.
+/// `contracts-workspace/project-tab-config.ts`). Cấu hình lưu ở server (`GET/PUT /me/settings/project-tabs`), cùng khoá với
+/// web nên tuỳ chỉnh ở app hay web đều thấy ở bên kia: hiện các tab đang bật theo đúng thứ tự, lọc và đếm cùng luật với web.
 
 /// Khoá tuỳ chọn tab trong kho tuỳ chọn riêng của người dùng (web `PROJECT_TABS_SETTING_KEY`).
 const String kProjectTabsSettingKey = 'project-tabs';
@@ -438,4 +438,286 @@ Map<String, int> countProjectTabs(List<ProjectTab> tabs, List<ProjectItem> proje
     }
   }
   return counts;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tuỳ chỉnh tab trên app (như web `project-tabs-dialog` + các hàm sửa của `project-list-tabs.ts`): thêm tab là ghim và lưu
+// ngay (1Office), bật / tắt, đổi thứ tự, sửa, xoá tab tự tạo. Lưu cùng khoá `project-tabs` với web nên hai bên đồng bộ.
+
+/// Một trường điều kiện (web `PROJECT_TAB_FIELDS`): nhãn, kiểu, nguồn lựa chọn (trường `multi`), chữ toán tử.
+class ProjectTabFieldDef {
+  final String key;
+  final String label;
+  final String kind;
+  final String? source;
+  final String op;
+  const ProjectTabFieldDef(this.key, this.label, this.kind, this.op, {this.source});
+}
+
+const List<ProjectTabFieldDef> kProjectTabFields = [
+  ProjectTabFieldDef('name', 'Tên dự án', 'text', 'chứa'),
+  ProjectTabFieldDef('code', 'Mã dự án', 'text', 'chứa'),
+  ProjectTabFieldDef('status', 'Trạng thái', 'multi', 'thuộc', source: 'status'),
+  ProjectTabFieldDef('projectType', 'Nhóm dự án', 'multi', 'thuộc', source: 'type'),
+  ProjectTabFieldDef('tag', 'Nhãn', 'multi', 'có một trong', source: 'tag'),
+  ProjectTabFieldDef('customer', 'Khách hàng', 'multi', 'thuộc', source: 'customer'),
+  ProjectTabFieldDef('orgUnit', 'Phòng ban phụ trách', 'multi', 'thuộc', source: 'unit'),
+  ProjectTabFieldDef('owner', 'Chủ nhiệm', 'multi', 'thuộc', source: 'person'),
+  ProjectTabFieldDef('createdBy', 'Người tạo', 'multi', 'thuộc', source: 'person'),
+  ProjectTabFieldDef('startDate', 'Bắt đầu', 'date', 'trong khoảng'),
+  ProjectTabFieldDef('endDate', 'Kết thúc', 'date', 'trong khoảng'),
+  ProjectTabFieldDef('createdAt', 'Ngày tạo', 'date', 'trong khoảng'),
+  ProjectTabFieldDef('updatedAt', 'Ngày cập nhật', 'date', 'trong khoảng'),
+  ProjectTabFieldDef('progress', 'Tiến độ (%)', 'number', 'trong khoảng'),
+  ProjectTabFieldDef('contractValue', 'Giá trị hợp đồng', 'number', 'trong khoảng'),
+  ProjectTabFieldDef('totalItems', 'Số công việc', 'number', 'trong khoảng'),
+  ProjectTabFieldDef('overdueItems', 'Việc quá hạn', 'number', 'trong khoảng'),
+];
+
+ProjectTabFieldDef? projectTabField(String key) => kProjectTabFields.where((f) => f.key == key).firstOrNull;
+
+const int kMaxCustomProjectTabs = _maxCustomTabs;
+const int kMaxCustomTabName = _maxTabName;
+const int kMaxTabGroups = _maxGroups;
+const int kMaxTabConditions = _maxConditions;
+
+/// Lựa chọn của trường `multi` (giá trị lưu + nhãn hiện).
+class ProjectTabOption {
+  final String value;
+  final String label;
+  const ProjectTabOption(this.value, this.label);
+}
+
+extension ProjectTabConditionJson on ProjectTabCondition {
+  /// Dạng JSON như web (chỉ khoá đúng kiểu trường).
+  Map<String, dynamic> toJson() => {
+        'field': field,
+        if (kind == 'text' && text != null) 'text': text,
+        if (kind == 'multi' && values != null) 'values': values,
+        if (kind == 'date' && from != null) 'from': from,
+        if (kind == 'date' && to != null) 'to': to,
+        if (kind == 'number' && min != null) 'min': min,
+        if (kind == 'number' && max != null) 'max': max,
+      };
+}
+
+/// Bỏ điều kiện trống và nhóm trống (web `compactGroups`).
+List<List<ProjectTabCondition>> compactConditionGroups(List<List<ProjectTabCondition>> groups) => [
+      for (final g in groups)
+        if (g.any((c) => !c.isEmpty)) [for (final c in g) if (!c.isEmpty) c],
+    ];
+
+/// Số điều kiện đang có hiệu lực (web `conditionCount`).
+int conditionCount(List<List<ProjectTabCondition>> groups) =>
+    compactConditionGroups(groups).fold(0, (sum, g) => sum + g.length);
+
+/// Lỗi của bộ điều kiện, hoặc null (web `validateConditionGroups`).
+String? validateConditionGroups(List<List<ProjectTabCondition>> groups) {
+  if (groups.length > _maxGroups) return 'Tối đa $_maxGroups nhóm điều kiện.';
+  for (final g in groups) {
+    if (g.length > _maxConditions) return 'Mỗi nhóm tối đa $_maxConditions điều kiện.';
+    for (final c in g) {
+      final f = projectTabField(c.field);
+      if (f == null) return 'Có điều kiện không hợp lệ.';
+      if (f.kind == 'date' && c.from != null && c.to != null && c.from!.compareTo(c.to!) > 0) {
+        return '${f.label}: ngày bắt đầu khoảng phải trước ngày kết thúc.';
+      }
+      if (f.kind == 'number' && c.min != null && c.max != null && c.min! > c.max!) {
+        return '${f.label}: giá trị nhỏ nhất phải không lớn hơn giá trị lớn nhất.';
+      }
+    }
+  }
+  return null;
+}
+
+String _groupsKey(List<List<ProjectTabCondition>> groups) =>
+    compactConditionGroups(groups).map((g) => g.map((c) => c.toJson().toString()).join('&')).join('|');
+
+extension ProjectTabConfigJson on ProjectTabConfig {
+  /// Dạng JSON lưu lên server (`PUT /me/settings/project-tabs`, thân `{ value }`), đúng dạng web đọc.
+  Map<String, dynamic> toJson() => {
+        'order': order,
+        'enabled': enabled,
+        'known': known,
+        'custom': [
+          for (final c in custom)
+            {
+              'id': c.id,
+              'name': c.name,
+              'role': c.role,
+              'status': c.status,
+              if (compactConditionGroups(c.groups).isNotEmpty)
+                'groups': [
+                  for (final g in compactConditionGroups(c.groups)) [for (final x in g) x.toJson()],
+                ],
+            },
+        ],
+      };
+}
+
+/// Cấu hình để lưu từ danh sách tab đã chỉnh (web `configFromTabs`).
+ProjectTabConfig configFromTabs(List<ProjectTab> tabs) => ProjectTabConfig(
+      order: [for (final t in tabs) t.id],
+      enabled: [for (final t in tabs) if (t.enabled) t.id],
+      known: [for (final p in kProjectTabPresets) p.id],
+      custom: [
+        for (final t in tabs)
+          if (!t.builtin)
+            ProjectTabCustom(
+              id: t.id,
+              name: t.label ?? '',
+              role: t.role,
+              status: t.status,
+              groups: compactConditionGroups(t.groups),
+            ),
+      ],
+    );
+
+/// Bật / tắt (ghim / bỏ ghim) một tab; tab cố định không đổi (web `toggleTab`).
+List<ProjectTab> toggleTab(List<ProjectTab> tabs, String id) =>
+    [for (final t in tabs) t.id == id && !t.locked ? t.withEnabled(!t.enabled) : t];
+
+/// Kéo thả trong danh sách (chỉ số kiểu `ReorderableListView`: `newIndex` tính trước khi bỏ phần tử cũ).
+List<ProjectTab> reorderTab(List<ProjectTab> tabs, int oldIndex, int newIndex) {
+  if (oldIndex < 0 || oldIndex >= tabs.length) return List.of(tabs);
+  final next = List.of(tabs);
+  final moved = next.removeAt(oldIndex);
+  var target = newIndex > oldIndex ? newIndex - 1 : newIndex;
+  target = target.clamp(0, next.length);
+  next.insert(target, moved);
+  return next;
+}
+
+/// Đẩy tab lên (-1) hoặc xuống (1) một bậc (web `shiftTab`).
+List<ProjectTab> shiftTab(List<ProjectTab> tabs, String id, int direction) {
+  final i = tabs.indexWhere((t) => t.id == id);
+  final j = i + direction;
+  if (i < 0 || j < 0 || j >= tabs.length) return List.of(tabs);
+  final next = List.of(tabs);
+  next[i] = tabs[j];
+  next[j] = tabs[i];
+  return next;
+}
+
+/// Dữ liệu form thêm / sửa tab tự tạo.
+class CustomTabInput {
+  final String name;
+  final String role;
+  final String status;
+  final List<List<ProjectTabCondition>> groups;
+  const CustomTabInput({required this.name, required this.role, required this.status, this.groups = const []});
+}
+
+/// Tên gợi ý khi chưa gõ tên (web `suggestTabName`).
+String suggestTabName(String role, String status) => ProjectTab(id: '', role: role, status: status).title;
+
+/// Lỗi (tiếng Việt) của tab tự tạo, hoặc null nếu hợp lệ (web `validateCustomTab`). [exceptId]: tab đang sửa.
+String? validateCustomTab(CustomTabInput input, List<ProjectTab> tabs, {String? exceptId}) {
+  final name = input.name.trim();
+  if (name.isEmpty) return 'Nhập tên tab.';
+  if (name.length > _maxTabName) return 'Tên tab tối đa $_maxTabName ký tự.';
+  if (!kProjectRoleFilters.contains(input.role) || !kProjectTabStatuses.contains(input.status)) {
+    return 'Chọn vai trò và trạng thái cho tab.';
+  }
+  final conditionProblem = validateConditionGroups(input.groups);
+  if (conditionProblem != null) return conditionProblem;
+  if (input.role == 'any' && input.status == 'any' && compactConditionGroups(input.groups).isEmpty) {
+    return 'Tab này trùng với "Tất cả": hãy chọn vai trò, trạng thái hoặc thêm điều kiện.';
+  }
+  final customCount = tabs.where((t) => !t.builtin && t.id != exceptId).length;
+  if (exceptId == null && customCount >= _maxCustomTabs) return 'Tối đa $_maxCustomTabs tab tự tạo.';
+  return null;
+}
+
+/// Id mới cho tab tự tạo, không trùng tab đang có (web `newCustomTabId`).
+String newCustomTabId(List<ProjectTab> tabs, {int? seed}) {
+  final taken = {for (final t in tabs) t.id};
+  final base = 'custom-${(seed ?? DateTime.now().millisecondsSinceEpoch).toRadixString(36)}';
+  var id = base;
+  var counter = 0;
+  while (taken.contains(id)) {
+    counter += 1;
+    id = '$base-$counter';
+  }
+  return id;
+}
+
+ProjectTab _customTab(String id, CustomTabInput input, {required bool enabled}) => ProjectTab(
+      id: id,
+      role: input.role,
+      status: input.status,
+      label: input.name.trim(),
+      builtin: false,
+      groups: compactConditionGroups(input.groups),
+      enabled: enabled,
+    );
+
+/// Thêm tab tự tạo và ghim luôn: đang bật, ngay sau tab đang bật cuối cùng (web `addCustomTab`, như 1Office).
+List<ProjectTab> addCustomTab(List<ProjectTab> tabs, CustomTabInput input, String id) {
+  final lastEnabled = tabs.lastIndexWhere((t) => t.enabled);
+  return [
+    ...tabs.take(lastEnabled + 1),
+    _customTab(id, input, enabled: true),
+    ...tabs.skip(lastEnabled + 1),
+  ];
+}
+
+/// Sửa tab tự tạo (tên, vai trò, trạng thái, điều kiện); giữ trạng thái ghim (web `updateCustomTab`).
+List<ProjectTab> updateCustomTab(List<ProjectTab> tabs, String id, CustomTabInput input) =>
+    [for (final t in tabs) t.id == id && !t.builtin ? _customTab(id, input, enabled: t.enabled) : t];
+
+/// Xoá tab tự tạo; tab có sẵn chỉ tắt được (web `removeCustomTab`).
+List<ProjectTab> removeCustomTab(List<ProjectTab> tabs, String id) => [for (final t in tabs) if (t.id != id || t.builtin) t];
+
+/// Hai danh sách có cùng nội dung, thứ tự, trạng thái ghim (web `sameTabs`).
+bool sameTabs(List<ProjectTab> a, List<ProjectTab> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    final x = a[i];
+    final y = b[i];
+    if (x.id != y.id ||
+        x.enabled != y.enabled ||
+        x.role != y.role ||
+        x.status != y.status ||
+        x.label != y.label ||
+        _groupsKey(x.groups) != _groupsKey(y.groups)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// Tab có thể chứa dự án đã lưu trữ (mọi trạng thái trừ "Đang làm"): cần danh sách lưu trữ mới lọc / đếm đủ.
+bool projectTabNeedsArchived(ProjectTab tab) => tab.status != 'open';
+
+/// Tab chỉ theo trạng thái (mọi vai trò, không điều kiện): đếm được bằng tổng của máy chủ, khỏi tải cả danh sách lưu trữ.
+bool projectTabCountableByServer(ProjectTab tab) =>
+    tab.role == 'any' && compactConditionGroups(tab.groups).isEmpty && tab.status != 'open';
+
+/// Số dự án của từng tab khi CHƯA tải dự án lưu trữ (chỉ có danh sách đang làm `openProjects`):
+/// - tab "Đang làm" (trạng thái `open`): đếm trên danh sách đang làm (đủ);
+/// - tab chỉ theo trạng thái: số đang làm khớp + tổng lưu trữ của máy chủ (`archivedTotals`: khoá `''` là mọi trạng thái,
+///   còn lại theo trạng thái); thiếu tổng thì chưa có số;
+/// - tab khác (vai trò / điều kiện có thể gồm dự án lưu trữ): chưa có số tới khi tải danh sách lưu trữ.
+Map<String, int> countProjectTabsWithoutArchived(
+  List<ProjectTab> tabs,
+  List<ProjectItem> openProjects,
+  ProjectTabViewer viewer,
+  Map<String, int> archivedTotals,
+) {
+  final openTabs = tabs.where((t) => !projectTabNeedsArchived(t)).toList();
+  final out = countProjectTabs(openTabs, openProjects, viewer);
+  for (final t in tabs) {
+    if (!projectTabCountableByServer(t)) continue;
+    final key = t.status == 'any' || t.status == 'archived' ? '' : t.status;
+    final archived = archivedTotals[key];
+    if (archived == null) continue;
+    final open = t.status == 'archived'
+        ? 0
+        : t.status == 'any'
+            ? openProjects.length
+            : openProjects.where((p) => p.status == t.status).length;
+    out[t.id] = open + archived;
+  }
+  return out;
 }

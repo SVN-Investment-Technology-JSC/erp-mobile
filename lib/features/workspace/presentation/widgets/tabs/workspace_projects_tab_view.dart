@@ -7,6 +7,7 @@ import '../../../domain/project_involvement.dart';
 import '../../../domain/project_tabs.dart';
 import '../../../domain/workspace_search.dart';
 import '../../controllers/workspace_controller.dart';
+import '../sheets/project_tabs_sheet.dart';
 import '../../../../../core/theme/text_scale.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -31,6 +32,7 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
   bool _initializedExpansion = false;
   /// Tab đang xem ở lần dựng trước: đổi tab thì mở lại mọi nhóm của tab mới.
   String? _lastTabId;
+  final GlobalKey _activeTabKey = GlobalKey();
   late final TextEditingController _searchCtrl;
 
   @override
@@ -65,10 +67,16 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
       _lastTabId = activeTab.id;
       _expandedGroups.clear();
       _initializedExpansion = false;
+      // Tab vừa chọn (kể cả tab vừa thêm từ Tuỳ chỉnh tab) nằm trong khung nhìn của thanh tab.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _activeTabKey.currentContext;
+        if (ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      });
     }
     final viewer = controller.projectTabViewer.memoized();
     final barTabs = controller.visibleProjectTabs;
-    final tabCounts = controller.isLoading ? const <String, int>{} : countProjectTabs(barTabs, allProjects, viewer);
+    // Chưa tải dự án lưu trữ thì tab chỉ theo trạng thái lấy tổng của máy chủ, tab khác cần lưu trữ chưa có số.
+    final tabCounts = controller.projectTabCounts(barTabs);
     final inTab = allProjects.where((p) => matchesProjectTab(p, activeTab, viewer)).toList();
 
     // Lọc dự án. Ô tìm theo luật chung (khớp đầu từ, gõ có dấu thì so dấu, mã khớp mọi đoạn); điểm liên quan để xếp kết quả.
@@ -158,15 +166,16 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
           child: Column(
             children: [
-              // 1. Top Sub-Tabs: [Dự án] • [Khách hàng] (Matching Web)
-              Row(
+              // 1. Top Sub-Tabs: [Dự án] • [Khách hàng] (Matching Web). Chữ to / màn hẹp: xuống dòng thay vì tràn.
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   _buildSubTab(
                     label: 'Dự án',
                     isSelected: true,
                     onTap: () {},
                   ),
-                  const SizedBox(width: 8),
                   _buildSubTab(
                     label: 'Khách hàng',
                     isSelected: false,
@@ -177,11 +186,39 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
               const SizedBox(height: 10),
 
               // 2. Thanh tab Dự án (tab đang bật theo cấu hình của người dùng, như web) và số liệu của tab đang xem.
-              _buildProjectTabStrip(
-                tabs: barTabs,
-                activeId: activeTab.id,
-                counts: tabCounts,
-                onSelect: controller.setProjectTab,
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildProjectTabStrip(
+                      tabs: barTabs,
+                      activeId: activeTab.id,
+                      counts: tabCounts,
+                      onSelect: controller.setProjectTab,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  // Tuỳ chỉnh tab: thêm (ghim ngay), ghim / bỏ ghim, đổi tên, xoá, sắp thứ tự; lưu cùng khoá với web.
+                  SizedBox.square(
+                    dimension: scaledExtent(context, 34),
+                    child: IconButton.outlined(
+                      key: const Key('project-tabs-customize'),
+                      tooltip: 'Tuỳ chỉnh tab',
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        side: const BorderSide(color: WebPalette.neutral200),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      icon: const Icon(LucideIcons.slidersHorizontal, size: 16, color: WebPalette.neutral700),
+                      onPressed: () => showProjectTabsSheet(
+                        context,
+                        tabs: controller.projectTabs,
+                        counts: controller.projectTabCounts(controller.projectTabs),
+                        onSave: controller.saveProjectTabs,
+                        loadOptions: controller.loadTabConditionOptions,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               Align(
@@ -458,11 +495,14 @@ class _WorkspaceProjectsTabViewState extends State<WorkspaceProjectsTabView> {
               Semantics(
                 selected: tab.id == activeId,
                 button: true,
-                child: _buildSegmentButton(
-                  key: ValueKey('project-tab-${tab.id}'),
-                  label: counts[tab.id] == null ? tab.title : '${tab.title} ${counts[tab.id]}',
-                  isActive: tab.id == activeId,
-                  onTap: () => onSelect(tab.id),
+                child: KeyedSubtree(
+                  key: tab.id == activeId ? _activeTabKey : null,
+                  child: _buildSegmentButton(
+                    key: ValueKey('project-tab-${tab.id}'),
+                    label: counts[tab.id] == null ? tab.title : '${tab.title} ${counts[tab.id]}',
+                    isActive: tab.id == activeId,
+                    onTap: () => onSelect(tab.id),
+                  ),
                 ),
               ),
           ],

@@ -68,7 +68,12 @@ List<OrgNode>? parseOrgNodes(dynamic data) {
     final id = raw['id']?.toString() ?? '';
     if (id.isEmpty) continue;
     final parent = raw['parentId']?.toString();
-    nodes.add(OrgNode(id: id, parentId: parent == null || parent.isEmpty ? null : parent, isUnit: raw['kind'] == 'unit'));
+    nodes.add(OrgNode(
+      id: id,
+      parentId: parent == null || parent.isEmpty ? null : parent,
+      isUnit: raw['kind'] == 'unit',
+      name: raw['name']?.toString(),
+    ));
   }
   return nodes;
 }

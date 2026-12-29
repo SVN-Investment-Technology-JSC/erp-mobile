@@ -9,6 +9,14 @@ class WorkspaceUserSettingsApi extends WorkspaceApiBase {
         '${WorkspaceApiBase.root}/me/settings/$kProjectTabsSettingKey',
         parse: parseProjectTabSetting,
       );
+
+  /// Lưu cấu hình tab (thân `{ value }`, như web `saveProjectTabSetting`); máy chủ kiểm dạng và cỡ rồi trả bản đã chuẩn hoá.
+  Future<WorkspaceApiResult<ProjectTabConfig?>> saveProjectTabs(ProjectTabConfig config) => send(
+        'PUT',
+        '${WorkspaceApiBase.root}/me/settings/$kProjectTabsSettingKey',
+        body: {'value': config.toJson()},
+        parse: parseProjectTabSetting,
+      );
 }
 
 /// Đọc phản hồi `{ key, value, updatedAt }` (có thể bọc trong `data`); `value` sai dạng hay rỗng thì `null`.
