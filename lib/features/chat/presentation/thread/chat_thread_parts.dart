@@ -1022,9 +1022,14 @@ class _ActionMenuItem extends StatelessWidget {
             else
               BrandSlotIcon.lucide(slot, icon, size: 20, color: itemColor),
             const SizedBox(width: 14),
-            Text(
-              title,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: itemColor),
+            // Màn hẹp / chữ to: nhãn dài ("Trả lời ảnh này", "Đánh dấu chưa đọc") xuống dòng thay vì tràn.
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: itemColor),
+              ),
             ),
           ],
         ),

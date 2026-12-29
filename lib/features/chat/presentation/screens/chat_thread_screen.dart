@@ -1270,13 +1270,20 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   }
 
   void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!_scrollController.hasClients) return;
+      await _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      // Danh sách dựng dần (chiều cao các tin chưa dựng chỉ là ước lượng): đích lúc bắt đầu có thể hụt cuối thật một đoạn (bấm "Tin mới" từ xa
+      // thì dừng cách cuối vài tin). Bám nốt tới cuối thật.
+      for (var i = 0; i < 4 && mounted && _scrollController.hasClients && !_dragging; i++) {
+        final p = _scrollController.position;
+        if (p.maxScrollExtent - p.pixels <= 0.5) break;
+        _scrollController.jumpTo(p.maxScrollExtent);
+        await WidgetsBinding.instance.endOfFrame;
       }
     });
   }
