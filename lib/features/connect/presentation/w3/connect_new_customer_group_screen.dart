@@ -190,7 +190,8 @@ class _ConnectNewCustomerGroupScreenState extends State<ConnectNewCustomerGroupS
             ),
           if (o.people.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Chưa có nhân viên nào trao đổi với bạn.', style: l.mutedStyle)),
           for (final p in _shownPeople(o)) _member(ConnectNamedRef(id: p.id, displayName: p.displayName), _staff, 'newGroupStaff_', sub: p.sub),
-          if (o.canAskOwner)
+          // "Thêm người" luôn có (như web): có người phụ trách thì người đó nhận, không có thì Hộp thư chung của doanh nghiệp nhận.
+          if (o.canAskOwner || o.allowed)
             W3Button(
               key: const Key('newGroupAskOwner'),
               side: _side,

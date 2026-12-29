@@ -5,6 +5,7 @@ import 'package:socket_io_client/socket_io_client.dart' as sio;
 
 import '../../../../core/config/app_environment.dart';
 import '../../domain/connect_models.dart';
+import '../../domain/connect_staff_signal.dart';
 import 'connect_http.dart';
 
 /// Đổi tín hiệu realtime của backend (`connect.customer.changed`, `connect.typing`; chỉ mang id) thành [ConnectEvent]. Dữ liệu thật luôn lấy lại qua API.
@@ -40,15 +41,22 @@ ConnectEvent? connectEventFromSignal(String event, Object? payload, {String? ten
   return ConnectEvent(kind, conversationId: conv, messageId: str(j['messageId']), participantId: str(j['actorId']), tenantCode: tenantCode);
 }
 
-/// Tín hiệu tới NHÂN VIÊN (`connect.staff.changed`, qua socket ERP chung). Máy chủ gửi cho mọi nhân viên của công ty và cố ý KHÔNG kèm mã hội thoại
-/// (khách ngoài phạm vi không được lộ dù chỉ là mã): sự kiện ra có `conversationId` rỗng, nghĩa là "có thay đổi, hãy tải lại qua API".
+/// Tín hiệu tới NHÂN VIÊN (`connect.staff.changed`, qua socket ERP chung). Nhân viên thấy được hội thoại nhận qua phòng riêng, kèm mã hội thoại và (tin
+/// mới) dòng xem trước; bản dự phòng tới cả công ty có `conversationId` rỗng, nghĩa là "có thay đổi, hãy tải lại qua API".
 ConnectEvent connectStaffEventFromSignal(Map<String, dynamic> data) {
   final kind = switch (data['change']?.toString()) {
     'read' => ConnectEventKind.read,
     'members' || 'conversation' || 'assignment' => ConnectEventKind.conversation,
     _ => ConnectEventKind.message,
   };
-  return ConnectEvent(kind, conversationId: str(data['conversationId']) ?? '', messageId: str(data['messageId']));
+  return ConnectEvent(
+    kind,
+    conversationId: str(data['conversationId']) ?? '',
+    messageId: str(data['messageId']),
+    participantId: str(data['actorId']),
+    actorType: str(data['actorType']),
+    staffSignal: ConnectStaffSignal.fromJson(data),
+  );
 }
 
 /// Tên sự kiện realtime tới nhân viên (web `CONNECT_STAFF_SIGNAL_EVENT`).

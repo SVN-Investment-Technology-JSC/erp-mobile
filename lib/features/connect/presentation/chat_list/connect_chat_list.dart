@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show ValueListenable, setEquals;
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
+import '../../../../core/realtime/realtime_service.dart';
+import '../../../notifications/domain/chat_push_logic.dart' show ChatActiveConversation;
+import '../../domain/connect_staff_signal.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_presence.dart';
@@ -38,11 +41,26 @@ class ConnectChatListController extends ChangeNotifier {
     ConnectPartnerRepository? partner,
     this.pollInterval = const Duration(seconds: 60),
     this.syncInboxUnread = false,
+    this.connectedPollInterval = const Duration(minutes: 5),
+    ValueListenable<bool>? connection,
+    bool Function(String conversationId)? viewing,
     math.Random? random,
   }) : _inboxOverride = inbox,
        _chatOverride = chat,
        _partnerOverride = partner,
+       _connectionOverride = connection,
+       _viewing = viewing ?? ((id) => ChatActiveConversation.current?.toLowerCase() == id.toLowerCase()),
        _random = random ?? math.Random();
+
+  /// Socket đang sống: tín hiệu realtime đã đủ, hỏi lại dự phòng thưa hơn (web 5 phút); socket rớt: [pollInterval].
+  final Duration connectedPollInterval;
+  final ValueListenable<bool>? _connectionOverride;
+  final bool Function(String conversationId) _viewing;
+
+  ValueListenable<bool> get _connection => _connectionOverride ?? RealtimeService.instance.connection;
+
+  /// Gom các tín hiệu cần tải lại trong khoảng này thành một lần gọi API (web `RELOAD_BATCH_MS`).
+  static const Duration reloadBatch = Duration(milliseconds: 1200);
 
   final ConnectInboxRepository? _inboxOverride;
   final ConnectChatRepository? _chatOverride;
@@ -178,12 +196,47 @@ class ConnectChatListController extends ChangeNotifier {
     notifyListeners();
     // "Đang nhập" không đổi danh sách: bỏ qua (không tải lại theo từng nhịp gõ).
     // Tín hiệu của khách công ty mình tới rất dày: chỉ tải lại phần đó (không kéo theo các doanh nghiệp khác).
-    if (ok) _sub = _chat.events().where((e) => e.kind != ConnectEventKind.typing).listen((_) => _scheduleReload(staffOnly: true), onError: (_) {});
+    // Tín hiệu kèm mã + dòng xem trước: sửa dòng tại chỗ; chỉ tải lại khi dòng chưa có / đổi thành viên, phụ trách / bản không mã.
+    if (ok) _sub = _chat.events().where((e) => e.kind != ConnectEventKind.typing).listen(_onStaffEvent, onError: (_) {});
     // `connect.customer.changed` (socket nhân viên đã vào phòng khách của mình ở doanh nghiệp khác): chỉ tải lại phần đó.
     if (partnerOk) _partnerSub = partner.changes().listen((_) => _schedulePartnerReload(), onError: (_) {});
-    ConnectInboxAccess.refreshPulse.addListener(_scheduleReload);
-    _poll = PollingController(name: 'connect_chat_list', interval: pollInterval, onTick: reload)..start();
+    ConnectInboxAccess.refreshPulse.addListener(_onRefreshPulse);
+    _wasConnected = _connection.value;
+    _connection.addListener(_onConnection);
+    _poll = PollingController(
+      name: 'connect_chat_list',
+      interval: pollInterval,
+      intervalResolver: () => _connection.value ? connectedPollInterval : pollInterval,
+      rescheduleOn: _connection,
+      onTick: reload,
+    )..start();
     await reload();
+  }
+
+  bool _wasConnected = false;
+
+  /// Socket nối lại sau khi rớt: tải bù một lần (có thể đã lỡ tín hiệu).
+  void _onConnection() {
+    final now = _connection.value;
+    if (now && !_wasConnected && !_disposed) unawaited(reload());
+    _wasConnected = now;
+  }
+
+  void _onStaffEvent(ConnectEvent e) {
+    if (_disposed) return;
+    final signal = e.staffSignal;
+    final me = _auth?.userId ?? '';
+    final items = applyConnectStaffSignal(_items, signal, me: me, viewing: _viewing);
+    final scoped = _scope == ConnectInboxScope.mine ? null : applyConnectStaffSignal(_scoped, signal, me: me, viewing: _viewing);
+    if (items.changed || scoped?.changed == true) {
+      _items = items.items;
+      if (scoped != null) _scoped = scoped.items;
+      _syncUnread();
+      notifyListeners();
+    }
+    // Dòng có tin mới chưa có ở bộ lọc "Đã xong": không kéo cuộc vào (cuộc mới vì có tin không thuộc "Đã xong").
+    final scopedReload = scoped?.reload == true && (signal?.change != 'message' || _scope != ConnectInboxScope.done);
+    if (items.reload || scopedReload) _scheduleReload(staffOnly: true);
   }
 
   /// Tín hiệu phía khách tới mọi máy của mình: lệch nhịp ngẫu nhiên (400–1300 ms) rồi gom thành một lần tải danh sách doanh nghiệp khác.
@@ -278,18 +331,29 @@ class ConnectChatListController extends ChangeNotifier {
 
   void _syncUnread() => unread.value = connectChatListUnread(_items) + connectPartnerListUnread(_partners);
 
-  /// Gom nhiều tín hiệu sát nhau (realtime, nhịp làm mới) thành một lần tải.
+  /// Gom mọi tín hiệu trong một nhịp ([reloadBatch] + lệch ngẫu nhiên tới 400 ms) thành MỘT lần tải; tín hiệu tới thêm trong nhịp không dời lịch.
   /// [staffOnly]: tín hiệu `connect.staff.changed` chỉ tải lại khách của công ty mình; nhịp làm mới chung tải cả hai phần.
-  void _scheduleReload({bool staffOnly = false}) {
+  ///
+  /// [soon]: yêu cầu làm mới của chính máy này (vừa đọc / vừa thao tác, [ConnectInboxAccess.refreshPulse]): tải sau 400 ms, kéo sớm lịch đang chờ.
+  void _scheduleReload({bool staffOnly = false, bool soon = false}) {
     if (_disposed) return;
+    _pendingBoth = !staffOnly || _pendingBoth;
+    final delay = soon ? const Duration(milliseconds: 400) : reloadBatch + Duration(milliseconds: _random.nextInt(400));
+    final due = DateTime.now().add(delay);
+    if (_debounce?.isActive == true && !due.isBefore(_debounceDue ?? due)) return;
     _debounce?.cancel();
-    final both = !staffOnly || _pendingBoth;
-    _pendingBoth = both;
-    _debounce = Timer(const Duration(milliseconds: 400), () {
+    _debounceDue = due;
+    _debounce = Timer(delay, () {
+      _debounceDue = null;
+      final both = _pendingBoth;
       _pendingBoth = false;
       unawaited(reload(staffOnly: !both));
     });
   }
+
+  DateTime? _debounceDue;
+
+  void _onRefreshPulse() => _scheduleReload(soon: true);
 
   bool _pendingBoth = false;
 
@@ -335,10 +399,11 @@ class ConnectChatListController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _connection.removeListener(_onConnection);
     _stopPresence();
     _sub?.cancel();
     _partnerSub?.cancel();
-    ConnectInboxAccess.refreshPulse.removeListener(_scheduleReload);
+    ConnectInboxAccess.refreshPulse.removeListener(_onRefreshPulse);
     _poll?.dispose();
     _debounce?.cancel();
     _partnerDebounce?.cancel();

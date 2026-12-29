@@ -123,8 +123,11 @@ void main() {
     await tester.tap(find.text('Anh Tuấn – Kế toán'));
     await tester.tap(find.text('Phạm Tuấn'));
     await tester.pump();
-    // "Lưu trữ khi đóng đơn" khoá khi chưa gắn đơn.
+    // "Lưu trữ khi đóng đơn" khoá khi chưa gắn đơn (nút "Thêm người" luôn có nên dòng này nằm thấp hơn: cuộn tới).
+    await scrollTo(tester, find.byKey(const Key('newGroupArchive')));
     expect(find.textContaining('(cần gắn đơn)', findRichText: true), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('pickOrder')), -200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pickOrder')));
     await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('newGroupArchive')));

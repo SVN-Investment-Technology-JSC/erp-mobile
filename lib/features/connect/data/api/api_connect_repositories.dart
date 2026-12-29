@@ -1045,6 +1045,10 @@ class ApiConnectInboxRepository implements ConnectInboxRepository {
       parseStaffConversation(await api.call('GET', 'chat/conversations/${Uri.encodeComponent(conversationId)}'), selfId: selfIdProvider());
 
   @override
+  Future<ConnectInboxItem> takeAddRequest(String conversationId) async =>
+      parseStaffConversation(await api.call('POST', 'chat/conversations/${Uri.encodeComponent(conversationId)}/add-request/take', data: const <String, dynamic>{}), selfId: selfIdProvider());
+
+  @override
   Future<int> unreadTotal() async {
     final j = asMap(await api.call('GET', 'unread'));
     return j['unread'] is num ? (j['unread'] as num).toInt() : 0;

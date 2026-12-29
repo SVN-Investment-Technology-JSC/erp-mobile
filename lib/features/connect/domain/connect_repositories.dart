@@ -232,6 +232,9 @@ abstract class ConnectChatRepository {
 }
 
 /// Customer Inbox cho NHÂN VIÊN (cần quyền `connect.inbox.view`; thao tác cần `connect.inbox.manage`).
+/// Mã lỗi 403 khi người giữ Hộp thư chung mở nhóm khách đang nhờ "Thêm người" (`CONNECT_GROUP_ADD_REQUEST_CODE`): hiện nút "Nhận".
+const String kConnectGroupAddRequestCode = 'group_add_request';
+
 abstract class ConnectInboxRepository {
   /// Máy chủ đã bật kênh khách cho tenant này chưa (ẩn tab nếu chưa).
   Future<bool> isFeatureEnabled();
@@ -242,8 +245,12 @@ abstract class ConnectInboxRepository {
   /// Hội thoại khách hiện trong danh sách chat nội bộ (`GET chat-list`): khách mình mời/phụ trách, hội thoại mình là thành viên.
   Future<List<ConnectInboxItem>> chatList();
 
-  /// Một hội thoại theo mã (`GET chat/conversations/:id`), đã kiểm phạm vi ở máy chủ.
+  /// Một hội thoại theo mã (`GET chat/conversations/:id`), đã kiểm phạm vi ở máy chủ. Nhóm khách đang nhờ "Thêm người" mà mình (Hộp thư
+  /// chung) chưa vào: [ConnectApiException] 403 mã [kConnectGroupAddRequestCode].
   Future<ConnectInboxItem> conversation(String conversationId);
+
+  /// "Nhận" yêu cầu "Thêm người" của khách (`POST chat/conversations/:id/add-request/take`): vào nhóm. Người khác đã nhận: lỗi 404/409.
+  Future<ConnectInboxItem> takeAddRequest(String conversationId);
 
   Future<List<ConnectInboxItem>> listConversations({ConnectInboxFilter filter = const ConnectInboxFilter()});
 

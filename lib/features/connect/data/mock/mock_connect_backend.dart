@@ -150,6 +150,9 @@ class MockConnectBackend {
   /// Nhật ký lời gọi (test kiểm tra "khách không gọi API nhân viên", v.v.).
   final List<String> calls = [];
 
+  /// Nhóm khách đang nhờ "Thêm người" mà nhân viên đang thử chưa vào (Hộp thư chung): mở nhóm thì 403 `group_add_request`.
+  final Set<String> addPeopleRequests = {};
+
   Future<T> run<T>(String name, T Function() body) async {
     calls.add(name);
     if (latency > Duration.zero) await Future<void>.delayed(latency);
@@ -1444,8 +1447,19 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
 
   @override
   Future<ConnectInboxItem> conversation(String conversationId) => backend.run('inbox.conversation', () {
+    if (backend.addPeopleRequests.contains(conversationId)) {
+      throw const ConnectApiException(status: 403, code: kConnectGroupAddRequestCode, message: 'Khách nhờ thêm người vào nhóm này.');
+    }
     final i = _t.inbox[conversationId];
     if (i == null) throw StateError('not found');
+    return i;
+  });
+
+  @override
+  Future<ConnectInboxItem> takeAddRequest(String conversationId) => backend.run('inbox.takeAddRequest', () {
+    if (!backend.addPeopleRequests.remove(conversationId)) throw const ConnectApiException(status: 404, message: 'Yêu cầu đã có người nhận.');
+    final i = _t.inbox[conversationId];
+    if (i == null) throw const ConnectApiException(status: 404, message: 'Không tìm thấy hội thoại.');
     return i;
   });
 

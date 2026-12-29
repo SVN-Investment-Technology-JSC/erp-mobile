@@ -456,6 +456,7 @@ class CustomerGroupOptions {
     this.owner,
     this.directory = const [],
     this.canAskOwner = false,
+    this.askVia = 'owner',
   });
   final bool allowed;
   final String? reason;
@@ -472,8 +473,11 @@ class CustomerGroupOptions {
   /// Danh bạ công ty cho khách thấy (máy chủ đã bỏ người trùng [staff] / [owner]).
   final List<ConnectDirectoryPerson> directory;
 
-  /// Có nút "Nhờ (DN) thêm người" (`askOwner`).
+  /// Có nút "Thêm người" (`askOwner`). Máy chủ mới: luôn có khi được tạo nhóm.
   final bool canAskOwner;
+
+  /// Ai nhận yêu cầu "Thêm người": `owner` người phụ trách, `inbox` Hộp thư chung (chưa có / công ty ẩn người phụ trách). Máy chủ cũ: `owner`.
+  final String askVia;
 
   /// Người phía doanh nghiệp chọn được, không trùng: đang trao đổi, người phụ trách ("Người phụ trách"), danh bạ ("chức danh · phòng ban").
   List<CustomerGroupPerson> get people {
@@ -510,6 +514,7 @@ class CustomerGroupOptions {
       owner: ConnectDirectoryPerson.tryParse(j['owner']),
       directory: [for (final p in _l(j['directory'])) ?ConnectDirectoryPerson.tryParse(p)],
       canAskOwner: _b(j['canAskOwner']),
+      askVia: _s(j['askVia']) == 'inbox' ? 'inbox' : 'owner',
     );
   }
 }

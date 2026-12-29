@@ -10,6 +10,7 @@
 library;
 
 import '../../chat/data/models/chat_location.dart' show ChatLocation;
+import 'connect_staff_signal.dart';
 
 // ---------------------------------------------------------------- Đăng nhập khách
 
@@ -871,7 +872,7 @@ class ConnectGroupInfo {
 enum ConnectEventKind { message, read, typing, conversation }
 
 class ConnectEvent {
-  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode, this.actorType, this.actorName});
+  const ConnectEvent(this.kind, {required this.conversationId, this.messageId, this.participantId, this.typing = false, this.tenantCode, this.actorType, this.actorName, this.staffSignal});
   final ConnectEventKind kind;
   final String conversationId;
   final String? messageId;
@@ -888,6 +889,9 @@ class ConnectEvent {
 
   /// Doanh nghiệp phát sinh sự kiện (lọc theo doanh nghiệp đang mở, không lẫn).
   final String? tenantCode;
+
+  /// Tín hiệu gốc `connect.staff.changed` (nhân viên): đủ để sửa dòng danh sách tại chỗ ([applyConnectStaffSignal]).
+  final ConnectStaffSignal? staffSignal;
 }
 
 class ConnectNotification {

@@ -17,6 +17,7 @@ import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
+import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../domain/connect_repositories.dart';
 import '../../domain/connect_message_actions.dart';
 import '../chat/connect_chat_thread_backend.dart';
@@ -245,6 +246,16 @@ Future<void> openConnectStaffThreadById(
   ConnectInboxItem item;
   try {
     item = await repo.conversation(conversationId);
+  } on ConnectApiException catch (e) {
+    // Nhóm khách nhờ "Thêm người" (chưa có người phụ trách) mà mình giữ Hộp thư chung: "Nhận" để vào nhóm; người đầu tiên nhận mới vào.
+    if (e.code != kConnectGroupAddRequestCode || !context.mounted) {
+      messenger?.showSnackBar(SnackBar(content: Text('connect.chat.load_failed'.tr()), behavior: SnackBarBehavior.floating));
+      return;
+    }
+    final taken = await showConnectAddRequestDialog(context, message: e.message, take: () => repo.takeAddRequest(conversationId));
+    if (taken == null || !context.mounted) return;
+    item = taken;
+    onChanged?.call();
   } catch (_) {
     messenger?.showSnackBar(SnackBar(content: Text('connect.chat.load_failed'.tr()), behavior: SnackBarBehavior.floating));
     return;
@@ -274,4 +285,69 @@ Future<void> openConnectStaffQuickReplies(BuildContext context, {ConnectChatRepo
   final chatRepo = chat ?? (ConnectServices.instance..ensureReady()).staffChat;
   if (chatRepo is! ConnectMessageActions) return;
   await openConnectQuickRepliesManager(context, chatRepo as ConnectMessageActions);
+}
+
+/// Hộp "Khách nhờ thêm người vào nhóm này." với nút "Nhận" (web `ConnectChatListThread`): nhận thì trả hội thoại (đã vào nhóm); người khác nhận
+/// trước thì báo câu của máy chủ ngay trong hộp. Đóng = null.
+Future<ConnectInboxItem?> showConnectAddRequestDialog(BuildContext context, {String? message, required Future<ConnectInboxItem> Function() take}) =>
+    showDialog<ConnectInboxItem>(context: context, builder: (_) => _AddRequestDialog(message: message, take: take));
+
+class _AddRequestDialog extends StatefulWidget {
+  const _AddRequestDialog({this.message, required this.take});
+  final String? message;
+  final Future<ConnectInboxItem> Function() take;
+
+  @override
+  State<_AddRequestDialog> createState() => _AddRequestDialogState();
+}
+
+class _AddRequestDialogState extends State<_AddRequestDialog> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _take() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final item = await widget.take();
+      if (mounted) Navigator.of(context).pop(item);
+    } on ConnectApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = (e.message ?? '').trim().isNotEmpty ? e.message : 'Không nhận được yêu cầu.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Không nhận được yêu cầu.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = (widget.message ?? '').trim().isNotEmpty ? widget.message!.trim() : 'Khách nhờ thêm người vào nhóm này.';
+    return AlertDialog(
+      key: const Key('connectAddRequestDialog'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, key: const Key('connectAddRequestError'), style: const TextStyle(color: Colors.red)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: const Text('Để sau')),
+        FilledButton(key: const Key('connectAddRequestTake'), onPressed: _busy || _error != null ? null : _take, child: Text(_busy ? 'Đang nhận…' : 'Nhận')),
+      ],
+    );
+  }
 }
