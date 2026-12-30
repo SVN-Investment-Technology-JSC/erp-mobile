@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../../../core/realtime/realtime_service.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -119,6 +120,9 @@ class ChatThreadScreen extends StatefulWidget {
   @override
   State<ChatThreadScreen> createState() => _ChatThreadScreenState();
 }
+
+/// Cách cuối dải tin chừng này trở xuống coi là "đang ở cuối": tin mới tới thì tự cuộn xuống (xa hơn là đang đọc tin cũ: hiện nút "Tin mới").
+const double _kNearBottomPx = 160;
 
 class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBindingObserver {
   late final ChatThreadBackend _backend;
@@ -249,6 +253,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       }, onError: (_) {});
     }
     WidgetsBinding.instance.addObserver(this);
+    _focusNode.addListener(_onComposerFocus);
     unawaited(_restoreDraft());
     _subscribeRealtime();
     _backend.uiChanges?.addListener(_onBackendUi);
@@ -465,6 +470,47 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _applyPendingReply();
   }
 
+  /// Bàn phím bật/tắt, đổi bàn phím (emoji), xoay máy: khung tin thấp/cao lại. Quyết định "đang ở cuối" theo vị trí NGAY TRƯỚC khi khung đổi
+  /// (lúc này danh sách chưa dựng lại theo cỡ mới) rồi bám cuối suốt lúc bàn phím trượt lên, để tin mới nhất không bị bàn phím che.
+  @override
+  void didChangeMetrics() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final p = _scrollController.position;
+    if (p.maxScrollExtent - p.pixels > _kNearBottomPx && !_stickWindowOpen) return;
+    _openStickWindow();
+    _stickToEndAfterFrame();
+  }
+
+  /// Bấm vào ô soạn khi đang ở cuối: bàn phím sắp trượt lên, giữ cuối trong lúc đó (kể cả máy báo đổi cỡ khung trễ).
+  void _onComposerFocus() {
+    if (!_focusNode.hasFocus || !mounted || !_scrollController.hasClients) return;
+    final p = _scrollController.position;
+    if (p.maxScrollExtent - p.pixels > _kNearBottomPx && !_atBottom) return;
+    _openStickWindow();
+    _stickToEndAfterFrame();
+  }
+
+  /// Cửa sổ thời gian (bàn phím đang trượt) được bám cuối dù cờ [_atBottom] vừa bị lật vì khung thấp lại.
+  DateTime _stickUntil = DateTime.fromMillisecondsSinceEpoch(0);
+  bool get _stickWindowOpen => DateTime.now().isBefore(_stickUntil);
+  void _openStickWindow() {
+    _stickUntil = DateTime.now().add(const Duration(milliseconds: 900));
+    if (!_atBottom || _unseenBelow) {
+      setState(() {
+        _atBottom = true;
+        _unseenBelow = false;
+      });
+    }
+  }
+
+  void _stickToEndAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _dragging || !_scrollController.hasClients) return;
+      final pos = _scrollController.position;
+      if ((pos.maxScrollExtent - pos.pixels).abs() > 0.5) _scrollController.jumpTo(pos.maxScrollExtent);
+    });
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
@@ -651,7 +697,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    final nearBottom = _scrollController.position.maxScrollExtent - _scrollController.position.pixels < 120;
+    final nearBottom = _stickWindowOpen || _scrollController.position.maxScrollExtent - _scrollController.position.pixels < _kNearBottomPx;
     if (nearBottom != _atBottom || (nearBottom && _unseenBelow)) {
       setState(() {
         _atBottom = nearBottom;
@@ -1287,7 +1333,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final prev = _lastMaxExtent;
     _lastMaxExtent = max;
     // Quyết định theo vị trí NGAY trước khi khung đổi (sau đó `_onScroll` có thể thấy "không còn ở cuối" chỉ vì khung vừa thấp lại).
-    if (prev == null || max <= prev + 0.5 || !_atBottom || _isLoadingMore || _dragging || _stickQueued) return false;
+    if (prev == null || max <= prev + 0.5 || !(_atBottom || _stickWindowOpen) || _isLoadingMore || _dragging || _stickQueued) return false;
     _stickQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _stickQueued = false;
@@ -1305,6 +1351,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     if (n.depth != 0) return false;
     if (n is ScrollStartNotification && n.dragDetails != null) _dragging = true;
     if (n is ScrollEndNotification) _dragging = false;
+    // Danh sách dựng lại giữa lúc kéo có thể không gửi ScrollEnd: hướng cuộn về "idle" cũng là đã thả tay (không kẹt cờ, không mất bám cuối).
+    if (n is UserScrollNotification && n.direction == ScrollDirection.idle) _dragging = false;
     return false;
   }
 
@@ -1991,6 +2039,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     _textController.removeListener(_onComposerTextChanged);
     _textController.dispose();
     _scrollController.dispose();
+    _focusNode.removeListener(_onComposerFocus);
     _focusNode.dispose();
     _backend.dispose();
     super.dispose();
