@@ -1,28 +1,10 @@
 // Xếp hạng kết quả tìm theo tên trong chat (cùng luật với web): ưu tiên TÊN GỌI, tức từ cuối của họ tên tiếng Việt.
 // Gõ "tuyển" thì "Nguyễn Văn Tuyển" lên trước "Tuyển Dụng ..." hay người có "Tuyển" ở họ/đệm.
 
-const Map<String, String> _foldGroups = {
-  'a': 'àáạảãâầấậẩẫăằắặẳẵ',
-  'e': 'èéẹẻẽêềếệểễ',
-  'i': 'ìíịỉĩ',
-  'o': 'òóọỏõôồốộổỗơờớợởỡ',
-  'u': 'ùúụủũưừứựửữ',
-  'y': 'ỳýỵỷỹ',
-  'd': 'đ',
-};
-final Map<String, String> _foldMap = {
-  for (final e in _foldGroups.entries)
-    for (final ch in e.value.split('')) ch: e.key,
-};
+import '../../../../shared/utils/search_match.dart' show foldSearchText;
 
-/// Chữ thường, bỏ dấu tiếng Việt.
-String foldVietnamese(String s) {
-  final buf = StringBuffer();
-  for (final ch in s.toLowerCase().split('')) {
-    buf.write(_foldMap[ch] ?? ch);
-  }
-  return buf.toString();
-}
+/// Chữ thường, bỏ dấu tiếng Việt (đ → d, cả dấu gõ dạng tổ hợp): dùng hàm chung [foldSearchText].
+String foldVietnamese(String s) => foldSearchText(s);
 
 List<String> _words(String s) => s.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
 

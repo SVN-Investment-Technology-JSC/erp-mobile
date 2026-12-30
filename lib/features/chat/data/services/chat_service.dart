@@ -11,9 +11,11 @@ import '../../../../core/network/api_client_helper.dart';
 import '../../../../core/network/paced_upload.dart';
 import '../../../call/presentation/call_activity.dart';
 import 'chat_message_actions_api.dart';
+import 'chat_search_api.dart';
 import 'chat_upload_source.dart';
 
 export 'chat_message_actions_api.dart';
+export 'chat_search_api.dart';
 
 /// Tin chia sẻ vị trí không còn (đã thu hồi) hoặc người gọi không còn quyền: dừng chia sẻ hẳn.
 class LocationGone implements Exception {
@@ -36,6 +38,9 @@ class ChatService {
 
   /// Lưu / bỏ lưu tin, xoá chỉ ở phía tôi, đánh dấu chưa đọc từ một tin, tin đã lưu: cùng Dio (cùng gốc API, phiên, làm mới phiên).
   late final ChatMessageActionsApi messageActions = ChatMessageActionsApi(_dio);
+
+  /// Tìm tin / tệp trên mọi hội thoại của mình, "Nhóm của tôi": cùng Dio.
+  late final ChatSearchApi search = ChatSearchApi(_dio);
 
   /// Lấy danh sách cuộc trò chuyện nội bộ
   Future<List<ChatConversation>> getConversations() async {
@@ -278,8 +283,8 @@ class ChatService {
   /// Lưu cài đặt chat (chỉ gửi trường được truyền: máy chủ giữ nguyên trường còn lại); trả cài đặt máy chủ đã lưu, null khi lỗi.
   Future<ChatSettings?> updateSettings({bool? hideReadReceipts, bool? hidePresence}) async {
     final data = <String, Object>{
-      if (hideReadReceipts != null) 'hideReadReceipts': hideReadReceipts,
-      if (hidePresence != null) 'hidePresence': hidePresence,
+      'hideReadReceipts': ?hideReadReceipts,
+      'hidePresence': ?hidePresence,
     };
     if (data.isEmpty) return null;
     try {
