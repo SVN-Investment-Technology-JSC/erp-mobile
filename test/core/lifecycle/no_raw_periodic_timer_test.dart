@@ -9,6 +9,8 @@ void main() {
     'lib/core/lifecycle/polling_controller.dart': 'chính tiện ích (chỉ nhắc trong chú thích)',
     'lib/features/call/domain/call_controller.dart': 'heartbeat cuộc gọi: phải chạy cả khi ở nền, dừng khi rời phòng',
     'lib/features/call/presentation/call_ringer.dart': 'rung dự phòng khi đổ chuông, có chốt an toàn 95 giây',
+    'lib/features/call/data/livekit_call_room.dart':
+        'đo gói tiếng đầu tiên 300 ms/lần trong cuộc gọi (phải chạy cả khi ở nền), tự dừng khi có tiếng, sau 60 giây hoặc khi rời phòng',
     'lib/features/workspace/presentation/widgets/components/workspace_project_kanban_view.dart':
         'tự cuộn khi kéo thả thẻ (chỉ lúc đang kéo)',
     'lib/features/analysis/presentation/providers/analysis_provider.dart': 'thanh tiến trình trong lúc phân tích (ngắn)',

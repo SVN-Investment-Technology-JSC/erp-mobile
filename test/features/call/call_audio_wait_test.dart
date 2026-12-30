@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/call/domain/call_connect_logic.dart';
 import 'package:power_quality_analysis/features/call/domain/call_controller.dart';
@@ -196,7 +197,7 @@ void main() {
           home: Scaffold(
             body: Row(
               children: [
-                IconButton(onPressed: () {}, icon: const Icon(Icons.expand_more)),
+                IconButton(onPressed: () {}, icon: const Icon(LucideIcons.chevronDown)),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,8 +208,8 @@ void main() {
                     ],
                   ),
                 ),
-                IconButton(onPressed: () {}, icon: const Icon(Icons.grid_view)),
-                IconButton(onPressed: () {}, icon: const Icon(Icons.people)),
+                IconButton(onPressed: () {}, icon: const Icon(LucideIcons.layoutGrid)),
+                IconButton(onPressed: () {}, icon: const Icon(LucideIcons.users)),
               ],
             ),
           ),

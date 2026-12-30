@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/lifecycle/polling_controller.dart';
 import '../../../core/realtime/realtime_service.dart';
 import '../domain/connect_models.dart';
 import '../domain/connect_repositories.dart';
@@ -84,7 +85,8 @@ class ConnectPresenceStore extends ChangeNotifier {
 
   final Map<String, int> _watched = {};
   Map<String, List<ConnectPresence>> _items = const {};
-  Timer? _timer;
+  /// Hỏi lại định kỳ khi đang có hội thoại được theo dõi; chỉ chạy lúc app ở foreground (ở nền thì tín hiệu đẩy + nối lại lo).
+  PollingController? _poll;
   Timer? _pending;
   VoidCallback? _offSignals;
   bool _wasConnected = false;
@@ -147,7 +149,7 @@ class ConnectPresenceStore extends ChangeNotifier {
   }
 
   void _start() {
-    _timer = Timer.periodic(refreshEvery, (_) => unawaited(refresh()));
+    _poll = PollingController(name: 'connect-presence', interval: refreshEvery, onTick: refresh)..start();
     final signals = _signals;
     if (signals != null) {
       _offSignals = signals((data) {
@@ -172,9 +174,10 @@ class ConnectPresenceStore extends ChangeNotifier {
   }
 
   void _stop() {
-    _timer?.cancel();
+    _poll?.dispose();
+    _poll = null;
     _pending?.cancel();
-    _timer = _pending = null;
+    _pending = null;
     _offSignals?.call();
     _offSignals = null;
     _connection?.removeListener(_onConnection);
