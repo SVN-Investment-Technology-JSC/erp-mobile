@@ -1,4 +1,3 @@
-import '../../domain/chat_sticker_logic.dart' show chatStickerSafeText;
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'dart:async';
 
@@ -15,7 +14,6 @@ import '../../data/models/chat_models.dart';
 import '../../domain/chat_reply_logic.dart';
 import '../widgets/components/chat_attachment_widgets.dart' show ChatAttachmentUrlLoader, ChatReplyThumb;
 import 'chat_composer_menu_logic.dart';
-import 'chat_thread_message_hooks.dart';
 import '../../../../core/utils/user_resolver.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -134,6 +132,153 @@ class ChatDateDividerPill extends StatelessWidget {
   }
 }
 
+/// Trạng thái tin của mình ở dòng dưới tin cuối (docs/chat-thao-tac-chuan.md §3, như Zalo).
+enum ChatOwnStatus { sending, failed, sent, delivered, seen }
+
+/// Trạng thái tin [msg] của mình theo mốc đọc / nhận của người khác: có người (cho thấy "Đã xem") đọc tới sau lúc gửi = đã xem; có thiết
+/// bị nhận (hoặc đã đọc nhưng ẩn "Đã xem") = đã nhận; còn lại = đã gửi. [readers]: người đã xem (để vẽ ảnh đại diện).
+({ChatOwnStatus status, List<String> readers}) chatOwnStatusOf(
+  ChatMessage msg,
+  List<ChatMember> members,
+  String myUserId, {
+  bool Function(ChatMember member)? showsReadReceipt,
+}) {
+  final me = myUserId.toLowerCase();
+  final sentAt = DateTime.tryParse(msg.createdAt)?.toUtc();
+  bool after(String? at) {
+    if (sentAt == null || at == null || at.isEmpty) return false;
+    final t = DateTime.tryParse(at);
+    return t != null && !t.toUtc().isBefore(sentAt);
+  }
+
+  final others = [for (final m in members) if (m.userId.toLowerCase() != me) m];
+  final shows = showsReadReceipt ?? (_) => true;
+  final readers = [for (final m in others) if (shows(m) && after(m.lastReadAt)) m.userId];
+  if (readers.isNotEmpty) return (status: ChatOwnStatus.seen, readers: readers);
+  final delivered = others.any((m) => after(m.lastDeliveredAt) || after(m.lastReadAt));
+  return (status: delivered ? ChatOwnStatus.delivered : ChatOwnStatus.sent, readers: const []);
+}
+
+/// Dòng trạng thái DƯỚI TIN CUỐI của mình (mọi khung chat): "Đang gửi" / "Gửi lỗi · Gửi lại" / "Đã gửi" / "Đã nhận" / "Đã xem" + tối đa 4
+/// ảnh đại diện người đã xem, "+N". Trong bong bóng chỉ có giờ, không có dấu ✔.
+class ChatOwnStatusLine extends StatelessWidget {
+  const ChatOwnStatusLine({
+    super.key,
+    required this.status,
+    this.readers = const [],
+    this.people = const [],
+    this.onRetry,
+    this.onDiscard,
+    this.textKey,
+    this.retryKey,
+    this.discardKey,
+  });
+
+  final ChatOwnStatus status;
+  final List<String> readers;
+  final List<ChatPerson> people;
+
+  /// "Gửi lại" / "Bỏ" của tin gửi lỗi.
+  final VoidCallback? onRetry;
+  final VoidCallback? onDiscard;
+
+  /// Khoá của chữ trạng thái và hai nút của tin gửi lỗi (test).
+  final Key? textKey;
+  final Key? retryKey;
+  final Key? discardKey;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500);
+    switch (status) {
+      case ChatOwnStatus.sending:
+        return Padding(padding: const EdgeInsets.only(top: 3, right: 2), child: Text('Đang gửi', key: textKey, style: style));
+      case ChatOwnStatus.failed:
+        ButtonStyle btn(Color c) => TextButton.styleFrom(
+          foregroundColor: c,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          minimumSize: const Size(40, 32),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        );
+        return Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Gửi lỗi', key: textKey, style: const TextStyle(fontSize: 11.5, color: WebPalette.danger500, fontWeight: FontWeight.w600)),
+              const Text(' · ', style: TextStyle(fontSize: 11.5, color: WebPalette.neutral400)),
+              if (onRetry != null)
+                TextButton(
+                  key: retryKey,
+                  onPressed: onRetry,
+                  style: btn(WebPalette.info600X1d4ed8),
+                  child: const Text('Gửi lại', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                ),
+              if (onDiscard != null)
+                TextButton(
+                  key: discardKey,
+                  onPressed: onDiscard,
+                  style: btn(WebPalette.neutral500),
+                  child: const Text('Bỏ', style: TextStyle(fontSize: 12)),
+                ),
+            ],
+          ),
+        );
+      case ChatOwnStatus.sent:
+      case ChatOwnStatus.delivered:
+        return Padding(
+          padding: const EdgeInsets.only(top: 3, right: 2),
+          child: Text(status == ChatOwnStatus.sent ? 'Đã gửi' : 'Đã nhận', key: textKey, style: style),
+        );
+      case ChatOwnStatus.seen:
+        return Padding(
+          padding: const EdgeInsets.only(top: 3, right: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text('Đã xem', key: textKey, style: style),
+              const SizedBox(width: 5),
+              ...readers.take(4).map((readerId) {
+                final readerName = chatSenderName(readerId, people);
+                return Container(
+                  margin: const EdgeInsets.only(left: 3),
+                  width: 17,
+                  height: 17,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [WebPalette.primary500, WebPalette.primary600Xe8b400],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: UserAvatar(
+                    userId: readerId,
+                    name: readerName,
+                    size: 17,
+                    fontSize: 8.5,
+                    background: Colors.transparent,
+                    foreground: const Color(0xFF18181B),
+                  ),
+                );
+              }),
+              if (readers.length > 4)
+                Padding(
+                  padding: const EdgeInsets.only(left: 3),
+                  child: Text('+${readers.length - 4}', style: const TextStyle(fontSize: 10, color: WebPalette.neutral500, fontWeight: FontWeight.bold)),
+                ),
+            ],
+          ),
+        );
+    }
+  }
+}
+
+/// Dòng "Đã gửi / Đã nhận / Đã xem" của một tin đã tới máy chủ (dưới tin cuối của mình).
 class ChatSeenStatusLine extends StatelessWidget {
   const ChatSeenStatusLine({
     super.key,
@@ -141,6 +286,7 @@ class ChatSeenStatusLine extends StatelessWidget {
     required this.members,
     required this.myUserId,
     required this.people,
+    this.showsReadReceipt,
   });
 
   final ChatMessage msg;
@@ -148,115 +294,13 @@ class ChatSeenStatusLine extends StatelessWidget {
   final String myUserId;
   final List<ChatPerson> people;
 
+  /// Quyền riêng tư "Hiện “Đã xem”" của từng người; vắng = mọi người đều cho thấy.
+  final bool Function(ChatMember member)? showsReadReceipt;
+
   @override
   Widget build(BuildContext context) {
-    final others = members.where((m) => m.userId.toLowerCase() != myUserId.toLowerCase()).toList();
-    final readers = others
-        .where((m) {
-          if (m.lastReadAt == null || m.lastReadAt!.isEmpty) return false;
-          try {
-            final readDt = DateTime.parse(m.lastReadAt!).toUtc();
-            final msgDt = DateTime.parse(msg.createdAt).toUtc();
-            return !readDt.isBefore(msgDt);
-          } catch (_) {
-            return false;
-          }
-        })
-        .map((m) => m.userId)
-        .toList();
-
-    if (readers.isNotEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 3, right: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const Text(
-              'Đã xem',
-              style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(width: 5),
-            ...readers.take(4).map((readerId) {
-              final readerName = chatSenderName(readerId, people);
-              return Container(
-                margin: const EdgeInsets.only(left: 3),
-                width: 17,
-                height: 17,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [WebPalette.primary500, WebPalette.primary600Xe8b400],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: UserAvatar(
-                  userId: readerId,
-                  name: readerName,
-                  size: 17,
-                  fontSize: 8.5,
-                  background: Colors.transparent,
-                  foreground: const Color(0xFF18181B),
-                ),
-              );
-            }),
-            if (readers.length > 4)
-              Padding(
-                padding: const EdgeInsets.only(left: 3),
-                child: Text(
-                  '+${readers.length - 4}',
-                  style: const TextStyle(fontSize: 10, color: WebPalette.neutral500, fontWeight: FontWeight.bold),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-
-    final hasDelivered = others.any((m) {
-      if (m.lastDeliveredAt == null || m.lastDeliveredAt!.isEmpty) return false;
-      try {
-        final delivDt = DateTime.parse(m.lastDeliveredAt!).toUtc();
-        final msgDt = DateTime.parse(msg.createdAt).toUtc();
-        return !delivDt.isBefore(msgDt);
-      } catch (_) {
-        return false;
-      }
-    });
-
-    if (hasDelivered) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 3, right: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(LucideIcons.checkCheck, size: 14, color: WebPalette.neutral400),
-            SizedBox(width: 3),
-            Text(
-              'Đã nhận',
-              style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 3, right: 2),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: const [
-          Icon(LucideIcons.check, size: 13, color: WebPalette.neutral400),
-          SizedBox(width: 3),
-          Text(
-            'Đã gửi',
-            style: TextStyle(fontSize: 11, color: WebPalette.neutral500, fontWeight: FontWeight.w500),
-          ),
-        ],
-      ),
-    );
+    final s = chatOwnStatusOf(msg, members, myUserId, showsReadReceipt: showsReadReceipt);
+    return ChatOwnStatusLine(key: Key('ownStatus-${msg.id}'), status: s.status, readers: s.readers, people: people);
   }
 }
 
@@ -606,438 +650,55 @@ String chatReplyActionLabel(ChatMessage msg, ChatAttachment? focus, {bool perAtt
   return focus.isImage ? 'Trả lời ảnh này' : 'Trả lời tệp này';
 }
 
-void showChatMessageActionSheet(
-  BuildContext context, {
-  required ChatMessage msg,
-  required bool isMe,
-  required String myUserId,
-  required List<ChatPerson> people,
-  required bool canEdit,
-  required bool isPinned,
-  required bool hasMessageReminder,
-  required bool tombstoneOnRecall,
-  // Nguồn không hỗ trợ (kênh khách) ẩn các mục tương ứng; mặc định hiện đủ như chat nội bộ.
-  bool showReactions = true,
-  bool showReply = true,
-  bool showPin = true,
-  bool showForward = true,
-  bool showRemove = true,
-  required void Function(String reaction) onReact,
-  required VoidCallback onReply,
-  required VoidCallback onCopy,
-  required VoidCallback onTogglePin,
-  required VoidCallback onForward,
-  required void Function(ChatAttachment attachment) onShareOut,
-  required VoidCallback onRemind,
-  required VoidCallback onEdit,
-  required VoidCallback onRecall,
-  /// Tải các tệp của tin về máy; vắng thì không hiện mục "Tải xuống".
-  void Function(List<ChatAttachment> attachments)? onDownload,
-  /// Ảnh/tệp đang được nhấn giữ trong tin (album): khung xem trước ghi rõ "Ảnh 2/5"; nơi gọi cho "Trả lời" trả lời đúng ảnh đó.
-  ChatAttachment? focusAttachment,
-  /// Nguồn nhận trả lời đúng một ảnh/tệp: mục trả lời ghi "Trả lời ảnh này" / "Trả lời tệp này" khi mở trên một ảnh/tệp của album.
-  bool replyPerAttachment = true,
-  /// Mục riêng của nguồn chat ([ChatThreadMessageHooks]), đứng đầu menu (vd. "⚡ Biến thành…").
-  List<ChatMessageExtraAction> extraActions = const [],
-}) {
-  final downloadLabel = onDownload == null ? null : chatDownloadActionLabel(msg);
-  String? myCurrentReaction;
-  for (final r in msg.reactions) {
-    if (r.userIds.contains(myUserId)) {
-      myCurrentReaction = r.reaction;
-      break;
-    }
-  }
-
-  showAppModalBottomSheet<void>(
+/// "Chia sẻ tệp" của tin nhiều tệp: chọn tệp để đưa ra ứng dụng khác (bảng chia sẻ của điện thoại). Trả tệp đã chọn; null là đóng.
+Future<ChatAttachment?> showChatShareFilesSheet(BuildContext context, List<ChatAttachment> attachments) {
+  return showAppModalBottomSheet<ChatAttachment>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (ctx) {
-      return Container(
-        padding: EdgeInsets.only(left: 16, right: 16, top: 10, bottom: MediaQuery.of(ctx).padding.bottom + 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (showReactions) ...[
-            // 1. Floating Reaction Bar (iOS/Messenger style)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: WebPalette.neutral800, // Dark slate pill
-                borderRadius: BorderRadius.circular(36),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6)),
-                ],
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _ReactionOption(
-                    ctx: ctx,
-                    onReact: onReact,
-                    reactionKey: 'love',
-                    emoji: '❤️',
-                    isSelected: myCurrentReaction == 'love',
+      final cs = Theme.of(ctx).colorScheme;
+      return SafeArea(
+        top: false,
+        child: Container(
+          key: const Key('shareFilesSheet'),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
+          decoration: BoxDecoration(color: cs.surface, borderRadius: BorderRadius.circular(14)),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  child: Text('Chia sẻ tệp', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: cs.onSurface)),
+                ),
+                for (final a in attachments)
+                  InkWell(
+                    key: Key('shareFile-${a.id}'),
+                    onTap: () => Navigator.pop(ctx, a),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(
+                        children: [
+                          BrandSlotIcon.lucide(MobileIconSlots.chatShareOut, a.isImage ? LucideIcons.image : LucideIcons.file, size: 19, color: cs.onSurface),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(shareFileLabel(a.fileName), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, color: cs.onSurface)),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  _ReactionOption(
-                    ctx: ctx,
-                    onReact: onReact,
-                    reactionKey: 'haha',
-                    emoji: '😆',
-                    isSelected: myCurrentReaction == 'haha',
-                  ),
-                  _ReactionOption(
-                    ctx: ctx,
-                    onReact: onReact,
-                    reactionKey: 'wow',
-                    emoji: '😮',
-                    isSelected: myCurrentReaction == 'wow',
-                  ),
-                  _ReactionOption(
-                    ctx: ctx,
-                    onReact: onReact,
-                    reactionKey: 'sad',
-                    emoji: '😢',
-                    isSelected: myCurrentReaction == 'sad',
-                  ),
-                  _ReactionOption(
-                    ctx: ctx,
-                    onReact: onReact,
-                    reactionKey: 'angry',
-                    emoji: '😡',
-                    isSelected: myCurrentReaction == 'angry',
-                  ),
-                  _ReactionOption(
-                    ctx: ctx,
-                    onReact: onReact,
-                    reactionKey: 'like',
-                    emoji: '👍',
-                    isSelected: myCurrentReaction == 'like',
-                  ),
-                ],
-              ),
-              ),
+                const SizedBox(height: 6),
+              ],
             ),
-            const SizedBox(height: 12),
-            ],
-
-            // 2. Message preview snippet
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 3)),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isMe ? 'Bạn' : chatSenderName(msg.senderId, people),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                      color: isMe ? WebPalette.info500 : WebPalette.neutral500,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    // Tin có ảnh/tệp: luôn có chữ ("Ảnh 2/5", tên tệp...), không để trống khi tin chỉ có ảnh.
-                    msg.attachments.isEmpty
-                        ? chatStickerSafeText(msg.body, sticker: msg.sticker)
-                        : chatReplySnippet(chatReplyPreviewOfMessage(msg, attachmentId: focusAttachment?.id)),
-                    key: const Key('messageActionPreview'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: WebPalette.neutral800),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // 3. Action Menu (Chỉ cho phép sửa nếu là tin của mình và trong vòng 15 phút, đồng bộ 1:1 React)
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4)),
-                ],
-              ),
-              child: Column(
-                children: [
-                  for (final a in extraActions) ...[
-                    _ActionMenuItem(
-                      key: a.key,
-                      icon: a.icon ?? LucideIcons.zap,
-                      leading: a.leading,
-                      slot: a.slot,
-                      color: a.danger ? WebPalette.danger600Xb91c1c : null,
-                      title: a.title,
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        a.onTap();
-                      },
-                    ),
-                    const Divider(height: 1, indent: 48),
-                  ],
-                  if (showReply) ...[
-                    _ActionMenuItem(
-                      key: const Key('msgAction-reply'),
-                      slot: MobileIconSlots.chatMessageReply,
-                      icon: LucideIcons.reply,
-                      title: chatReplyActionLabel(msg, focusAttachment, perAttachment: replyPerAttachment),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onReply();
-                      },
-                    ),
-                    const Divider(height: 1, indent: 48),
-                  ],
-                  if (msg.sticker == null) ...[
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessageCopy,
-                      icon: LucideIcons.copy,
-                      title: 'Sao chép',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onCopy();
-                      },
-                    ),
-                    if (showPin || showForward) const Divider(height: 1, indent: 48),
-                  ],
-                  if (showPin) ...[
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessagePin,
-                      icon: isPinned ? LucideIcons.pin : LucideIcons.pin,
-                      title: isPinned ? 'Bỏ ghim tin' : 'Ghim tin',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onTogglePin();
-                      },
-                    ),
-                    const Divider(height: 1, indent: 48),
-                  ],
-                  if (showForward)
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessageForward,
-                      icon: LucideIcons.forward,
-                      title: 'Chuyển tiếp',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onForward();
-                      },
-                    ),
-                  if (downloadLabel != null) ...[
-                    const Divider(height: 1, indent: 48),
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessageDownload,
-                      icon: LucideIcons.download,
-                      title: downloadLabel,
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onDownload?.call(msg.attachments);
-                      },
-                    ),
-                  ],
-                  if (showForward && showShareAction(msg)) ...[
-                    const Divider(height: 1, indent: 48),
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessageShare,
-                      icon: LucideIcons.share,
-                      title: 'Chia sẻ tệp',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        _showShareChoices(context, msg: msg, onForward: onForward, onShareOut: onShareOut);
-                      },
-                    ),
-                  ],
-                  if (hasMessageReminder) ...[
-                    const Divider(height: 1, indent: 48),
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessageRemind,
-                      icon: LucideIcons.alarmClockPlus,
-                      title: 'Nhắc về tin này',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onRemind();
-                      },
-                    ),
-                  ],
-                  if (canEdit) ...[
-                    const Divider(height: 1, indent: 48),
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessageEdit,
-                      icon: LucideIcons.pencil,
-                      title: 'Chỉnh sửa',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onEdit();
-                      },
-                    ),
-                  ],
-                  if (isMe && showRemove) ...[
-                    const Divider(height: 1, indent: 48),
-                    _ActionMenuItem(
-                      slot: MobileIconSlots.chatMessageDelete,
-                      icon: LucideIcons.trash2,
-                      title: tombstoneOnRecall ? 'Xóa / Thu hồi' : 'Xóa tin nhắn',
-                      color: Colors.redAccent,
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        onRecall();
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       );
     },
   );
-}
-
-/// Hai đường chia sẻ một tin có tệp: chuyển tiếp cho người / nhóm khác trong ứng dụng, hoặc đưa tệp ra ứng dụng khác qua bảng chia sẻ của điện thoại.
-void _showShareChoices(
-  BuildContext context, {
-  required ChatMessage msg,
-  required VoidCallback onForward,
-  required void Function(ChatAttachment attachment) onShareOut,
-}) {
-  final routes = chatShareRoutes(msg);
-  showAppModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) => Container(
-      margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(ctx).padding.bottom + 16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-              child: Align(alignment: Alignment.centerLeft, child: Text('Chia sẻ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-            ),
-            if (routes.contains(ChatShareRoute.forwardInApp))
-              _ActionMenuItem(
-                slot: MobileIconSlots.chatMessageForward,
-                icon: LucideIcons.forward,
-                title: 'Chuyển tiếp cho người / nhóm khác',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onForward();
-                },
-              ),
-            if (routes.contains(ChatShareRoute.shareOut))
-              for (final attachment in msg.attachments)
-                _ActionMenuItem(
-                  slot: MobileIconSlots.chatShareOut,
-                  icon: LucideIcons.layoutGrid,
-                  title: msg.attachments.length == 1
-                      ? 'Chia sẻ ra ứng dụng khác'
-                      : 'Ra ứng dụng khác: ${shareFileLabel(attachment.fileName)}',
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    onShareOut(attachment);
-                  },
-                ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _ReactionOption extends StatelessWidget {
-  const _ReactionOption({
-    required this.ctx,
-    required this.onReact,
-    required this.reactionKey,
-    required this.emoji,
-    required this.isSelected,
-  });
-
-  final BuildContext ctx;
-  final void Function(String reaction) onReact;
-  final String reactionKey;
-  final String emoji;
-  final bool isSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.pop(ctx);
-        onReact(reactionKey);
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white.withValues(alpha: 0.2) : Colors.transparent,
-          shape: BoxShape.circle,
-        ),
-        child: Text(emoji, style: const TextStyle(fontSize: 30, height: 1.15)),
-      ),
-    );
-  }
-}
-
-class _ActionMenuItem extends StatelessWidget {
-  const _ActionMenuItem({super.key, required this.icon, required this.title, required this.onTap, this.color, this.leading, this.slot});
-
-  final IconData icon;
-
-  /// Vị trí icon (MobileIconSlots) của mục; web gán icon thì vẽ icon web thay [icon].
-  final String? slot;
-
-  /// Biểu tượng chữ (emoji) thay cho [icon].
-  final String? leading;
-  final String title;
-  final VoidCallback onTap;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final itemColor = color ?? WebPalette.neutral800;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Row(
-          children: [
-            if (leading != null)
-              SizedBox(width: 20, child: Text(leading!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)))
-            else
-              BrandSlotIcon.lucide(slot, icon, size: 20, color: itemColor),
-            const SizedBox(width: 14),
-            // Màn hẹp / chữ to: nhãn dài ("Trả lời ảnh này", "Đánh dấu chưa đọc") xuống dòng thay vì tràn.
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: itemColor),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Băng "đang trả lời / đang chỉnh sửa" phía trên ô nhập.

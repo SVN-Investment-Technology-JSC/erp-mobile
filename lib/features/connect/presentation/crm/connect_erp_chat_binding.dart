@@ -19,9 +19,6 @@ class ConnectErpChatBinding {
 
   bool get customerSide => side == 'customer';
 
-  /// Gợi ý ô soạn đúng mẫu: khách "Nhắn tin, gõ # để gắn đơn…" (màn 4), nhân viên "Trả lời… (# để gắn chứng từ)" (màn 7).
-  String get composerHint => customerSide ? 'Nhắn tin, gõ # để gắn đơn…' : 'Trả lời… (# để gắn chứng từ)';
-
   /// Vẽ tin thẻ [message] của hội thoại [conversationId] (canh phải khi là thẻ mình gửi); null khi tin không có thẻ đọc được.
   Widget? buildCard(BuildContext context, String conversationId, ChatMessage message, {required bool isMe, required VoidCallback refresh}) {
     final card = ConnectErpCardData.tryParse(message.erpCard);

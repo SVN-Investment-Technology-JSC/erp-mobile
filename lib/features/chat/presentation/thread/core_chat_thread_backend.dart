@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../data/models/chat_models.dart';
 import '../providers/chat_provider.dart';
@@ -12,7 +13,12 @@ import '../../data/services/chat_upload_source.dart';
 import '../widgets/sheets/chat_forward_sheet.dart';
 import '../widgets/sheets/chat_reminders_sheet.dart';
 import '../widgets/sheets/chat_thread_search_sheet.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../screens/chat_thread_screen.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'chat_attachment_mime.dart';
+import 'chat_saved_internal.dart';
 import 'chat_thread_backend.dart';
 
 /// Nguồn dữ liệu chat nội bộ (`/api/platform/v1/chat`): 1-1, nhóm và cuộc chung "Tất cả nội bộ".
@@ -23,9 +29,14 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   final ChatConversation conversation;
   int _pollCount = 0;
 
-  CoreChatThreadBackend({required this.conversation, required ChatProvider chat, ChatService? service})
+  CoreChatThreadBackend({required this.conversation, required ChatProvider chat, ChatService? service, ChatMessageActionsApi? messageActions})
     : _chat = chat,
-      _service = service ?? ChatService();
+      _service = service ?? ChatService(),
+      _actionsOverride = messageActions;
+
+  /// Thay API lưu / xoá phía tôi / chưa đọc (test); null là API của [ChatService] (cùng Dio với chat nội bộ).
+  final ChatMessageActionsApi? _actionsOverride;
+  ChatMessageActionsApi get _actions => _actionsOverride ?? _service.messageActions;
 
   @override
   bool get tombstoneOnRecall => true;
@@ -47,20 +58,116 @@ class CoreChatThreadBackend extends ChatThreadBackend {
       : null;
 
   @override
-  ChatMessagePageData? cachedPage() => _chat.getCachedThread(conversation.id);
+  ChatMessagePageData? cachedPage() => _track(_chat.getCachedThread(conversation.id));
+
+  /// Một trang tin của máy chủ (mới nhất, hoặc trước tin [before]); test thay được.
+  @protected
+  Future<ChatMessagePageData> fetchPage({String? before}) => _service.getMessagesPage(conversation.id, before: before);
 
   @override
   Future<ChatMessagePageData?> loadLatest() async {
     _pollCount++;
     if (_pollCount % 3 == 0) unawaited(_chat.loadPresence(silent: true));
-    final page = await _service.getMessagesPage(conversation.id);
+    final page = await fetchPage();
     _chat.setCachedThread(conversation.id, page);
+    return _track(page);
+  }
+
+  @override
+  Future<ChatMessagePageData?> loadOlder(String beforeId) async => _track(await fetchPage(before: beforeId));
+
+  // ---- Lưu tin / xoá chỉ ở phía tôi / đánh dấu chưa đọc (menu tin dùng chung). Máy chủ cũ (404/503): lời nhắn lỗi ngắn, không vỡ.
+
+  /// Tin người xem đã lưu (theo `saved` của máy chủ và các lần lưu / bỏ lưu trong phiên).
+  final Set<String> _saved = {};
+
+  ChatMessagePageData? _track(ChatMessagePageData? page) {
+    if (page == null) return null;
+    for (final m in page.messages) {
+      if (m.saved == true) _saved.add(m.id);
+      if (m.saved == false) _saved.remove(m.id);
+    }
     return page;
   }
 
   @override
-  Future<ChatMessagePageData?> loadOlder(String beforeId) =>
-      _service.getMessagesPage(conversation.id, before: beforeId);
+  bool get supportsSaveMessage => true;
+
+  @override
+  bool get supportsHideForMe => true;
+
+  @override
+  bool get supportsMarkUnreadFrom => true;
+
+  @override
+  bool isMessageSaved(String messageId) => _saved.contains(messageId);
+
+  @override
+  Future<String?> setMessageSaved(String messageId, bool saved) async {
+    try {
+      final now = await _actions.setSaved(messageId, saved);
+      now ? _saved.add(messageId) : _saved.remove(messageId);
+      return null;
+    } catch (e) {
+      return ChatMessageActionsApi.errorOf(e, saved ? 'Không lưu được tin nhắn.' : 'Không bỏ lưu được tin nhắn.').message;
+    }
+  }
+
+  @override
+  Future<String?> hideForMe(String messageId) async {
+    try {
+      await _actions.hide(messageId);
+      _saved.remove(messageId);
+      return null;
+    } catch (e) {
+      return ChatMessageActionsApi.errorOf(e, 'Không xoá được tin nhắn.').message;
+    }
+  }
+
+  @override
+  Future<String?> markUnreadFrom(String messageId) async {
+    try {
+      await _actions.markUnread(messageId);
+      unawaited(_chat.loadConversations(silent: true));
+      unawaited(_chat.loadUnreadCount());
+      return null;
+    } catch (e) {
+      return ChatMessageActionsApi.errorOf(e, 'Không đánh dấu chưa đọc được.').message;
+    }
+  }
+
+  /// "Tin nhắn đã lưu" ở menu "⋯" đầu khung (như kênh khách): tin của cuộc này thì cuộn tới, cuộc khác thì mở cuộc đó tại tin.
+  @override
+  List<ChatThreadMenuAction> threadMenuActions(BuildContext context) => [
+    ChatThreadMenuAction(
+      id: 'saved',
+      label: 'Tin nhắn đã lưu',
+      slot: MobileIconSlots.connectToolsSavedMessages,
+      icon: LucideIcons.bookmark,
+      run: (ctx) async {
+        String me = '';
+        try {
+          me = ctx.read<AuthProvider>().userId ?? '';
+        } catch (_) {}
+        final pick = await pickInternalSavedMessage(
+          ctx,
+          myUserId: me,
+          conversationId: conversation.id,
+          conversationTitle: internalConversationTitle(conversation, _chat),
+          api: _actions,
+        );
+        if (pick == null) return null;
+        if (pick.conversationId == conversation.id) return pick.messageId;
+        if (!ctx.mounted) return null;
+        final other = _chat.conversations.where((c) => c.id == pick.conversationId).firstOrNull ?? await _service.getConversation(pick.conversationId);
+        if (other == null || !ctx.mounted) return null;
+        await Navigator.of(ctx).push<void>(
+          MaterialPageRoute(builder: (_) => ChatThreadScreen(conversation: other, title: internalConversationTitle(other, _chat), initialMessageId: pick.messageId)),
+        );
+        return null;
+      },
+    ),
+  ];
 
   @override
   bool get supportsReplyToAttachment => true;

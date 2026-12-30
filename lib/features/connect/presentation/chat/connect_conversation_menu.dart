@@ -8,7 +8,18 @@ import '../../domain/connect_repositories.dart';
 
 /// Mục nào của menu nhấn giữ (cùng bộ với chat nội bộ) được bật cho một hội thoại kênh khách. Không phụ thuộc giao diện để test.
 class ConnectMenuSpec {
-  const ConnectMenuSpec({required this.isUnread, required this.isPinned, required this.isMuted, this.muteNote, this.canSetAlias = false, this.canRenameGroup = false, this.canAddToGroup = false});
+  const ConnectMenuSpec({
+    required this.isUnread,
+    required this.isPinned,
+    required this.isMuted,
+    this.muteNote,
+    this.canSetAlias = false,
+    this.canRenameGroup = false,
+    this.canAddToGroup = false,
+    this.canClearHistory = true,
+    this.canLeaveGroup = false,
+    this.canDissolveGroup = false,
+  });
   final bool isUnread;
   final bool isPinned;
   final bool isMuted;
@@ -18,11 +29,15 @@ class ConnectMenuSpec {
   final bool canSetAlias;
   final bool canRenameGroup;
   final bool canAddToGroup;
+  final bool canClearHistory;
+  final bool canLeaveGroup;
+  final bool canDissolveGroup;
 }
 
-/// Như menu nhấn giữ của chat nội bộ: đọc/chưa đọc, ghim, tắt thông báo (có hạn), tên gợi nhớ (1-1), đổi tên nhóm (trưởng/phó hoặc
-/// nhóm cho phép), thêm vào nhóm (CHỈ nhân viên, 1-1 với khách), ẩn, xoá phía mình. Nhóm đã giải tán không đổi tên được.
-ConnectMenuSpec connectConversationMenuSpec(ConnectConversation c, {required bool staffSide, bool canAddToGroup = false, DateTime? now}) {
+/// Như menu nhấn giữ của chat nội bộ (docs/chat-thao-tac-chuan.md §4): ghim, đọc/chưa đọc, tên gợi nhớ (1-1), đổi tên nhóm (trưởng/phó hoặc
+/// nhóm cho phép), thêm vào nhóm (CHỈ nhân viên, 1-1 với khách), tắt thông báo (có hạn), ẩn; nhóm đỏ: xoá lịch sử, rời nhóm (nhóm được
+/// rời), giải tán (trưởng nhóm, nơi bật quản lý nhóm), xoá hội thoại. Nhóm đã giải tán không đổi tên / giải tán được.
+ConnectMenuSpec connectConversationMenuSpec(ConnectConversation c, {required bool staffSide, bool canAddToGroup = false, bool groupManage = true, DateTime? now}) {
   final at = now ?? DateTime.now();
   final muted = c.isMutedAt(at);
   return ConnectMenuSpec(
@@ -33,6 +48,8 @@ ConnectMenuSpec connectConversationMenuSpec(ConnectConversation c, {required boo
     canSetAlias: !c.isGroup,
     canRenameGroup: c.isGroup && !c.isDissolved && connectMayEditInfo(c.myRole, c.groupSettings),
     canAddToGroup: staffSide && !c.isGroup && canAddToGroup,
+    canLeaveGroup: c.isGroup && c.canLeave,
+    canDissolveGroup: c.isGroup && !c.isDissolved && groupManage && c.myRole == ConnectRole.owner,
   );
 }
 
@@ -156,6 +173,13 @@ class ConnectConversationActions {
     return _try(ScaffoldMessenger.maybeOf(context), () => repository.deleteConversation(c.id), done: 'connect.chat.deleted'.tr(args: {'name': name}));
   }
 
+  /// Rời nhóm, hỏi lại; máy chủ trả 409 kèm câu rõ (trưởng nhóm phải nhường quyền trước...) thì hiện đúng câu đó.
+  Future<bool> leave(BuildContext context, ConnectConversation c) async {
+    if (!await _confirm(context, title: 'connect.chat.leave_title'.tr(), body: 'connect.chat.leave_body'.tr(), action: 'connect.chat.leave'.tr(), key: const Key('confirmLeave'))) return false;
+    if (!context.mounted) return false;
+    return _try(ScaffoldMessenger.maybeOf(context), () => repository.leaveGroup(c.id));
+  }
+
   /// Giải tán nhóm (chỉ trưởng nhóm), hỏi lại.
   Future<bool> dissolve(BuildContext context, ConnectConversation c) async {
     if (!await _confirm(context, title: 'connect.group.dissolve_title'.tr(), body: 'connect.group.dissolve_body'.tr(), action: 'connect.group.dissolve_confirm'.tr(), key: const Key('confirmDissolve'))) return false;
@@ -182,6 +206,12 @@ class ConnectConversationActions {
         return await onAddToGroup?.call() ?? false;
       case ConversationMenuAction.hide:
         return hide(context, c);
+      case ConversationMenuAction.clearHistory:
+        return clearHistory(context, c);
+      case ConversationMenuAction.leaveGroup:
+        return leave(context, c);
+      case ConversationMenuAction.dissolveGroup:
+        return dissolve(context, c);
       case ConversationMenuAction.delete:
         return delete(context, c);
     }
@@ -189,7 +219,8 @@ class ConnectConversationActions {
 }
 
 /// Menu nhấn giữ của hội thoại kênh khách: CÙNG mục, thứ tự, chữ, hộp thoại với chat nội bộ ([showMessengerConversationMenuWith]),
-/// cộng nhóm mục [extras] (nhân viên: phụ trách, giao trao đổi, tạo nhóm, cấp lại link...) chạy qua [onExtra]. Trả `true` khi đã đổi gì.
+/// cộng nhóm mục [extras] (nhân viên: phụ trách, giao trao đổi, tạo nhóm, cấp lại link...) SAU "Ẩn trò chuyện", trước nhóm đỏ, chạy qua
+/// [onExtra]. Trả `true` khi đã đổi gì.
 Future<bool> showConnectConversationMenu<T>(
   BuildContext context, {
   required ConnectChatRepository repository,
@@ -205,7 +236,7 @@ Future<bool> showConnectConversationMenu<T>(
   Key? sheetKey,
 }) async {
   final c = conversation;
-  final spec = connectConversationMenuSpec(c, staffSide: staffSide, canAddToGroup: canAddToGroup && onAddToGroup != null);
+  final spec = connectConversationMenuSpec(c, staffSide: staffSide, canAddToGroup: canAddToGroup && onAddToGroup != null, groupManage: repository.capabilities.groupManage);
   final picked = await showMessengerConversationMenuWith<T>(
     context: context,
     title: c.displayTitle,
@@ -218,6 +249,9 @@ Future<bool> showConnectConversationMenu<T>(
     hasAlias: c.hasAlias,
     canRenameGroup: spec.canRenameGroup,
     canAddToGroup: spec.canAddToGroup,
+    canClearHistory: spec.canClearHistory,
+    canLeaveGroup: spec.canLeaveGroup,
+    canDissolveGroup: spec.canDissolveGroup,
     extras: extras,
     extrasTitle: extrasTitle,
     sheetKey: sheetKey,

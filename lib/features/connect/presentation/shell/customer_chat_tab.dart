@@ -7,6 +7,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
+import '../../../chat/presentation/widgets/components/chat_conversation_actions.dart' show SwipeableConversationRow, ConversationMenuAction;
 import '../chat/connect_conversation_menu.dart';
 import '../chat/connect_group_avatar.dart';
 import '../chat/connect_message_search.dart';
@@ -131,6 +132,9 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
   final _searchCtl = TextEditingController();
   String _query = '';
 
+  /// Dòng đang vuốt trái lộ nút "Xoá" (như danh sách chat nội bộ).
+  String? _swipedKey;
+
   @override
   void dispose() {
     _searchCtl.dispose();
@@ -155,7 +159,16 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     widget.inbox.search(q);
   }
 
+  /// Vuốt trái → "Xoá": hỏi lại rồi xoá hội thoại phía mình (cùng hộp thoại với mục "Xoá hội thoại" của menu).
+  Future<void> _swipeDelete(CustomerThread t) async {
+    setState(() => _swipedKey = null);
+    final c = widget.inbox;
+    final conv = t.conversation.isGroup ? t.conversation : t.conversation.copyWith(title: customerChannelName(t));
+    if (await ConnectConversationActions(c.repositoryOf(t)).run(context, conv, ConversationMenuAction.delete)) await c.reload(silent: true);
+  }
+
   Future<void> _menu(CustomerThread t) async {
+    if (_swipedKey != null) setState(() => _swipedKey = null);
     final c = widget.inbox;
     final conv = t.conversation.isGroup ? t.conversation : t.conversation.copyWith(title: customerChannelName(t));
     final changed = await showConnectConversationMenu<Never>(context, repository: c.repositoryOf(t), conversation: conv, staffSide: false, personName: t.realName);
@@ -447,6 +460,28 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         ? ConnectConversationAvatar(name: conv.title, conversationId: conv.id, group: true, avatarVersion: conv.avatarVersion, repository: repo, size: 44)
         : CxAvatar(seed: conv.isMainChannel ? t.tenantCode : (conv.isGroup ? conv.id : name), name: name, size: 44, brand: conv.isMainChannel);
     final preview = connectPreviewText(conv, selfId: t.session.accountId, alwaysSender: true);
+    // Như mọi danh sách chat: vuốt trái lộ "Xoá", nhấn giữ mở menu hội thoại.
+    return SwipeableConversationRow(
+      conversationId: t.key,
+      isOpen: _swipedKey == t.key,
+      onOpenChanged: () => setState(() => _swipedKey = t.key),
+      onDeleteTap: () => unawaited(_swipeDelete(t)),
+      onLongPress: () => unawaited(_menu(t)),
+      bottomGap: 0,
+      radius: 0,
+      child: _threadTileBody(t, conv: conv, name: name, tag: tag, avatar: avatar, preview: preview, showCompany: showCompany),
+    );
+  }
+
+  Widget _threadTileBody(
+    CustomerThread t, {
+    required ConnectConversation conv,
+    required String name,
+    required CustomerChannelTag? tag,
+    required Widget avatar,
+    required String preview,
+    required bool showCompany,
+  }) {
     return ConnectThreadTile(
       key: Key('thread_${t.key}'),
       avatar: avatar,
@@ -458,8 +493,13 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
       markedUnread: conv.markedUnread,
       pinned: conv.pinned,
       muted: conv.isMutedNow,
-      onTap: () => widget.onOpenThread(t),
-      onLongPress: () => _menu(t),
+      onTap: () {
+        if (_swipedKey != null) {
+          setState(() => _swipedKey = null);
+          return;
+        }
+        widget.onOpenThread(t);
+      },
     );
   }
 

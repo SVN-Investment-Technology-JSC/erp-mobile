@@ -5,8 +5,8 @@ import 'connect_models.dart';
 /// mẫu trả lời nhanh "/" của nhân viên, tìm tin trên mọi hội thoại. Hai phía dùng CÙNG đường dẫn (khách `/api/connect/v1/chat/...`,
 /// nhân viên `/api/platform/v1/connect/chat/...`).
 
-/// Chữ hiện thay cho tin đã thu hồi (mẫu màn 12), cả hai phía (web `CONNECT_RECALLED_TEXT`).
-const String kConnectRecalledText = 'Tin nhắn đã bị thu hồi';
+/// Chữ hiện thay cho tin đã thu hồi, cả hai phía: CÙNG câu với chat nội bộ (docs/chat-thao-tac-chuan.md §3).
+const String kConnectRecalledText = 'Tin nhắn đã được thu hồi';
 
 /// Thời hạn thu hồi mặc định khi chưa đọc được cấu hình (web `DEFAULT_CONNECT_MESSAGE_SETTINGS.recallWindowMinutes`).
 const int kConnectDefaultRecallWindowMinutes = 15;

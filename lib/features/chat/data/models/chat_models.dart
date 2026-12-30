@@ -472,12 +472,25 @@ class ChatReplyPreview {
   }
 }
 
-/// Chữ của tin đã TỰ XOÁ (khách ERP Connect bật "Tự xoá tin nhắn sau…"): tin mang `isDeleted` với `body` này hiện "Tin đã tự xoá" thay cho
-/// "Tin nhắn đã được thu hồi".
-const String kChatAutoDeletedText = 'Tin đã tự xoá';
+/// Chữ của tin đã TỰ XOÁ (khách ERP Connect bật "Tự xoá tin nhắn sau…"): tin mang `isDeleted` với `body` này hiện "Tin nhắn đã tự xoá"
+/// thay cho "Tin nhắn đã được thu hồi".
+const String kChatAutoDeletedText = 'Tin nhắn đã tự xoá';
 
 /// Tin bị quản trị gỡ (ERP Connect, kiểm duyệt): dòng kiểu tin thu hồi với câu này (web `CONNECT_MODERATED_TEXT`).
 const String kChatModeratedText = 'Tin nhắn đã bị gỡ';
+
+/// Tin người khác đã thu hồi (mọi khung chat, docs/chat-thao-tac-chuan.md §3).
+const String kChatRecalledText = 'Tin nhắn đã được thu hồi';
+
+/// Tin của mình đã thu hồi.
+const String kChatRecalledByMeText = 'Bạn đã thu hồi một tin nhắn';
+
+/// Chữ thay cho một tin đã xoá ([ChatMessage.isDeleted]) trong khung chat: tự xoá / bị gỡ / mình thu hồi / người khác thu hồi.
+String chatRecalledText(ChatMessage m, {required bool isMe}) {
+  if (m.body == kChatAutoDeletedText) return kChatAutoDeletedText;
+  if (m.body == kChatModeratedText) return kChatModeratedText;
+  return isMe ? kChatRecalledByMeText : kChatRecalledText;
+}
 
 class ChatMessage {
   final String id;
@@ -511,6 +524,9 @@ class ChatMessage {
   /// Mã tin của máy gửi (`clientId`): nhận ra tin "đang gửi" của mình đã tới máy chủ (realtime về trước phản hồi gửi).
   final String? clientId;
 
+  /// Người xem đã lưu tin này ("Lưu tin nhắn"); null khi máy chủ cũ không gửi.
+  final bool? saved;
+
   ChatMessage({
     required this.id,
     required this.conversationId,
@@ -531,6 +547,7 @@ class ChatMessage {
     required this.createdAt,
     required this.updatedAt,
     this.clientId,
+    this.saved,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
@@ -575,6 +592,7 @@ class ChatMessage {
       createdAt: json['createdAt']?.toString() ?? '',
       updatedAt: json['updatedAt']?.toString() ?? '',
       clientId: (json['clientId'] ?? json['client_id'])?.toString(),
+      saved: json['saved'] is bool ? json['saved'] as bool : null,
     );
   }
 }

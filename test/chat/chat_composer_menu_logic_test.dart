@@ -17,11 +17,11 @@ ChatMessage msg({List<ChatAttachment> attachments = const [], bool deleted = fal
 void main() {
   final file = ChatAttachment(id: 'a1', fileName: 'bao-cao.pdf', contentType: 'application/pdf');
 
-  test('menu ba chấm: chụp ảnh & chọn ảnh chỉ khi kênh có nút ảnh; đang sửa tin thì không hiện gì', () {
+  test('menu ba chấm theo chuẩn: Ảnh, video · Tệp · (Vị trí) · Chụp ảnh · Danh thiếp; ảnh chỉ khi kênh có nút ảnh; đang sửa tin thì không hiện gì', () {
     expect(composerMenuActions(hasImageButton: true, editing: false), [
-      ChatComposerAction.camera,
       ChatComposerAction.image,
       ChatComposerAction.file,
+      ChatComposerAction.camera,
       ChatComposerAction.contact,
     ]);
     expect(composerMenuActions(hasImageButton: false, editing: false), [ChatComposerAction.file, ChatComposerAction.contact]);

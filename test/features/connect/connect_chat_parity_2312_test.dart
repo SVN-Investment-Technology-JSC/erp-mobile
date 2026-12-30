@@ -487,7 +487,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('tắt thông báo có hạn từ menu nhấn giữ: chọn "Trong 1 giờ" -> gửi hạn; dòng có biểu tượng chuông tắt', (tester) async {
+    testWidgets('tắt thông báo có hạn từ menu nhấn giữ: chọn "1 giờ" -> gửi hạn; dòng có biểu tượng chuông tắt', (tester) async {
       await setScreen(tester, width: 400, height: 900);
       final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'});
       await tester.pumpWidget(wrapApp(auth: auth, home: const Scaffold(body: ChatInternalView(tab: ChatListTab.customers))));
@@ -496,7 +496,7 @@ void main() {
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('convMenu_toggleMute')));
       await settle(tester);
-      await tester.tap(find.text('Trong 1 giờ'));
+      await tester.tap(find.text('1 giờ'));
       await settle(tester, frames: 12);
       final c = backend.tenant('demo').inbox['conv-direct']!.conversation;
       expect(c.muted, isTrue);

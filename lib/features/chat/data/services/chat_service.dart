@@ -10,7 +10,10 @@ import '../../../../core/utils/user_resolver.dart';
 import '../../../../core/network/api_client_helper.dart';
 import '../../../../core/network/paced_upload.dart';
 import '../../../call/presentation/call_activity.dart';
+import 'chat_message_actions_api.dart';
 import 'chat_upload_source.dart';
+
+export 'chat_message_actions_api.dart';
 
 /// Tin chia sẻ vị trí không còn (đã thu hồi) hoặc người gọi không còn quyền: dừng chia sẻ hẳn.
 class LocationGone implements Exception {
@@ -30,6 +33,9 @@ class ChatService {
   ChatService._internal() {
     ApiClientHelper.configureDio(_dio);
   }
+
+  /// Lưu / bỏ lưu tin, xoá chỉ ở phía tôi, đánh dấu chưa đọc từ một tin, tin đã lưu: cùng Dio (cùng gốc API, phiên, làm mới phiên).
+  late final ChatMessageActionsApi messageActions = ChatMessageActionsApi(_dio);
 
   /// Lấy danh sách cuộc trò chuyện nội bộ
   Future<List<ChatConversation>> getConversations() async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_message_menu.dart';
 import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_parts.dart';
 
 void main() {
@@ -40,25 +41,18 @@ void main() {
             child: Scaffold(
               body: Builder(
                 builder: (ctx) => TextButton(
-                  onPressed: () => showChatMessageActionSheet(
+                  onPressed: () => showChatMessageMenu(
                     ctx,
-                    msg: msg,
-                    isMe: true,
-                    myUserId: 'me',
-                    people: const [],
-                    canEdit: false,
-                    isPinned: false,
-                    hasMessageReminder: true,
-                    tombstoneOnRecall: true,
-                    onReact: (_) {},
-                    onReply: () {},
-                    onCopy: () {},
-                    onTogglePin: () {},
-                    onForward: () {},
-                    onShareOut: (_) {},
-                    onRemind: () {},
-                    onEdit: () {},
-                    onRecall: () {},
+                    ChatMessageMenuItems(
+                      onReact: (_) {},
+                      onReply: () {},
+                      onCopy: () {},
+                      onTogglePin: () {},
+                      onForward: () {},
+                      onRemind: () {},
+                      onRecall: () {},
+                      onHide: () {},
+                    ),
                   ),
                   child: const Text('mở'),
                 ),

@@ -371,7 +371,10 @@ class _WorkspaceChatInboxViewState extends State<WorkspaceChatInboxView> {
         break;
       case ConversationMenuAction.renameGroup:
       case ConversationMenuAction.addToGroup:
-        // Chỉ có ở chat nội bộ (web `canAddToGroup: false`, không có "Đổi tên nhóm" cho kênh công việc).
+      case ConversationMenuAction.clearHistory:
+      case ConversationMenuAction.leaveGroup:
+      case ConversationMenuAction.dissolveGroup:
+        // Chỉ có ở chat nội bộ / kênh khách (web `canAddToGroup: false`, không có "Đổi tên nhóm", rời / giải tán cho kênh công việc).
         break;
       case ConversationMenuAction.hide:
         await _api.updatePrefs(item.workItemId, hidden: true);

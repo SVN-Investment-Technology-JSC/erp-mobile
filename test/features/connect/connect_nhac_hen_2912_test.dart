@@ -149,7 +149,7 @@ void main() {
       }
     }
 
-    testWidgets('khung chat khách phía nhân viên: "⋯ > Nhắc hẹn", "Nhắc về tin này", mục Nhắc hẹn ở thông tin nhóm', (tester) async {
+    testWidgets('khung chat khách phía nhân viên: "⋯ > Nhắc hẹn", mục "Nhắc hẹn" của menu tin, mục Nhắc hẹn ở thông tin nhóm', (tester) async {
       await setScreen(tester, width: 400, height: 900);
       backend.append('demo', 'conv-group', 'cust-1', 'Mai giao hàng nhé');
       final item = await ConnectServices.instance.inbox.conversation('conv-group');
@@ -166,11 +166,12 @@ void main() {
       expect(find.byKey(const Key('remindersCreate')), findsOneWidget);
       Navigator.of(tester.element(find.byKey(const Key('remindersCreate')))).pop();
       await settle(tester);
-      // Nhấn giữ tin → "Nhắc về tin này" mở hộp tạo nhắc kèm nội dung tin.
+      // Nhấn giữ tin → "Nhắc hẹn" mở hộp tạo nhắc kèm nội dung tin.
       await tester.longPress(find.text('Mai giao hàng nhé'));
       await settle(tester);
-      expect(find.text('Nhắc về tin này'), findsOneWidget);
-      await tester.tap(find.text('Nhắc về tin này'));
+      expect(find.byKey(const Key('msgMenu-remind')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('msgMenu-remind')), matching: find.text('Nhắc hẹn')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('msgMenu-remind')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('reminderTitle')), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Mai giao hàng nhé'), findsOneWidget);

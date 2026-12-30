@@ -50,7 +50,7 @@ import '../thread/chat_thread_message_hooks.dart';
 import '../thread/chat_thread_parts.dart';
 import '../thread/chat_unread_summary.dart';
 import '../../../assistant/data/models/assistant_insight_models.dart' show AssistantSummaryNote;
-import '../thread/chat_message_menu_extended.dart';
+import '../thread/chat_message_menu.dart';
 import '../thread/core_chat_thread_backend.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -177,7 +177,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   bool _unreadAsked = false;
   ({int count, List<ChatMessage> messages})? _unreadSummary;
 
-  // Menu nhấn giữ theo mẫu màn 12 (nguồn bật `extendedMessageMenu`): tin đang mở menu có viền vàng.
+  // Tin đang mở menu tin nhắn (viền vàng).
   String? _menuMessageId;
 
   // Bảng chọn theo ký tự gợi mở ("/" mẫu trả lời, "#" chứng từ) của nguồn chat; bảng vừa đóng giữ đóng khi gõ tiếp cùng chữ.
@@ -1766,52 +1766,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
   }
 
-  Future<void> _handleRecall(ChatMessage msg) async {
-    final recall = _backend.tombstoneOnRecall;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(recall ? 'Thu hồi tin nhắn' : 'Xóa tin nhắn'),
-        content: Text(
-          recall
-              ? 'Bạn có chắc chắn muốn thu hồi tin nhắn này đối với mọi người?'
-              : 'Bạn có chắc chắn muốn xóa tin nhắn này đối với mọi người? Tin sẽ biến mất hoàn toàn.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(recall ? 'Thu hồi' : 'Xóa', style: const TextStyle(color: Colors.redAccent)),
-          ),
-        ],
-      ),
-    );
+  // ---- Menu tin nhắn dùng chung (docs/chat-thao-tac-chuan.md §2): nhấn giữ bong bóng / ảnh / tệp hoặc nút "⋯", mọi khung chat như nhau.
 
-    if (confirm != true) return;
-    final ok = await _backend.remove(msg.id);
-    if (!mounted) return;
-    if (!ok) {
-      _snack(recall ? 'Không thể thu hồi tin nhắn.' : 'Không xóa được tin nhắn.', error: true);
-      return;
-    }
-    if (recall) {
-      unawaited(_loadMessages());
-      return;
-    }
-    // Chat công việc: xoá là biến mất luôn, không để lại dòng "đã thu hồi".
-    setState(() {
-      _messages = _messages.where((m) => m.id != msg.id).toList();
-      _pins = _pins.where((p) => p.message.id != msg.id).toList();
-      if (_replyTo?.id == msg.id) {
-        _replyTo = null;
-        _replyAttachmentId = null;
-      }
-    });
-    if (_editingMessage?.id == msg.id) _leaveEditMode();
-  }
-
-  // ---- Menu nhấn giữ theo mẫu màn 12 (nguồn bật `extendedMessageMenu`, kênh khách ERP Connect)
-
+  /// Hộp xác nhận chữ đỏ (thu hồi, xoá ở phía bạn).
   Future<bool> _confirmDanger({required String title, required String text, required String confirm}) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -1823,7 +1780,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           TextButton(
             key: const Key('msgConfirm'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(confirm, style: const TextStyle(color: Colors.redAccent)),
+            child: Text(confirm, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
           ),
         ],
       ),
@@ -1840,15 +1797,24 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       return;
     }
     setState(() {});
-    _snack(saved ? 'Đã lưu tin nhắn. Xem lại ở “Tin nhắn đã lưu”.' : 'Đã bỏ lưu tin nhắn.');
+    _snack(saved ? 'Đã lưu tin nhắn.' : 'Đã bỏ lưu tin nhắn.');
+  }
+
+  /// Bỏ một tin khỏi dải tin phía mình (xoá ở phía bạn, chat công việc thu hồi là xoá hẳn).
+  void _dropMessage(String id) {
+    setState(() {
+      _messages = _messages.where((m) => m.id != id).toList();
+      _pins = _pins.where((p) => p.message.id != id).toList();
+      if (_replyTo?.id == id) {
+        _replyTo = null;
+        _replyAttachmentId = null;
+      }
+    });
+    if (_editingMessage?.id == id) _leaveEditMode();
   }
 
   Future<void> _hideForMe(ChatMessage msg) async {
-    final ok = await _confirmDanger(
-      title: 'Xoá với tôi?',
-      text: 'Tin nhắn chỉ bị xoá ở phía bạn. Người khác trong cuộc trò chuyện vẫn thấy tin này.',
-      confirm: 'Xoá với tôi',
-    );
+    final ok = await _confirmDanger(title: 'Xoá tin nhắn ở phía bạn?', text: 'Tin chỉ mất ở phía bạn, người khác vẫn thấy.', confirm: 'Xoá');
     if (!ok || !mounted) return;
     final error = await _backend.hideForMe(msg.id);
     if (!mounted) return;
@@ -1856,14 +1822,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       _snack(error, error: true);
       return;
     }
-    setState(() {
-      _messages = _messages.where((m) => m.id != msg.id).toList();
-      if (_replyTo?.id == msg.id) {
-        _replyTo = null;
-        _replyAttachmentId = null;
-      }
-    });
-    if (_editingMessage?.id == msg.id) _leaveEditMode();
+    _dropMessage(msg.id);
   }
 
   Future<void> _markUnreadFrom(ChatMessage msg) async {
@@ -1878,11 +1837,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     unawaited(Navigator.of(context).maybePop());
   }
 
-  Future<void> _recallForEveryone(ChatMessage msg) async {
-    final window = _backend.recallWindowMinutes;
+  /// Thu hồi (chat nội bộ, kênh khách: để lại dòng "đã thu hồi"; chat công việc: tin biến mất hẳn).
+  Future<void> _recall(ChatMessage msg) async {
     final ok = await _confirmDanger(
-      title: 'Thu hồi với mọi người?',
-      text: 'Mọi người sẽ thấy “${_backend.recalledText}” thay cho nội dung và tệp của tin này. ${chatRecallWindowText(window)}.',
+      title: 'Thu hồi tin nhắn?',
+      text: 'Mọi người trong cuộc trò chuyện sẽ không còn thấy nội dung và tệp của tin này.',
       confirm: 'Thu hồi',
     );
     if (!ok || !mounted) return;
@@ -1892,51 +1851,61 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       _snack(error, error: true);
       return;
     }
-    if (_editingMessage?.id == msg.id) _leaveEditMode();
-    unawaited(_loadMessages());
+    if (_backend.tombstoneOnRecall) {
+      if (_editingMessage?.id == msg.id) _leaveEditMode();
+      unawaited(_loadMessages());
+      return;
+    }
+    _dropMessage(msg.id);
   }
 
-  Future<void> _openExtendedMenu(ChatMessage msg, {required bool isMe, required String myUserId, ChatAttachment? focus}) async {
-    if (msg.kind == 'system') return;
+  /// "Chia sẻ tệp": tệp đang trỏ / tệp duy nhất ra thẳng bảng chia sẻ của điện thoại; tin nhiều tệp thì chọn tệp trước.
+  Future<void> _shareFiles(ChatMessage msg, ChatAttachment? focus) async {
+    final pointed = focus != null && msg.attachments.any((a) => a.id == focus.id) ? focus : (msg.attachments.length == 1 ? msg.attachments.first : null);
+    final attachment = pointed ?? await showChatShareFilesSheet(context, msg.attachments);
+    if (attachment == null || !mounted) return;
+    await downloadAndShareChatAttachment(context, attachment, urlLoader: _backend.attachmentUrl, downloadUrlLoader: _backend.attachmentDownloadUrl);
+  }
+
+  /// Khả năng + hàm của menu tin [msg] ([focus]: ảnh/tệp đang nhấn giữ trong album). Mục nào nguồn không có / không áp dụng thì null (ẩn).
+  ChatMessageMenuItems _messageMenuItems(ChatMessage msg, {required bool isMe, required String myUserId, ChatAttachment? focus}) {
+    // Tin đã thu hồi: chỉ còn "Xoá chỉ ở phía tôi".
+    if (msg.isDeleted) return ChatMessageMenuItems(onHide: _backend.supportsHideForMe ? () => _hideForMe(msg) : null);
     final readOnly = _backend.composerLockedReason != null || _postLocked;
-    final text = msg.kind == 'text' && !msg.isDeleted;
+    final isText = msg.kind == 'text';
     String? myReaction;
     for (final r in msg.reactions) {
       if (r.userIds.contains(myUserId)) myReaction = r.reaction;
     }
-    final recallable = !readOnly && (_backend.canRecallLate || _withinRecallWindow(msg));
-    final downloadLabel = text ? chatDownloadActionLabel(msg) : null;
+    final downloadLabel = chatDownloadActionLabel(msg);
     // "Đặt làm ảnh nhóm": ảnh đang nhấn giữ trong album, hoặc ảnh duy nhất của tin (như web).
-    final pointed = msg.isDeleted ? null : (msg.attachments.length > 1 ? focus : msg.attachments.firstOrNull);
+    final pointed = msg.attachments.length > 1 ? focus : msg.attachments.firstOrNull;
     final avatarImage = !readOnly && _canSetGroupAvatar && pointed != null && pointed.isImage ? pointed : null;
-    final items = ChatExtendedMenuItems(
-      onReact: _backend.supportsReactions && !readOnly && text ? (r) => _toggleReaction(msg, r, myUserId) : null,
+    final hooks = _backend is ChatThreadMessageHooks ? _backend as ChatThreadMessageHooks : null;
+    return ChatMessageMenuItems(
+      onReact: _backend.supportsReactions && !readOnly ? (r) => _toggleReaction(msg, r, myUserId) : null,
       myReaction: myReaction,
-      onReply: _backend.supportsReply && !readOnly && !msg.isDeleted && msg.kind != 'call' ? () => _startReply(msg, attachment: focus) : null,
+      onReply: _backend.supportsReply && !readOnly && msg.kind != 'call' ? () => _startReply(msg, attachment: focus) : null,
       replyLabel: chatReplyActionLabel(msg, focus, perAttachment: _backend.supportsReplyToAttachment),
-      saved: _backend.isMessageSaved(msg.id),
-      onToggleSave: text ? () => _toggleSaved(msg) : null,
+      onForward: _backend.supportsForward && isText ? () => _backend.forward(context, msg) : null,
+      onCopy: msg.body.trim().isNotEmpty && msg.sticker == null && isText ? () => _copyMessage(msg.body) : null,
+      onDownload: downloadLabel == null
+          ? null
+          : () => downloadChatAttachmentsToDevice(context, msg.attachments, urlLoader: _backend.attachmentUrl, downloadUrlLoader: _backend.attachmentDownloadUrl),
+      downloadLabel: downloadLabel ?? 'Tải xuống',
+      onShare: showShareAction(msg) ? () => unawaited(_shareFiles(msg, focus)) : null,
       pinned: _pins.any((p) => p.message.id == msg.id),
-      onTogglePin: _backend.supportsPins && !readOnly && text ? () => _togglePinMessage(msg) : null,
-      onForward: _backend.supportsForward && text ? () => _backend.forward(context, msg) : null,
-      onMarkUnread: () => _markUnreadFrom(msg),
-      onCopy: msg.body.isNotEmpty && !msg.isDeleted && msg.sticker == null ? () => _copyMessage(msg.body) : null,
+      onTogglePin: _backend.supportsPins && !readOnly ? () => _togglePinMessage(msg) : null,
+      saved: _backend.isMessageSaved(msg.id),
+      onToggleSave: _backend.supportsSaveMessage && (msg.body.trim().isNotEmpty || msg.attachments.isNotEmpty) ? () => _toggleSaved(msg) : null,
+      onRemind: _backend.supportsReminders && _backend.hasMessageReminder && !readOnly ? () => _backend.openReminders(context, message: msg) : null,
+      onMarkUnread: _backend.supportsMarkUnreadFrom ? () => _markUnreadFrom(msg) : null,
       onEdit: !readOnly && _backend.supportsEditAndRemove && _canEditMessage(msg, isMe) ? () => _startEdit(msg) : null,
+      onSetGroupAvatar: avatarImage == null ? null : () => _setGroupAvatarFromMessage(avatarImage.id),
       extras: [
-        if (downloadLabel != null)
-          ChatMenuExtraItem(
-            key: 'download',
-            icon: '⬇',
-            label: downloadLabel,
-            onTap: () => downloadChatAttachmentsToDevice(context, msg.attachments, urlLoader: _backend.attachmentUrl, downloadUrlLoader: _backend.attachmentDownloadUrl),
-          ),
-        if (avatarImage != null)
-          ChatMenuExtraItem(key: 'groupAvatar', icon: '🖼', label: 'Đặt làm ảnh nhóm', onTap: () => _setGroupAvatarFromMessage(avatarImage.id)),
-        if (text && _backend.hasMessageReminder && !readOnly)
-          ChatMenuExtraItem(key: 'remind', icon: '⏰', label: 'Nhắc về tin này', onTap: () => _backend.openReminders(context, message: msg)),
-        // Mục thêm của nguồn chat (M5: "⚡ Biến thành…" nghiệp vụ ERP) — giữ khoá widget riêng của mục (vd. workMenuItem).
-        if (_backend is ChatThreadMessageHooks)
-          for (final a in (_backend as ChatThreadMessageHooks).extraMessageActions(context, msg))
+        // Mục riêng của nguồn chat (Tạo việc, "⚡ Biến thành…", Gỡ tin) — giữ khoá widget riêng của mục (vd. workMenuItem).
+        if (hooks != null)
+          for (final a in hooks.extraMessageActions(context, msg))
             ChatMenuExtraItem(
               key: 'hook-${a.key ?? a.title}',
               widgetKey: a.key,
@@ -1944,17 +1913,24 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               label: a.title,
               onTap: a.onTap,
               danger: a.danger,
-              lucide: a.leading == null && a.slot != null && a.icon != null ? (a.slot!, a.icon!) : null,
+              lucide: a.leading == null && a.icon != null ? (a.slot, a.icon!) : null,
             ),
       ],
-      onHide: () => _hideForMe(msg),
-      onRecall: isMe && !msg.isDeleted && msg.kind != 'call' && _backend.supportsEditAndRemove ? () => _recallForEveryone(msg) : null,
-      recallable: recallable,
+      onRecall: isMe && !readOnly && msg.kind != 'call' && _backend.supportsEditAndRemove ? () => _recall(msg) : null,
+      recallable: _backend.canRecallLate || _withinRecallWindow(msg),
       recallNote: chatRecallWindowText(_backend.recallWindowMinutes),
+      onHide: _backend.supportsHideForMe ? () => _hideForMe(msg) : null,
     );
+  }
+
+  /// Mở menu tin [msg]; tin đang mở menu có viền vàng tới khi đóng.
+  Future<void> _openMessageMenu(ChatMessage msg, {required bool isMe, required String myUserId, ChatAttachment? focus}) async {
+    if (msg.kind == 'system') return;
+    final items = _messageMenuItems(msg, isMe: isMe, myUserId: myUserId, focus: focus);
+    if (!chatMessageMenuHasContent(items)) return;
     HapticFeedback.selectionClick();
     setState(() => _menuMessageId = msg.id);
-    await showChatExtendedMessageMenu(context, items);
+    await showChatMessageMenu(context, items);
     if (mounted) setState(() => _menuMessageId = null);
   }
 
@@ -2365,7 +2341,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                               return _buildMessageItem(
                                 msg: p.view(widget.conversation.id, myUserId),
                                 isMe: true,
-                                isLastOwnMessage: false,
+                                isLastOwnMessage: msgIndex - _messages.length == shownOutbox.length - 1,
                                 members: _members,
                                 showSenderHeader: false,
                                 senderName: '',
@@ -2378,8 +2354,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             final msg = _messages[msgIndex];
                             final isMe = msg.senderId.toLowerCase() == myUserId.toLowerCase();
                             final prevMsg = msgIndex > 0 ? _messages[msgIndex - 1] : null;
-                            final isLastOwnMessage =
-                                isMe && (lastOwnMsg != null && lastOwnMsg.id.isNotEmpty && msg.id == lastOwnMsg.id);
+                            // Còn tin đang gửi ở cuối: dòng trạng thái thuộc tin đó.
+                            final isLastOwnMessage = isMe &&
+                                shownOutbox.isEmpty &&
+                                (lastOwnMsg != null && lastOwnMsg.id.isNotEmpty && msg.id == lastOwnMsg.id);
 
                             return _buildMessageRowWithDivider(
                               msg: msg,
@@ -2606,33 +2584,53 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     }
 
     if (msg.isDeleted) {
+      // Tin đã thu hồi / tự xoá / bị gỡ: menu chỉ còn "Xoá chỉ ở phía tôi" (nơi có), mở bằng nhấn giữ hoặc "⋯" như mọi tin.
+      final canMenu = _backend.supportsHideForMe;
+      void openRecalledMenu() => unawaited(_openMessageMenu(msg, isMe: isMe, myUserId: myUserId));
+      final cs = Theme.of(context).colorScheme;
+      final more = canMenu ? _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openRecalledMenu) : null;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Align(
           alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-          child: GestureDetector(
-            // Menu theo mẫu màn 12: tin đã thu hồi vẫn "Đánh dấu chưa đọc" / "Xoá với tôi" được.
-            onLongPress: _backend.extendedMessageMenu ? () => _openExtendedMenu(msg, isMe: isMe, myUserId: myUserId) : null,
-            child: Container(
-            margin: EdgeInsets.only(left: isMe ? 0 : 36),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade300, width: 0.8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.ban, size: 13, color: Colors.grey.shade500),
-                const SizedBox(width: 5),
-                Text(
-                  msg.body == kChatAutoDeletedText || msg.body == kChatModeratedText ? msg.body : _backend.recalledText,
-                  style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey.shade500),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isMe) ?more,
+              Flexible(
+                child: GestureDetector(
+                  onLongPress: canMenu ? openRecalledMenu : null,
+                  child: Container(
+                    key: Key('recalled-${msg.id}'),
+                    margin: EdgeInsets.only(left: isMe ? 0 : 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                      border: _menuMessageId == msg.id
+                          ? Border.all(color: WebPalette.primary500Xfbbf24, width: 3)
+                          : Border.all(color: Colors.grey.shade300, width: 0.8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(LucideIcons.ban, size: 13, color: Colors.grey.shade500),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            chatRecalledText(msg, isMe: isMe),
+                            style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.grey.shade500),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(chatFormatTime(msg.createdAt), style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant.withValues(alpha: 0.7))),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
-            ),
-          ),
+              ),
+              if (!isMe) ?more,
+            ],
           ),
         ),
       );
@@ -2648,49 +2646,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final interactive = pending == null;
 
     // [focus]: ảnh/tệp đang được nhấn giữ trong tin (album): "Trả lời" trả lời đúng ảnh đó.
-    void openActions([ChatAttachment? focus]) => !interactive
-        ? null
-        : _backend.extendedMessageMenu
-        ? unawaited(_openExtendedMenu(msg, isMe: isMe, myUserId: myUserId, focus: focus))
-        : showChatMessageActionSheet(
-        context,
-        msg: msg,
-        focusAttachment: focus,
-        replyPerAttachment: _backend.supportsReplyToAttachment,
-        isMe: isMe,
-        myUserId: myUserId,
-        people: people,
-        canEdit: _backend.supportsEditAndRemove && _canEditMessage(msg, isMe),
-        isPinned: _pins.any((p) => p.message.id == msg.id),
-        hasMessageReminder: _backend.hasMessageReminder,
-        showReactions: _backend.supportsReactions,
-        showReply: _backend.supportsReply,
-        showPin: _backend.supportsPins,
-        showForward: _backend.supportsForward,
-        showRemove: _backend.supportsEditAndRemove,
-        tombstoneOnRecall: _backend.tombstoneOnRecall,
-        onReact: (r) => _toggleReaction(msg, r, myUserId),
-        onReply: () => _startReply(msg, attachment: focus),
-        onCopy: () => _copyMessage(msg.body),
-        onTogglePin: () => _togglePinMessage(msg),
-        onForward: () => _backend.forward(context, msg),
-        onShareOut: (attachment) => downloadAndShareChatAttachment(
-          context,
-          attachment,
-          urlLoader: _backend.attachmentUrl,
-          downloadUrlLoader: _backend.attachmentDownloadUrl,
-        ),
-        onDownload: (attachments) => downloadChatAttachmentsToDevice(
-          context,
-          attachments,
-          urlLoader: _backend.attachmentUrl,
-          downloadUrlLoader: _backend.attachmentDownloadUrl,
-        ),
-        onRemind: () => _backend.openReminders(context, message: msg),
-        onEdit: () => _startEdit(msg),
-        onRecall: () => _handleRecall(msg),
-        extraActions: msgHooks?.extraMessageActions(context, msg) ?? const [],
-      );
+    void openActions([ChatAttachment? focus]) {
+      if (interactive) unawaited(_openMessageMenu(msg, isMe: isMe, myUserId: myUserId, focus: focus));
+    }
 
     return Padding(
       padding: EdgeInsets.only(top: showSenderHeader ? 8 : 2, bottom: 2),
@@ -2748,7 +2706,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   child: Opacity(
                     opacity: pending != null && !pending.failed ? 0.7 : 1,
                     child: msg.sticker != null
-                      ? _buildStickerBody(msg, isMe: isMe, people: people, pending: pending)
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: _menuMessageId == msg.id ? Border.all(color: WebPalette.primary500Xfbbf24, width: 3) : null,
+                          ),
+                          child: _buildStickerBody(msg, isMe: isMe, people: people),
+                        )
                       : Container(
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
@@ -2828,7 +2792,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                           children: [
                             if (msg.isEdited) ...[
                               Text(
-                                'Đã sửa • ',
+                                '(đã sửa) ',
                                 style: TextStyle(
                                   color: isMe ? ChatMine.faint(context) : WebPalette.neutral400,
                                   fontSize: 9.5,
@@ -2836,14 +2800,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                                 ),
                               ),
                             ],
-                            if (pending != null)
-                              _PendingStatusText(pending: pending, color: ChatMine.sub(context))
-                            else
-                              Text(
-                                (isMe ? _backend.bubbleReceipt(msg, members, myUserId) : null) ?? chatFormatTime(msg.createdAt),
-                                key: isMe && _backend.receiptsInBubble ? Key('receipt-${msg.id}') : null,
-                                style: TextStyle(color: isMe ? ChatMine.sub(context) : WebPalette.neutral400, fontSize: 10),
-                              ),
+                            // Giờ gửi trong bong bóng (mọi tin, kể cả tin đang gửi); trạng thái ở dòng dưới tin cuối, không có ✔.
+                            Text(
+                              chatFormatTime(msg.createdAt),
+                              key: Key('msgTime-${msg.id}'),
+                              style: TextStyle(color: isMe ? ChatMine.sub(context) : WebPalette.neutral400, fontSize: 10),
+                            ),
                           ],
                         ),
                       ],
@@ -2855,8 +2817,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     if (!isMe) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
                   ],
                 ),
+                // Tin gửi lỗi: "Gửi lỗi · Gửi lại · Bỏ" ngay dưới tin (tin nào lỗi cũng gửi lại được).
                 if (pending != null && pending.failed)
-                  _PendingFailedActions(pending: pending, onRetry: () => _retryPending(pending), onDiscard: () => _discardPending(pending)),
+                  ChatOwnStatusLine(
+                    status: ChatOwnStatus.failed,
+                    textKey: Key('pendingStatus-${pending.clientId}'),
+                    retryKey: Key('pendingRetry-${pending.clientId}'),
+                    discardKey: Key('pendingDiscard-${pending.clientId}'),
+                    onRetry: () => _retryPending(pending),
+                    onDiscard: () => _discardPending(pending),
+                  ),
                 ?footer,
 
                 // Reactions display capsule under the bubble
@@ -2868,9 +2838,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   onToggle: (r) => _toggleReaction(msg, r, myUserId),
                 ),
 
-                // Seen / Delivered / Sent status line under last own message
-                if (isLastOwnMessage && !_backend.receiptsInBubble)
-                  ChatSeenStatusLine(msg: msg, members: members, myUserId: myUserId, people: people),
+                // Dòng trạng thái chỉ dưới TIN CUỐI của mình: "Đang gửi" / "Đã gửi" / "Đã nhận" / "Đã xem" + ảnh đại diện.
+                if (isLastOwnMessage && pending != null && !pending.failed)
+                  ChatOwnStatusLine(status: ChatOwnStatus.sending, textKey: Key('pendingStatus-${pending.clientId}'))
+                else if (isLastOwnMessage && pending == null)
+                  ChatSeenStatusLine(msg: msg, members: members, myUserId: myUserId, people: people, showsReadReceipt: _backend.showsReadReceiptOf),
               ],
             ),
           ),
@@ -2879,8 +2851,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     );
   }
 
-  /// Tin nhãn dán: lớn, không bong bóng; trả lời (nếu có) ở trên, giờ (tin đang gửi: trạng thái) ở dưới.
-  Widget _buildStickerBody(ChatMessage msg, {required bool isMe, required List<ChatPerson> people, _PendingSend? pending}) {
+  /// Tin nhãn dán: lớn, không bong bóng; trả lời (nếu có) ở trên, giờ ở dưới.
+  Widget _buildStickerBody(ChatMessage msg, {required bool isMe, required List<ChatPerson> people}) {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: math.min(MediaQuery.sizeOf(context).width * 0.62, 180)),
       child: Column(
@@ -2891,9 +2863,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ChatStickerMessage(id: msg.sticker!),
           Padding(
             padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
-            child: pending != null
-                ? _PendingStatusText(pending: pending, color: WebPalette.neutral400)
-                : Text(chatFormatTime(msg.createdAt), style: const TextStyle(color: WebPalette.neutral400, fontSize: 10)),
+            child: Text(chatFormatTime(msg.createdAt), key: Key('msgTime-${msg.id}'), style: const TextStyle(color: WebPalette.neutral400, fontSize: 10)),
           ),
         ],
       ),
@@ -3070,7 +3040,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               accent: WebPalette.warning600Xd97706,
               slot: MobileIconSlots.chatMessageEdit,
               icon: LucideIcons.pencil,
-              title: 'Chỉnh sửa tin nhắn',
+              title: 'Đang sửa tin',
               snippet: _editingMessage!.body,
               snippetColor: WebPalette.warning800X78350f,
               onClose: _leaveEditMode,
@@ -3152,9 +3122,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                               color: _showEmoji ? WebPalette.info500 : WebPalette.neutral500,
                             ),
                           ),
-                          hintText: hasEdit
-                              ? 'Chỉnh sửa nội dung...'
-                              : (_backend.composerHint ?? (hasReply ? 'Nhập câu trả lời...' : (cardHooks?.hashComposerHint ?? 'Nhập tin nhắn hoặc gõ @...'))),
+                          // Mọi khung chat cùng một gợi ý (docs/chat-thao-tac-chuan.md §5).
+                          hintText: chatComposerHint(_groupTitle, editing: hasEdit),
                           hintMaxLines: 1,
                           hintStyle: const TextStyle(fontSize: 13.5, color: WebPalette.neutral400),
                           border: InputBorder.none,
@@ -3216,6 +3185,13 @@ class _MessageMoreButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Gợi ý ô soạn tin của MỌI khung chat: "Nhập tin nhắn tới {tên hội thoại}"; đang sửa: "Sửa tin nhắn…".
+String chatComposerHint(String conversationTitle, {bool editing = false}) {
+  if (editing) return 'Sửa tin nhắn…';
+  final name = conversationTitle.trim();
+  return name.isEmpty ? 'Nhập tin nhắn' : 'Nhập tin nhắn tới $name';
 }
 
 /// Người có thể nhắc tên (@) trong một cuộc chat: nhóm chỉ gồm THÀNH VIÊN nhóm (không gợi ý người ngoài nhóm), chat 1-1 chỉ người kia,
@@ -3312,61 +3288,4 @@ class _PendingSend {
     updatedAt: createdAt,
     clientId: clientId,
   );
-}
-
-/// "Đang gửi…" / "Lỗi" thay cho giờ trong bong bóng tin đang gửi.
-class _PendingStatusText extends StatelessWidget {
-  const _PendingStatusText({required this.pending, required this.color});
-
-  final _PendingSend pending;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    pending.failed ? 'Lỗi' : 'Đang gửi…',
-    key: Key('pendingStatus-${pending.clientId}'),
-    style: TextStyle(color: pending.failed ? WebPalette.danger500 : color, fontSize: 10, fontWeight: pending.failed ? FontWeight.w700 : FontWeight.w400),
-  );
-}
-
-/// Dưới tin gửi lỗi: "Không gửi được" + "Gửi lại" (cùng clientId) + "Bỏ"; xuống dòng khi hẹp / chữ to.
-class _PendingFailedActions extends StatelessWidget {
-  const _PendingFailedActions({required this.pending, required this.onRetry, required this.onDiscard});
-
-  final _PendingSend pending;
-  final VoidCallback onRetry;
-  final VoidCallback onDiscard;
-
-  @override
-  Widget build(BuildContext context) {
-    ButtonStyle style(Color c) => TextButton.styleFrom(
-      foregroundColor: c,
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      minimumSize: const Size(44, 36),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Wrap(
-        alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          const Text('Không gửi được', style: TextStyle(fontSize: 11.5, color: WebPalette.danger500)),
-          TextButton(
-            key: Key('pendingRetry-${pending.clientId}'),
-            onPressed: onRetry,
-            style: style(WebPalette.info600X1d4ed8),
-            child: const Text('Gửi lại', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-          ),
-          TextButton(
-            key: Key('pendingDiscard-${pending.clientId}'),
-            onPressed: onDiscard,
-            style: style(WebPalette.neutral500),
-            child: const Text('Bỏ', style: TextStyle(fontSize: 12)),
-          ),
-        ],
-      ),
-    );
-  }
 }

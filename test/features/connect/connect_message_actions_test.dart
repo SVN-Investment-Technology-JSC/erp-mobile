@@ -60,7 +60,7 @@ void main() {
       expect(connectWithinRecallWindow(now.subtract(const Duration(minutes: 14)), 15, now: now), isTrue);
       expect(connectWithinRecallWindow(now.subtract(const Duration(minutes: 16)), 15, now: now), isFalse);
       expect(connectWithinRecallWindow(now.subtract(const Duration(days: 30)), 0, now: now), isTrue);
-      expect(kConnectRecalledText, 'Tin nhắn đã bị thu hồi');
+      expect(kConnectRecalledText, 'Tin nhắn đã được thu hồi', reason: 'cùng câu với chat nội bộ');
     });
 
     test('mẫu trả lời nhanh: thay biến, chuẩn hoá từ gõ tắt, lọc không dấu', () {
@@ -235,16 +235,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('khách: gợi ý ô soạn màn 4, giờ + ✔ trong bong bóng, nhân viên đọc thì "✔✔ Đã xem"; không còn dòng "Đã gửi"', (tester) async {
+    testWidgets('khách: gợi ý ô soạn chung, giờ trong bong bóng (không ✔), dòng "Đã gửi" dưới tin cuối → nhân viên đọc thì "Đã xem"', (tester) async {
       await open(tester, 'conv-direct');
-      expect(find.text('Nhắn tin, gõ # để gắn đơn…'), findsOneWidget);
-      final receipt = tester.widget<Text>(find.byKey(const Key('receipt-m1'))).data!;
-      expect(receipt, endsWith(' ✔'));
-      expect(find.text('Đã gửi'), findsNothing);
+      expect(find.textContaining('Nhập tin nhắn tới '), findsOneWidget);
+      final time = tester.widget<Text>(find.byKey(const Key('msgTime-m1'))).data!;
+      expect(time, matches(RegExp(r'^\d\d:\d\d$')), reason: 'chỉ giờ, không có dấu ✔ trong bong bóng');
+      expect(find.textContaining('✔'), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('ownStatus-m1')), matching: find.text('Đã gửi')), findsOneWidget);
       await ConnectServices.instance.staffChat.markRead('conv-direct', 'm2');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
-      expect(tester.widget<Text>(find.byKey(const Key('receipt-m1'))).data, endsWith(' ✔✔ Đã xem'));
+      expect(find.descendant(of: find.byKey(const Key('ownStatus-m1')), matching: find.text('Đã xem')), findsOneWidget);
     });
 
     testWidgets('lưu / bỏ lưu tin, tin đã lưu mở từ menu ⋯ và "Xem trong cuộc trò chuyện" quay lại đúng tin', (tester) async {
@@ -253,7 +254,7 @@ void main() {
       await tester.tap(find.text('Lưu tin nhắn'));
       await tester.pumpAndSettle();
       expect(backend.tenant('demo').savedMessages['customer:cust-1']!.keys, ['m3']);
-      expect(find.textContaining('Đã lưu tin nhắn.'), findsOneWidget);
+      expect(find.text('Đã lưu tin nhắn.'), findsOneWidget);
       await menu(tester, 'Mai mấy giờ giao hàng vậy anh?');
       expect(find.text('Bỏ lưu tin nhắn'), findsOneWidget);
       await tester.tapAt(const Offset(200, 40));
@@ -272,12 +273,14 @@ void main() {
       expect(find.text('Mai mấy giờ giao hàng vậy anh?'), findsOneWidget);
     });
 
-    testWidgets('Xoá với tôi hỏi lại rồi ẩn tin phía mình (nhân viên vẫn thấy); Thu hồi quá hạn mờ "Quá hạn" + ghi chú 15 phút', (tester) async {
+    testWidgets('Xoá chỉ ở phía tôi hỏi lại rồi ẩn tin phía mình (nhân viên vẫn thấy); Thu hồi quá hạn mờ "Quá hạn" + ghi chú 15 phút', (tester) async {
       await open(tester, 'conv-direct');
       await menu(tester, 'Chào chị, anh gửi báo giá trong chiều nay nhé.');
-      await tester.tap(find.text('Xoá với tôi'));
+      await tester.ensureVisible(find.text('Xoá chỉ ở phía tôi'));
+      await tester.tap(find.text('Xoá chỉ ở phía tôi'));
       await tester.pumpAndSettle();
-      expect(find.text('Xoá với tôi?'), findsOneWidget);
+      expect(find.text('Xoá tin nhắn ở phía bạn?'), findsOneWidget);
+      expect(find.text('Tin chỉ mất ở phía bạn, người khác vẫn thấy.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('msgConfirm')));
       await tester.pumpAndSettle();
       expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsNothing);
@@ -288,9 +291,10 @@ void main() {
       await menu(tester, 'Chào anh, em cần báo giá lô hàng mới.');
       expect(find.text('Quá hạn'), findsOneWidget);
       expect(find.text('Thu hồi trong 15 phút sau khi gửi.'), findsOneWidget);
-      await tester.tap(find.text('Thu hồi với mọi người'));
+      await tester.ensureVisible(find.text('Thu hồi'));
+      await tester.tap(find.text('Thu hồi'));
       await tester.pumpAndSettle();
-      expect(find.text('Thu hồi với mọi người?'), findsNothing, reason: 'mục đã tắt');
+      expect(find.text('Thu hồi tin nhắn?'), findsNothing, reason: 'mục đã tắt');
       expect(backend.tenant('demo').messages['conv-direct']!.first.isDeleted, isFalse);
     });
 
@@ -310,7 +314,8 @@ void main() {
       );
       await menu(tester, 'Tin mới gửi');
       // Khung chat đọc thời hạn 15 phút lúc mở: vẫn cho bấm; máy chủ (giả) chặn bằng 409.
-      await tester.tap(find.text('Thu hồi với mọi người'));
+      await tester.ensureVisible(find.text('Thu hồi'));
+      await tester.tap(find.text('Thu hồi'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('msgConfirm')));
       await tester.pumpAndSettle();
@@ -320,6 +325,7 @@ void main() {
     testWidgets('Đánh dấu chưa đọc từ tin: đóng khung chat, hội thoại có dấu chưa đọc', (tester) async {
       await open(tester, 'conv-group');
       await menu(tester, '9 giờ sáng nhé cả nhà.');
+      await tester.ensureVisible(find.text('Đánh dấu chưa đọc'));
       await tester.tap(find.text('Đánh dấu chưa đọc'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('openThread')), findsOneWidget, reason: 'đã đóng khung chat');
@@ -333,7 +339,7 @@ void main() {
       await staff.createQuickReply(title: 'Chào khách', body: 'Chào {ten_khach}, em là {ten_nhan_vien} bên {ten_cong_ty}.', shortcut: 'chao');
       await staff.createQuickReply(title: 'Báo giá', body: 'Em gửi báo giá ạ', shortcut: 'bg', shared: true);
       await open(tester, 'conv-direct', staff: true);
-      expect(find.text('Trả lời… (gõ / để chèn mẫu, # để gắn chứng từ)'), findsOneWidget);
+      expect(find.textContaining('Nhập tin nhắn tới '), findsOneWidget, reason: 'cùng gợi ý với chat nội bộ; "/" và "#" vẫn dùng được');
       await tester.enterText(find.byType(TextField).last, '/ch');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('quickReplyPicker')), findsOneWidget);

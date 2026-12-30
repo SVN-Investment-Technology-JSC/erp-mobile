@@ -4,7 +4,7 @@ import '../../data/models/chat_models.dart';
 
 /// Chỗ cắm TUỲ CHỌN của một nguồn chat (`ChatThreadBackend`) cho THẺ NGHIỆP VỤ trong khung chat dùng chung (kênh khách ERP Connect, mẫu màn 4, 7):
 /// - vẽ tin dạng thẻ (`ChatMessage.erpCard`) thay cho bong bóng chữ;
-/// - ô soạn: gợi ý riêng ("Nhắn tin, gõ # để gắn đơn…") và bảng chọn "#" (gõ `#` hoặc bấm nút `#`) để gửi thẻ vào hội thoại.
+/// - ô soạn: bảng chọn "#" (gõ `#` hoặc bấm nút `#`) để gửi thẻ vào hội thoại (gợi ý ô soạn chung "Nhập tin nhắn tới {tên}").
 /// Nguồn chat nội bộ/công việc không cài nên giữ nguyên hành vi cũ. Khung chat chỉ dùng khi `backend is ChatThreadCardHooks`.
 abstract mixin class ChatThreadCardHooks {
   /// Vẽ một tin dạng thẻ; null = vẽ như tin thường. [refresh] tải lại khung chat (sau khi bấm nút trên thẻ).
@@ -12,9 +12,6 @@ abstract mixin class ChatThreadCardHooks {
 
   /// Có bảng chọn "#" (gắn đơn hàng / chứng từ) không.
   bool get supportsHashRefs => false;
-
-  /// Gợi ý trong ô soạn (vd. "Nhắn tin, gõ # để gắn đơn…"); null = gợi ý mặc định.
-  String? get hashComposerHint => null;
 
   /// Mở bảng chọn "#" với chữ đã gõ sau `#` ([query]); trả `true` khi đã gửi thẻ (khung chat xoá `#…` khỏi ô soạn và tải lại).
   Future<bool> openHashPicker(BuildContext context, {String query = ''}) async => false;
