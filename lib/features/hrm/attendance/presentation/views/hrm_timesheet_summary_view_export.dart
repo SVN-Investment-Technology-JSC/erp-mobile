@@ -80,6 +80,9 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
           final st = dayObj.status;
           if (isFuture) {
             cellVal = (isSunday || st == 'OFF') ? 'OFF' : (st.isNotEmpty ? st : 'HC');
+          } else if (st == 'TRIP') {
+            // Công tác, kể cả Chủ nhật / ngày nghỉ / lễ có đơn công tác đã duyệt (đồng bộ Web: ô CT).
+            cellVal = 'CT';
           } else if (isSunday || st == 'OFF') {
             cellVal = 'OFF';
           } else if (st == 'PRESENT') {
@@ -98,8 +101,6 @@ extension _HrmTimesheetExport on _HrmTimesheetSummaryViewState {
             cellVal = 'CP';
           } else if (st == 'UNPAID_LEAVE') {
             cellVal = 'KL';
-          } else if (st == 'TRIP') {
-            cellVal = 'CT';
           } else if (st == 'HC') {
             cellVal = 'HC';
           } else {

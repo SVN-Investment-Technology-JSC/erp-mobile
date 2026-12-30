@@ -280,6 +280,22 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
         );
       }
 
+      // Công tác vào ngày nghỉ / lễ (đơn đã duyệt): ô CT thay cho OFF / L (đồng bộ Web myCellText).
+      if (rawDay?.isRestDayTrip ?? false) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          decoration: BoxDecoration(
+            color: WebPalette.info100Xe0e7ff,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: WebPalette.info200Xc7d2fe),
+          ),
+          child: Text(
+            'attendance.matrix.code_trip'.tr(),
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: WebPalette.info500X4338ca),
+          ),
+        );
+      }
+
       if (status == 'HOLIDAY' || (kind == 'HOLIDAY' && cell.workUnits <= 0)) {
         final label = status == 'HOLIDAY' && cell.workUnits > 0 ? '${_fmtWorkUnits(cell.workUnits)}L' : 'L';
         return Container(
@@ -870,6 +886,7 @@ extension _AttendanceHistoryMatrixExt on _AttendanceHistoryViewState {
               final hasActivity =
                   hasPunch ||
                   hasApprovedLeave ||
+                  (cell?.rawBoardDay?.isRestDayTrip ?? false) ||
                   (cell != null && !isFuture && (cell.workUnits > 0 || cell.isLate || cell.isAbnormal));
               if (hasActivity) activeDays.add(day);
             }

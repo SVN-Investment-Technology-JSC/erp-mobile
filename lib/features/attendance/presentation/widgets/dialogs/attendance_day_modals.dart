@@ -124,6 +124,15 @@ void showAttendanceDayDetailModal(
           statusBg = WebPalette.neutral100Xeff6ff;
           statusColor = WebPalette.info500;
           statusBorder = WebPalette.info200Xbfdbfe;
+        } else if (rawStatus == 'TRIP') {
+          // Đồng bộ Web dayStatusPill: công tác (kể cả ngày nghỉ / lễ có đơn công tác đã duyệt, ô CT).
+          final dayKind = rawDay?.kind ?? 'WORK';
+          statusLabel = dayKind == 'HOLIDAY'
+              ? 'attendance.day.status.trip_holiday'.tr()
+              : (dayKind == 'OFF' ? 'attendance.day.status.trip_off'.tr() : 'attendance.day.status.trip'.tr());
+          statusBg = WebPalette.neutral100Xeef2ff;
+          statusColor = WebPalette.info500X4338ca;
+          statusBorder = WebPalette.info200Xc7d2fe;
         } else if (rawStatus == 'OFF') {
           statusLabel = 'attendance.day.status.off'.tr();
           statusBg = WebPalette.neutral100;
@@ -145,6 +154,11 @@ void showAttendanceDayDetailModal(
         String subtitleText = isToday ? 'attendance.day.subtitle.today'.tr() : (isFuture ? 'attendance.day.status.future'.tr() : 'attendance.day.subtitle.past'.tr());
         if (rawDay?.holidayName != null && rawDay!.holidayName!.isNotEmpty) {
           subtitleText += 'attendance.day.subtitle.holiday'.tr(args: {'name': rawDay.holidayName});
+        }
+        if (!isFuture && (rawDay?.isRestDayTrip ?? false)) {
+          subtitleText += rawDay!.kind == 'HOLIDAY' && rawDay.workdayUnits > 0
+              ? 'attendance.day.subtitle.rest_trip_holiday'.tr()
+              : 'attendance.day.subtitle.rest_trip'.tr();
         }
 
         // 4 KPI tiles values (matching Web):
