@@ -55,14 +55,27 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Đang ẩn trạng thái hoạt động (đồng nghiệp và khách không thấy mình trực tuyến / lần cuối hoạt động).
+  bool get hidePresence => _settings.hidePresence;
+
   /// Gạt "Ẩn trạng thái đã xem": đổi ngay trên giao diện, lưu lên máy chủ; lỗi thì trả lại giá trị cũ và trả `false`.
-  Future<bool> setHideReadReceipts(bool hide) async {
+  Future<bool> setHideReadReceipts(bool hide) {
+    if (_settings.hideReadReceipts == hide) return Future.value(true);
+    return _saveSettings(_settings.copyWith(hideReadReceipts: hide), hideReadReceipts: hide);
+  }
+
+  /// Gạt "Ẩn trạng thái hoạt động": như trên.
+  Future<bool> setHidePresence(bool hide) {
+    if (_settings.hidePresence == hide) return Future.value(true);
+    return _saveSettings(_settings.copyWith(hidePresence: hide), hidePresence: hide);
+  }
+
+  Future<bool> _saveSettings(ChatSettings optimistic, {bool? hideReadReceipts, bool? hidePresence}) async {
     final previous = _settings;
-    if (previous.hideReadReceipts == hide) return true;
-    _settings = ChatSettings(hideReadReceipts: hide);
+    _settings = optimistic;
     _lastSelfPrefsChange = DateTime.now();
     notifyListeners();
-    final saved = await pushSettings(hide);
+    final saved = await pushSettings(hideReadReceipts: hideReadReceipts, hidePresence: hidePresence);
     if (saved == null) {
       _settings = previous;
       notifyListeners();
@@ -78,8 +91,10 @@ class ChatProvider extends ChangeNotifier {
   @protected
   Future<ChatSettings?> fetchSettings() => _chatService.getSettings();
 
+  /// Chỉ gửi trường được truyền (null = không đổi).
   @protected
-  Future<ChatSettings?> pushSettings(bool hideReadReceipts) => _chatService.updateSettings(hideReadReceipts: hideReadReceipts);
+  Future<ChatSettings?> pushSettings({bool? hideReadReceipts, bool? hidePresence}) =>
+      _chatService.updateSettings(hideReadReceipts: hideReadReceipts, hidePresence: hidePresence);
 
   /// Bản sao bảng biệt danh (đổi tham chiếu mỗi lần thay đổi) để `context.select` biết khi nào cần vẽ lại.
   Map<String, String> get aliasesSnapshot => _aliases;

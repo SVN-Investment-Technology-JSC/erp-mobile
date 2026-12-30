@@ -269,12 +269,17 @@ class ChatService {
     return null;
   }
 
-  /// Lưu cài đặt chat; trả cài đặt máy chủ đã lưu, null khi lỗi.
-  Future<ChatSettings?> updateSettings({required bool hideReadReceipts}) async {
+  /// Lưu cài đặt chat (chỉ gửi trường được truyền: máy chủ giữ nguyên trường còn lại); trả cài đặt máy chủ đã lưu, null khi lỗi.
+  Future<ChatSettings?> updateSettings({bool? hideReadReceipts, bool? hidePresence}) async {
+    final data = <String, Object>{
+      if (hideReadReceipts != null) 'hideReadReceipts': hideReadReceipts,
+      if (hidePresence != null) 'hidePresence': hidePresence,
+    };
+    if (data.isEmpty) return null;
     try {
-      final res = await _dio.put('/api/platform/v1/chat/settings', data: {'hideReadReceipts': hideReadReceipts});
+      final res = await _dio.put('/api/platform/v1/chat/settings', data: data);
       if (res.statusCode == 200 || res.statusCode == 201 || res.statusCode == 204) {
-        return ChatSettings.tryParse(res.data) ?? ChatSettings(hideReadReceipts: hideReadReceipts);
+        return ChatSettings.tryParse(res.data);
       }
     } catch (e) {
       debugPrint('[ChatService] updateSettings error: $e');
