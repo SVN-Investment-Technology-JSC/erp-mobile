@@ -17,7 +17,7 @@ final class ShareViewController: UIViewController {
   private static let appGroupId = "group.com.savina.enterprise.platform"
   private static let hostUrlString = "savinaerp://share-incoming"
   /// Trần mỗi tệp, khớp `CHAT_MAX_ATTACHMENT_BYTES` của máy chủ (100 MB) và Android.
-  private static let maxFileBytes: Int64 = 100 * 1024 * 1024
+  private static let maxFileBytes: Int64 = 200 * 1024 * 1024
   /// Mục chỉ có ở dạng `Data` (đã nằm trong bộ nhớ) lớn hơn mức này thì bỏ.
   private static let maxInMemoryBytes = 20 * 1024 * 1024
   /// Cạnh dài tối đa của ảnh JPEG đổi từ HEIC (ảnh 48 MP thu về ~12 MP để không vượt bộ nhớ extension).

@@ -739,7 +739,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       });
     } on ChatUploadFailure catch (e) {
       if (!mounted) return;
-      // Tệp nào lên được thì vẫn giữ để gửi; báo đúng lý do của tệp lỗi (quá 100 MB, loại không nhận, mất mạng).
+      // Tệp nào lên được thì vẫn giữ để gửi; báo đúng lý do của tệp lỗi (quá 200 MB, loại không nhận, mất mạng).
       setState(() {
         _isUploadingAttachments = false;
         for (final a in e.uploaded) {

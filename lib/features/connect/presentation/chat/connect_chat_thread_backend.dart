@@ -107,7 +107,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     required String title,
     required this.selfId,
     List<ConnectParticipant> participants = const [],
-    this.maxUploadBytes = 25 * 1024 * 1024,
+    this.maxUploadBytes = 200 * 1024 * 1024,
     ConnectFilePicker? picker,
     this.isGroup = false,
     this.onLeftGroup,

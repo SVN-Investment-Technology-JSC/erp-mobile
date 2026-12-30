@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 /// Dung lượng tối đa mỗi tệp chat (web `CHAT_MAX_ATTACHMENT_BYTES`); kiểm trước khi tải để báo ngay, khỏi tốn mạng.
-const int kChatMaxAttachmentBytes = 100 * 1024 * 1024;
+const int kChatMaxAttachmentBytes = 200 * 1024 * 1024;
 
 /// Một tệp sẽ tải lên chat, đọc THEO LUỒNG (không nạp cả tệp vào RAM: video 100 MB không làm app văng).
 class ChatUploadSource {

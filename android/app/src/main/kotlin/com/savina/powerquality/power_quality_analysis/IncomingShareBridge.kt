@@ -22,7 +22,7 @@ object IncomingShareStore {
     const val ACTION_INCOMING = "com.savina.share.INCOMING"
 
     /** Trần mỗi tệp, khớp `CHAT_MAX_ATTACHMENT_BYTES` của máy chủ (100 MB). */
-    const val MAX_FILE_BYTES = 100L * 1024 * 1024
+    const val MAX_FILE_BYTES = 200L * 1024 * 1024
 
     private const val ROOT_DIR = "incoming_share"
     private const val QUEUE_DIR = "queue"

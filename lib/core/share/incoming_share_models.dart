@@ -8,7 +8,7 @@ class IncomingSharedFile {
   final String mimeType;
   final int sizeBytes;
 
-  /// Lỗi phần native báo khi chép tệp (vd. `too_large`: quá 100 MB nên không chép). Có lỗi thì không gửi được tệp này.
+  /// Lỗi phần native báo khi chép tệp (vd. `too_large`: quá 200 MB nên không chép). Có lỗi thì không gửi được tệp này.
   final String? error;
 
   const IncomingSharedFile({
