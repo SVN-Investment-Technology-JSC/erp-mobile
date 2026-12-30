@@ -331,29 +331,32 @@ void main() {
     expect(backend.calls, isNot(contains('header-tap')));
   });
 
-  testWidgets('work chat menu: delete (not recall), no per-message reminder, has forward/pin/copy/reply', (tester) async {
+  testWidgets('work chat menu: CÙNG menu (Thu hồi = xoá hẳn), không nhắc hẹn theo tin, có trả lời/chuyển tiếp/sao chép/ghim/sửa', (tester) async {
     final backend = _FakeBackend(work: true, messages: _thread());
     await _pump(tester, backend);
     await _openMenu(tester, 'Báo giá xong rồi');
-    for (final label in ['Trả lời', 'Sao chép', 'Ghim tin', 'Chuyển tiếp', 'Chỉnh sửa', 'Xóa tin nhắn']) {
+    for (final label in ['Trả lời', 'Chuyển tiếp', 'Sao chép', 'Ghim tin nhắn', 'Sửa tin', 'Thu hồi']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    expect(find.text('Nhắc về tin này'), findsNothing);
-    expect(find.text('Xóa / Thu hồi'), findsNothing);
+    expect(find.byKey(const Key('msgMenu-remind')), findsNothing);
+    // Nguồn chưa có lưu tin / xoá phía tôi / đánh dấu chưa đọc: ẩn mục, không đổi thứ tự các mục còn lại.
+    expect(find.text('Lưu tin nhắn'), findsNothing);
+    expect(find.text('Xoá chỉ ở phía tôi'), findsNothing);
+    expect(find.text('Đánh dấu chưa đọc'), findsNothing);
   });
 
   testWidgets('internal chat menu keeps recall + per-message reminder', (tester) async {
     final backend = _FakeBackend(messages: _thread());
     await _pump(tester, backend);
     await _openMenu(tester, 'Báo giá xong rồi');
-    expect(find.text('Nhắc về tin này'), findsOneWidget);
-    expect(find.text('Xóa / Thu hồi'), findsOneWidget);
-    // Tin của người khác: không sửa / xoá được
+    expect(find.text('Nhắc hẹn'), findsOneWidget);
+    expect(find.text('Thu hồi'), findsOneWidget);
+    // Tin của người khác: không sửa / thu hồi được
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     await _openMenu(tester, 'Chào cả nhà');
-    expect(find.text('Chỉnh sửa'), findsNothing);
-    expect(find.text('Xóa / Thu hồi'), findsNothing);
+    expect(find.text('Sửa tin'), findsNothing);
+    expect(find.text('Thu hồi'), findsNothing);
   });
 
   testWidgets('reaction from the menu goes through the backend and shows under the bubble', (tester) async {
@@ -370,7 +373,7 @@ void main() {
     final backend = _FakeBackend(work: true, messages: _thread());
     await _pump(tester, backend);
     await _openMenu(tester, 'Chào cả nhà');
-    await tester.tap(find.text('Ghim tin'));
+    await tester.tap(find.text('Ghim tin nhắn'));
     await tester.pumpAndSettle();
     expect(backend.calls, contains('pin:m1:true'));
     expect(find.byIcon(LucideIcons.pin), findsWidgets);
@@ -380,9 +383,11 @@ void main() {
     final backend = _FakeBackend(work: true, messages: _thread());
     await _pump(tester, backend);
     await _openMenu(tester, 'Báo giá xong rồi');
-    await tester.tap(find.text('Xóa tin nhắn'));
+    await tester.tap(find.text('Thu hồi'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Xóa').last);
+    expect(find.text('Thu hồi tin nhắn?'), findsOneWidget);
+    expect(find.text('Mọi người trong cuộc trò chuyện sẽ không còn thấy nội dung và tệp của tin này.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('msgConfirm')));
     await tester.pumpAndSettle();
     expect(backend.calls, contains('remove:m2'));
     expect(find.text('Báo giá xong rồi'), findsNothing);
@@ -511,12 +516,12 @@ void main() {
       await _pump(tester, _FakeBackend(messages: withSticker()));
       await tester.tap(find.byKey(const Key('msgMore-s1')));
       await tester.pumpAndSettle();
-      for (final t in ['Trả lời', 'Chuyển tiếp', 'Ghim tin', 'Xóa / Thu hồi']) {
+      for (final t in ['Trả lời', 'Chuyển tiếp', 'Ghim tin nhắn', 'Thu hồi']) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
       expect(find.text('Sao chép'), findsNothing);
-      expect(find.text('Chỉnh sửa'), findsNothing);
-      expect(find.text('Nhãn dán'), findsOneWidget); // xem trước trong menu, không lộ mã
+      expect(find.text('Sửa tin'), findsNothing);
+      expect(find.textContaining('noto-'), findsNothing);
     });
 
     testWidgets('thả cảm xúc vào nhãn dán đi qua backend', (tester) async {
@@ -639,7 +644,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'nháp thường');
       await tester.pump(const Duration(milliseconds: 400));
       await _openMenu(tester, 'Báo giá xong rồi');
-      await tester.tap(find.text('Chỉnh sửa'));
+      await tester.tap(find.text('Sửa tin'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Báo giá sửa dở');
       await leave(tester);
@@ -674,8 +679,8 @@ void main() {
       await _pump(tester, backend);
       await tester.longPress(find.byKey(const Key('msgImage-a2')));
       await tester.pumpAndSettle();
-      expect(tester.widget<Text>(find.byKey(const Key('messageActionPreview'))).data, 'Ảnh 2/3');
-      // Menu mở trên một ảnh của album: "Trả lời ảnh này" (như web).
+      // Menu mở trên một ảnh của album: "Trả lời ảnh này" (như web); tin đang mở menu có viền vàng.
+      expect(find.text('Trả lời ảnh này'), findsOneWidget);
       await tester.tap(find.text('Trả lời ảnh này'));
       await tester.pumpAndSettle();
       final bar = find.byKey(const Key('composerReplyThumb'));
@@ -846,20 +851,21 @@ void main() {
   group('mọi chat: đang gửi / gửi lại, đã đọc khi ở cuối, đang soạn, dòng lỗi, "Tin mới"', () {
     Finder composer() => find.byType(TextField);
 
-    testWidgets('#7 tin hiện ngay "Đang gửi…", ô soạn sạch luôn; máy chủ trả về thì thành tin thật (một lần)', (tester) async {
+    testWidgets('#7 tin hiện ngay "Đang gửi" (dòng dưới tin), ô soạn sạch luôn; máy chủ trả về thì thành tin thật (một lần)', (tester) async {
       final backend = _FakeBackend(messages: _thread())..hold = Completer<void>();
       await _pump(tester, backend);
       await tester.enterText(composer(), 'Gửi ngay');
       await tester.tap(find.byIcon(LucideIcons.send));
       await tester.pump();
       expect(find.text('Gửi ngay'), findsOneWidget);
-      expect(find.text('Đang gửi…'), findsOneWidget);
+      expect(find.text('Đang gửi'), findsOneWidget, reason: 'dòng trạng thái dưới tin cuối, giờ vẫn trong bong bóng');
       expect(tester.widget<TextField>(composer()).controller!.text, isEmpty);
       backend.hold!.complete();
       backend.hold = null;
       await tester.pump();
       await tester.pump();
-      expect(find.text('Đang gửi…'), findsNothing);
+      expect(find.text('Đang gửi'), findsNothing);
+      expect(find.text('Đã gửi'), findsOneWidget);
       expect(find.text('Gửi ngay'), findsOneWidget);
     });
 
@@ -884,14 +890,14 @@ void main() {
       expect(find.text('Về sớm'), findsOneWidget);
     });
 
-    testWidgets('#7/#9 gửi lỗi: tin giữ lại "Lỗi" + "Gửi lại" + dòng lỗi đóng được; Gửi lại dùng CÙNG clientId, không trùng', (tester) async {
+    testWidgets('#7/#9 gửi lỗi: tin giữ lại "Gửi lỗi · Gửi lại" + dòng lỗi đóng được; Gửi lại dùng CÙNG clientId, không trùng', (tester) async {
       final backend = _FakeBackend(messages: _thread())..failSends = 1;
       await _pump(tester, backend);
       await tester.enterText(composer(), 'Tin quan trọng');
       await tester.tap(find.byIcon(LucideIcons.send));
       await tester.pumpAndSettle();
       expect(find.text('Tin quan trọng'), findsOneWidget);
-      expect(find.text('Lỗi'), findsOneWidget);
+      expect(find.text('Gửi lỗi'), findsOneWidget);
       expect(find.byKey(const Key('chatErrorLine')), findsOneWidget);
       expect(find.text('Mất mạng, chưa gửi được.'), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing, reason: 'lỗi gửi ở dòng lỗi, không SnackBar');
@@ -900,7 +906,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(backend.clientIds, [id, id]);
       expect(find.text('Tin quan trọng'), findsOneWidget);
-      expect(find.text('Lỗi'), findsNothing);
+      expect(find.text('Gửi lỗi'), findsNothing);
       expect(find.byKey(const Key('chatErrorLine')), findsNothing, reason: 'gửi lại được thì hết lỗi');
       expect(backend._messages.where((m) => m.body == 'Tin quan trọng'), hasLength(1));
     });
@@ -926,7 +932,7 @@ void main() {
       await tester.tap(find.byKey(Key('pendingDiscard-${backend.clientIds.last}')));
       await tester.pumpAndSettle();
       expect(find.text('Chưa gửi được'), findsNothing);
-      expect(find.text('Lỗi'), findsNothing);
+      expect(find.text('Gửi lỗi'), findsNothing);
     });
 
     testWidgets('#6 chỉ đánh dấu đã đọc khi ở cuối; đang đọc tin cũ thì nút "Tin mới", cuộn xuống mới đánh dấu', (tester) async {

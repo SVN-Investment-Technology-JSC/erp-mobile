@@ -107,7 +107,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     required String title,
     required this.selfId,
     List<ConnectParticipant> participants = const [],
-    this.maxUploadBytes = 25 * 1024 * 1024,
+    this.maxUploadBytes = 200 * 1024 * 1024,
     ConnectFilePicker? picker,
     this.isGroup = false,
     this.onLeftGroup,
@@ -174,9 +174,6 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   bool get supportsHashRefs => erp != null && composerLockedReason == null;
-
-  @override
-  String? get hashComposerHint => erp?.composerHint;
 
   @override
   Future<bool> openHashPicker(BuildContext context, {String query = ''}) async => erp == null ? false : erp!.openPicker(context, conversationId, query: query);
@@ -899,7 +896,13 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   static String _errorText(Object e, String fallback) => e is ConnectApiException && (e.message ?? '').trim().isNotEmpty ? e.message!.trim() : fallback;
 
   @override
-  bool get extendedMessageMenu => messageActions != null;
+  bool get supportsSaveMessage => messageActions != null;
+
+  @override
+  bool get supportsHideForMe => messageActions != null;
+
+  @override
+  bool get supportsMarkUnreadFrom => messageActions != null;
 
   @override
   bool isMessageSaved(String messageId) => _saved.contains(messageId);
@@ -960,28 +963,17 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     }
   }
 
+  /// Quyền riêng tư "Hiện “Đã xem”" (điểm móc [connectShowsReadReceipts]): người tắt thì không vào "Đã xem" của dòng trạng thái.
   @override
-  String get recalledText => kConnectRecalledText;
-
-  @override
-  bool get receiptsInBubble => true;
-
-  /// "10:42 ✔ / ✔✔ / ✔✔ Đã xem" trong bong bóng tin của mình (web `connectBubbleReceipt`).
-  @override
-  String? bubbleReceipt(ChatMessage message, List<ChatMember> members, String myUserId) {
-    final at = DateTime.tryParse(message.createdAt);
-    if (at == null) return null;
-    final receipt = connectReceiptOf(at, [
-      for (final m in members)
-        ConnectReceiptMember(userId: m.userId, lastReadAt: m.lastReadAt == null ? null : DateTime.tryParse(m.lastReadAt!), lastDeliveredAt: m.lastDeliveredAt == null ? null : DateTime.tryParse(m.lastDeliveredAt!)),
-    ], myUserId);
-    return connectBubbleReceiptText(at, receipt.state);
+  bool showsReadReceiptOf(ChatMember member) {
+    final shows = connectShowsReadReceipts;
+    if (shows == null) return true;
+    return shows(ConnectReceiptMember(
+      userId: member.userId,
+      lastReadAt: member.lastReadAt == null ? null : DateTime.tryParse(member.lastReadAt!),
+      lastDeliveredAt: member.lastDeliveredAt == null ? null : DateTime.tryParse(member.lastDeliveredAt!),
+    ));
   }
-
-  /// Gợi ý ô soạn theo mẫu: khách màn 4, nhân viên màn 7. Có thẻ nghiệp vụ ERP (M4) thì dùng gợi ý "#" của nó (gắn đơn/chứng từ);
-  /// không có thì gợi ý chung (nhân viên có thêm "/" chèn mẫu trả lời nhanh của M2).
-  @override
-  String? get composerHint => erp?.composerHint ?? (staffSide ? 'Trả lời… (gõ / để chèn mẫu, # để gắn chứng từ)' : 'Nhắn tin, gõ # để gắn đơn…');
 
   /// Tên khách cho biến `{ten_khach}` (1-1: khách đối diện; nhóm: để trống thành "anh/chị").
   String? get customerName {

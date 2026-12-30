@@ -58,6 +58,7 @@ import '../../../finance/presentation/finance_routes.dart';
 import '../../../finance/presentation/widgets/common/finance_page_guard.dart';
 import '../../../finance/presentation/utils/finance_format.dart';
 import '../../../finance/presentation/utils/finance_scope.dart';
+import '../../../audit/presentation/screens/audit_log_screen.dart';
 
 /// Bộ điều hướng tập trung chuyển màn hình dựa trên dữ liệu sự kiện thông báo (Deep Linking).
 /// Phân tích payload → đích ở [NotificationTargetResolver] (thuần, có test); ở đây chỉ dựng màn theo đích.
@@ -346,6 +347,10 @@ class NotificationRouter {
         }
       case NotificationTargetKind.applications:
         push(const EnterpriseApplicationsScreen());
+      case NotificationTargetKind.myActivity:
+        push(const AuditLogScreen(admin: false));
+      case NotificationTargetKind.auditLog:
+        push(AuditLogScreen(admin: true, initialActorId: target.id ?? ''));
       case NotificationTargetKind.notificationCenter:
         push(const NotificationCenterScreen());
     }

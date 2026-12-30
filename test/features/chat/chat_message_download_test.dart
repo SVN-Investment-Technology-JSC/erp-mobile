@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
 import 'package:power_quality_analysis/features/chat/presentation/thread/chat_composer_menu_logic.dart';
-import 'package:power_quality_analysis/features/chat/presentation/thread/chat_thread_parts.dart';
+import 'package:power_quality_analysis/features/chat/presentation/thread/chat_message_menu.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_attachment_widgets.dart';
 import 'package:power_quality_analysis/shared/widgets/in_app_file_viewer_screen.dart';
 
@@ -31,31 +31,24 @@ void main() {
   });
 
   Future<void> openSheet(WidgetTester tester, ChatMessage msg, {void Function(List<ChatAttachment>)? onDownload}) async {
+    // Như khung chat: có hàm tải và tin có tệp (nhãn từ [chatDownloadActionLabel]) thì mới có mục "Tải xuống".
+    final label = chatDownloadActionLabel(msg);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Builder(
             builder: (ctx) => TextButton(
-              onPressed: () => showChatMessageActionSheet(
+              onPressed: () => showChatMessageMenu(
                 ctx,
-                msg: msg,
-                isMe: false,
-                myUserId: 'me',
-                people: const [],
-                canEdit: false,
-                isPinned: false,
-                hasMessageReminder: false,
-                tombstoneOnRecall: true,
-                onReact: (_) {},
-                onReply: () {},
-                onCopy: () {},
-                onTogglePin: () {},
-                onForward: () {},
-                onShareOut: (_) {},
-                onRemind: () {},
-                onEdit: () {},
-                onRecall: () {},
-                onDownload: onDownload,
+                ChatMessageMenuItems(
+                  onReact: (_) {},
+                  onReply: () {},
+                  onCopy: () {},
+                  onTogglePin: () {},
+                  onForward: () {},
+                  onDownload: onDownload == null || label == null ? null : () => onDownload(msg.attachments),
+                  downloadLabel: label ?? 'Tải xuống',
+                ),
               ),
               child: const Text('mở'),
             ),

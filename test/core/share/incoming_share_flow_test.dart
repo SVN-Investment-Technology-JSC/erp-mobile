@@ -42,12 +42,12 @@ class FakeShareApi implements ShareChatApi {
 
 void main() {
   group('Tệp chia sẻ: lọc trước khi gửi qua chat', () {
-    test('video, HEIC gửi được; quá 100 MB / lỗi chép / loại lạ thì bỏ kèm lý do', () {
+    test('video, HEIC gửi được; quá 200 MB / lỗi chép / loại lạ thì bỏ kèm lý do', () {
       expect(file('clip.mp4', mime: 'video/mp4').chatProblem, isNull);
       expect(file('IMG_1.HEIC', mime: 'image/heic').chatProblem, isNull);
       expect(file('clip.mov').isVideo, isTrue);
-      expect(file('big.mp4', size: 101 * 1024 * 1024).chatProblem, contains('100 MB'));
-      expect(file('big.mp4', error: 'too_large', path: '').chatProblem, contains('100 MB'));
+      expect(file('big.mp4', size: 201 * 1024 * 1024).chatProblem, contains('200 MB'));
+      expect(file('big.mp4', error: 'too_large', path: '').chatProblem, contains('200 MB'));
       expect(file('app.exe').chatProblem, 'loại tệp chat không nhận');
     });
 

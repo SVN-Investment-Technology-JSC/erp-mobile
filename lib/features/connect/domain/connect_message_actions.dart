@@ -5,8 +5,8 @@ import 'connect_models.dart';
 /// mẫu trả lời nhanh "/" của nhân viên, tìm tin trên mọi hội thoại. Hai phía dùng CÙNG đường dẫn (khách `/api/connect/v1/chat/...`,
 /// nhân viên `/api/platform/v1/connect/chat/...`).
 
-/// Chữ hiện thay cho tin đã thu hồi (mẫu màn 12), cả hai phía (web `CONNECT_RECALLED_TEXT`).
-const String kConnectRecalledText = 'Tin nhắn đã bị thu hồi';
+/// Chữ hiện thay cho tin đã thu hồi, cả hai phía: CÙNG câu với chat nội bộ (docs/chat-thao-tac-chuan.md §3).
+const String kConnectRecalledText = 'Tin nhắn đã được thu hồi';
 
 /// Thời hạn thu hồi mặc định khi chưa đọc được cấu hình (web `DEFAULT_CONNECT_MESSAGE_SETTINGS.recallWindowMinutes`).
 const int kConnectDefaultRecallWindowMinutes = 15;
@@ -270,7 +270,7 @@ class ConnectReceiptMember {
 }
 
 /// ĐIỂM MÓC quyền riêng tư "Hiện “Đã xem”" (phần W1/M1): người này có cho người khác thấy "Đã xem" không. Vắng = có. Mọi dòng
-/// "10:42 ✔✔ Đã xem" của mobile đi qua [connectReceiptOf].
+/// "✓ Đã xem" của mobile đi qua [connectReceiptOf].
 bool Function(ConnectReceiptMember member)? connectShowsReadReceipts;
 
 /// Trạng thái tin CỦA MÌNH từ vị trí đọc của người khác (web `connectReceiptOf`): có người đọc tới sau lúc gửi = đã xem, có thiết bị
@@ -286,14 +286,14 @@ bool Function(ConnectReceiptMember member)? connectShowsReadReceipts;
   return (state: delivered ? ConnectReceiptState.delivered : ConnectReceiptState.sent, readers: const []);
 }
 
-/// "10:42 ✔" / "10:42 ✔✔" / "10:42 ✔✔ Đã xem" (web `connectBubbleReceipt`); giờ theo máy.
+/// "10:42 ✓ Đã gửi" / "10:42 ✓ Đã nhận" / "10:42 ✓ Đã xem": chỉ MỘT dấu ✓ (chuẩn thao tác chat mục 3); giờ theo máy.
 String connectBubbleReceiptText(DateTime createdAt, ConnectReceiptState state) {
   final t = createdAt.toLocal();
   final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
   return switch (state) {
-    ConnectReceiptState.seen => '$time ✔✔ Đã xem',
-    ConnectReceiptState.delivered => '$time ✔✔',
-    ConnectReceiptState.sent => '$time ✔',
+    ConnectReceiptState.seen => '$time ✓ Đã xem',
+    ConnectReceiptState.delivered => '$time ✓ Đã nhận',
+    ConnectReceiptState.sent => '$time ✓ Đã gửi',
   };
 }
 

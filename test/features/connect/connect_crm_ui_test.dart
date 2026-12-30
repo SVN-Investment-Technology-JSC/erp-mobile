@@ -133,9 +133,9 @@ void main() {
       return be;
     }
 
-    testWidgets('khách: gợi ý "Nhắn tin, gõ # để gắn đơn…", gõ # mở bảng chọn, chọn đơn là gửi thẻ và xoá #', (tester) async {
+    testWidgets('khách: gợi ý chung "Nhập tin nhắn tới …", gõ # mở bảng chọn, chọn đơn là gửi thẻ và xoá #', (tester) async {
       await openThread(tester, staff: false);
-      expect(find.text('Nhắn tin, gõ # để gắn đơn…'), findsOneWidget);
+      expect(find.textContaining('Nhập tin nhắn tới '), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, '#');
       await tester.pumpAndSettle();
       expect(find.text('Gắn đơn hàng'), findsOneWidget);
@@ -155,7 +155,7 @@ void main() {
 
     testWidgets('nhân viên: nút # gửi thẻ hoá đơn; khách bấm [Xác nhận] trên thẻ → thẻ chốt, hết nút', (tester) async {
       await openThread(tester, staff: true);
-      expect(find.text('Trả lời… (# để gắn chứng từ)'), findsOneWidget);
+      expect(find.textContaining('Nhập tin nhắn tới '), findsOneWidget);
       await tester.tap(find.byKey(const Key('chatHashRefButton')));
       await tester.pumpAndSettle();
       expect(find.text('Gắn đơn hàng, chứng từ'), findsOneWidget);

@@ -28,11 +28,14 @@ class _SettingsChat extends ChatProvider {
     return server;
   }
 
+  final presenceSaves = <bool>[];
+
   @override
-  Future<ChatSettings?> pushSettings(bool hideReadReceipts) async {
-    saves.add(hideReadReceipts);
+  Future<ChatSettings?> pushSettings({bool? hideReadReceipts, bool? hidePresence}) async {
+    if (hideReadReceipts != null) saves.add(hideReadReceipts);
+    if (hidePresence != null) presenceSaves.add(hidePresence);
     if (failSave) return null;
-    server = ChatSettings(hideReadReceipts: hideReadReceipts);
+    server = (server ?? const ChatSettings()).copyWith(hideReadReceipts: hideReadReceipts, hidePresence: hidePresence);
     return server;
   }
 }
@@ -46,6 +49,10 @@ void main() {
       expect(ChatSettings.tryParse('x'), isNull);
       expect(ChatSettings.tryParse({'hideReadReceipts': 'true'}), isNull);
       expect(const ChatSettings(hideReadReceipts: true), const ChatSettings(hideReadReceipts: true));
+      // Ẩn trạng thái hoạt động: đọc được; máy chủ cũ thiếu trường thì tắt.
+      expect(ChatSettings.tryParse({'hideReadReceipts': false, 'hidePresence': true})!.hidePresence, isTrue);
+      expect(ChatSettings.tryParse({'hideReadReceipts': false})!.hidePresence, isFalse);
+      expect(const ChatSettings(hidePresence: true) == const ChatSettings(), isFalse);
     });
   });
 
@@ -73,6 +80,19 @@ void main() {
       chat.server = const ChatSettings();
       await chat.loadSettings();
       expect(chat.hideReadReceipts, isFalse);
+    });
+
+    test('ẩn trạng thái hoạt động: chỉ gửi trường của nó, không đổi "đã xem"; lỗi thì trả lại', () async {
+      final chat = _SettingsChat()..server = const ChatSettings(hideReadReceipts: true);
+      await chat.loadSettings();
+      expect(await chat.setHidePresence(true), isTrue);
+      expect(chat.hidePresence, isTrue);
+      expect(chat.hideReadReceipts, isTrue);
+      expect(chat.presenceSaves, [true]);
+      expect(chat.saves, isEmpty);
+      chat.failSave = true;
+      expect(await chat.setHidePresence(false), isFalse);
+      expect(chat.hidePresence, isTrue);
     });
 
     test('lưu lỗi thì trả lại như cũ; gạt cùng giá trị không gọi máy chủ', () async {
@@ -153,11 +173,16 @@ void main() {
       final chat = await pump(tester);
       expect(find.text('Cài đặt chat'), findsOneWidget);
       expect(find.text('Ẩn trạng thái đã xem'), findsOneWidget);
+      expect(find.text('Ẩn trạng thái hoạt động'), findsOneWidget);
       expect(chat.fetches, 1); // mở là làm mới từ máy chủ
       await tester.tap(find.byKey(const Key('hideReadReceiptsSwitch')));
       await tester.pumpAndSettle();
       expect(chat.saves, [true]);
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('hideReadReceiptsSwitch'))).value, isTrue);
+      await tester.tap(find.byKey(const Key('hidePresenceSwitch')));
+      await tester.pumpAndSettle();
+      expect(chat.presenceSaves, [true]);
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('hidePresenceSwitch'))).value, isTrue);
       expect(tester.takeException(), isNull);
     });
 

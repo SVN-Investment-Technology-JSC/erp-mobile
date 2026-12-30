@@ -75,6 +75,65 @@ void main() {
     expectAtBottom(tester, 'bàn phím mở thì bám cuối');
   });
 
+  // Góp ý 30/12 (anh Hoàng): bấm vào ô soạn, bàn phím trượt lên từng khung hình như máy thật thì không thấy tin. Bàn phím bật dần nhiều bước
+  // (mỗi khung một chút), kể cả khi đang cách cuối một đoạn ngắn, vẫn phải bám cuối; bàn phím đang mở mà có tin mới thì tin mới hiện đủ.
+  Future<void> slideKeyboard(WidgetTester tester, {double to = 320, int steps = 12}) async {
+    for (var i = 1; i <= steps; i++) {
+      tester.view.viewInsets = FakeViewPadding(bottom: to * i / steps);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await settle(tester, frames: 6);
+  }
+
+  testWidgets('bấm ô soạn, bàn phím trượt lên dần: tin cuối vẫn hiện đủ', (tester) async {
+    await openStaff(tester);
+    expectAtBottom(tester, 'mở khung');
+    await tester.tap(find.byType(TextField).last);
+    await tester.pump();
+    await slideKeyboard(tester);
+    expectAtBottom(tester, 'bàn phím trượt lên từng khung hình vẫn bám cuối');
+    expect(find.textContaining('Tin số 23'), findsOneWidget);
+    // Đổi bàn phím (cao hơn, vd. bàn phím emoji) rồi thu lại: vẫn ở cuối.
+    await slideKeyboard(tester, to: 380, steps: 4);
+    expectAtBottom(tester, 'bàn phím cao thêm vẫn bám cuối');
+    await slideKeyboard(tester, to: 0, steps: 6);
+    expectAtBottom(tester, 'bàn phím thu lại vẫn ở cuối');
+  });
+
+  testWidgets('đang cách cuối một đoạn ngắn (chưa tới ngưỡng) rồi bấm ô soạn: vẫn kéo về cuối', (tester) async {
+    await openStaff(tester);
+    final p = listPosition(tester);
+    p.jumpTo(p.maxScrollExtent - 90);
+    await settle(tester, frames: 4);
+    await tester.tap(find.byType(TextField).last);
+    await tester.pump();
+    await slideKeyboard(tester);
+    expectAtBottom(tester, 'gần cuối thì bàn phím mở cũng kéo về cuối');
+  });
+
+  testWidgets('đang đọc tin cũ (xa cuối) rồi bấm ô soạn: không bị kéo giật xuống', (tester) async {
+    await openStaff(tester);
+    final p = listPosition(tester);
+    p.jumpTo(0);
+    await settle(tester, frames: 4);
+    await tester.tap(find.byType(TextField).last);
+    await tester.pump();
+    await slideKeyboard(tester);
+    expect(listPosition(tester).pixels, lessThan(listPosition(tester).maxScrollExtent - 200), reason: 'đang đọc tin cũ thì giữ chỗ');
+  });
+
+  testWidgets('bàn phím đang mở, có tin mới: tự cuộn xuống tin mới', (tester) async {
+    await openStaff(tester);
+    await tester.tap(find.byType(TextField).last);
+    await tester.pump();
+    await slideKeyboard(tester);
+    backend.append('demo', 'conv-direct', 'cust-1', 'Tin mới lúc đang gõ');
+    backend.events.add(const ConnectEvent(ConnectEventKind.message, conversationId: 'conv-direct', tenantCode: 'demo'));
+    await settle(tester, frames: 16);
+    expect(find.text('Tin mới lúc đang gõ'), findsOneWidget);
+    expectAtBottom(tester, 'tin mới hiện đủ trên bàn phím');
+  });
+
   testWidgets('nhận tin mới khi đang ở cuối: tin mới hiện đủ; gửi tin: hiện đủ', (tester) async {
     await openStaff(tester);
     backend.append('demo', 'conv-direct', 'cust-1', 'Khách vừa nhắn tin mới');

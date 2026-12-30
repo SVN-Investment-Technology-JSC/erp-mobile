@@ -20,6 +20,9 @@ import '../../thread/chat_names.dart';
 import '../../thread/chat_conversation_order.dart';
 import '../../thread/chat_search_rank.dart';
 import '../sheets/chat_add_to_group_sheet.dart';
+import '../dialogs/leave_group_dialog.dart';
+import '../../../data/services/chat_group_service.dart';
+import '../../thread/chat_saved_internal.dart';
 import 'chat_search_clear_button.dart';
 import 'chat_attachment_widgets.dart';
 import 'chat_conversation_actions.dart';
@@ -30,6 +33,7 @@ import '../../../../connect/data/connect_inbox_access.dart';
 import '../../../../connect/data/connect_services.dart';
 import '../../../../connect/domain/connect_models.dart';
 import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
+import '../../../../connect/presentation/connect_list_tile.dart' show connectListTime;
 import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
 import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
@@ -401,12 +405,24 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           Container(
             height: 40,
             decoration: BoxDecoration(color: WebPalette.neutral100, borderRadius: BorderRadius.circular(12)),
-            child: IconButton(
-              key: const Key('chatSettingsButton'),
-              icon: BrandSlotIcon.lucide(MobileIconSlots.chatListSettings, LucideIcons.settings, color: WebPalette.neutral900, size: 20),
-              tooltip: 'Cài đặt chat',
-              onPressed: () => showChatSettingsSheet(context),
-            ),
+            child: onCustomers
+                ? IconButton(
+                    key: const Key('chatSettingsButton'),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.chatListSettings, LucideIcons.settings, color: WebPalette.neutral900, size: 20),
+                    tooltip: 'Cài đặt chat',
+                    onPressed: () => showChatSettingsSheet(context),
+                  )
+                // Chat nội bộ: menu "⋯" đầu danh sách (như web): Tin nhắn đã lưu · Cài đặt chat.
+                : ChatListMoreButton(
+                    onSaved: () => openInternalSavedMessages(
+                      context,
+                      myUserId: myUserId,
+                      open: (ctx, conv, title, messageId) => Navigator.of(ctx).push<void>(
+                        MaterialPageRoute(builder: (_) => ChatThreadScreen(conversation: conv, title: title, initialMessageId: messageId)),
+                      ),
+                    ),
+                    onSettings: () => showChatSettingsSheet(context),
+                  ),
           ),
           if (!onCustomers) ...[
             const SizedBox(width: 8),
@@ -921,14 +937,15 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Xóa hội thoại phía mình?'),
-          content: Text('Ẩn và xóa toàn bộ lịch sử "$title" phía bạn? Người khác vẫn xem được bình thường.'),
+          title: const Text('Xoá hội thoại?'),
+          content: Text('Ẩn và xoá toàn bộ lịch sử "$title" ở phía bạn. Người khác vẫn xem được bình thường.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
             ElevatedButton(
+              key: const Key('confirmDeleteConversation'),
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
-              child: const Text('Xóa hội thoại'),
+              child: const Text('Xoá'),
             ),
           ],
         ),
@@ -938,7 +955,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(ok ? 'Đã xóa hội thoại "$title"' : 'Không thể xóa hội thoại'),
+          content: Text(ok ? 'Đã xoá hội thoại "$title"' : 'Không xoá được hội thoại.'),
           backgroundColor: ok ? null : Colors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),
@@ -959,9 +976,34 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         hasAlias: (currentAlias ?? '').isNotEmpty,
         canRenameGroup: conv.kind == 'group',
         canAddToGroup: isDirect && peerUserId != null && peerUserId.isNotEmpty,
+        canClearHistory: true,
+        // Nhóm chung công ty không rời / giải tán được (máy chủ cũng chặn).
+        canLeaveGroup: conv.kind == 'group' && !conv.companyWide,
+        canDissolveGroup: conv.kind == 'group' && !conv.companyWide && conv.myRole == 'owner',
         muteNote: isMuted ? chatMuteNote(conv.mutedUntil) : null,
       );
       if (!mounted || action == null) return;
+      void snack(String text, {bool error = false}) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(text), backgroundColor: error ? Colors.redAccent : null, behavior: SnackBarBehavior.floating),
+      );
+      Future<bool> confirmRed(String heading, String body, String confirm) async =>
+          await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(heading),
+              content: Text(body),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
+                ElevatedButton(
+                  key: const Key('confirmConversationAction'),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+                  child: Text(confirm),
+                ),
+              ],
+            ),
+          ) ==
+          true;
       switch (action) {
         case ConversationMenuAction.viewDetail:
           break; // chỉ có ở chat công việc
@@ -1075,6 +1117,26 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               ),
             );
           }
+          break;
+        case ConversationMenuAction.clearHistory:
+          if (!await confirmRed('Xoá lịch sử trò chuyện?', 'Toàn bộ tin nhắn trước thời điểm này sẽ bị ẩn ở phía bạn. Người khác vẫn xem được bình thường.', 'Xoá lịch sử') || !mounted) return;
+          final cleared = await chatProvider.clearHistory(conv.id);
+          if (mounted) snack(cleared ? 'Đã xoá lịch sử trò chuyện.' : 'Không xoá được lịch sử trò chuyện.', error: !cleared);
+          break;
+        case ConversationMenuAction.leaveGroup:
+          final silent = await showLeaveGroupDialog(context, groupTitle: title, isOwner: conv.myRole == 'owner');
+          if (silent == null || !mounted) return;
+          final left = await ChatService().leaveGroup(conv.id, silent: silent);
+          if (!mounted) return;
+          if (left) unawaited(chatProvider.loadConversations(silent: true));
+          snack(left ? 'Đã rời nhóm "$title".' : 'Không rời nhóm được.', error: !left);
+          break;
+        case ConversationMenuAction.dissolveGroup:
+          if (!await confirmRed('Giải tán nhóm?', 'Mọi người vẫn xem lại được lịch sử nhưng không ai gửi tin vào nhóm được nữa.', 'Giải tán') || !mounted) return;
+          final res = await ChatGroupService.instance.dissolve(conv.id);
+          if (!mounted) return;
+          if (res.ok) unawaited(chatProvider.loadConversations(silent: true));
+          snack(res.ok ? 'Đã giải tán nhóm "$title".' : (res.error ?? 'Không giải tán được nhóm.'), error: !res.ok);
           break;
         case ConversationMenuAction.delete:
           await handleDeleteConversation();
@@ -1292,17 +1354,47 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     );
   }
 
+  /// Giờ trong danh sách: như danh sách khách và mốc ngày trong khung chat (hôm nay HH:mm, "Hôm qua", "T2".."CN", cũ hơn dd/MM).
   String _formatTime(String raw) {
-    try {
-      final parsed = DateTime.parse(raw);
-      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
-      final now = DateTime.now();
-      if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
-        return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-      }
-      return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return '';
-    }
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return '';
+    final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
+    return connectListTime(dt);
+  }
+}
+
+/// Nút "⋯" đầu danh sách chat nội bộ: "Tin nhắn đã lưu", "Cài đặt chat".
+class ChatListMoreButton extends StatelessWidget {
+  const ChatListMoreButton({super.key, required this.onSaved, required this.onSettings});
+
+  final VoidCallback onSaved;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    PopupMenuItem<String> item(String value, String? slot, IconData icon, String label) => PopupMenuItem<String>(
+      key: Key('chatListMenu_$value'),
+      value: value,
+      child: Row(
+        children: [
+          BrandSlotIcon.lucide(slot, icon, size: 19, color: WebPalette.neutral700),
+          const SizedBox(width: 12),
+          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, color: WebPalette.neutral900))),
+        ],
+      ),
+    );
+    return PopupMenuButton<String>(
+      key: const Key('chatListMoreButton'),
+      tooltip: 'Thêm',
+      position: PopupMenuPosition.under,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      icon: BrandSlotIcon.lucide(MobileIconSlots.chatListSettings, LucideIcons.ellipsis, color: WebPalette.neutral900, size: 20),
+      onSelected: (v) => v == 'saved' ? onSaved() : onSettings(),
+      itemBuilder: (_) => [
+        item('saved', MobileIconSlots.connectToolsSavedMessages, LucideIcons.bookmark, 'Tin nhắn đã lưu'),
+        item('settings', MobileIconSlots.chatListSettings, LucideIcons.settings, 'Cài đặt chat'),
+      ],
+    );
   }
 }

@@ -3,16 +3,18 @@ import '../../data/models/chat_models.dart';
 /// Chức năng trong menu dấu ba chấm của ô soạn tin (gom nút chụp ảnh / ảnh / tệp / danh thiếp cho gọn, như Zalo).
 enum ChatComposerAction { camera, image, file, contact, location }
 
-/// Mục hiện trong menu ba chấm theo cuộc trò chuyện: chụp ảnh và chọn ảnh chỉ khi kênh có nút ảnh; không hiện gì khi đang sửa tin (menu bị ẩn).
+/// Mục hiện trong menu ba chấm theo cuộc trò chuyện, CÙNG thứ tự ở mọi khung chat (docs/chat-thao-tac-chuan.md §5): Ảnh, video · Tệp ·
+/// Vị trí · Chụp ảnh (thay "Chụp màn hình" của bản máy tính) · Danh thiếp. Ảnh và chụp ảnh chỉ khi kênh có nút ảnh; vị trí nơi có; không hiện
+/// gì khi đang sửa tin (menu bị ẩn).
 List<ChatComposerAction> composerMenuActions({required bool hasImageButton, required bool editing, bool hasLocation = false}) {
   if (editing) return const [];
   return [
-    if (hasImageButton) ChatComposerAction.camera,
     if (hasImageButton) ChatComposerAction.image,
     ChatComposerAction.file,
-    ChatComposerAction.contact,
-    // Chia sẻ vị trí / hành trình: chat nội bộ (trao đổi công việc không có).
+    // Chia sẻ vị trí / hành trình: chat nội bộ, kênh khách (trao đổi công việc không có).
     if (hasLocation) ChatComposerAction.location,
+    if (hasImageButton) ChatComposerAction.camera,
+    ChatComposerAction.contact,
   ];
 }
 

@@ -67,6 +67,11 @@ class ApiClientHelper {
               true,
             );
           }
+          // Nhật ký hoạt động ghi đúng thiết bị (App Android / App iOS) thay vì chỉ "Dart". Chỉ gửi tới API ERP (đường dẫn tương đối),
+          // không gửi sang URL ngoài (link tải lên có chữ ký…).
+          if (!options.path.startsWith('http')) {
+            options.headers.putIfAbsent('x-app-platform', () => Platform.isAndroid ? 'android' : Platform.isIOS ? 'ios' : Platform.operatingSystem);
+          }
           // Normalize options.path to always have /api/ so domain root resolution preserves the /api gateway prefix
           if (!options.path.startsWith('http')) {
             if (!options.path.startsWith('/api/') && options.path != '/api') {

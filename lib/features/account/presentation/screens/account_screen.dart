@@ -19,6 +19,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import '../../../audit/presentation/screens/audit_log_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key, this.recoveryApi});
@@ -416,6 +417,26 @@ class _AccountScreenState extends State<AccountScreen> {
                   title: Text('account.personal'.tr(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalizationScreen())),
+                ),
+              ),
+            ),
+
+            // Lịch sử hoạt động của chính mình (đăng nhập, thiết bị, thao tác) — như web Tài khoản của tôi › Lịch sử hoạt động.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                child: ListTile(
+                  key: const Key('account.activity'),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: WebPalette.neutral200),
+                  ),
+                  leading: BrandSlotIcon.lucide(MobileIconSlots.navAudit, LucideIcons.history, color: WebPalette.info500),
+                  title: const Text('Lịch sử hoạt động', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuditLogScreen(admin: false))),
                 ),
               ),
             ),

@@ -16,6 +16,12 @@ class SwipeableConversationRow extends StatefulWidget {
   final VoidCallback onLongPress;
   final Widget child;
 
+  /// Khoảng cách dưới dòng (danh sách có vạch ngăn riêng thì 0).
+  final double bottomGap;
+
+  /// Bo góc nút Xoá (dòng phẳng không bo thì 0).
+  final double radius;
+
   const SwipeableConversationRow({
     super.key,
     required this.conversationId,
@@ -24,6 +30,8 @@ class SwipeableConversationRow extends StatefulWidget {
     required this.onDeleteTap,
     required this.onLongPress,
     required this.child,
+    this.bottomGap = 6,
+    this.radius = 14,
   });
 
   @override
@@ -69,7 +77,7 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
   Widget build(BuildContext context) {
     final showAction = _dragOffset < -2.0;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: widget.bottomGap),
       child: Stack(
         children: [
           if (showAction)
@@ -80,10 +88,11 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
                   width: _actionWidth - 6,
                   height: double.infinity,
                   child: Material(
+                    key: Key('swipeDelete-${widget.conversationId}'),
                     color: WebPalette.danger400Xef4444,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(widget.radius),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(widget.radius),
                       onTap: widget.onDeleteTap,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -91,7 +100,7 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
                           BrandSlotIcon.lucide(MobileIconSlots.chatConversationDelete, LucideIcons.trash2, color: Colors.white, size: 22),
                           SizedBox(height: 2),
                           Text(
-                            'Xóa',
+                            'Xoá',
                             style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -121,7 +130,20 @@ class _SwipeableConversationRowState extends State<SwipeableConversationRow> {
   }
 }
 
-enum ConversationMenuAction { viewDetail, toggleRead, togglePin, toggleMute, setAlias, renameGroup, addToGroup, hide, delete }
+enum ConversationMenuAction {
+  viewDetail,
+  toggleRead,
+  togglePin,
+  toggleMute,
+  setAlias,
+  renameGroup,
+  addToGroup,
+  hide,
+  clearHistory,
+  leaveGroup,
+  dissolveGroup,
+  delete,
+}
 
 /// Mục thêm của nguồn khác (vd. thao tác CHỈ nhân viên với hội thoại khách) gộp chung một menu nhấn giữ với các mục của chat nội bộ.
 class ConversationMenuExtra<T> {
@@ -135,6 +157,138 @@ class ConversationMenuExtra<T> {
   final Key? key;
 }
 
+/// Một mục của menu hội thoại (dữ liệu thuần, test được không cần vẽ).
+class ConversationMenuRow {
+  const ConversationMenuRow({required this.action, required this.label, required this.icon, this.slot, this.key, this.danger = false, this.note, this.submenu = false});
+  final ConversationMenuAction action;
+  final String label;
+  final IconData icon;
+  final String? slot;
+  final Key? key;
+  final bool danger;
+
+  /// Chữ nhỏ bên phải (hạn tắt thông báo).
+  final String? note;
+
+  /// Mở bảng chọn tiếp (▸ "Tắt thông báo").
+  final bool submenu;
+}
+
+/// Các mục của menu MỘT hội thoại ở danh sách, ĐÚNG thứ tự docs/chat-thao-tac-chuan.md §4 (chung cho chat nội bộ, chat công việc, kênh
+/// khách cả hai phía): nhóm thường (1–7) và nhóm đỏ sau vạch ngăn. Mục riêng của nguồn (nhân viên với khách, "Xem chi tiết…") nằm giữa hai
+/// nhóm, do nơi vẽ chèn.
+({List<ConversationMenuRow> main, List<ConversationMenuRow> danger}) conversationMenuRows({
+  required bool isUnread,
+  required bool isPinned,
+  required bool isMuted,
+  bool canSetAlias = false,
+  bool canRenameGroup = false,
+  bool canAddToGroup = false,
+  bool canHide = true,
+  bool canClearHistory = false,
+  bool canLeaveGroup = false,
+  bool canDissolveGroup = false,
+  bool canDelete = true,
+  String? muteNote,
+}) {
+  final main = <ConversationMenuRow>[
+    ConversationMenuRow(
+      action: ConversationMenuAction.togglePin,
+      key: const Key('convMenu_togglePin'),
+      slot: MobileIconSlots.chatConversationPin,
+      icon: isPinned ? LucideIcons.pinOff : LucideIcons.pin,
+      label: isPinned ? 'Bỏ ghim hội thoại' : 'Ghim hội thoại',
+    ),
+    ConversationMenuRow(
+      action: ConversationMenuAction.toggleRead,
+      key: const Key('convMenu_toggleRead'),
+      slot: MobileIconSlots.chatConversationMarkRead,
+      icon: isUnread ? LucideIcons.messageSquareText : LucideIcons.messageSquareDot,
+      label: isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc',
+    ),
+    if (canSetAlias)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.setAlias,
+        key: Key('convMenu_setAlias'),
+        slot: MobileIconSlots.chatConversationAlias,
+        icon: LucideIcons.idCard,
+        label: 'Đổi tên gợi nhớ',
+      ),
+    if (canRenameGroup)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.renameGroup,
+        key: Key('convMenu_renameGroup'),
+        slot: MobileIconSlots.chatGroupRename,
+        icon: LucideIcons.pencilLine,
+        label: 'Đổi tên nhóm',
+      ),
+    if (canAddToGroup)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.addToGroup,
+        key: Key('convMenu_addToGroup'),
+        slot: MobileIconSlots.chatConversationAddToGroup,
+        icon: LucideIcons.userPlus,
+        label: 'Thêm vào nhóm',
+      ),
+    ConversationMenuRow(
+      action: ConversationMenuAction.toggleMute,
+      key: const Key('convMenu_toggleMute'),
+      slot: MobileIconSlots.chatConversationMute,
+      icon: isMuted ? LucideIcons.bellRing : LucideIcons.bellOff,
+      label: isMuted ? 'Bật thông báo' : 'Tắt thông báo',
+      note: isMuted ? muteNote : null,
+      submenu: !isMuted,
+    ),
+    if (canHide)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.hide,
+        key: Key('convMenu_hide'),
+        slot: MobileIconSlots.chatConversationHide,
+        icon: LucideIcons.eyeOff,
+        label: 'Ẩn trò chuyện',
+      ),
+  ];
+  final danger = <ConversationMenuRow>[
+    if (canClearHistory)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.clearHistory,
+        key: Key('convMenu_clearHistory'),
+        slot: MobileIconSlots.chatConversationClearHistory,
+        icon: LucideIcons.eraser,
+        label: 'Xoá lịch sử trò chuyện',
+        danger: true,
+      ),
+    if (canLeaveGroup)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.leaveGroup,
+        key: Key('convMenu_leave'),
+        slot: MobileIconSlots.chatGroupLeave,
+        icon: LucideIcons.logOut,
+        label: 'Rời nhóm',
+        danger: true,
+      ),
+    if (canDissolveGroup)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.dissolveGroup,
+        key: Key('convMenu_dissolve'),
+        slot: MobileIconSlots.chatGroupDissolve,
+        icon: LucideIcons.userX,
+        label: 'Giải tán nhóm',
+        danger: true,
+      ),
+    if (canDelete)
+      const ConversationMenuRow(
+        action: ConversationMenuAction.delete,
+        key: Key('convMenu_delete'),
+        slot: MobileIconSlots.chatConversationDelete,
+        icon: LucideIcons.trash2,
+        label: 'Xoá hội thoại',
+        danger: true,
+      ),
+  ];
+  return (main: main, danger: danger);
+}
+
 /// Hiển thị menu nổi kiểu Meta Messenger khi nhấn giữ một đoạn chat.
 Future<ConversationMenuAction?> showMessengerConversationMenu({
   required BuildContext context,
@@ -146,9 +300,12 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
   bool hasAlias = false,
   bool canRenameGroup = false,
   bool canAddToGroup = false,
+  bool canClearHistory = false,
+  bool canLeaveGroup = false,
+  bool canDissolveGroup = false,
   String? muteNote,
 
-  /// Có thì thêm mục đầu menu "Xem chi tiết …" (chat công việc: chi tiết công việc/dự án).
+  /// Có thì thêm mục "Xem chi tiết …" (chat công việc: chi tiết công việc/dự án), sau "Ẩn trò chuyện".
   String? detailLabel,
 }) async {
   final picked = await showMessengerConversationMenuWith<Never>(
@@ -161,14 +318,17 @@ Future<ConversationMenuAction?> showMessengerConversationMenu({
     hasAlias: hasAlias,
     canRenameGroup: canRenameGroup,
     canAddToGroup: canAddToGroup,
+    canClearHistory: canClearHistory,
+    canLeaveGroup: canLeaveGroup,
+    canDissolveGroup: canDissolveGroup,
     muteNote: muteNote,
     detailLabel: detailLabel,
   );
   return picked?.action;
 }
 
-/// Như [showMessengerConversationMenu] (cùng mục, thứ tự, chữ) cộng nhóm mục [extras] của nguồn khác, đặt ngay dưới tên (có
-/// [extrasTitle] làm tiêu đề nhóm). Trả mục đã chọn: [ConversationMenuAction] hoặc giá trị của mục thêm; null là đóng menu.
+/// Như [showMessengerConversationMenu] (cùng mục, thứ tự, chữ) cộng nhóm mục [extras] của nguồn khác, đặt SAU "Ẩn trò chuyện", trước nhóm
+/// đỏ (có [extrasTitle] làm tiêu đề nhóm). Trả mục đã chọn: [ConversationMenuAction] hoặc giá trị của mục thêm; null là đóng menu.
 /// [subtitle] vẽ dưới tên (vd. người phụ trách khách). [canHide] / [canDelete] = false thì ẩn mục ẩn / xoá hội thoại.
 Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationMenuWith<T>({
   required BuildContext context,
@@ -181,6 +341,9 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
   bool canRenameGroup = false,
   bool canAddToGroup = false,
   bool canHide = true,
+  bool canClearHistory = false,
+  bool canLeaveGroup = false,
+  bool canDissolveGroup = false,
   bool canDelete = true,
   String? muteNote,
   String? detailLabel,
@@ -190,147 +353,119 @@ Future<({ConversationMenuAction? action, T? extra})?> showMessengerConversationM
   Key? sheetKey,
 }) {
   ({ConversationMenuAction? action, T? extra}) act(ConversationMenuAction a) => (action: a, extra: null);
+  final rows = conversationMenuRows(
+    isUnread: isUnread,
+    isPinned: isPinned,
+    isMuted: isMuted,
+    canSetAlias: canSetAlias,
+    canRenameGroup: canRenameGroup,
+    canAddToGroup: canAddToGroup,
+    canHide: canHide,
+    canClearHistory: canClearHistory,
+    canLeaveGroup: canLeaveGroup,
+    canDissolveGroup: canDissolveGroup,
+    canDelete: canDelete,
+    muteNote: muteNote,
+  );
   return showAppModalBottomSheet<({ConversationMenuAction? action, T? extra})>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-        child: Container(
-          key: sheetKey,
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, 6)),
-            ],
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
-                            ),
-                            if (subtitle != null) ...[const SizedBox(height: 2), subtitle],
-                          ],
+    builder: (ctx) {
+      final cs = Theme.of(ctx).colorScheme;
+      final line = cs.outlineVariant.withValues(alpha: 0.5);
+      Widget tile(ConversationMenuRow r) => _MenuActionTile(
+        key: r.key,
+        slot: r.slot,
+        icon: r.icon,
+        label: r.label,
+        note: r.note,
+        submenu: r.submenu,
+        color: r.danger ? cs.error : cs.onSurface,
+        onTap: () => Navigator.pop(ctx, act(r.action)),
+      );
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Container(
+            key: sheetKey,
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+            decoration: BoxDecoration(
+              color: cs.surface,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, 6)),
+              ],
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: cs.onSurface),
+                              ),
+                              if (subtitle != null) ...[const SizedBox(height: 2), subtitle],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(height: 1, color: line),
+                  for (final r in rows.main) tile(r),
+                  // Mục riêng của nguồn: sau "Ẩn trò chuyện", trước nhóm đỏ.
+                  if (detailLabel != null || extras.isNotEmpty) ...[
+                    Divider(height: 1, color: line),
+                    if (detailLabel != null)
+                      _MenuActionTile(
+                        slot: MobileIconSlots.chatWorkOpenDetail,
+                        icon: LucideIcons.externalLink,
+                        label: detailLabel,
+                        color: cs.onSurface,
+                        onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.viewDetail)),
+                      ),
+                    if (extras.isNotEmpty && extrasTitle != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 2),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(extrasTitle, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurfaceVariant)),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, color: WebPalette.neutral100),
-                if (extras.isNotEmpty) ...[
-                  if (extrasTitle != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 2),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(extrasTitle, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: WebPalette.neutral500)),
+                    for (final e in extras)
+                      _MenuActionTile(
+                        key: e.key,
+                        icon: e.icon,
+                        slot: e.slot,
+                        label: e.label,
+                        color: cs.onSurface,
+                        onTap: () => Navigator.pop(ctx, (action: null, extra: e.value)),
                       ),
-                    ),
-                  for (final e in extras)
-                    _MenuActionTile(
-                      key: e.key,
-                      icon: e.icon,
-                      slot: e.slot,
-                      label: e.label,
-                      onTap: () => Navigator.pop(ctx, (action: null, extra: e.value)),
-                    ),
-                  const Divider(height: 1, color: WebPalette.neutral100),
+                  ],
+                  if (rows.danger.isNotEmpty) ...[
+                    Divider(height: 1, color: line),
+                    for (final r in rows.danger) tile(r),
+                  ],
+                  const SizedBox(height: 6),
                 ],
-                if (detailLabel != null)
-                  _MenuActionTile(
-                    slot: MobileIconSlots.chatWorkOpenDetail,
-                    icon: LucideIcons.externalLink,
-                    label: detailLabel,
-                    onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.viewDetail)),
-                  ),
-                _MenuActionTile(
-                  key: const Key('convMenu_toggleRead'),
-                  slot: MobileIconSlots.chatConversationMarkRead,
-                  icon: isUnread ? LucideIcons.messageSquareText : LucideIcons.messageSquareDot,
-                  label: isUnread ? 'Đánh dấu đã đọc' : 'Đánh dấu chưa đọc',
-                  onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.toggleRead)),
-                ),
-                _MenuActionTile(
-                  key: const Key('convMenu_togglePin'),
-                  slot: MobileIconSlots.chatConversationPin,
-                  icon: isPinned ? LucideIcons.pin : LucideIcons.pin,
-                  label: isPinned ? 'Bỏ ghim' : 'Ghim hội thoại',
-                  onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.togglePin)),
-                ),
-                _MenuActionTile(
-                  key: const Key('convMenu_toggleMute'),
-                  slot: MobileIconSlots.chatConversationMute,
-                  icon: isMuted ? LucideIcons.bellRing : LucideIcons.bellOff,
-                  label: isMuted ? (muteNote == null ? 'Bật thông báo' : 'Bật thông báo ($muteNote)') : 'Tắt thông báo',
-                  onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.toggleMute)),
-                ),
-                if (canSetAlias)
-                  _MenuActionTile(
-                    key: const Key('convMenu_setAlias'),
-                    slot: MobileIconSlots.chatConversationAlias,
-                    icon: LucideIcons.idCard,
-                    label: hasAlias ? 'Đổi / xoá tên gợi nhớ' : 'Đặt tên gợi nhớ',
-                    onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.setAlias)),
-                  ),
-                if (canRenameGroup)
-                  _MenuActionTile(
-                    key: const Key('convMenu_renameGroup'),
-                    slot: MobileIconSlots.chatGroupRename,
-                    icon: LucideIcons.pencilLine,
-                    label: 'Đổi tên nhóm',
-                    onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.renameGroup)),
-                  ),
-                if (canAddToGroup)
-                  _MenuActionTile(
-                    key: const Key('convMenu_addToGroup'),
-                    slot: MobileIconSlots.chatConversationAddToGroup,
-                    icon: LucideIcons.userPlus,
-                    label: 'Thêm vào nhóm',
-                    onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.addToGroup)),
-                  ),
-                if (canHide)
-                  _MenuActionTile(
-                    key: const Key('convMenu_hide'),
-                    slot: MobileIconSlots.chatConversationHide,
-                    icon: LucideIcons.eyeOff,
-                    label: 'Ẩn hội thoại',
-                    onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.hide)),
-                  ),
-                if (canDelete) ...[
-                  const Divider(height: 1, color: WebPalette.neutral100),
-                  _MenuActionTile(
-                    key: const Key('convMenu_delete'),
-                    slot: MobileIconSlots.chatConversationDelete,
-                    icon: LucideIcons.trash2,
-                    label: 'Xóa hội thoại phía mình',
-                    color: WebPalette.danger400Xef4444,
-                    onTap: () => Navigator.pop(ctx, act(ConversationMenuAction.delete)),
-                  ),
-                ],
-                const SizedBox(height: 6),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -393,25 +528,25 @@ Future<({bool selected, String? mutedUntil})> showMuteDurationSheet(BuildContext
               _MenuActionTile(
                 slot: MobileIconSlots.chatConversationMute1h,
                 icon: LucideIcons.clock,
-                label: 'Trong 1 giờ',
+                label: '1 giờ',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.hour1),
               ),
               _MenuActionTile(
                 slot: MobileIconSlots.chatConversationMute4h,
                 icon: LucideIcons.clock,
-                label: 'Trong 4 giờ',
+                label: '4 giờ',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.hours4),
               ),
               _MenuActionTile(
                 slot: MobileIconSlots.chatConversationMuteUntilMorning,
                 icon: LucideIcons.calendarCheck,
-                label: 'Cho đến 8:00 sáng mai',
+                label: 'Đến 8 giờ sáng',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.tomorrow),
               ),
               _MenuActionTile(
                 slot: MobileIconSlots.chatConversationMuteForever,
                 icon: LucideIcons.bellOff,
-                label: 'Cho đến khi mở lại',
+                label: 'Cho đến khi bật lại',
                 onTap: () => Navigator.pop(ctx, ChatMuteChoice.forever),
               ),
               const SizedBox(height: 6),
@@ -563,34 +698,51 @@ class _MenuActionTile extends StatelessWidget {
   final IconData icon;
   final String? slot;
   final String label;
-  final Color color;
+  final Color? color;
   final VoidCallback onTap;
+
+  /// Chữ nhỏ bên phải (vd. hạn tắt thông báo "đến 14:30").
+  final String? note;
+
+  /// Mở bảng chọn tiếp: mũi tên ▸ bên phải.
+  final bool submenu;
 
   const _MenuActionTile({
     super.key,
     required this.icon,
     required this.label,
-    this.color = WebPalette.neutral900,
+    this.color,
     required this.onTap,
     this.slot,
+    this.note,
+    this.submenu = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final c = color ?? cs.onSurface;
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         child: Row(
           children: [
-            BrandSlotIcon.lucide(slot, icon, size: 21, color: color),
+            BrandSlotIcon.lucide(slot, icon, size: 21, color: c),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c),
               ),
             ),
+            if (note != null) ...[
+              const SizedBox(width: 8),
+              Flexible(child: Text(note!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant))),
+            ],
+            if (submenu) Icon(LucideIcons.chevronRight, size: 18, color: cs.onSurfaceVariant),
           ],
         ),
       ),
