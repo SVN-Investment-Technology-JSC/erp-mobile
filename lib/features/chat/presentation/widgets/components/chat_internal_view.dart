@@ -30,6 +30,7 @@ import '../../../../connect/data/connect_inbox_access.dart';
 import '../../../../connect/data/connect_services.dart';
 import '../../../../connect/domain/connect_models.dart';
 import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
+import '../../../../connect/presentation/connect_list_tile.dart' show connectListTime;
 import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
 import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
@@ -1292,17 +1293,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     );
   }
 
+  /// Giờ trong danh sách: như danh sách khách và mốc ngày trong khung chat (hôm nay HH:mm, "Hôm qua", "T2".."CN", cũ hơn dd/MM).
   String _formatTime(String raw) {
-    try {
-      final parsed = DateTime.parse(raw);
-      final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
-      final now = DateTime.now();
-      if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
-        return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-      }
-      return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}';
-    } catch (_) {
-      return '';
-    }
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return '';
+    final dt = (parsed.isUtc || raw.endsWith('Z')) ? parsed.toLocal() : parsed;
+    return connectListTime(dt);
   }
 }
