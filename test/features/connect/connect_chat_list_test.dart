@@ -145,7 +145,7 @@ void main() {
     final t = backend.tenant('demo');
     t.inbox['k-lan'] = customer('k-lan', name: 'Lan Phương (khách)', at: DateTime.utc(2026, 12, 1)).copyWith(assigneeId: MockConnectBackend.staffId);
     await pumpList(tester, {'connect.inbox.view'});
-    expect(hintOfSearch(tester), 'Tìm người hoặc nhóm...');
+    expect(hintOfSearch(tester), 'Tìm người, nhóm, tin nhắn');
 
     await tester.enterText(searchField(), 'lan');
     await settle(tester);
@@ -172,7 +172,7 @@ void main() {
     expect(find.text('Không tìm thấy khách phù hợp'), findsOneWidget);
 
     await tapTab(tester, CommunicationHubTab.internal);
-    expect(hintOfSearch(tester), 'Tìm người hoặc nhóm...');
+    expect(hintOfSearch(tester), 'Tìm người, nhóm, tin nhắn');
     expect(find.text('Nhóm Kỹ thuật'), findsOneWidget);
   });
 

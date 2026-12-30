@@ -1,5 +1,6 @@
 import '../sheets/chat_settings_sheet.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
@@ -24,6 +25,8 @@ import '../dialogs/leave_group_dialog.dart';
 import '../../../data/services/chat_group_service.dart';
 import '../../thread/chat_saved_internal.dart';
 import 'chat_search_clear_button.dart';
+import 'chat_global_search_view.dart';
+import '../../screens/chat_my_groups_screen.dart';
 import 'chat_attachment_widgets.dart';
 import 'chat_conversation_actions.dart';
 import '../../screens/chat_thread_screen.dart';
@@ -54,9 +57,12 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// (hội thoại với khách của mình, ERP Connect). Hàng tab "Nội bộ | Khách hàng | Công việc" nằm ở [CommunicationHubScreen]; ở đây không
 /// còn tab con.
 class ChatInternalView extends StatefulWidget {
-  const ChatInternalView({super.key, this.tab = ChatListTab.internal, this.customers});
+  const ChatInternalView({super.key, this.tab = ChatListTab.internal, this.customers, this.searchApi});
 
   final ChatListTab tab;
+
+  /// Tìm tin / tệp trên mọi hội thoại và "Nhóm của tôi" (vắng: `ChatService().search`).
+  final ChatSearchApi? searchApi;
 
   /// Danh sách khách dùng chung do khung Tin nhắn tạo và khởi chạy; vắng thì tab Khách hàng tự tạo và tự khởi chạy.
   final ConnectChatListController? customers;
@@ -70,6 +76,48 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   final FocusNode _searchFocus = FocusNode();
   String _searchQuery = '';
   String? _swipedConversationId;
+
+  ChatSearchApi get _searchApi => widget.searchApi ?? ChatService().search;
+
+  /// "Nhóm của tôi" (`GET chat/groups`, kể cả nhóm đã ẩn): tải khi mở menu ⋯ hoặc khi bắt đầu tìm; số nhóm hiện trong menu.
+  final ValueNotifier<int?> _myGroupsCount = ValueNotifier<int?>(null);
+  ChatMyGroups? _myGroups;
+  DateTime? _myGroupsAt;
+  bool _myGroupsLoading = false;
+
+  void _setMyGroups(ChatMyGroups data) {
+    _myGroupsAt = DateTime.now();
+    _myGroupsCount.value = data.groups.length;
+    if (mounted) setState(() => _myGroups = data);
+  }
+
+  /// Tải lại tối đa mỗi phút một lần (mở menu / gõ tìm liên tục không gọi máy chủ dồn dập).
+  Future<void> _loadMyGroups() async {
+    final at = _myGroupsAt;
+    if (_myGroupsLoading || (at != null && DateTime.now().difference(at) < const Duration(minutes: 1))) return;
+    _myGroupsLoading = true;
+    try {
+      final data = await _searchApi.groups();
+      if (mounted) _setMyGroups(data);
+    } catch (_) {
+      // Không tải được: menu chỉ hiện "Nhóm của tôi" không kèm số, tìm vẫn dùng nhóm trong danh sách hội thoại.
+    } finally {
+      _myGroupsLoading = false;
+    }
+  }
+
+  Future<void> _openMyGroups() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => ChatMyGroupsScreen(api: _searchApi, onLoaded: _setMyGroups)),
+    );
+  }
+
+  /// Bấm một kết quả tìm (tin, tệp, nhóm): mở khung chat, có [messageId] thì cuộn tới tin.
+  void _openSearchHit(ChatConversation conversation, String title, String? messageId) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => ChatThreadScreen(conversation: conversation, title: title, initialMessageId: messageId)),
+    );
+  }
 
   /// Khách CỦA MÌNH (ERP Connect) của tab Khách hàng; chỉ chạy khi đủ quyền và công ty bật tính năng.
   late final ConnectChatListController _customers = widget.customers ?? ConnectChatListController();
@@ -132,6 +180,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     _drafts.removeListener(_onDraftsChanged);
     _searchController.dispose();
     _searchFocus.dispose();
+    _myGroupsCount.dispose();
     super.dispose();
   }
 
@@ -320,7 +369,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               child: TextField(
                 controller: _searchController,
                 focusNode: _searchFocus,
-                onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                onChanged: (val) {
+                  setState(() => _searchQuery = val.trim());
+                  // Tìm kiểu Zalo: nhóm đã ẩn cũng tìm được trong Liên hệ.
+                  if (!onCustomers && _searchQuery.length >= kChatSearchMinChars) unawaited(_loadMyGroups());
+                },
                 decoration: InputDecoration(
                   prefixIcon: BrandSlotIcon.lucide(MobileIconSlots.chatListSearch, LucideIcons.search, size: 20, color: WebPalette.neutral400),
                   suffixIcon: _searchQuery.isNotEmpty
@@ -330,7 +383,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                           onCleared: () => setState(() => _searchQuery = ''),
                         )
                       : null,
-                  hintText: onCustomers ? 'connect.chat.list_search'.tr() : 'Tìm người hoặc nhóm...',
+                  hintText: onCustomers ? 'connect.chat.list_search'.tr() : 'Tìm người, nhóm, tin nhắn',
                   hintStyle: const TextStyle(fontSize: 13, color: WebPalette.neutral400),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 9),
@@ -412,8 +465,11 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     tooltip: 'Cài đặt chat',
                     onPressed: () => showChatSettingsSheet(context),
                   )
-                // Chat nội bộ: menu "⋯" đầu danh sách (như web): Tin nhắn đã lưu · Cài đặt chat.
+                // Chat nội bộ: menu "⋯" đầu danh sách (như web): Nhóm của tôi · Tin nhắn đã lưu · Cài đặt chat.
                 : ChatListMoreButton(
+                    onOpened: () => unawaited(_loadMyGroups()),
+                    onMyGroups: _openMyGroups,
+                    myGroupsCount: _myGroupsCount,
                     onSaved: () => openInternalSavedMessages(
                       context,
                       myUserId: myUserId,
@@ -449,6 +505,16 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         Expanded(
           child: onCustomers
               ? _buildCustomersList(customerItems, myUserId)
+              // Gõ từ 2 ký tự: kết quả kiểu Zalo (Tất cả · Liên hệ · Tin nhắn · File) thay cho danh sách.
+              : q.length >= kChatSearchMinChars
+              ? ChatGlobalSearchView(
+                  query: q,
+                  api: _searchApi,
+                  groups: _myGroups?.groups ?? const [],
+                  hiddenGroupIds: _myGroups?.hiddenIds ?? const {},
+                  onOpenPerson: _startDirectChat,
+                  onOpenThread: _openSearchHit,
+                )
               : RefreshIndicator(
       onRefresh: () async {
         await Future.wait([
@@ -1363,26 +1429,38 @@ class _ChatInternalViewState extends State<ChatInternalView> {
   }
 }
 
-/// Nút "⋯" đầu danh sách chat nội bộ: "Tin nhắn đã lưu", "Cài đặt chat".
+/// Nút "⋯" đầu danh sách chat nội bộ: "Nhóm của tôi (N)", "Tin nhắn đã lưu", "Cài đặt chat".
 class ChatListMoreButton extends StatelessWidget {
-  const ChatListMoreButton({super.key, required this.onSaved, required this.onSettings});
+  const ChatListMoreButton({super.key, required this.onSaved, required this.onSettings, this.onMyGroups, this.myGroupsCount, this.onOpened});
 
   final VoidCallback onSaved;
   final VoidCallback onSettings;
 
+  /// "Nhóm của tôi": vắng thì không có mục này.
+  final VoidCallback? onMyGroups;
+
+  /// Số nhóm đã biết (null: chưa biết, chỉ hiện "Nhóm của tôi"); đổi khi menu đang mở thì nhãn tự cập nhật.
+  final ValueListenable<int?>? myGroupsCount;
+
+  /// Menu vừa mở (vd. tải số nhóm).
+  final VoidCallback? onOpened;
+
   @override
   Widget build(BuildContext context) {
-    PopupMenuItem<String> item(String value, String? slot, IconData icon, String label) => PopupMenuItem<String>(
+    Widget labelText(String label) =>
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, color: WebPalette.neutral900));
+    PopupMenuItem<String> item(String value, String? slot, IconData icon, String label, {Widget? labelWidget}) => PopupMenuItem<String>(
       key: Key('chatListMenu_$value'),
       value: value,
       child: Row(
         children: [
           BrandSlotIcon.lucide(slot, icon, size: 19, color: WebPalette.neutral700),
           const SizedBox(width: 12),
-          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, color: WebPalette.neutral900))),
+          Flexible(child: labelWidget ?? labelText(label)),
         ],
       ),
     );
+    final count = myGroupsCount;
     return PopupMenuButton<String>(
       key: const Key('chatListMoreButton'),
       tooltip: 'Thêm',
@@ -1390,8 +1468,30 @@ class ChatListMoreButton extends StatelessWidget {
       color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       icon: BrandSlotIcon.lucide(MobileIconSlots.chatListSettings, LucideIcons.ellipsis, color: WebPalette.neutral900, size: 20),
-      onSelected: (v) => v == 'saved' ? onSaved() : onSettings(),
+      onOpened: onOpened,
+      onSelected: (v) {
+        if (v == 'groups') {
+          onMyGroups?.call();
+        } else if (v == 'saved') {
+          onSaved();
+        } else {
+          onSettings();
+        }
+      },
       itemBuilder: (_) => [
+        if (onMyGroups != null)
+          item(
+            'groups',
+            MobileIconSlots.chatListMyGroups,
+            LucideIcons.usersRound,
+            'Nhóm của tôi',
+            labelWidget: count == null
+                ? null
+                : ValueListenableBuilder<int?>(
+                    valueListenable: count,
+                    builder: (_, n, _) => labelText(n == null ? 'Nhóm của tôi' : 'Nhóm của tôi ($n)'),
+                  ),
+          ),
         item('saved', MobileIconSlots.connectToolsSavedMessages, LucideIcons.bookmark, 'Tin nhắn đã lưu'),
         item('settings', MobileIconSlots.chatListSettings, LucideIcons.settings, 'Cài đặt chat'),
       ],

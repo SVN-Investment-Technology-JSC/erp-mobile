@@ -422,7 +422,7 @@ class _TaskDetailContentState extends State<_TaskDetailContent>
         },
       ),
       _gap(),
-      // Trao đổi của công việc hiện ngay trong màn chi tiết, trên "Lịch sử hoạt động".
+      // Lối vào trao đổi của công việc ngay trong màn chi tiết, trên "Lịch sử hoạt động": bấm mở khung chat dùng chung.
       WorkspaceTaskChatPanel(key: ValueKey('chat-${t.id}'), task: t, service: widget.service),
       _gap(),
       TaskPanel(

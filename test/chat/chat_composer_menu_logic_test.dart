@@ -28,6 +28,17 @@ void main() {
     expect(composerMenuActions(hasImageButton: true, editing: true), isEmpty);
   });
 
+  test('trao đổi dự án / công việc: mục riêng "Tài liệu dự án" đứng cuối, các mục chuẩn giữ nguyên thứ tự; đang sửa tin thì không hiện', () {
+    expect(composerMenuActions(hasImageButton: true, editing: false, hasProjectDocuments: true), [
+      ChatComposerAction.image,
+      ChatComposerAction.file,
+      ChatComposerAction.camera,
+      ChatComposerAction.contact,
+      ChatComposerAction.projectDocument,
+    ]);
+    expect(composerMenuActions(hasImageButton: true, editing: true, hasProjectDocuments: true), isEmpty);
+  });
+
   test('chia sẻ: tin có tệp có cả chuyển tiếp và chia sẻ ra ngoài; tin chữ chỉ chuyển tiếp; tin thu hồi / hệ thống không', () {
     expect(chatShareRoutes(msg(attachments: [file])), [ChatShareRoute.forwardInApp, ChatShareRoute.shareOut]);
     expect(chatShareRoutes(msg()), [ChatShareRoute.forwardInApp]);

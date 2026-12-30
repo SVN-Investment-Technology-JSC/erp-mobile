@@ -174,6 +174,12 @@ abstract class ChatThreadBackend {
   /// Mở bộ chọn tệp / ảnh và tải lên; trả các tệp đã sẵn sàng để đính kèm (rỗng nếu huỷ hoặc lỗi).
   Future<List<ChatAttachment>> pickAndUpload(BuildContext context, {required bool imagesOnly});
 
+  /// Có mục "Tài liệu dự án" trong menu ⋯ của ô soạn (trao đổi dự án / công việc): đính kèm tài liệu có sẵn, không tải lại.
+  bool get supportsProjectDocuments => false;
+
+  /// Chọn tài liệu có sẵn để đính kèm theo tham chiếu (không bị dọn khi bỏ khỏi ô soạn); rỗng là không chọn gì.
+  Future<List<ChatAttachment>> pickProjectDocuments(BuildContext context) async => const [];
+
   /// Loại ảnh nhận khi dán / chèn từ bàn phím (rỗng là không hỗ trợ).
   Set<String> get pasteImageTypes => const {};
 
