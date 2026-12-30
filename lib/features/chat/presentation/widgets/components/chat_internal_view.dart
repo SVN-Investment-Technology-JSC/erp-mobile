@@ -1482,7 +1482,7 @@ class ChatListMoreButton extends StatelessWidget {
         if (onMyGroups != null)
           item(
             'groups',
-            null,
+            MobileIconSlots.chatListMyGroups,
             LucideIcons.usersRound,
             'Nhóm của tôi',
             labelWidget: count == null

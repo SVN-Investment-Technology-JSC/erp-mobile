@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import '../../data/audit_service.dart';
 import '../../domain/audit_models.dart';
@@ -131,7 +133,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Tìm thao tác, IP…',
-                prefixIcon: const Icon(LucideIcons.search, size: 18),
+                prefixIcon: BrandSlotIcon.lucide(MobileIconSlots.auditSearch, LucideIcons.search, size: 18),
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: WebPalette.neutral200)),
@@ -145,15 +147,15 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               children: [
-                _chip(LucideIcons.calendar, _rangeLabel, _filters.from != null, _pickRange, onClear: () => _apply(_filters.copyWith(clearRange: true))),
+                _chip(MobileIconSlots.auditFilterDate, LucideIcons.calendar, _rangeLabel, _filters.from != null, _pickRange, onClear: () => _apply(_filters.copyWith(clearRange: true))),
                 if (widget.admin)
-                  _chip(LucideIcons.user, userName ?? 'Mọi người', _filters.actorId.isNotEmpty, () {
+                  _chip(MobileIconSlots.auditFilterUser, LucideIcons.user, userName ?? 'Mọi người', _filters.actorId.isNotEmpty, () {
                     _pickOption('Người thực hiện', {for (final u in _users) u.id: u.name}, _filters.actorId, (v) => _apply(_filters.copyWith(actorId: v)));
                   }),
-                _chip(LucideIcons.listFilter, auditCategoryLabels[_filters.category] ?? 'Mọi loại', _filters.category.isNotEmpty, () {
+                _chip(MobileIconSlots.auditFilterCategory, LucideIcons.listFilter, auditCategoryLabels[_filters.category] ?? 'Mọi loại', _filters.category.isNotEmpty, () {
                   _pickOption('Loại thao tác', auditCategoryLabels, _filters.category, (v) => _apply(_filters.copyWith(category: v)));
                 }),
-                _chip(LucideIcons.circleCheck, auditOutcomeLabels[_filters.outcome] ?? 'Mọi kết quả', _filters.outcome.isNotEmpty, () {
+                _chip(MobileIconSlots.auditFilterOutcome, LucideIcons.circleCheck, auditOutcomeLabels[_filters.outcome] ?? 'Mọi kết quả', _filters.outcome.isNotEmpty, () {
                   _pickOption('Kết quả', auditOutcomeLabels, _filters.outcome, (v) => _apply(_filters.copyWith(outcome: v)));
                 }),
               ],
@@ -192,11 +194,11 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     );
   }
 
-  Widget _chip(IconData icon, String label, bool active, VoidCallback onTap, {VoidCallback? onClear}) {
+  Widget _chip(String slot, IconData icon, String label, bool active, VoidCallback onTap, {VoidCallback? onClear}) {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: InputChip(
-        avatar: Icon(icon, size: 16, color: active ? WebPalette.primary600 : WebPalette.neutral600),
+        avatar: BrandSlotIcon.lucide(slot, icon, size: 16, color: active ? WebPalette.primary600 : WebPalette.neutral600),
         label: Text(label, style: TextStyle(fontSize: 13, color: active ? WebPalette.primary600 : WebPalette.neutral700)),
         selected: active,
         showCheckmark: false,
@@ -266,6 +268,20 @@ class _AuditTile extends StatelessWidget {
   final bool showActor;
   final VoidCallback onTap;
 
+  /// Vị trí icon theo loại sự kiện (web gán icon ở Super admin → Vị trí sử dụng icon thì app vẽ theo).
+  static String _slot(String category) => switch (category) {
+        'auth' => MobileIconSlots.auditCategoryAuth,
+        'create' => MobileIconSlots.auditCategoryCreate,
+        'update' => MobileIconSlots.auditCategoryUpdate,
+        'delete' => MobileIconSlots.auditCategoryDelete,
+        'view' => MobileIconSlots.auditCategoryView,
+        'export' => MobileIconSlots.auditCategoryExport,
+        'download' => MobileIconSlots.auditCategoryDownload,
+        'admin' => MobileIconSlots.auditCategoryAdmin,
+        'security' => MobileIconSlots.auditCategorySecurity,
+        _ => MobileIconSlots.auditCategoryOther,
+      };
+
   static IconData _icon(String category) {
     switch (category) {
       case 'auth':
@@ -318,7 +334,7 @@ class _AuditTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(_icon(event.category), size: 18, color: WebPalette.neutral600),
+              BrandSlotIcon.lucide(_slot(event.category), _icon(event.category), size: 18, color: WebPalette.neutral600),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

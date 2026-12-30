@@ -254,6 +254,22 @@ abstract final class MobileIconSlots {
   static const applicationsPlanBadge = 'applications.plan-badge';
   static const applicationsRequestActivation = 'applications.request-activation';
   // Đăng nhập
+  // Nhật ký hoạt động (màn quản trị / Lịch sử hoạt động của tôi). Mục menu dùng [navAudit].
+  static const auditSearch = 'audit.search';
+  static const auditFilterDate = 'audit.filter.date';
+  static const auditFilterUser = 'audit.filter.user';
+  static const auditFilterCategory = 'audit.filter.category';
+  static const auditFilterOutcome = 'audit.filter.outcome';
+  static const auditCategoryAuth = 'audit.category.auth';
+  static const auditCategoryCreate = 'audit.category.create';
+  static const auditCategoryUpdate = 'audit.category.update';
+  static const auditCategoryDelete = 'audit.category.delete';
+  static const auditCategoryView = 'audit.category.view';
+  static const auditCategoryExport = 'audit.category.export';
+  static const auditCategoryDownload = 'audit.category.download';
+  static const auditCategoryAdmin = 'audit.category.admin';
+  static const auditCategorySecurity = 'audit.category.security';
+  static const auditCategoryOther = 'audit.category.other';
   static const authFieldIdentifier = 'auth.field.identifier';
   static const authFieldPassword = 'auth.field.password';
   static const authFieldTenant = 'auth.field.tenant';
@@ -390,9 +406,12 @@ abstract final class MobileIconSlots {
   static const chatGroupRename = 'chat.group.rename';
   static const chatGroupTransferOwner = 'chat.group.transfer-owner';
   static const chatListMarkAllRead = 'chat.list.mark-all-read';
+  static const chatListMyGroups = 'chat.list.my-groups';
   static const chatListSearch = 'chat.list.search';
   static const chatListSettings = 'chat.list.settings';
   static const chatListStartDirect = 'chat.list.start-direct';
+  static const chatSearchFiles = 'chat.search.files';
+  static const chatSearchMessages = 'chat.search.messages';
   static const chatLocationDirections = 'chat.location.directions';
   static const chatLocationMarker = 'chat.location.marker';
   static const chatLocationOpenMap = 'chat.location.open-map';
@@ -813,6 +832,21 @@ abstract final class MobileIconSlots {
     appearanceHomeHero,
     applicationsPlanBadge,
     applicationsRequestActivation,
+    auditSearch,
+    auditFilterDate,
+    auditFilterUser,
+    auditFilterCategory,
+    auditFilterOutcome,
+    auditCategoryAuth,
+    auditCategoryCreate,
+    auditCategoryUpdate,
+    auditCategoryDelete,
+    auditCategoryView,
+    auditCategoryExport,
+    auditCategoryDownload,
+    auditCategoryAdmin,
+    auditCategorySecurity,
+    auditCategoryOther,
     authFieldIdentifier,
     authFieldPassword,
     authFieldTenant,
@@ -946,9 +980,12 @@ abstract final class MobileIconSlots {
     chatGroupRename,
     chatGroupTransferOwner,
     chatListMarkAllRead,
+    chatListMyGroups,
     chatListSearch,
     chatListSettings,
     chatListStartDirect,
+    chatSearchFiles,
+    chatSearchMessages,
     chatLocationDirections,
     chatLocationMarker,
     chatLocationOpenMap,

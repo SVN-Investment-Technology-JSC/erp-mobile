@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:provider/provider.dart';
@@ -416,14 +418,14 @@ class _ChatGlobalSearchViewState extends State<ChatGlobalSearchView> with Single
         if (contacts.length > _preview) _seeAll('Xem tất cả liên hệ', 1),
       ],
       if (_messages.isNotEmpty || _msgLoading || _msgError != null) ...[
-        _header(_messages.isEmpty ? 'Tin nhắn' : 'Tin nhắn ($msgCount)'),
+        _header(_messages.isEmpty ? 'Tin nhắn' : 'Tin nhắn ($msgCount)', slot: MobileIconSlots.chatSearchMessages, icon: LucideIcons.messageSquareText),
         if (_messages.isEmpty && _msgLoading) _loadingRow(),
         if (_messages.isEmpty && !_msgLoading && _msgError != null) _errorRow(_msgError!),
         for (final h in _messages.take(_preview)) _messageRow(h, chat, known, me, q),
         if (_messages.length > _preview || (_messages.isNotEmpty && _msgHasMore)) _seeAll('Xem tất cả tin nhắn', 2),
       ],
       if (_files.isNotEmpty || _fileLoading || _fileError != null) ...[
-        _header(_files.isEmpty ? 'File' : 'File ($fileCount)'),
+        _header(_files.isEmpty ? 'File' : 'File ($fileCount)', slot: MobileIconSlots.chatSearchFiles, icon: LucideIcons.fileText),
         if (_files.isEmpty && _fileLoading) _loadingRow(),
         if (_files.isEmpty && !_fileLoading && _fileError != null) _errorRow(_fileError!),
         for (final f in _files.take(_preview)) _fileRow(f, chat, me, q),
@@ -482,9 +484,14 @@ class _ChatGlobalSearchViewState extends State<ChatGlobalSearchView> with Single
 
   // ---- Phần, trạng thái ----
 
-  Widget _header(String text) => Padding(
+  Widget _header(String text, {String? slot, IconData? icon}) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-    child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral500)),
+    child: Row(
+      children: [
+        if (slot != null && icon != null) ...[BrandSlotIcon.lucide(slot, icon, size: 15, color: WebPalette.neutral500), const SizedBox(width: 6)],
+        Flexible(child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: WebPalette.neutral500))),
+      ],
+    ),
   );
 
   Widget _seeAll(String label, int tab) => Align(
