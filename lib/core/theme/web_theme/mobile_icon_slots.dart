@@ -62,6 +62,8 @@ abstract final class MobileIconSlots {
   static const appUpdateNotice = 'mobile.app-update.notice';
   static const applicationsValue = 'mobile.applications.value';
   static const calendarRefresh = 'mobile.calendar.refresh';
+  /// Nút "Đồng bộ lịch điện thoại" trên thanh đầu màn Lịch biểu.
+  static const calendarSync = 'mobile.calendar.sync';
   static const callAllowMedia = 'mobile.call.allow-media';
   static const callAudioBluetooth = 'mobile.call.audio-bluetooth';
   static const callAudioEarpiece = 'mobile.call.audio-earpiece';
@@ -141,6 +143,10 @@ abstract final class MobileIconSlots {
   static const connectPortalSettingsDelete = 'connect.portal.settings.delete';
   static const connectPortalSettingsClaim = 'connect.portal.settings.claim';
   static const connectPortalSettingsCompanies = 'connect.portal.settings.companies';
+  static const connectModerateRemove = 'connect.moderate.remove';
+  static const connectModerateLock = 'connect.moderate.lock';
+  static const connectModerateUnlock = 'connect.moderate.unlock';
+  static const connectAccessLog = 'connect.access-log';
   static const connectCardOrder = 'connect.card.order';
   static const connectCardContract = 'connect.card.contract';
   static const connectCardPaymentTerm = 'connect.card.payment-term';
@@ -189,6 +195,7 @@ abstract final class MobileIconSlots {
   static const notificationInventory = 'notification.inventory';
   static const notificationMaintenance = 'notification.maintenance';
   static const notificationProcedure = 'notification.procedure';
+  static const notificationSystem = 'notification.system';
   static const notificationSocial = 'notification.social';
   static const notificationWorkspace = 'notification.workspace';
   static const shellHome = 'shell.home';
@@ -621,6 +628,7 @@ abstract final class MobileIconSlots {
     appUpdateNotice,
     applicationsValue,
     calendarRefresh,
+    calendarSync,
     callAllowMedia,
     callAudioBluetooth,
     callAudioEarpiece,
@@ -681,6 +689,10 @@ abstract final class MobileIconSlots {
     connectPortalSettingsDelete,
     connectPortalSettingsClaim,
     connectPortalSettingsCompanies,
+    connectModerateRemove,
+    connectModerateLock,
+    connectModerateUnlock,
+    connectAccessLog,
     connectInboxMine,
     connectInboxWaiting,
     connectInboxAll,
@@ -746,6 +758,7 @@ abstract final class MobileIconSlots {
     notificationInventory,
     notificationMaintenance,
     notificationProcedure,
+    notificationSystem,
     notificationSocial,
     notificationWorkspace,
     shellHome,
