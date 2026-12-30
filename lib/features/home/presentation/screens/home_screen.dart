@@ -63,6 +63,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/web_theme/brand_slot_icons.dart';
 import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
+import '../../../audit/presentation/screens/audit_log_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -847,7 +848,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ],
 
                   // MỤC 3: QUẢN TRỊ DANH TÍNH & TRUY CẬP
-                  if (auth.canViewUsers || auth.canViewRoles) ...[
+                  if (auth.canViewUsers || auth.canViewRoles || auth.isTenantAdmin) ...[
                     _buildDrawerSectionTitle('QUẢN TRỊ DANH TÍNH & TRUY CẬP'),
                     if (auth.canViewUsers)
                       _buildDrawerItem(
@@ -867,6 +868,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         onTap: () {
                           Navigator.pop(context);
                           Navigator.push(context, MaterialPageRoute(builder: (_) => const RolePermissionScreen()));
+                        },
+                      ),
+                    // Nhật ký hoạt động của mọi người: chỉ quản trị doanh nghiệp (vai trò hệ thống), như web.
+                    if (auth.isTenantAdmin)
+                      _buildDrawerItem(
+                        title: 'Nhật ký hoạt động',
+                        slot: MobileIconSlots.navAudit,
+                        icon: LucideIcons.scrollText,
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => const AuditLogScreen(admin: true)));
                         },
                       ),
                   ],
@@ -1019,6 +1031,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         return _buildUsersView();
       case 'Vai trò & Phân quyền':
         return const RolePermissionScreen();
+      case 'Nhật ký hoạt động':
+        return const AuditLogScreen(admin: true);
       case 'Báo cáo':
         return const MainAnalysisScreen();
       case 'Cài đặt':
@@ -1084,6 +1098,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 if (auth.canViewOrganization) _buildDesktopMenuItem('Sơ đồ tổ chức', LucideIcons.network, slot: MobileIconSlots.navOrganization),
                 if (auth.canViewUsers) _buildDesktopMenuItem('Người dùng', LucideIcons.users, slot: MobileIconSlots.navUsers),
                 if (auth.canViewRoles) _buildDesktopMenuItem('Vai trò & Phân quyền', LucideIcons.shieldCheck, slot: MobileIconSlots.navAuthorization),
+                if (auth.isTenantAdmin) _buildDesktopMenuItem('Nhật ký hoạt động', LucideIcons.scrollText, slot: MobileIconSlots.navAudit),
 
                 const SizedBox(height: 8),
                 Padding(

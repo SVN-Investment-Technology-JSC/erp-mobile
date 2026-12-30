@@ -186,6 +186,7 @@ abstract final class MobileIconSlots {
   static const navAccount = 'nav.account';
   static const navAppearance = 'nav.appearance';
   static const navApplications = 'nav.applications';
+  static const navAudit = 'nav.audit';
   static const navAuthorization = 'nav.authorization';
   static const navDashboard = 'nav.dashboard';
   static const navOrganization = 'nav.organization';
@@ -749,6 +750,7 @@ abstract final class MobileIconSlots {
     navAccount,
     navAppearance,
     navApplications,
+    navAudit,
     navAuthorization,
     navDashboard,
     navOrganization,

@@ -123,6 +123,12 @@ enum NotificationTargetKind {
   /// Danh sách ứng dụng doanh nghiệp.
   applications,
 
+  /// Lịch sử hoạt động của chính mình (`/account/activity`; cảnh báo bảo mật `security_alert`).
+  myActivity,
+
+  /// Nhật ký hoạt động của mọi người (`/audit[?actorId=]`, chỉ quản trị doanh nghiệp): id = actorId cần lọc.
+  auditLog,
+
   /// Không xác định: trung tâm thông báo.
   notificationCenter,
 }
@@ -333,6 +339,17 @@ class NotificationTargetResolver {
     String targetId = (data['targetId'] ?? data['target_id'] ?? data['sourceId'] ?? data['source_id'] ?? '').toString().trim();
     final paramId = webQuery['request'] ?? webQuery['id'] ?? webQuery['code'];
     if (paramId != null && paramId.isNotEmpty) targetId = paramId;
+
+    // 1b. Nhật ký hoạt động (docs/nhat-ky-hoat-dong.md): cảnh báo bảo mật và liên kết `/account/activity`, `/audit[?actorId=]`.
+    for (final candidate in [rawDeepLink, webLink]) {
+      final path = _path(candidate).toLowerCase();
+      if (path == '/audit' || path.startsWith('/audit/')) {
+        final actor = _query(candidate)['actorId'];
+        return NotificationTarget(NotificationTargetKind.auditLog, id: actor != null && actor.isNotEmpty ? actor : null);
+      }
+      if (path == '/account/activity') return const NotificationTarget(NotificationTargetKind.myActivity);
+    }
+    if (sourceType == 'security_alert') return const NotificationTarget(NotificationTargetKind.myActivity);
 
     // 2a. Chat công việc `#chat/work/<id>` xét TRƯỚC chat nội bộ (tránh nhầm `work` là conversationId).
     String? workspaceChatId;
