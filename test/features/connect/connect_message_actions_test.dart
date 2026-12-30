@@ -92,9 +92,9 @@ void main() {
       expect(connectReceiptOf(at, [ConnectReceiptMember(userId: 'x', lastReadAt: later)], 'me').state, ConnectReceiptState.delivered, reason: 'người tắt "Hiện Đã xem"');
       final local = at.toLocal();
       final hm = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
-      expect(connectBubbleReceiptText(at, ConnectReceiptState.seen), '$hm ✔✔ Đã xem');
-      expect(connectBubbleReceiptText(at, ConnectReceiptState.delivered), '$hm ✔✔');
-      expect(connectBubbleReceiptText(at, ConnectReceiptState.sent), '$hm ✔');
+      expect(connectBubbleReceiptText(at, ConnectReceiptState.seen), '$hm ✓ Đã xem');
+      expect(connectBubbleReceiptText(at, ConnectReceiptState.delivered), '$hm ✓ Đã nhận');
+      expect(connectBubbleReceiptText(at, ConnectReceiptState.sent), '$hm ✓ Đã gửi');
     });
 
     test('ký tự gợi mở "/" "#" như findComposerTrigger (không mở ở https://)', () {

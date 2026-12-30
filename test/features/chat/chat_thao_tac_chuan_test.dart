@@ -278,12 +278,16 @@ void main() {
       expect(find.text('Gửi lỗi'), findsOneWidget);
       await tester.tap(find.text('Gửi lại'));
       expect(retried, isTrue);
+      expect(find.byKey(const Key('ownStatusCheck')), findsNothing);
       await line(const ChatOwnStatusLine(status: ChatOwnStatus.sent));
       expect(find.text('Đã gửi'), findsOneWidget);
+      expect(find.byKey(const Key('ownStatusCheck')), findsOneWidget, reason: 'một dấu ✓, không ✓✓');
       await line(const ChatOwnStatusLine(status: ChatOwnStatus.delivered));
       expect(find.text('Đã nhận'), findsOneWidget);
+      expect(find.byKey(const Key('ownStatusCheck')), findsOneWidget);
       await line(const ChatOwnStatusLine(status: ChatOwnStatus.seen, readers: ['a', 'b', 'c', 'd', 'e', 'f']));
       expect(find.text('Đã xem'), findsOneWidget);
+      expect(find.byKey(const Key('ownStatusCheck')), findsOneWidget);
       expect(find.text('+2'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 30)); // ảnh đại diện có hẹn giờ tải ảnh

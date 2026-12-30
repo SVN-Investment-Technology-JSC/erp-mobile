@@ -270,7 +270,7 @@ class ConnectReceiptMember {
 }
 
 /// ĐIỂM MÓC quyền riêng tư "Hiện “Đã xem”" (phần W1/M1): người này có cho người khác thấy "Đã xem" không. Vắng = có. Mọi dòng
-/// "10:42 ✔✔ Đã xem" của mobile đi qua [connectReceiptOf].
+/// "✓ Đã xem" của mobile đi qua [connectReceiptOf].
 bool Function(ConnectReceiptMember member)? connectShowsReadReceipts;
 
 /// Trạng thái tin CỦA MÌNH từ vị trí đọc của người khác (web `connectReceiptOf`): có người đọc tới sau lúc gửi = đã xem, có thiết bị
@@ -286,14 +286,14 @@ bool Function(ConnectReceiptMember member)? connectShowsReadReceipts;
   return (state: delivered ? ConnectReceiptState.delivered : ConnectReceiptState.sent, readers: const []);
 }
 
-/// "10:42 ✔" / "10:42 ✔✔" / "10:42 ✔✔ Đã xem" (web `connectBubbleReceipt`); giờ theo máy.
+/// "10:42 ✓ Đã gửi" / "10:42 ✓ Đã nhận" / "10:42 ✓ Đã xem": chỉ MỘT dấu ✓ (chuẩn thao tác chat mục 3); giờ theo máy.
 String connectBubbleReceiptText(DateTime createdAt, ConnectReceiptState state) {
   final t = createdAt.toLocal();
   final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
   return switch (state) {
-    ConnectReceiptState.seen => '$time ✔✔ Đã xem',
-    ConnectReceiptState.delivered => '$time ✔✔',
-    ConnectReceiptState.sent => '$time ✔',
+    ConnectReceiptState.seen => '$time ✓ Đã xem',
+    ConnectReceiptState.delivered => '$time ✓ Đã nhận',
+    ConnectReceiptState.sent => '$time ✓ Đã gửi',
   };
 }
 

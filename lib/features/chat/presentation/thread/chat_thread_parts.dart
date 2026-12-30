@@ -228,9 +228,17 @@ class ChatOwnStatusLine extends StatelessWidget {
         );
       case ChatOwnStatus.sent:
       case ChatOwnStatus.delivered:
+        // Chỉ MỘT dấu ✓ trước chữ (không ✓✓), như web.
         return Padding(
           padding: const EdgeInsets.only(top: 3, right: 2),
-          child: Text(status == ChatOwnStatus.sent ? 'Đã gửi' : 'Đã nhận', key: textKey, style: style),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.check, key: Key('ownStatusCheck'), size: 13, color: WebPalette.neutral500),
+              const SizedBox(width: 3),
+              Text(status == ChatOwnStatus.sent ? 'Đã gửi' : 'Đã nhận', key: textKey, style: style),
+            ],
+          ),
         );
       case ChatOwnStatus.seen:
         return Padding(
@@ -239,6 +247,8 @@ class ChatOwnStatusLine extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              const Icon(LucideIcons.check, key: Key('ownStatusCheck'), size: 13, color: WebPalette.neutral500),
+              const SizedBox(width: 3),
               Text('Đã xem', key: textKey, style: style),
               const SizedBox(width: 5),
               ...readers.take(4).map((readerId) {
