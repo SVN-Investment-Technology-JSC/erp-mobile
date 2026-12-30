@@ -216,6 +216,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
     ChatComposerAction.file => LucideIcons.paperclip,
     ChatComposerAction.contact => LucideIcons.contact,
     ChatComposerAction.location => LucideIcons.mapPin,
+    ChatComposerAction.projectDocument => LucideIcons.folderOpen,
   };
 
   static String _slotOf(ChatComposerAction action) => switch (action) {
@@ -224,6 +225,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
     ChatComposerAction.file => MobileIconSlots.chatComposerFile,
     ChatComposerAction.contact => MobileIconSlots.chatComposerContactCard,
     ChatComposerAction.location => MobileIconSlots.chatComposerLocation,
+    ChatComposerAction.projectDocument => MobileIconSlots.sidebarWorkspaceDocuments,
   };
 
   static String _labelOf(ChatComposerAction action) => switch (action) {
@@ -232,6 +234,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
     ChatComposerAction.file => 'Tệp',
     ChatComposerAction.contact => 'Danh thiếp',
     ChatComposerAction.location => 'Vị trí',
+    ChatComposerAction.projectDocument => 'Tài liệu dự án',
   };
 
   @override

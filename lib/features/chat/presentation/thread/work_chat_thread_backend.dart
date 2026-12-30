@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../workspace/data/datasources/workspace_chat_inbox_api.dart';
 import '../../../workspace/data/datasources/workspace_chat_thread_api.dart';
@@ -96,6 +97,9 @@ class WorkChatThreadBackend extends ChatThreadBackend {
 
   final Map<String, ChatAttachment> _documents = {};
   List<WorkspaceFolderItem> _folders = [];
+
+  /// Tài liệu của dự án (mục "Tài liệu dự án" của ô soạn: đính kèm tài liệu có sẵn), theo thứ tự máy chủ trả.
+  List<ChatAttachment> _projectDocuments = const [];
   List<ChatPerson> _members = [];
   final Set<String> _sessionUploadedIds = {};
   bool _docsLoaded = false;
@@ -155,6 +159,7 @@ class WorkChatThreadBackend extends ChatThreadBackend {
       for (final d in docs) {
         _documents[d.id] = workChatAttachmentOf(d);
       }
+      _projectDocuments = [for (final d in docs) _documents[d.id]!];
     }
     _folders = foldersRes.data ?? _folders;
     _members = [
@@ -295,6 +300,57 @@ class WorkChatThreadBackend extends ChatThreadBackend {
       for (final id in ids)
         _documents[id] ?? ChatAttachment(id: id, fileName: kWorkChatUnknownAttachmentName, contentType: ''),
     ];
+  }
+
+  @override
+  bool get supportsProjectDocuments => _c.projectId.isNotEmpty;
+
+  /// Web: nút "Tài liệu dự án" của ô soạn trong phân hệ Dự án & Công việc — chọn tài liệu có sẵn, đính kèm theo tham chiếu (không tải lại,
+  /// không bị dọn khi bỏ khỏi ô soạn vì không phải tệp mình vừa tải lên).
+  @override
+  Future<List<ChatAttachment>> pickProjectDocuments(BuildContext context) async {
+    await _ensureSupport();
+    if (!context.mounted) return const [];
+    final docs = _projectDocuments;
+    if (docs.isEmpty) {
+      AppToast.error(context, 'Dự án chưa có tài liệu nào.');
+      return const [];
+    }
+    final picked = await showAppModalBottomSheet<ChatAttachment>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Text('Tài liệu dự án', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final d in docs)
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(LucideIcons.fileText, size: 20),
+                        title: Text(d.fileName, style: const TextStyle(fontSize: 13.5)),
+                        onTap: () => Navigator.pop(ctx, d),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return picked == null ? const [] : [picked];
   }
 
   @override

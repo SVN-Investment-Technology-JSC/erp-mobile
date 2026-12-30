@@ -2921,7 +2921,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   /// Menu ba chấm của ô soạn tin: ảnh, tệp, danh thiếp (mục theo [composerMenuActions]).
   Future<void> _openComposerMenu() async {
-    final actions = composerMenuActions(hasImageButton: _backend.hasImageButton, editing: _editingMessage != null, hasLocation: _backend.supportsLocation);
+    final actions = composerMenuActions(
+      hasImageButton: _backend.hasImageButton,
+      editing: _editingMessage != null,
+      hasLocation: _backend.supportsLocation,
+      hasProjectDocuments: _backend.supportsProjectDocuments,
+    );
     if (actions.isEmpty) return;
     final picked = await showAppModalBottomSheet<ChatComposerAction>(
       context: context,
@@ -2940,6 +2945,14 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         if (!_isUploadingAttachments && !_isSendingMessage) await _sendContactCard();
       case ChatComposerAction.location:
         if (!_isUploadingAttachments && !_isSendingMessage) await _shareLocation();
+      case ChatComposerAction.projectDocument:
+        final picked = await _backend.pickProjectDocuments(context);
+        if (!mounted || picked.isEmpty) return;
+        setState(() {
+          for (final a in picked) {
+            if (!_pendingAttachments.any((x) => x.id == a.id)) _pendingAttachments.add(a);
+          }
+        });
     }
   }
 
