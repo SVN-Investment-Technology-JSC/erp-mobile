@@ -40,6 +40,17 @@ class AuditService {
     }
   }
 
+  /// Các lần đăng nhập sai của một dòng nhật ký (chỉ quản trị doanh nghiệp): một lần, hoặc cả cửa sổ của cảnh báo.
+  Future<AuditLoginTrace> loginTrace(int seq) async {
+    try {
+      final res = await _dio.get('/platform/v1/audit/events/$seq/login-trace');
+      final d = res.data;
+      return AuditLoginTrace.fromJson(d is Map ? Map<String, dynamic>.from(d) : const {});
+    } catch (e) {
+      throw AuditException(ApiErrorHandler.parse(e, defaultMessage: 'Không tải được chi tiết lần đăng nhập sai.'));
+    }
+  }
+
   Future<List<AuditUser>> users() async {
     try {
       final res = await _dio.get('/platform/v1/tenant-users');

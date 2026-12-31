@@ -228,7 +228,8 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
             Text(e.label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             _row('Thời gian', DateFormat('HH:mm:ss dd/MM/yyyy').format(e.occurredAt)),
-            _row('Người thực hiện', e.actorDisplay),
+            // Đăng nhập sai / cảnh báo: người trong dòng là TÀI KHOẢN bị gõ sai, người gõ xem ở mục "Ai đã thử".
+            _row(e.isLoginTrace ? 'Tài khoản bị thử' : 'Người thực hiện', e.actorDisplay),
             _row('Email', e.actorEmail),
             _row('Phân hệ', e.moduleLabel),
             _row('Loại', e.categoryLabel),
@@ -241,6 +242,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
             _row('Trình duyệt', e.userAgent),
             _row('Đường dẫn', e.path == null ? null : '${e.method ?? ''} ${e.path}'),
             _row('Số thứ tự', '#${e.seq}'),
+            if (widget.admin && e.isLoginTrace) LoginTraceSection(key: ValueKey(e.seq), seq: e.seq, alert: e.isFailedLoginAlert),
           ],
         ),
       ),
@@ -359,5 +361,114 @@ class _AuditTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// "Ai đã thử" (một dòng đăng nhập sai / bị chặn) hoặc "Lần đăng nhập sai (N)" (cảnh báo): giờ · IP · máy của từng lần thử,
+/// và ai từng đăng nhập ĐÚNG trên chính máy đó (mã máy). Chỉ hiện cho quản trị doanh nghiệp.
+class LoginTraceSection extends StatefulWidget {
+  const LoginTraceSection({super.key, required this.seq, required this.alert});
+  final int seq;
+  final bool alert;
+
+  @override
+  State<LoginTraceSection> createState() => _LoginTraceSectionState();
+}
+
+class _LoginTraceSectionState extends State<LoginTraceSection> with AutomaticKeepAliveClientMixin {
+  static final DateFormat _shortTime = DateFormat('dd/MM HH:mm');
+  static const TextStyle _muted = TextStyle(color: WebPalette.neutral500);
+  static const TextStyle _bold = TextStyle(fontWeight: FontWeight.w700);
+
+  AuditLoginTrace? _trace;
+  String? _error;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    AuditService.instance.loginTrace(widget.seq).then((t) {
+      if (mounted) setState(() => _trace = t);
+    }, onError: (Object e) {
+      if (mounted) setState(() => _error = e is AuditException ? e.message : 'Không tải được.');
+    });
+  }
+
+  static String _time(DateTime? d) => d == null ? '' : _shortTime.format(d);
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final trace = _trace;
+    final title = widget.alert ? 'Lần đăng nhập sai${trace != null ? ' (${trace.attempts.length})' : ''}' : 'Ai đã thử';
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 12),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: WebPalette.neutral200))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
+          const SizedBox(height: 8),
+          if (_error != null)
+            Text(_error!, style: const TextStyle(fontSize: 13, color: WebPalette.danger500))
+          else if (trace == null)
+            const Text('Đang tải…', style: TextStyle(fontSize: 13, color: WebPalette.neutral500))
+          else if (trace.attempts.isEmpty)
+            const Text('Không có lần thử nào.', style: TextStyle(fontSize: 13, color: WebPalette.neutral500))
+          else
+            for (final a in trace.attempts) _attempt(a),
+        ],
+      ),
+    );
+  }
+
+  Widget _attempt(AuditLoginAttempt a) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: WebPalette.neutral200)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(TextSpan(
+            style: const TextStyle(fontSize: 13, color: WebPalette.neutral900),
+            children: [
+              TextSpan(text: _time(a.occurredAt), style: _bold),
+              TextSpan(text: ' · ${a.ip ?? 'IP ?'}'),
+              if (a.device != null) TextSpan(text: ' · ${a.device}', style: _muted),
+            ],
+          )),
+          if (a.reason != null) Text(a.reason!, style: const TextStyle(fontSize: 12, color: WebPalette.neutral500)),
+          const SizedBox(height: 4),
+          _who(a),
+        ],
+      ),
+    );
+  }
+
+  /// Ai dùng máy đó: chắc chắn theo mã máy; lần cũ chưa có mã máy thì chỉ gợi ý người cùng IP + trình duyệt.
+  Widget _who(AuditLoginAttempt a) {
+    const base = TextStyle(fontSize: 13, color: WebPalette.neutral900);
+    if (!a.hasDevice) {
+      final hint = a.sameNetwork.isEmpty ? '' : ' Cùng IP và trình duyệt trong ngày (chỉ gợi ý): ${a.sameNetwork.map((u) => u.display).join(', ')}';
+      return Text('Chưa có mã máy (trước khi bật).$hint', style: const TextStyle(fontSize: 13, color: WebPalette.neutral500));
+    }
+    if (a.deviceUsers.isEmpty) {
+      return const Text('Máy lạ: chưa ai đăng nhập đúng trên máy này.', style: TextStyle(fontSize: 13, color: WebPalette.warning700Xb45309));
+    }
+    return Text.rich(TextSpan(
+      style: base,
+      children: [
+        const TextSpan(text: 'Máy này từng đăng nhập: ', style: _muted),
+        for (var i = 0; i < a.deviceUsers.length; i++) ...[
+          if (i > 0) const TextSpan(text: ', '),
+          TextSpan(text: a.deviceUsers[i].display, style: _bold),
+          if (a.deviceUsers[i].lastAt != null) TextSpan(text: ' (${_time(a.deviceUsers[i].lastAt)})', style: _muted),
+        ],
+      ],
+    ));
   }
 }

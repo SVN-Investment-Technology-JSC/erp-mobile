@@ -23,6 +23,7 @@ import '../../../connect/data/connect_session_hooks.dart';
 import '../../../connect/domain/connect_account.dart';
 import '../../../connect/domain/connect_models.dart';
 import '../../domain/session_kind.dart';
+import '../../data/services/login_device_id.dart';
 import 'dart:convert';
 import '../../../../core/realtime/realtime_service.dart';
 import '../../../dev_tools/data/dev_toolkit_controller.dart';
@@ -156,6 +157,10 @@ class AuthProvider extends ChangeNotifier {
     connectTimeout: const Duration(seconds: 8),
     receiveTimeout: const Duration(seconds: 12),
   ));
+
+  /// Test thay `httpClientAdapter` để xem yêu cầu đăng nhập (header mã máy…).
+  @visibleForTesting
+  Dio get dioForTest => _dio;
 
   AuthProvider() {
     instance = this;
@@ -495,9 +500,11 @@ class AuthProvider extends ChangeNotifier {
         requestBody['tenantSlug'] = _tenantSlug!.trim().toLowerCase();
       }
 
+      // Mã máy (giữ qua đăng xuất): nhật ký biết lần đăng nhập sai đến từ máy của ai.
       final response = await _dio.post(
         '/api/auth/v1/login',
         data: requestBody,
+        options: Options(headers: {LoginDeviceId.header: await LoginDeviceId.get()}),
       );
 
       if (response.statusCode == 200 && response.data != null) {

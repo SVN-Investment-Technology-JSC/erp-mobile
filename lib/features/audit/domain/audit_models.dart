@@ -12,6 +12,7 @@ class AuditEvent {
     required this.actorEmail,
     required this.category,
     required this.categoryLabel,
+    this.action = '',
     required this.label,
     required this.module,
     required this.moduleLabel,
@@ -37,6 +38,8 @@ class AuditEvent {
   final String? actorEmail;
   final String category;
   final String categoryLabel;
+  /// Mã thao tác (`auth.login.failed`…).
+  final String action;
   final String label;
   final String? module;
   final String moduleLabel;
@@ -53,6 +56,10 @@ class AuditEvent {
   final String? device;
   final List<String> fields;
 
+  /// Đăng nhập sai / bị chặn / cảnh báo sai nhiều lần: "người thực hiện" là TÀI KHOẢN bị thử; người thử xem ở mục "Ai đã thử".
+  bool get isLoginTrace => auditLoginTraceActions.contains(action);
+  bool get isFailedLoginAlert => action == auditActionAlertFailedLogins;
+
   String get actorDisplay => (actorName?.trim().isNotEmpty ?? false) ? actorName! : (actorEmail ?? 'Chưa xác định');
 
   static String? _s(dynamic v) => v is String && v.trim().isNotEmpty ? v : null;
@@ -68,6 +75,7 @@ class AuditEvent {
       actorEmail: _s(j['actorEmail']),
       category: (j['category'] ?? 'other').toString(),
       categoryLabel: (j['categoryLabel'] ?? '').toString(),
+      action: (j['action'] ?? '').toString(),
       label: (j['label'] ?? '').toString(),
       module: _s(j['module']),
       moduleLabel: (j['moduleLabel'] ?? '').toString(),
@@ -150,4 +158,78 @@ class AuditUser {
   const AuditUser(this.id, this.name);
   final String id;
   final String name;
+}
+
+/// Thao tác có mục "Ai đã thử" / "Lần đăng nhập sai" (`AUDIT_LOGIN_TRACE_ACTIONS` của web).
+const auditActionAlertFailedLogins = 'security.alert.failed_logins';
+const auditLoginTraceActions = <String>{'auth.login.failed', 'auth.login.blocked', auditActionAlertFailedLogins};
+
+/// Người dùng gắn với máy / mạng của một lần đăng nhập sai (`AuditDeviceUser`).
+class AuditDeviceUser {
+  const AuditDeviceUser({required this.userId, required this.name, required this.email, required this.lastAt, required this.count});
+  final String userId;
+  final String? name;
+  final String? email;
+  final DateTime? lastAt;
+  final int count;
+
+  String get display => name ?? email ?? 'Không rõ tên';
+
+  factory AuditDeviceUser.fromJson(Map<String, dynamic> j) => AuditDeviceUser(
+        userId: (j['userId'] ?? '').toString(),
+        name: AuditEvent._s(j['name']),
+        email: AuditEvent._s(j['email']),
+        lastAt: DateTime.tryParse((j['lastAt'] ?? '').toString())?.toLocal(),
+        count: (j['count'] as num?)?.toInt() ?? 0,
+      );
+
+  static List<AuditDeviceUser> list(dynamic v) => [for (final u in (v is List ? v : const [])) if (u is Map) AuditDeviceUser.fromJson(Map<String, dynamic>.from(u))];
+}
+
+/// Một lần thử đăng nhập sai (`AuditLoginAttempt`): [deviceUsers] = người từng đăng nhập ĐÚNG trên cùng máy; [sameNetwork] chỉ là gợi ý khi chưa có mã máy.
+class AuditLoginAttempt {
+  const AuditLoginAttempt({
+    required this.seq,
+    required this.occurredAt,
+    required this.action,
+    required this.reason,
+    required this.ip,
+    required this.device,
+    required this.userAgent,
+    required this.hasDevice,
+    required this.deviceUsers,
+    required this.sameNetwork,
+  });
+  final int seq;
+  final DateTime? occurredAt;
+  final String action;
+  final String? reason;
+  final String? ip;
+  final String? device;
+  final String? userAgent;
+  final bool hasDevice;
+  final List<AuditDeviceUser> deviceUsers;
+  final List<AuditDeviceUser> sameNetwork;
+
+  factory AuditLoginAttempt.fromJson(Map<String, dynamic> j) => AuditLoginAttempt(
+        seq: (j['seq'] as num?)?.toInt() ?? 0,
+        occurredAt: DateTime.tryParse((j['occurredAt'] ?? '').toString())?.toLocal(),
+        action: (j['action'] ?? '').toString(),
+        reason: AuditEvent._s(j['reason']),
+        ip: AuditEvent._s(j['ip']),
+        device: AuditEvent._s(j['device']),
+        userAgent: AuditEvent._s(j['userAgent']),
+        hasDevice: j['hasDevice'] == true,
+        deviceUsers: AuditDeviceUser.list(j['deviceUsers']),
+        sameNetwork: AuditDeviceUser.list(j['sameNetwork']),
+      );
+}
+
+/// `GET /api/platform/v1/audit/events/:seq/login-trace`.
+class AuditLoginTrace {
+  const AuditLoginTrace(this.attempts);
+  final List<AuditLoginAttempt> attempts;
+
+  factory AuditLoginTrace.fromJson(Map<String, dynamic> j) =>
+      AuditLoginTrace([for (final a in (j['attempts'] as List? ?? const [])) if (a is Map) AuditLoginAttempt.fromJson(Map<String, dynamic>.from(a))]);
 }
