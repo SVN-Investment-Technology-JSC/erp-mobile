@@ -81,6 +81,23 @@ List<TextSpan> _spans(WidgetTester t) {
 
 bool _isHighlighted(WidgetTester t, String text) => _spans(t).any((s) => s.text == text && s.style?.fontWeight == FontWeight.w800);
 
+/// Ô tìm (TextField theo [finder]) còn giữ con trỏ không: gõ tìm thì con trỏ phải nằm yên ở ô, không nhảy xuống kết quả (góp ý 31/12).
+bool _fieldHasFocus(WidgetTester tester, Finder finder) {
+  final editable = tester.widget<EditableText>(find.descendant(of: finder, matching: find.byType(EditableText)).first);
+  return editable.focusNode.hasPrimaryFocus;
+}
+
+Future<void> _typeKeepsFocus(WidgetTester tester, Finder field) async {
+  for (final q in ['t', 'th', 'thong', 'thong bao']) {
+    await tester.enterText(field, q);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(_fieldHasFocus(tester, field), isTrue, reason: 'sau khi gõ "$q" và kết quả hiện ra');
+  }
+  expect(find.byKey(const Key('chatSearchTabs')), findsOneWidget);
+}
+
 void main() {
   connectTestSetUpAll();
 
@@ -298,6 +315,17 @@ void main() {
       expect(screen.initialMessageId, file.id);
     });
 
+    testWidgets('gõ tìm: con trỏ giữ ở ô tìm khi kết quả hiện ra và khi gõ tiếp', (tester) async {
+      await setUpConnectEnv();
+      ChatDraftStore.instance.bind(userId: 'reset', tenantId: 'reset');
+      await setScreen(tester, width: 360, height: 900);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await settle(tester);
+      await _typeKeepsFocus(tester, find.byKey(const Key('convSearch')));
+    });
+
     testWidgets('một ký tự: danh sách như cũ, không hỏi máy chủ', (tester) async {
       final backend = await setUpConnectEnv();
       await setScreen(tester, width: 320, height: 700);
@@ -313,6 +341,14 @@ void main() {
   });
 
   group('phía nhân viên: tab Khách hàng', () {
+    testWidgets('gõ tìm: con trỏ giữ ở ô tìm của tab Khách hàng khi kết quả hiện ra và khi gõ tiếp', (tester) async {
+      await setUpConnectEnv();
+      ConnectInboxAccess.resetCache();
+      await setScreen(tester, width: 390, height: 900);
+      await pumpStaffCustomers(tester, TestAuth(staff: true, grants: {'connect.inbox.view'}));
+      await _typeKeepsFocus(tester, find.descendant(of: find.byKey(const Key('chatInternalSearchBar')), matching: find.byType(TextField)));
+    });
+
     testWidgets('gõ "thong bao": 4 tab, Liên hệ = khách khớp, tin + tệp của kênh khách, bấm tin / tệp mở khung chat khách tại tin', (tester) async {
       final backend = await setUpConnectEnv();
       ConnectInboxAccess.resetCache();

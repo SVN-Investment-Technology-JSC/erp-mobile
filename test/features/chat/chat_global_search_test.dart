@@ -282,6 +282,25 @@ void main() {
       expect(find.text('02/03/2025'), findsOneWidget);
     });
 
+    testWidgets('gõ tìm: con trỏ GIỮ ở ô tìm khi kết quả hiện ra và khi gõ tiếp (không nhảy xuống kết quả)', (tester) async {
+      final server = _Server(_fullHandler);
+      await _pumpList(tester, server);
+      bool searchHasFocus() {
+        final editable = tester.widget<EditableText>(find.descendant(of: _listSearchField, matching: find.byType(EditableText)));
+        return editable.focusNode.hasPrimaryFocus;
+      }
+      for (final q in ['t', 'th', 'thong', 'thong bao']) {
+        await tester.enterText(_listSearchField, q);
+        // Không dùng pumpAndSettle: ô đang giữ con trỏ thì con trỏ nhấp nháy mãi (đúng là điều cần kiểm).
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(searchHasFocus(), isTrue, reason: 'sau khi gõ "$q" và kết quả hiện ra');
+      }
+      expect(find.byKey(const Key('chatSearchTabs')), findsOneWidget);
+      // Đổi tab kết quả là thao tác của người dùng: không đòi giữ con trỏ. Gõ tiếp vẫn vào đúng ô.
+    });
+
     testWidgets('gõ tiếp trong 300 ms: chỉ hỏi máy chủ một lần với chữ cuối', (tester) async {
       final server = _Server(_fullHandler);
       await _pumpList(tester, server);
