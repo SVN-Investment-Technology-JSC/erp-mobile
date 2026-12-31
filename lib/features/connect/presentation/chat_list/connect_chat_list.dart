@@ -774,13 +774,15 @@ class ConnectChatListRow extends StatelessWidget {
     final c = item.conversation;
     final unread = c.unreadCount > 0 || c.markedUnread;
     final title = c.displayTitle;
-    return Container(
+    // Nền trắng nằm trên Material riêng của dòng (không phải DecoratedBox bọc ListTile): hiệu ứng chạm của ListTile vẽ lên được.
+    return Material(
       key: Key('connectChatRow_${c.id}'),
-      decoration: BoxDecoration(
-        color: Colors.white,
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         // Ghim: viền xanh như dòng chat nội bộ đã ghim.
-        border: Border.all(color: c.pinned ? AppColors.emerald.withValues(alpha: 0.35) : WebPalette.neutral100),
+        side: BorderSide(color: c.pinned ? AppColors.emerald.withValues(alpha: 0.35) : WebPalette.neutral100),
       ),
       child: ListTile(
         onTap: onTap,

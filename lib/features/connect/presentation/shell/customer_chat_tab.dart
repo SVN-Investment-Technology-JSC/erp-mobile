@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
+import '../../../../shared/utils/search_highlight.dart' show containsFolded;
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
@@ -50,6 +51,21 @@ class CustomerCompanyRow {
   /// Màu nhấn của doanh nghiệp (ô logo theo màu riêng từng công ty); null = mặc định ERP.
   final Color? accent;
 }
+
+/// Màu màn kết quả tìm phía khách: theo màu doanh nghiệp đang mở (chữ khớp nền `primary-100`).
+const ChatSearchLook kCxSearchLook = ChatSearchLook(
+  surface: Cx.surface,
+  ink: Cx.text,
+  body: Cx.textSub,
+  muted: Cx.muted,
+  faint: Cx.n400,
+  tile: Cx.n100,
+  tileIcon: Cx.n600,
+  divider: Cx.border,
+  accent: Cx.accentStrong,
+  link: Cx.tileInk,
+  highlight: TextStyle(fontWeight: FontWeight.w800, color: Cx.text, backgroundColor: Cx.tileBg),
+);
 
 /// Tên hiện ở danh sách kênh (mẫu màn 3): tên gợi nhớ (1-1) → "Kênh chính" mang tên DOANH NGHIỆP → tên nhóm / tên nhân viên.
 String customerChannelName(CustomerThread t) {
@@ -260,14 +276,81 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     );
   }
 
-  /// Kết quả tìm tin nhắn (nội dung) trên MỌI hội thoại của ví khi gõ ≥ [kConnectSearchMinLength] ký tự (mẫu màn 3, `GET chat/search`).
-  Widget _searchResults() {
+  /// Khớp ô tìm (tên như danh sách ghi, tên thật, tên nhóm; không phân biệt dấu) cho phần Liên hệ của màn kết quả.
+  static bool _threadMatches(CustomerThread t, String q) =>
+      [customerChannelName(t), t.title, t.realName, t.conversation.title].any((n) => containsFolded(n, q));
+
+  /// Ảnh của một dòng hội thoại (danh sách + kết quả tìm).
+  Widget _threadAvatar(CustomerThread t, {double size = 44}) {
+    final conv = t.conversation;
+    final name = customerChannelName(t);
+    return conv.isGroup && conv.avatarVersion != null
+        ? ConnectConversationAvatar(name: conv.title, conversationId: conv.id, group: true, avatarVersion: conv.avatarVersion, repository: widget.inbox.repositoryOf(t), size: size)
+        : CxAvatar(seed: conv.isMainChannel ? t.tenantCode : (conv.isGroup ? conv.id : name), name: name, size: size, brand: conv.isMainChannel);
+  }
+
+  void _clearSearch() {
+    _searchCtl.clear();
+    _search('');
+  }
+
+  /// Gõ từ [kConnectSearchMinLength] ký tự: kết quả kiểu Zalo như chat nội bộ (Tất cả · Liên hệ · Tin nhắn · File). Liên hệ = doanh nghiệp
+  /// và hội thoại khớp tên trong danh sách đang mở; Tin nhắn / File hỏi `GET chat/search`, `chat/search/files` của doanh nghiệp đang mở
+  /// (danh sách doanh nghiệp: mọi doanh nghiệp trong ví); bấm tin / tệp mở đúng hội thoại, cuộn tới tin.
+  Widget _searchView() {
+    final q = _query;
+    final tenant = _multi && widget.openTenant == null ? null : _tenant;
+    final c = widget.inbox;
+    final companies = [
+      if (tenant == null)
+        for (final r in widget.companies)
+          if (containsFolded(r.name, q)) r,
+    ];
+    final threads = [
+      for (final t in c.items)
+        if ((tenant == null || t.tenantCode == tenant) && _threadMatches(t, q)) t,
+    ];
     final wallet = context.read<AuthProvider>().customerWallet;
-    return ConnectMessageSearchResults(
-      query: _query,
-      sources: [
-        for (final x in customerMessageSources(wallet)) ConnectSearchSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+    final all = [
+      for (final x in customerMessageSources(wallet)) ConnectSearchSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+    ];
+    final inTenant = [for (final s in all) if (s.key == tenant) s];
+    final multi = tenant == null && widget.companies.length > 1;
+    return ConnectChatSearchView(
+      // Đổi doanh nghiệp đang mở = đổi nguồn tìm: dựng lại để tìm lại.
+      key: ValueKey('cxSearch:${tenant ?? '*'}'),
+      query: q,
+      look: kCxSearchLook,
+      sources: tenant == null || inTenant.isEmpty ? all : inTenant,
+      contacts: [
+        for (final r in companies)
+          ChatSearchContact(
+            key: Key('chatSearchCompany_${r.tenantCode}'),
+            leading: CxBrandTile(name: r.name, imageUrl: r.logoUrl, size: 40, colors: CxPalette.tileFor(r.accent)),
+            title: r.name,
+            onTap: () {
+              _clearSearch();
+              unawaited(widget.onOpenCompany(r.tenantCode));
+            },
+          ),
+        for (final t in threads)
+          ChatSearchContact(
+            key: Key('chatSearchThread_${t.key}'),
+            leading: _threadAvatar(t, size: 40),
+            title: customerChannelName(t),
+            subtitle: [
+              if (multi) t.session.tenantName,
+              if (t.conversation.isGroup && t.conversation.participants.isNotEmpty) connectSearchMembers(t.conversation.participants.length),
+            ].join(' · '),
+            onTap: () => unawaited(widget.onOpenThread(t)),
+          ),
       ],
+      known: (source, conversationId) {
+        for (final t in c.items) {
+          if (t.tenantCode == source.key && t.conversation.id == conversationId) return (title: customerChannelName(t), avatar: _threadAvatar(t, size: 40));
+        }
+        return null;
+      },
       onOpen: (source, conversationId, messageId) => unawaited(openCustomerConversationAt(context, source.key, conversationId, messageId: messageId)),
     );
   }
@@ -357,6 +440,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         action: SizedBox(width: 240, child: CxButton('connect.workspaces.add'.tr(), key: const Key('emptyAddWorkspace'), onPressed: widget.onAddBusiness)),
       );
     }
+    if (_query.length >= kConnectSearchMinLength) return _searchView();
     if (_multi && widget.openTenant == null) return _companyList();
     return _channelList(_tenant!);
   }
@@ -379,13 +463,12 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         children: [
           if (rows.isNotEmpty) _sectionTitle('connect.shell.your_companies'.tr()),
           for (final r in rows) _companyTile(r),
-          if (q.isNotEmpty && rows.isEmpty && threads.isEmpty && _query.length < kConnectSearchMinLength)
+          if (q.isNotEmpty && rows.isEmpty && threads.isEmpty)
             Padding(padding: const EdgeInsets.all(28), child: CxNote('connect.shell.no_match'.tr(args: {'q': _query}), center: true)),
           if (threads.isNotEmpty) ...[
             _sectionTitle('connect.shell.conversations'.tr()),
             for (final t in threads) _threadTile(t, showCompany: true),
           ],
-          if (_query.length >= kConnectSearchMinLength) _searchResults(),
         ],
       ),
     );
@@ -455,10 +538,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     final conv = t.conversation;
     final name = customerChannelName(t);
     final tag = customerChannelTag(conv);
-    final repo = widget.inbox.repositoryOf(t);
-    final avatar = conv.isGroup && conv.avatarVersion != null
-        ? ConnectConversationAvatar(name: conv.title, conversationId: conv.id, group: true, avatarVersion: conv.avatarVersion, repository: repo, size: 44)
-        : CxAvatar(seed: conv.isMainChannel ? t.tenantCode : (conv.isGroup ? conv.id : name), name: name, size: 44, brand: conv.isMainChannel);
+    final avatar = _threadAvatar(t);
     final preview = connectPreviewText(conv, selfId: t.session.accountId, alwaysSender: true);
     // Như mọi danh sách chat: vuốt trái lộ "Xoá", nhấn giữ mở menu hội thoại.
     return SwipeableConversationRow(
@@ -512,23 +592,13 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
       return CxEmpty(icon: '📶', text: 'connect.chat.load_failed'.tr(), action: SizedBox(width: 200, child: CxButton('connect.common.retry'.tr(), onPressed: () => c.reload())));
     }
     final name = _company?.name ?? '';
-    final searching = _query.length >= kConnectSearchMinLength;
     return RefreshIndicator(
       color: Cx.accentStrong,
       onRefresh: () => c.reload(silent: true),
-      child: all.isEmpty && !searching
+      child: all.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [Padding(padding: const EdgeInsets.all(32), child: CxNote('connect.shell.empty_hint'.tr(args: {'name': name}), center: true))],
-            )
-          : searching
-          ? ListView(
-              key: const Key('customerThreads'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                for (final t in list) ...[_threadTile(t), const Divider(height: 1, indent: 72, color: Cx.border)],
-                _searchResults(),
-              ],
             )
           : list.isEmpty
           ? ListView(

@@ -36,6 +36,10 @@ import '../../../../connect/data/connect_inbox_access.dart';
 import '../../../../connect/data/connect_services.dart';
 import '../../../../connect/domain/connect_models.dart';
 import '../../../../connect/presentation/chat_list/connect_chat_list.dart';
+import '../../../../connect/presentation/chat/connect_group_avatar.dart';
+import '../../../../connect/presentation/chat/connect_message_search.dart';
+import '../../../../connect/domain/connect_message_actions.dart';
+import '../../../../connect/domain/connect_repositories.dart' show ConnectChatRepository;
 import '../../../../connect/presentation/connect_list_tile.dart' show connectListTime;
 import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
@@ -504,7 +508,8 @@ class _ChatInternalViewState extends State<ChatInternalView> {
         searchBar,
         Expanded(
           child: onCustomers
-              ? _buildCustomersList(customerItems, myUserId)
+              // Gõ từ 2 ký tự: CÙNG màn kết quả kiểu Zalo như tab Nội bộ (Liên hệ = khách khớp tên/SĐT; Tin nhắn / File của kênh khách).
+              ? (q.length >= kChatSearchMinChars ? _buildCustomerSearch(customerItems, q, myUserId) : _buildCustomersList(customerItems, myUserId))
               // Gõ từ 2 ký tự: kết quả kiểu Zalo (Tất cả · Liên hệ · Tin nhắn · File) thay cho danh sách.
               : q.length >= kChatSearchMinChars
               ? ChatGlobalSearchView(
@@ -650,6 +655,69 @@ class _ChatInternalViewState extends State<ChatInternalView> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Hội thoại khách đã tải (của tôi + bộ lọc đang chọn, không trùng) để tìm và để có tên / ảnh của kết quả.
+  List<ConnectInboxItem> get _knownCustomerItems => {
+    for (final i in _customers.staffEnabled ? _customers.items : const <ConnectInboxItem>[]) i.conversation.id: i,
+    for (final i in _customers.visibleItems) i.conversation.id: i,
+  }.values.toList();
+
+  Widget _customerAvatar(ConnectConversation c, String title, ConnectChatRepository? repository) =>
+      ConnectConversationAvatar(name: title, conversationId: c.id, group: c.isGroup, avatarVersion: c.avatarVersion, repository: repository, size: 40);
+
+  /// Tab Khách hàng đang tìm (≥ 2 ký tự): Tất cả · Liên hệ · Tin nhắn · File như tab Nội bộ. Liên hệ = khách khớp tên / SĐT trong bộ lọc
+  /// đang chọn ([entries], hàng bộ lọc vẫn ở trên) và hội thoại mình là khách ở doanh nghiệp khác; Tin nhắn / File hỏi
+  /// `GET connect/chat/search`, `search/files`; bấm tin / tệp mở khung chat khách, cuộn tới tin.
+  Widget _buildCustomerSearch(List<ConnectChatListEntry> entries, String q, String myUserId) {
+    final items = _knownCustomerItems;
+    final chat = _customers.chat;
+    return Column(
+      children: [
+        ConnectCustomerScopeBar(controller: _customers),
+        Expanded(child: _customerSearchView(entries, items, chat, q, myUserId)),
+      ],
+    );
+  }
+
+  Widget _customerSearchView(List<ConnectChatListEntry> entries, List<ConnectInboxItem> items, ConnectChatRepository chat, String q, String myUserId) {
+    return ConnectChatSearchView(
+      query: q,
+      sources: [
+        if (chat case final ConnectMessageActions actions when _customers.staffEnabled) ConnectSearchSource(key: 'staff', actions: actions, meId: myUserId),
+      ],
+      contacts: [
+        for (final e in entries)
+          if (e.partner case final p?)
+            ChatSearchContact(
+              key: Key('chatSearchThread_${e.key}'),
+              leading: _customerAvatar(p.conversation, p.title, _customers.partnerChat(p.tenantCode)),
+              title: p.title,
+              subtitle: p.tenant.tenantName,
+              onTap: () => unawaited(_openPartner(p)),
+            )
+          else if (e.staff case final i?)
+            ChatSearchContact(
+              key: Key('chatSearchThread_${e.key}'),
+              leading: _customerAvatar(i.conversation, i.conversation.displayTitle, chat),
+              title: i.conversation.displayTitle,
+              subtitle: i.conversation.isGroup
+                  ? (i.conversation.participants.isEmpty ? null : connectSearchMembers(i.conversation.participants.length))
+                  : i.customer?.phone,
+              onTap: () => unawaited(_openCustomer(i)),
+            ),
+      ],
+      known: (_, id) {
+        for (final i in items) {
+          if (i.conversation.id == id) return (title: i.conversation.displayTitle, avatar: _customerAvatar(i.conversation, i.conversation.displayTitle, chat));
+        }
+        return null;
+      },
+      onOpen: (_, conversationId, messageId) async {
+        await openConnectStaffThreadById(context, conversationId, inbox: _customers.inbox, chat: chat, onChanged: () => unawaited(_customers.reload()), initialMessageId: messageId);
+        _rebindDrafts();
+      },
     );
   }
 

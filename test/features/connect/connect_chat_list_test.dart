@@ -155,20 +155,28 @@ void main() {
 
     await tapTab(tester, CommunicationHubTab.customers);
     expect(hintOfSearch(tester), 'Tìm khách, SĐT');
+    // Từ 2 ký tự: cùng màn kết quả kiểu Zalo với tab Nội bộ; Liên hệ = khách khớp tên (không có người nội bộ).
     await tester.enterText(searchField(), 'lan');
     await settle(tester);
-    expect(find.byKey(const Key('connectChatRow_k-lan')), findsOneWidget);
-    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsNothing);
+    expect(find.byKey(const Key('chatGlobalSearch')), findsOneWidget);
+    expect(find.byKey(const Key('chatSearchThread_k-lan')), findsOneWidget);
+    expect(find.byKey(const Key('chatSearchThread_conv-direct')), findsNothing);
     expect(find.text('Trần Thị Lan'), findsNothing);
 
     // Tìm theo số điện thoại của khách.
     await tester.enterText(searchField(), '0901 234');
     await settle(tester);
-    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsOneWidget);
-    expect(find.byKey(const Key('connectChatRow_k-lan')), findsNothing);
+    expect(find.byKey(const Key('chatSearchThread_conv-direct')), findsOneWidget);
+    expect(find.byKey(const Key('chatSearchThread_k-lan')), findsNothing);
 
     await tester.enterText(searchField(), 'không ai khớp');
     await settle(tester);
+    expect(find.text('Không tìm thấy kết quả'), findsOneWidget);
+
+    // Một ký tự: về danh sách lọc như cũ.
+    await tester.enterText(searchField(), 'x');
+    await settle(tester);
+    expect(find.byKey(const Key('chatGlobalSearch')), findsNothing);
     expect(find.text('Không tìm thấy khách phù hợp'), findsOneWidget);
 
     await tapTab(tester, CommunicationHubTab.internal);
@@ -250,7 +258,7 @@ void main() {
       await tester.enterText(searchField(), 'công ty');
       await settle(tester);
       expect(find.byKey(const Key('chatInviteCustomerButton')), findsOneWidget);
-      expect(find.byKey(const Key('connectChatRow_conv-direct')), findsOneWidget);
+      expect(find.byKey(const Key('chatSearchThread_conv-direct')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

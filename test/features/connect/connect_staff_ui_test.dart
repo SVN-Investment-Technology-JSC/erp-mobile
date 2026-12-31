@@ -297,11 +297,12 @@ void main() {
     expect(find.byKey(const Key('connectChatCase_conv-wait')), findsOneWidget, reason: '"Tất cả": nhãn Chờ nhận cạnh tên');
     expect(find.byKey(const Key('connectChatCase_conv-group')), findsNothing, reason: 'nhóm không có nhãn Chờ nhận');
 
-    // Ô tìm lọc trong bộ lọc đang chọn.
+    // Ô tìm lọc trong bộ lọc đang chọn (màn kết quả kiểu Zalo, hàng bộ lọc vẫn ở trên).
     await tester.enterText(find.descendant(of: find.byKey(const Key('chatInternalSearchBar')), matching: find.byType(TextField)), 'Văn An');
     await settle(tester);
-    expect(find.byKey(customerRow('conv-direct')), findsOneWidget);
-    expect(find.byKey(customerRow('conv-group')), findsNothing);
+    expect(find.byKey(const Key('customerScopeBar')), findsOneWidget);
+    expect(find.byKey(const Key('chatSearchThread_conv-direct')), findsOneWidget);
+    expect(find.byKey(const Key('chatSearchThread_conv-group')), findsNothing);
     await tester.enterText(find.descendant(of: find.byKey(const Key('chatInternalSearchBar')), matching: find.byType(TextField)), '');
     await settle(tester);
 
