@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 
 import '../../../../../core/utils/money_input_formatter.dart';
 import '../../../../workspace/presentation/widgets/searchable_dropdown_field.dart';
@@ -125,13 +126,11 @@ class _ProcedureProjectAllocationEditorState extends State<ProcedureProjectAlloc
     final rows = widget.rows;
     final total = rows.fold<double>(0, (sum, row) => sum + row.amountValue);
     final issues = widget.showIssues ? procedureAllocationIssues(rows, maxProjects: widget.maxProjects) : const <String>[];
-    return Container(
+    return EpSurface(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: WebPalette.neutral50,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: WebPalette.neutral200),
-      ),
+      color: WebPalette.neutral50,
+      borderRadius: BorderRadius.circular(10),
+      side: const BorderSide(color: WebPalette.neutral200),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

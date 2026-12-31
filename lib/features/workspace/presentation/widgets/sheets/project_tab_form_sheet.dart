@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:power_quality_analysis/shared/utils/search_match.dart' show foldSearchText;
@@ -304,12 +305,9 @@ class _SheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return EpSurface(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * heightFactor),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -239,11 +239,23 @@ class ChatInfoSectionLabel extends StatelessWidget {
   }
 }
 
-BoxDecoration _cardDecoration() => BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(14),
-  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 8, offset: const Offset(0, 2))],
-);
+/// Thẻ trắng bo góc có bóng mờ. Nền trắng nằm trên Material riêng (không phải DecoratedBox có màu bọc ListTile, Flutter 3.50 báo lỗi): hiệu ứng chạm
+/// của các dòng vẽ lên được; lớp ngoài chỉ vẽ bóng.
+class _InfoCardSurface extends StatelessWidget {
+  const _InfoCardSurface({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
+      child: Material(color: Colors.white, borderRadius: BorderRadius.circular(14), clipBehavior: Clip.antiAlias, child: child),
+    );
+  }
+}
 
 /// Mục thu gọn: thẻ trắng có tiêu đề đậm + mũi tên lên/xuống; mở thì các dòng con nằm dưới, cách nhau bằng vạch mảnh.
 class ChatInfoCollapsible extends StatefulWidget {
@@ -265,8 +277,7 @@ class _ChatInfoCollapsibleState extends State<ChatInfoCollapsible> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: _cardDecoration(),
+    return _InfoCardSurface(
       child: Column(
         children: [
           InkWell(
@@ -304,8 +315,7 @@ class ChatInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: _cardDecoration(),
+    return _InfoCardSurface(
       child: Column(
         children: [
           for (int i = 0; i < children.length; i++) ...[

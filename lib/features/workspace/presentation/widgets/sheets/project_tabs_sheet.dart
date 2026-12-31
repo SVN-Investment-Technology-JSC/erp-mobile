@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
@@ -155,13 +156,10 @@ class _ProjectTabsSheetState extends State<ProjectTabsSheet> {
         final navigator = Navigator.of(context);
         if (await _confirmDiscard()) navigator.pop();
       },
-      child: Container(
+      child: EpSurface(
         key: const ValueKey('project-tabs-sheet'),
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

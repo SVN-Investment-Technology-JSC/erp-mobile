@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../data/hrm_post_approval_service.dart';
@@ -101,13 +102,11 @@ class _EditTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final basis = actorBasisText(edit);
     final when = dateTimeVn(edit.createdAt);
-    return Container(
+    return EpSurface(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: WebPalette.neutral100Xeef2ff,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WebPalette.info100Xe0e7ff),
-      ),
+      color: WebPalette.neutral100Xeef2ff,
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: WebPalette.info100Xe0e7ff),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
