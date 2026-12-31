@@ -1,4 +1,5 @@
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -276,12 +277,9 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
         child: StatefulBuilder(
           builder: (ctx, setModalState) {
             final q = searchCtrl.text.trim().toLowerCase();
-            return Container(
+            return EpSurface(
               height: MediaQuery.of(ctx).size.height * 0.78,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               child: Column(
                 children: [
                   const SizedBox(height: 10),
@@ -568,12 +566,9 @@ class _CalendarEventFormSheetState extends State<CalendarEventFormSheet> {
     final rooms = widget.settings?.rooms ?? const [];
     final types = widget.settings?.eventTypes ?? const [];
 
-    return Container(
+    return EpSurface(
       height: MediaQuery.of(context).size.height * 0.9,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       child: Column(
         children: [
           const SizedBox(height: 10),

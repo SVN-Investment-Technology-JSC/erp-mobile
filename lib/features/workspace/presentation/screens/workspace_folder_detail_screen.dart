@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 import '../../../../core/utils/file_download_helper.dart';
 import '../../data/datasources/workspace_remote_datasource.dart';
 import '../../data/models/workspace_models.dart';
@@ -626,13 +627,10 @@ class _WorkspaceFolderDetailScreenState extends State<WorkspaceFolderDetailScree
   Widget _buildFolderTile(WorkspaceFolderItem folder) {
     final count = _folderCounts[folder.id] ?? 0;
 
-    return Container(
+    return EpSurface(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: WebPalette.neutral200),
-      ),
+      borderRadius: BorderRadius.circular(10),
+      side: const BorderSide(color: WebPalette.neutral200),
       child: ListTile(
         onTap: () => _openSubFolder(folder),
         dense: true,

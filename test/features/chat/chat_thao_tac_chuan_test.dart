@@ -18,6 +18,7 @@ import 'package:power_quality_analysis/features/chat/presentation/thread/core_ch
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_conversation_actions.dart';
 import 'package:power_quality_analysis/features/chat/presentation/widgets/components/chat_internal_view.dart' show ChatListMoreButton;
 import 'package:provider/provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Máy chủ giả cho API thao tác tin (ghi lại mọi lời gọi; trả theo `METHOD path`, thiếu là 404 như máy chủ cũ).
 class _Server implements HttpClientAdapter {
@@ -359,7 +360,7 @@ void main() {
                 isMuted: false,
                 canSetAlias: true,
                 canClearHistory: true,
-                extras: const [ConversationMenuExtra(value: 'share', icon: Icons.share, label: 'Chia sẻ khách', key: Key('staffAction_share'))],
+                extras: const [ConversationMenuExtra(value: 'share', icon: LucideIcons.share2, label: 'Chia sẻ khách', key: Key('staffAction_share'))],
                 extrasTitle: 'Phụ trách & chia sẻ',
               ),
               child: const Text('mở'),

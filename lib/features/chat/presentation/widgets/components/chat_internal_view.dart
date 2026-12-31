@@ -1284,11 +1284,13 @@ class _ChatInternalViewState extends State<ChatInternalView> {
       onOpenChanged: () => setState(() => _swipedConversationId = conv.id),
       onDeleteTap: handleDeleteConversation,
       onLongPress: handleLongPress,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
+      // Nền trắng nằm trên Material riêng của dòng (không phải DecoratedBox bọc ListTile, Flutter 3.50 báo lỗi): hiệu ứng chạm vẽ lên được.
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: isPinned ? AppColors.emerald.withValues(alpha: 0.35) : WebPalette.neutral100),
+          side: BorderSide(color: isPinned ? AppColors.emerald.withValues(alpha: 0.35) : WebPalette.neutral100),
         ),
         child: ListTile(
           onTap: () {

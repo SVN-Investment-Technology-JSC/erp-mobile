@@ -70,8 +70,11 @@ class _ConnectGroupManageScreenState extends State<ConnectGroupManageScreen> {
     widget.onDissolved?.call();
   }
 
-  Widget _card(List<Widget> children) => Container(
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+  // Nền trắng trên Material riêng (không phải DecoratedBox có màu bọc ListTile, Flutter 3.50 báo lỗi): hiệu ứng chạm của dòng vẽ lên được.
+  Widget _card(List<Widget> children) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    clipBehavior: Clip.antiAlias,
     child: Column(
       children: [
         for (var i = 0; i < children.length; i++) ...[

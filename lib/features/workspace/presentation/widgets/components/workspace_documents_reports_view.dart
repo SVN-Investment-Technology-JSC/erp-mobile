@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/i18n/app_i18n.dart';
 import '../../../../../core/utils/app_toast.dart';
@@ -739,10 +740,11 @@ class _WorkspaceDocumentsViewState extends State<WorkspaceDocumentsView> {
     final sub = f.isProject
         ? 'workspace.docs.node_project_sub'.tr(args: {'folders': f.childCount, 'docs': f.documentCount})
         : 'workspace.docs.node_folder_sub'.tr(args: {'folders': f.childCount, 'docs': f.documentCount});
-    return Container(
+    return EpSurface(
       key: ValueKey('node-${f.kind.name}-${f.id}'),
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: WebPalette.neutral200)),
+      borderRadius: BorderRadius.circular(10),
+      side: const BorderSide(color: WebPalette.neutral200),
       child: ListTile(
         onTap: () => _go(f.target),
         dense: true,
