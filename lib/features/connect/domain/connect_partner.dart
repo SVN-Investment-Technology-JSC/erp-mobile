@@ -229,6 +229,59 @@ abstract final class ConnectPartnerErrors {
 }
 
 /// Cầu nối tài khoản ERP ↔ khách của doanh nghiệp khác. Bản thật gọi `/api/platform/v1/connect/partner` bằng phiên ERP; bản giả cho test / chế độ mock.
+/// Mời đồng nghiệp ERP vào NHÓM của doanh nghiệp mình đang là khách (docs/connect-tai-khoan-erp.md mục 3.8): tối đa người mỗi lần.
+const int kPartnerGroupInviteMax = 20;
+
+/// Trạng thái một đồng nghiệp với nhóm: mời được / đã mời (vẫn mời lại được) / chờ trưởng nhóm duyệt / đã trong nhóm.
+enum ConnectPartnerColleagueStatus { available, invited, pending, member }
+
+ConnectPartnerColleagueStatus parsePartnerColleagueStatus(Object? raw) => switch (raw) {
+  'invited' => ConnectPartnerColleagueStatus.invited,
+  'pending' => ConnectPartnerColleagueStatus.pending,
+  'member' => ConnectPartnerColleagueStatus.member,
+  _ => ConnectPartnerColleagueStatus.available,
+};
+
+/// Một người trong danh bạ ERP công ty mình (`PartnerColleagueOption`).
+class ConnectPartnerColleague {
+  const ConnectPartnerColleague({required this.userId, required this.displayName, this.jobTitle, this.unitName, this.status = ConnectPartnerColleagueStatus.available});
+  final String userId;
+  final String displayName;
+  final String? jobTitle;
+  final String? unitName;
+  final ConnectPartnerColleagueStatus status;
+
+  /// Người đã trong nhóm hoặc đang chờ duyệt thì không chọn được.
+  bool get selectable => status == ConnectPartnerColleagueStatus.available || status == ConnectPartnerColleagueStatus.invited;
+}
+
+/// `GET partner/group-invite-options`.
+class ConnectPartnerGroupInviteOptions {
+  const ConnectPartnerGroupInviteOptions({
+    required this.canInvite,
+    required this.requireApproval,
+    required this.groupTitle,
+    required this.tenantName,
+    required this.companyName,
+    this.colleagues = const [],
+  });
+  final bool canInvite;
+  final bool requireApproval;
+  final String groupTitle;
+  final String tenantName;
+  final String companyName;
+  final List<ConnectPartnerColleague> colleagues;
+}
+
+/// `POST partner/group-invite` → đã gửi / bỏ qua.
+class ConnectPartnerGroupInviteResult {
+  const ConnectPartnerGroupInviteResult({required this.invited, required this.skipped, required this.requireApproval, this.expiresAt});
+  final int invited;
+  final int skipped;
+  final bool requireApproval;
+  final DateTime? expiresAt;
+}
+
 abstract class ConnectPartnerRepository {
   Future<ConnectPartnerPreview> preview(String tenantCode, String invitationCode);
 
@@ -251,6 +304,12 @@ abstract class ConnectPartnerRepository {
 
   /// Tín hiệu `connect.customer.changed` của mọi doanh nghiệp mình là khách (socket nhân viên): danh sách tải lại.
   Stream<void> changes();
+
+  /// Đồng nghiệp công ty mình để mời vào nhóm [conversationId] của [tenantCode] (`partner/group-invite-options`), kèm trạng thái với nhóm.
+  Future<ConnectPartnerGroupInviteOptions> groupInviteOptions(String tenantCode, String conversationId);
+
+  /// Mời đồng nghiệp vào nhóm (`partner/group-invite`): máy chủ tạo link nhóm và báo chuông từng người ở ERP của mình.
+  Future<ConnectPartnerGroupInviteResult> groupInvite(String tenantCode, String conversationId, List<String> userIds);
 
   /// Đăng ký / gỡ FCM với từng doanh nghiệp (`partner/<mã-dn>/devices`, `devices/remove`).
   Future<void> registerDevice(String tenantCode, {required String token, required String platform});

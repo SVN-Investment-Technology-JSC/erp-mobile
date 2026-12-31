@@ -19,6 +19,7 @@ import '../shell/customer_inbox_controller.dart';
 import '../shell/customer_shell.dart';
 import '../w3/connect_customer_plus_menu.dart';
 import '../w3/connect_invite_colleagues_screen.dart';
+import 'connect_partner_group_invite_screen.dart';
 
 /// Khung chat của tài khoản ERP là KHÁCH ở doanh nghiệp khác (docs/connect-tai-khoan-erp.md): CÙNG khung phía khách với app khách
 /// ([openCustomerThread] + [ConnectChatThreadBackend]), mọi lời gọi qua cầu nối `partner/<mã-dn>` bằng phiên ERP. Menu "⋯" có "Tạo nhóm",
@@ -62,6 +63,18 @@ List<ChatThreadMenuAction> connectPartnerMenuActions(
         return null;
       },
     ),
+    // Trong NHÓM: chọn đồng nghiệp trong danh bạ ERP công ty mình để mời vào nhóm này (máy chủ báo chuông từng người, như web "Mời đồng nghiệp" ở thông tin nhóm).
+    // Ngoài nhóm: mời đồng nghiệp vào kênh của doanh nghiệp bằng QR / link (màn 5).
+    if (p.conversation.isGroup && !p.conversation.isDissolved)
+      ChatThreadMenuAction(
+        id: 'partner-group-invite',
+        label: 'Mời đồng nghiệp vào nhóm',
+        icon: LucideIcons.userPlus,
+        run: (ctx) async {
+          await showConnectPartnerGroupInvite(ctx, repository: _repo(repository), tenantCode: p.tenantCode, conversationId: p.conversation.id);
+          return null;
+        },
+      ),
     ChatThreadMenuAction(
       id: 'partner-invite',
       label: 'Mời đồng nghiệp',

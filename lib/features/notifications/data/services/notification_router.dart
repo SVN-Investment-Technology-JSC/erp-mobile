@@ -8,6 +8,7 @@ import '../../../workspace/data/datasources/workspace_links_api.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../connect/data/connect_link_router.dart';
 import '../../../connect/domain/connect_links.dart';
+import '../../../connect/domain/connect_partner.dart' show ConnectPartnerLinkInbox, ConnectPartnerTarget, parsePartnerAcceptLink;
 import '../../../connect/presentation/inbox/connect_inbox_entry.dart';
 import '../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectStaffView;
 import '../../../chat/data/models/chat_group_models.dart' show chatInviteTokenFromLink;
@@ -192,6 +193,15 @@ class NotificationRouter {
     return null;
   }
 
+  /// Lời mời nhận bằng tài khoản ERP trong thông báo (trang ERP nhận lời mời ở `deepLink`/`webLink`…); null nếu không phải.
+  static ConnectPartnerTarget? partnerAcceptInviteOf(Map<String, dynamic> data) {
+    for (final key in const ['deepLink', 'deep_link', 'webLink', 'web_link', 'link', 'url']) {
+      final invite = parsePartnerAcceptLink(data[key]?.toString() ?? '');
+      if (invite != null) return ConnectPartnerTarget.invite(invite);
+    }
+    return null;
+  }
+
   static Future<void> navigateFromPayload(BuildContext context, Map<String, dynamic> data) async {
     // Tự động đánh dấu đã đọc nếu có notificationId (kể cả thông báo mời họp / tin khách, đi nhánh riêng bên dưới).
     final notificationId = data['notificationId'] ?? data['notification_id'];
@@ -199,6 +209,13 @@ class NotificationRouter {
       try {
         Provider.of<NotificationProvider>(context, listen: false).markAsRead(notificationId.toString());
       } catch (_) {}
+    }
+    // Lời mời vào nhóm của doanh nghiệp khác (đồng nghiệp đang là khách ở đó mời, deepLink `/connect/nhan-loi-moi#<mã-dn>/nhom/<mã>`): luồng nhận
+    // lời mời bằng tài khoản ERP có sẵn ("Tham gia <DN>?" → vào / chờ duyệt). Phải đứng trước các nhánh Khách hàng bên dưới.
+    final partnerInvite = partnerAcceptInviteOf(data);
+    if (partnerInvite != null) {
+      ConnectPartnerLinkInbox.deliver(partnerInvite);
+      return;
     }
     // Tin khách nhắn (push `connect.inbox.*`) gửi cho nhân viên: mở đúng hội thoại, danh sách chat sang tab con "Khách hàng".
     final inboxConversation = ConnectLink.staffInboxConversationId(data);
