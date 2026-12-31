@@ -1247,8 +1247,40 @@ class MockConnectChatRepository implements ConnectChatRepository, ConnectMessage
       }
     }
     hits.sort((a, b) => b.message.createdAt.compareTo(a.message.createdAt));
-    final page = hits.take(limit ?? 20).toList();
-    return ConnectMessageSearchPage(hits: page, hasMore: hits.length > page.length);
+    // Như máy chủ: `before` = mã tin cuối của trang trước, `nextBefore` khi còn trang sau.
+    final start = before == null ? 0 : hits.indexWhere((h) => h.message.id == before) + 1;
+    final page = hits.skip(start).take(limit ?? 20).toList();
+    final more = start + page.length < hits.length;
+    return ConnectMessageSearchPage(hits: page, hasMore: more, nextBefore: more && page.isNotEmpty ? page.last.message.id : null);
+  });
+
+  @override
+  Future<ConnectFileSearchPage> searchAllFiles(String query, {int? limit}) => backend.run(_n('searchFiles'), () {
+    if (foldVietnamese(query.trim()).length < kConnectSearchMinLength) return const ConnectFileSearchPage();
+    final hidden = _t.hiddenMessages[_pk] ?? const <String>{};
+    final hits = <ConnectFileSearchHit>[];
+    for (final e in _t.messages.entries) {
+      if (!_t.conversations.containsKey(e.key)) continue;
+      for (final m in e.value) {
+        if (m.isDeleted || m.isSystem || hidden.contains(m.id)) continue;
+        for (final a in m.attachments) {
+          if (!connectFileNameMatches(a.fileName, query)) continue;
+          final staff = m.senderId == MockConnectBackend.staffId || _conv(e.key).participants.any((p) => p.id == m.senderId && p.isStaff);
+          hits.add(ConnectFileSearchHit(
+            conversation: _ref(e.key),
+            messageId: m.id,
+            senderId: m.senderId,
+            senderType: staff ? ConnectSenderType.staff : ConnectSenderType.customer,
+            senderName: m.senderName,
+            createdAt: m.createdAt,
+            attachment: a,
+          ));
+        }
+      }
+    }
+    hits.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final page = hits.take(limit ?? 30).toList();
+    return ConnectFileSearchPage(hits: page, hasMore: hits.length > page.length);
   });
 
   void _staffOnly() {

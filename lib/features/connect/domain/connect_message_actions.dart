@@ -107,6 +107,46 @@ class ConnectMessageSearchPage {
   final String? nextBefore;
 }
 
+/// Người gửi tin chứa tệp (`senderType` của `GET chat/search/files`).
+enum ConnectSenderType { staff, customer, system }
+
+/// Một tệp khớp tên khi tìm trên mọi hội thoại (`GET chat/search/files`): tên tệp khớp không dấu theo từng từ.
+class ConnectFileSearchHit {
+  const ConnectFileSearchHit({
+    required this.conversation,
+    required this.messageId,
+    required this.senderId,
+    this.senderType = ConnectSenderType.customer,
+    this.senderName,
+    required this.createdAt,
+    required this.attachment,
+  });
+  final ConnectMessageConversationRef conversation;
+  final String messageId;
+  final String senderId;
+  final ConnectSenderType senderType;
+  final String? senderName;
+  final DateTime createdAt;
+  final ConnectAttachment attachment;
+}
+
+/// Trang tệp khớp (không có mốc trang sau, như chat nội bộ).
+class ConnectFileSearchPage {
+  const ConnectFileSearchPage({this.hits = const [], this.hasMore = false});
+  final List<ConnectFileSearchHit> hits;
+  final bool hasMore;
+}
+
+/// Tên tệp khớp chữ tìm không (như máy chủ `search/files`): bỏ dấu, `_ - .` coi như dấu cách, mỗi từ của [query] đều phải có
+/// ("thong bao" khớp "Thong_Bao_Ford.docx").
+bool connectFileNameMatches(String fileName, String query) {
+  String norm(String v) => foldVietnamese(v).replaceAll(RegExp(r'[_\-.]+'), ' ');
+  final words = norm(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return false;
+  final name = norm(fileName);
+  return words.every(name.contains);
+}
+
 /// Chữ ngắn của một tin đã lưu / kết quả tìm (web `messageExcerpt`).
 String connectMessageExcerpt(ConnectMessage m) {
   if (m.isDeleted) return kConnectRecalledText;
@@ -321,6 +361,9 @@ abstract class ConnectMessageActions {
 
   /// `GET chat/search?q=&before=&limit=`: tìm tin trên mọi hội thoại của người gọi.
   Future<ConnectMessageSearchPage> searchAllMessages(String query, {String? before, int? limit});
+
+  /// `GET chat/search/files?q=&limit=`: tệp khớp tên trên mọi hội thoại của người gọi (mặc định 30, tối đa 50).
+  Future<ConnectFileSearchPage> searchAllFiles(String query, {int? limit});
 
   // ---- chỉ nhân viên
   Future<ConnectQuickReplyList> quickReplies({String? query});

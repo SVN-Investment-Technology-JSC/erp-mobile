@@ -38,6 +38,30 @@ ConnectMessageSearchPage parseMessageSearchPage(Object? raw) {
   );
 }
 
+/// `ConnectFileSearchPage {hits: [{conversation, messageId, senderId, senderType, senderName, createdAt, attachment}], hasMore}`.
+ConnectFileSearchPage parseFileSearchPage(Object? raw) {
+  final j = asMap(raw);
+  return ConnectFileSearchPage(
+    hits: [
+      for (final h in asList(j['hits']))
+        ConnectFileSearchHit(
+          conversation: parseMessageConversationRef(asMap(h)['conversation']),
+          messageId: str(asMap(h)['messageId']) ?? '',
+          senderId: str(asMap(h)['senderId']) ?? '',
+          senderType: switch (str(asMap(h)['senderType'])) {
+            'staff' => ConnectSenderType.staff,
+            'system' => ConnectSenderType.system,
+            _ => ConnectSenderType.customer,
+          },
+          senderName: str(asMap(h)['senderName']),
+          createdAt: date(asMap(h)['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          attachment: parseAttachment(asMap(h)['attachment']),
+        ),
+    ],
+    hasMore: j['hasMore'] == true,
+  );
+}
+
 /// Thao tác tin nhắn (mẫu màn 12) của bản API thật, CÙNG đường dẫn hai phía qua [ConnectChatTransport] (khách `/api/connect/v1/chat/...`,
 /// nhân viên `/api/platform/v1/connect/chat/...`). Gắn vào `ApiConnectChatRepository`.
 mixin ApiConnectMessageActions implements ConnectMessageActions {
@@ -78,6 +102,10 @@ mixin ApiConnectMessageActions implements ConnectMessageActions {
   @override
   Future<ConnectMessageSearchPage> searchAllMessages(String query, {String? before, int? limit}) async =>
       parseMessageSearchPage(await t.call('GET', 'chat/search', query: {'q': query, if ((before ?? '').isNotEmpty) 'before': before, 'limit': '${limit ?? 20}'}));
+
+  @override
+  Future<ConnectFileSearchPage> searchAllFiles(String query, {int? limit}) async =>
+      parseFileSearchPage(await t.call('GET', 'chat/search/files', query: {'q': query, 'limit': '${limit ?? 30}'}));
 
   @override
   Future<ConnectQuickReplyList> quickReplies({String? query}) async {

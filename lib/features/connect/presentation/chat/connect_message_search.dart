@@ -1,12 +1,19 @@
-import 'dart:async';
+import 'dart:convert';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 
+import '../../../../core/i18n/app_i18n.dart';
+import '../../../chat/presentation/widgets/components/chat_search_results_view.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
+import '../../data/connect_chat_mapper.dart' show connectAttachmentToChat;
 import '../../domain/connect_message_actions.dart';
-import '../connect_style.dart';
 
-/// Một nguồn tìm tin: thao tác tin của MỘT doanh nghiệp trong ví của khách.
+export '../../../chat/presentation/widgets/components/chat_search_results_view.dart' show ChatSearchContact, ChatSearchLook;
+
+/// Một nguồn tìm tin: thao tác tin của MỘT doanh nghiệp (phía khách: mỗi doanh nghiệp trong ví một nguồn; phía nhân viên: kênh khách
+/// của công ty mình). [meId] = mã của mình ở nguồn đó (dòng của mình ghi "Bạn"); [label] = tên doanh nghiệp (ghi sau tên hội thoại khi
+/// tìm nhiều nguồn).
 class ConnectSearchSource {
   const ConnectSearchSource({required this.key, required this.actions, required this.meId, this.label});
   final String key;
@@ -33,8 +40,8 @@ class ConnectSearchSection {
   final Future<List<ConnectSearchItem>> Function(BuildContext context, String query) search;
 }
 
-/// CHỖ CẮM của ô tìm danh sách phía khách (web `registerConnectSearchSection`): phần khác (M4 "Đơn hàng") đăng ký thêm một mục kết quả.
-/// Trả hàm gỡ.
+/// CHỖ CẮM của ô tìm danh sách phía khách (web `registerConnectSearchSection`): phần khác (M4 "Đơn hàng") đăng ký thêm một mục kết quả
+/// (hiện ở tab Tất cả). Trả hàm gỡ.
 class ConnectSearchSections {
   ConnectSearchSections._();
 
@@ -46,184 +53,229 @@ class ConnectSearchSections {
   }
 }
 
-class _Hit {
-  const _Hit(this.source, this.hit);
-  final ConnectSearchSource source;
-  final ConnectMessageSearchHit hit;
+/// Chữ của màn kết quả tìm ở hai phía ERP Connect (bản dịch `connect.shell.search_*`).
+ChatSearchStrings connectChatSearchStrings() => ChatSearchStrings(
+  all: 'connect.shell.search_all'.tr(),
+  contacts: 'connect.shell.search_contacts'.tr(),
+  messages: 'connect.shell.search_messages'.tr(),
+  files: 'connect.shell.search_files'.tr(),
+  seeAllContacts: 'connect.shell.search_see_contacts'.tr(),
+  seeAllMessages: 'connect.shell.search_see_messages'.tr(),
+  seeAllFiles: 'connect.shell.search_see_files'.tr(),
+  searching: 'connect.shell.search_loading'.tr(),
+  empty: 'connect.shell.search_empty'.tr(),
+  retry: 'connect.common.retry'.tr(),
+  messagesFailed: 'connect.shell.search_failed_messages'.tr(),
+  filesFailed: 'connect.shell.search_failed_files'.tr(),
+  moreFailed: 'connect.shell.search_failed_more'.tr(),
+);
+
+/// "{n} thành viên" (dòng phụ của nhóm trong phần Liên hệ).
+String connectSearchMembers(int n) => 'connect.shell.search_members'.tr(args: {'n': n});
+
+/// Tìm tin (`GET chat/search`) và tệp (`GET chat/search/files`) của một hoặc nhiều nguồn ERP Connect, quy về dạng chung của
+/// [ChatSearchResultsView]. Nhiều nguồn: hỏi cùng lúc, gộp mới → cũ; mốc trang sau gói mốc riêng của từng nguồn (JSON) để "tải thêm" chỉ hỏi
+/// các nguồn còn trang. Một nguồn lỗi thì bỏ qua nguồn đó; mọi nguồn lỗi mới báo lỗi.
+class ConnectChatSearchSource implements ChatSearchSource {
+  ConnectChatSearchSource(this._sources);
+  final List<ConnectSearchSource> Function() _sources;
+
+  static final DateTime _epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+  static ChatSearchConversationRef _ref(ConnectSearchSource s, ConnectMessageConversationRef c, {String fallbackId = ''}) =>
+      ChatSearchConversationRef(id: c.id.isEmpty ? fallbackId : c.id, title: c.title, isGroup: c.isGroup, source: s.key);
+
+  static ChatSearchMessageItem _message(ConnectSearchSource s, ConnectMessageSearchHit h) => ChatSearchMessageItem(
+    id: h.message.id,
+    conversation: _ref(s, h.conversation, fallbackId: h.message.conversationId),
+    senderId: h.message.senderId,
+    senderName: h.message.senderName,
+    text: connectMessageExcerpt(h.message),
+    createdAt: h.message.createdAt,
+  );
+
+  static ChatSearchFileItem _file(ConnectSearchSource s, ConnectFileSearchHit f) => ChatSearchFileItem(
+    conversation: _ref(s, f.conversation),
+    messageId: f.messageId,
+    senderId: f.senderId,
+    senderName: f.senderName,
+    createdAt: f.createdAt,
+    attachment: connectAttachmentToChat(f.attachment),
+  );
+
+  /// Hỏi [call] ở mọi nguồn trong [targets]; mọi nguồn đều lỗi thì ném lỗi đầu tiên.
+  static Future<List<(ConnectSearchSource, T)>> _all<T>(List<ConnectSearchSource> targets, Future<T> Function(ConnectSearchSource s) call) async {
+    final results = await Future.wait(targets.map<Future<(ConnectSearchSource, T?, Object?)>>((s) async {
+      try {
+        return (s, await call(s), null);
+      } catch (e) {
+        return (s, null, e);
+      }
+    }));
+    final ok = [for (final (s, page, _) in results) if (page != null) (s, page as T)];
+    final errors = [for (final (_, _, e) in results) ?e];
+    if (ok.isEmpty && errors.isNotEmpty) throw errors.first;
+    return ok;
+  }
+
+  static Map<String, String>? _decode(String cursor) {
+    try {
+      final raw = jsonDecode(cursor);
+      if (raw is! Map) return null;
+      return {for (final e in raw.entries) e.key.toString(): e.value.toString()};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<ChatSearchMessageResults> messages(String query, {String? before, int? limit, CancelToken? cancelToken}) async {
+    final all = _sources();
+    if (all.isEmpty || query.trim().length < kConnectSearchMinLength) return const ChatSearchMessageResults();
+    if (all.length == 1) {
+      final s = all.single;
+      final page = await s.actions.searchAllMessages(query.trim(), before: before, limit: limit);
+      return ChatSearchMessageResults(hits: [for (final h in page.hits) _message(s, h)], hasMore: page.hasMore, nextBefore: page.nextBefore);
+    }
+    final cursors = before == null ? null : _decode(before);
+    if (before != null && cursors == null) return const ChatSearchMessageResults();
+    final targets = cursors == null ? all : [for (final s in all) if (cursors.containsKey(s.key)) s];
+    final pages = await _all(targets, (s) => s.actions.searchAllMessages(query.trim(), before: cursors?[s.key], limit: limit));
+    final hits = [
+      for (final (s, page) in pages)
+        for (final h in page.hits) _message(s, h),
+    ]..sort((a, b) => (b.createdAt ?? _epoch).compareTo(a.createdAt ?? _epoch));
+    final next = <String, String>{
+      for (final (s, page) in pages)
+        if (page.hasMore && (page.nextBefore ?? '').isNotEmpty) s.key: page.nextBefore!,
+    };
+    return ChatSearchMessageResults(hits: hits, hasMore: next.isNotEmpty, nextBefore: next.isEmpty ? null : jsonEncode(next));
+  }
+
+  @override
+  Future<ChatSearchFileResults> files(String query, {int? limit, CancelToken? cancelToken}) async {
+    final all = _sources();
+    if (all.isEmpty || query.trim().length < kConnectSearchMinLength) return const ChatSearchFileResults();
+    final pages = await _all(all, (s) => s.actions.searchAllFiles(query.trim(), limit: limit));
+    final hits = [
+      for (final (s, page) in pages)
+        for (final f in page.hits) _file(s, f),
+    ]..sort((a, b) => (b.createdAt ?? _epoch).compareTo(a.createdAt ?? _epoch));
+    return ChatSearchFileResults(hits: hits, hasMore: pages.any((p) => p.$2.hasMore));
+  }
+
+  @override
+  String errorText(Object error, String fallback) {
+    if (error is! ConnectApiException) return fallback;
+    if (error.network) return 'connect.shell.search_offline'.tr();
+    final status = error.status;
+    if (status == 404 || status == 405 || status == 501 || status == 503) return 'connect.shell.search_unsupported'.tr();
+    final text = (error.message ?? '').trim();
+    return status != null && status < 500 && text.isNotEmpty ? text : fallback;
+  }
 }
 
-String _when(DateTime at) {
-  final t = at.toLocal();
-  final now = DateTime.now();
-  final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-  if (t.year == now.year && t.month == now.month && t.day == now.day) return hm;
-  return '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
-}
+/// Hội thoại đã có trong danh sách của màn đang mở: tên như danh sách ghi, ảnh như dòng danh sách.
+typedef ConnectSearchKnownConversation = ({String title, Widget avatar});
 
-/// Kết quả tìm của ô tìm danh sách phía khách (mẫu màn 3, web `ConnectMessageSearchResults`): mục "Tin nhắn" (tin chữ trên mọi hội thoại
-/// của khách, không phân biệt dấu, chữ khớp tô đậm) và các mục đăng ký thêm. Chỉ tìm khi gõ từ 2 ký tự, chờ 0,3 giây sau phím cuối.
-class ConnectMessageSearchResults extends StatefulWidget {
-  const ConnectMessageSearchResults({super.key, required this.sources, required this.query, required this.onOpen, this.debounce = const Duration(milliseconds: 300)});
+/// Kết quả tìm kiểu Zalo của ERP Connect, CÙNG màn với chat nội bộ ([ChatSearchResultsView]): tab Tất cả · Liên hệ · Tin nhắn · File.
+/// Dùng ở cả hai phía: danh sách khách của nhân viên (tab Khách hàng của khung Chat) và tab Chat của khách. Liên hệ = hội thoại khớp mà
+/// màn gọi đã lọc tại máy ([contacts]); Tin nhắn / File hỏi máy chủ của [sources]; bấm tin / tệp gọi [onOpen] (mở hội thoại, cuộn tới tin).
+class ConnectChatSearchView extends StatefulWidget {
+  const ConnectChatSearchView({
+    super.key,
+    required this.query,
+    required this.sources,
+    required this.contacts,
+    required this.onOpen,
+    this.known,
+    this.look = const ChatSearchLook(),
+    this.debounce = const Duration(milliseconds: 300),
+  });
 
-  final List<ConnectSearchSource> sources;
   final String query;
+  final List<ConnectSearchSource> sources;
+  final List<ChatSearchContact> contacts;
   final void Function(ConnectSearchSource source, String conversationId, String messageId) onOpen;
+
+  /// Hội thoại [conversationId] của [source] nếu đang có trong danh sách (tên + ảnh như danh sách); null = tên máy chủ gửi + ảnh chung.
+  final ConnectSearchKnownConversation? Function(ConnectSearchSource source, String conversationId)? known;
+  final ChatSearchLook look;
   final Duration debounce;
 
   @override
-  State<ConnectMessageSearchResults> createState() => _ConnectMessageSearchResultsState();
+  State<ConnectChatSearchView> createState() => _ConnectChatSearchViewState();
 }
 
-class _ConnectMessageSearchResultsState extends State<ConnectMessageSearchResults> {
-  List<_Hit>? _hits;
-  Map<String, List<ConnectSearchItem>> _more = const {};
-  String? _error;
-  Timer? _timer;
-  int _run = 0;
+class _ConnectChatSearchViewState extends State<ConnectChatSearchView> {
+  late final ConnectChatSearchSource _source = ConnectChatSearchSource(() => widget.sources);
 
   @override
   void initState() {
     super.initState();
-    ConnectSearchSections.sections.addListener(_schedule);
-    _schedule();
-  }
-
-  @override
-  void didUpdateWidget(covariant ConnectMessageSearchResults old) {
-    super.didUpdateWidget(old);
-    if (old.query.trim() != widget.query.trim()) _schedule();
+    ConnectSearchSections.sections.addListener(_onSections);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    ConnectSearchSections.sections.removeListener(_schedule);
+    ConnectSearchSections.sections.removeListener(_onSections);
     super.dispose();
   }
 
-  void _schedule() {
-    _timer?.cancel();
-    final text = widget.query.trim();
-    final run = ++_run;
-    if (text.length < kConnectSearchMinLength) {
-      if (_hits != null || _more.isNotEmpty) {
-        setState(() {
-          _hits = null;
-          _more = const {};
-        });
-      }
-      return;
-    }
-    _timer = Timer(widget.debounce, () => _search(text, run));
+  void _onSections() {
+    if (mounted) setState(() {});
   }
 
-  Future<void> _search(String text, int run) async {
-    if (!mounted) return;
-    setState(() {
-      _hits = null;
-      _error = null;
-    });
-    for (final section in ConnectSearchSections.sections.value) {
-      unawaited(section.search(context, text).then((items) {
-        if (mounted && run == _run) setState(() => _more = {..._more, section.key: items});
-      }).catchError((Object _) {}));
+  ConnectSearchSource? _sourceOf(String? key) {
+    for (final s in widget.sources) {
+      if (s.key == key) return s;
     }
-    final out = <_Hit>[];
-    String? failed;
-    await Future.wait([
-      for (final s in widget.sources)
-        s.actions.searchAllMessages(text).then((page) => out.addAll([for (final h in page.hits) _Hit(s, h)])).catchError((Object e) {
-          failed = e is ConnectApiException && (e.message ?? '').isNotEmpty ? e.message : 'Không tìm được tin nhắn.';
-        }),
-    ]);
-    if (!mounted || run != _run) return;
-    out.sort((a, b) => b.hit.message.createdAt.compareTo(a.hit.message.createdAt));
-    setState(() {
-      _hits = out;
-      _error = out.isEmpty ? failed : null;
-    });
+    return widget.sources.length == 1 ? widget.sources.single : null;
+  }
+
+  ConnectSearchKnownConversation? _known(ChatSearchConversationRef ref) {
+    final s = _sourceOf(ref.source);
+    return s == null ? null : widget.known?.call(s, ref.id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final text = widget.query.trim();
-    if (text.length < kConnectSearchMinLength) return const SizedBox.shrink();
-    final p = ConnectPalette.of(context);
     final multi = widget.sources.length > 1;
-    Widget title(String t) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-      child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.muted, letterSpacing: 0.2)),
-    );
-    Widget note(String t) => Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(t, style: TextStyle(fontSize: 13.5, color: p.muted)));
-    final hits = _hits;
-    return Column(
-      key: const Key('messageSearchResults'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return ChatSearchResultsView(
+      query: widget.query,
+      source: _source,
+      contacts: widget.contacts,
+      strings: connectChatSearchStrings(),
+      look: widget.look,
+      debounce: widget.debounce,
+      extras: [
         for (final section in ConnectSearchSections.sections.value)
-          if ((_more[section.key] ?? const []).isNotEmpty) ...[
-            title(section.title),
-            for (final item in _more[section.key]!)
-              ListTile(
-                key: Key('searchItem-${section.key}-${item.id}'),
-                minTileHeight: 52,
-                title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: p.ink)),
-                subtitle: item.subtitle == null ? null : Text(item.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted)),
-                trailing: item.meta == null ? null : Text(item.meta!, style: TextStyle(fontSize: 12, color: p.muted)),
-                onTap: item.onOpen,
-              ),
-          ],
-        title('Tin nhắn'),
-        if (_error != null) note(_error!),
-        if (hits == null && _error == null) note('Đang tìm…'),
-        if (hits != null && hits.isEmpty && _error == null) note('Không có tin nhắn nào khớp “$text”.'),
-        for (final h in hits ?? const <_Hit>[])
-          InkWell(
-            key: Key('searchHit-${h.hit.message.id}'),
-            onTap: () => widget.onOpen(h.source, h.hit.conversation.id, h.hit.message.id),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          multi && (h.source.label ?? '').isNotEmpty ? '${h.hit.conversation.title} · ${h.source.label}' : h.hit.conversation.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: p.ink),
-                        ),
-                      ),
-                      Text(_when(h.hit.message.createdAt), style: TextStyle(fontSize: 12, color: p.muted)),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  _excerpt(h, text, p),
-                ],
-              ),
-            ),
+          ChatSearchExtraSection(
+            id: section.key,
+            title: section.title,
+            search: (q) async => [
+              for (final it in await section.search(context, q))
+                ChatSearchExtraItem(key: Key('searchItem-${section.key}-${it.id}'), title: it.title, subtitle: it.subtitle, meta: it.meta, onTap: it.onOpen),
+            ],
           ),
       ],
-    );
-  }
-
-  Widget _excerpt(_Hit h, String query, ConnectPalette p) {
-    final m = h.hit.message;
-    final who = m.senderId.toLowerCase() == h.source.meId.toLowerCase() ? 'Bạn: ' : ((m.senderName ?? '').isNotEmpty ? '${m.senderName}: ' : '');
-    final parts = connectHighlightExcerpt(connectMessageExcerpt(m), query);
-    final base = TextStyle(fontSize: 13.5, color: p.muted);
-    return Text.rich(
-      TextSpan(style: base, children: [
-        TextSpan(text: who),
-        TextSpan(text: parts.before),
-        if (parts.match.isNotEmpty) TextSpan(text: parts.match, style: TextStyle(fontWeight: FontWeight.w800, color: p.ink, backgroundColor: p.brandSoft)),
-        TextSpan(text: parts.after),
-      ]),
-      key: Key('searchHitText-${m.id}'),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
+      conversationTitle: (ref) {
+        final known = _known(ref)?.title.trim() ?? '';
+        final title = known.isNotEmpty ? known : (ref.title ?? '').trim();
+        final label = multi ? (_sourceOf(ref.source)?.label ?? '').trim() : '';
+        if (label.isEmpty) return title;
+        return title.isEmpty ? label : '$title · $label';
+      },
+      conversationAvatar: (ref, _) => _known(ref)?.avatar ?? chatSearchFallbackAvatar(widget.look),
+      senderLabel: (senderId, senderName, sourceKey) {
+        final s = _sourceOf(sourceKey);
+        if (s != null && senderId.isNotEmpty && senderId.toLowerCase() == s.meId.toLowerCase()) return 'connect.shell.search_you'.tr();
+        return (senderName ?? '').trim();
+      },
+      onOpenMessage: (ref, messageId) {
+        final s = _sourceOf(ref.source);
+        if (s != null && ref.id.isNotEmpty) widget.onOpen(s, ref.id, messageId);
+      },
     );
   }
 }

@@ -400,10 +400,11 @@ void main() {
       await tester.enterText(find.byKey(const Key('convSearch')), 'giao hang');
       await tester.pump(const Duration(milliseconds: 400));
       await settle(tester);
-      expect(find.byKey(const Key('messageSearchResults')), findsOneWidget);
-      expect(find.byKey(const Key('searchHit-m3')), findsOneWidget);
-      expect(backend.calls, contains('chat.customer.searchAll'));
-      await tester.tap(find.byKey(const Key('searchHit-m3')));
+      // Cùng màn kết quả kiểu Zalo với chat nội bộ (Tất cả · Liên hệ · Tin nhắn · File).
+      expect(find.byKey(const Key('chatGlobalSearch')), findsOneWidget);
+      expect(find.byKey(const Key('chatSearchMessage_m3')), findsOneWidget);
+      expect(backend.calls, containsAll(['chat.customer.searchAll', 'chat.customer.searchFiles']));
+      await tester.tap(find.byKey(const Key('chatSearchMessage_m3')));
       await settle(tester, frames: 12);
       expect(find.byType(ChatThreadScreen), findsOneWidget);
       expect(find.text('Mai mấy giờ giao hàng vậy anh?'), findsOneWidget);
