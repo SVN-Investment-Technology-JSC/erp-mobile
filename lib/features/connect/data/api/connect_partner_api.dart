@@ -74,6 +74,39 @@ ConnectPartnerConversation parsePartnerConversation(Object? raw, {Map<String, Co
   );
 }
 
+ConnectPartnerGroupInviteOptions parsePartnerGroupInviteOptions(Object? raw) {
+  final j = asMap(raw);
+  return ConnectPartnerGroupInviteOptions(
+    canInvite: j['canInvite'] == true,
+    requireApproval: j['requireApproval'] == true,
+    groupTitle: str(j['groupTitle']) ?? '',
+    tenantName: str(j['tenantName']) ?? '',
+    companyName: str(j['companyName']) ?? '',
+    colleagues: [
+      for (final c in asList(j['colleagues']))
+        if ((str(asMap(c)['userId']) ?? '').isNotEmpty)
+          ConnectPartnerColleague(
+            userId: str(asMap(c)['userId'])!,
+            displayName: str(asMap(c)['displayName']) ?? '',
+            jobTitle: str(asMap(c)['jobTitle']),
+            unitName: str(asMap(c)['unitName']),
+            status: parsePartnerColleagueStatus(asMap(c)['status']),
+          ),
+    ],
+  );
+}
+
+ConnectPartnerGroupInviteResult parsePartnerGroupInviteResult(Object? raw) {
+  final j = asMap(raw);
+  final expires = str(j['expiresAt']);
+  return ConnectPartnerGroupInviteResult(
+    invited: j['invited'] is num ? (j['invited'] as num).toInt() : 0,
+    skipped: j['skipped'] is num ? (j['skipped'] as num).toInt() : 0,
+    requireApproval: j['requireApproval'] == true,
+    expiresAt: expires == null ? null : DateTime.tryParse(expires),
+  );
+}
+
 /// Cầu nối thật: `/api/platform/v1/connect/partner/...` qua [StaffConnectApi] (`ApiClientHelper` của ERP: cookie + `Authorization: Bearer <JWT nhân viên>`,
 /// làm mới phiên nhân viên khi 401). KHÔNG dùng [ConnectApiClient]/thẻ khách nào: thẻ khách của doanh nghiệp B chỉ nằm ở máy chủ.
 class ApiConnectPartnerRepository implements ConnectPartnerRepository {
@@ -154,6 +187,15 @@ class ApiConnectPartnerRepository implements ConnectPartnerRepository {
     _lastRefreshAt = now;
     _emitter(connectPartnerRefreshEvent, const <String, Object?>{});
   }
+
+  @override
+  Future<ConnectPartnerGroupInviteOptions> groupInviteOptions(String tenantCode, String conversationId) async =>
+      parsePartnerGroupInviteOptions(await _root('GET', 'group-invite-options', query: {'tenantCode': tenantCode.toLowerCase(), 'conversationId': conversationId}));
+
+  @override
+  Future<ConnectPartnerGroupInviteResult> groupInvite(String tenantCode, String conversationId, List<String> userIds) async => parsePartnerGroupInviteResult(
+    await _root('POST', 'group-invite', data: {'tenantCode': tenantCode.toLowerCase(), 'conversationId': conversationId, 'userIds': userIds}),
+  );
 
   @override
   Future<List<ConnectPartnerTenant>> tenants({bool force = false}) {

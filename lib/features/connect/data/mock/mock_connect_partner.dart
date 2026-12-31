@@ -18,6 +18,8 @@ class MockConnectPartnerRepository implements ConnectPartnerRepository {
   ConnectPartnerPreview? previewResult;
   ConnectPartnerJoinResult? joinResult;
   Object? joinError;
+  ConnectPartnerGroupInviteOptions? groupInviteResult;
+  final List<({String tenantCode, String conversationId, List<String> userIds})> groupInvites = [];
   final List<ConnectPartnerInvite> joined = [];
   final List<({String tenantCode, String token})> registered = [];
   final List<({String tenantCode, String token})> unregistered = [];
@@ -49,6 +51,19 @@ class MockConnectPartnerRepository implements ConnectPartnerRepository {
     if (r == null) throw const ConnectApiException(status: 404, message: 'Lời mời đã hết hạn.');
     if (_tenant(r.tenantCode) == null) tenantList = [...tenantList, r.tenant];
     return r;
+  }
+
+  @override
+  Future<ConnectPartnerGroupInviteOptions> groupInviteOptions(String tenantCode, String conversationId) async {
+    calls.add('group-invite-options $tenantCode $conversationId');
+    return groupInviteResult ?? const ConnectPartnerGroupInviteOptions(canInvite: false, requireApproval: true, groupTitle: 'Nhóm', tenantName: '', companyName: '');
+  }
+
+  @override
+  Future<ConnectPartnerGroupInviteResult> groupInvite(String tenantCode, String conversationId, List<String> userIds) async {
+    calls.add('group-invite $tenantCode $conversationId ${userIds.join(',')}');
+    groupInvites.add((tenantCode: tenantCode, conversationId: conversationId, userIds: List.of(userIds)));
+    return ConnectPartnerGroupInviteResult(invited: userIds.length, skipped: 0, requireApproval: groupInviteResult?.requireApproval ?? true);
   }
 
   @override
