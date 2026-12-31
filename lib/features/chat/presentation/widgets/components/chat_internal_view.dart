@@ -52,6 +52,7 @@ import '../../../../connect/domain/connect_partner.dart';
 import '../../../../connect/presentation/partner/connect_partner_join.dart';
 import '../../../../connect/presentation/partner/connect_partner_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
+import 'package:power_quality_analysis/shared/widgets/ep_surface.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
@@ -1403,13 +1404,10 @@ class _ChatInternalViewState extends State<ChatInternalView> {
 
   Widget _buildPersonRow(ChatPerson person, ChatProvider chatProvider) {
     final isOnline = chatProvider.isUserOnline(person.id);
-    return Container(
+    return EpSurface(
       margin: const EdgeInsets.only(bottom: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: WebPalette.neutral100),
-      ),
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: WebPalette.neutral100),
       child: ListTile(
         onTap: () => _startDirectChat(person),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
