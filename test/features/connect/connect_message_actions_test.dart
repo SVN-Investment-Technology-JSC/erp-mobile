@@ -413,7 +413,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('customerListMore')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('customerSavedMessages')));
+      await tester.tap(find.byKey(const Key('cxMore_saved')));
       await settle(tester);
       expect(find.text('Chưa có tin nhắn đã lưu.'), findsOneWidget);
     });

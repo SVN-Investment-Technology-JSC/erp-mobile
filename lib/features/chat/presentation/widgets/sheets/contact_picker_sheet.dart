@@ -7,16 +7,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
-/// Xin quyền danh bạ rồi cho chọn một người + một số điện thoại để gửi danh thiếp.
+/// Xin quyền danh bạ rồi cho chọn một người + một số điện thoại (mặc định để gửi danh thiếp; [title] đổi tiêu đề, vd. "Chọn từ danh bạ").
 /// Trả null nếu huỷ hoặc chưa được cấp quyền.
-Future<ChatContactCard?> showChatContactPicker(BuildContext context) {
+Future<ChatContactCard?> showChatContactPicker(BuildContext context, {String title = 'Gửi danh thiếp'}) {
   return showModalBottomSheet<ChatContactCard>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-    builder: (_) => const FractionallySizedBox(heightFactor: 0.88, child: _ContactPickerBody()),
+    builder: (_) => FractionallySizedBox(heightFactor: 0.88, child: _ContactPickerBody(title: title)),
   );
 }
 
@@ -58,7 +58,8 @@ List<Contact> filterContacts(List<Contact> all, String query) {
 }
 
 class _ContactPickerBody extends StatefulWidget {
-  const _ContactPickerBody();
+  const _ContactPickerBody({required this.title});
+  final String title;
 
   @override
   State<_ContactPickerBody> createState() => _ContactPickerBodyState();
@@ -148,8 +149,8 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
           padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
           child: Row(
             children: [
-              const Expanded(
-                child: Text('Gửi danh thiếp', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Text(widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
               IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
             ],
@@ -166,7 +167,7 @@ class _ContactPickerBodyState extends State<_ContactPickerBody> {
         return const Center(child: CircularProgressIndicator());
       case _Stage.denied:
         return _message(
-          'Cần quyền truy cập danh bạ để chọn người gửi danh thiếp.',
+          'Cần quyền truy cập danh bạ.',
           actionLabel: 'Cấp quyền',
           onAction: _load,
         );

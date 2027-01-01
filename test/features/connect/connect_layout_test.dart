@@ -11,6 +11,7 @@ import 'package:power_quality_analysis/features/connect/presentation/inbox/conne
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 
 import 'connect_test_support.dart';
+import 'personal_test_support.dart';
 
 const _widths = [320.0, 360.0, 390.0, 412.0, 600.0, 768.0];
 
@@ -67,22 +68,30 @@ void main() {
         await check(tester, 'DeviceLogin $tag');
       });
 
-      testWidgets('không tràn ở $tag: vỏ khách (Chat: doanh nghiệp / kênh / Cá nhân, Đơn hàng, Danh bạ, Cài đặt + các trang), khung chat khách, Mời khách + màn QR, tab Khách hàng', (tester) async {
-        await setUpConnectEnv();
+      testWidgets('không tràn ở $tag: vỏ khách (Chat gộp doanh nghiệp + người quen, Danh bạ, Nhắn tin mới, Cài đặt + các trang), khung chat khách, Mời khách + màn QR, tab Khách hàng', (tester) async {
+        final mock = await setUpConnectEnv();
+        final personal = personalTestController(mock);
         await setScreen(tester, width: w, height: 760, keyboard: keyboard);
         final auth = TestAuth();
         await auth.addWalletSession(kTestSession, activate: false);
         await auth.addWalletSession(kTestSessionAbc, activate: false);
 
-        await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+        await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: personal.controller)));
+        await settle(tester, frames: 10);
+        await check(tester, 'Chats $tag');
+        await tester.tap(find.byKey(const Key('cxNewMenu')));
         await settle(tester);
-        await check(tester, 'Companies $tag');
-        await tester.tap(find.byKey(const Key('cxSegment_1')));
+        await check(tester, 'NewMenu $tag');
+        await tester.tap(find.byKey(const Key('cxNewMenu_new-chat')));
         await settle(tester);
-        await check(tester, 'Personal $tag');
-        await tester.tap(find.byKey(const Key('cxSegment_0')));
+        await tester.enterText(find.byKey(const Key('newChatPhone')), '0912 345 678');
+        await tester.tap(find.byKey(const Key('newChatSubmit')));
+        await settle(tester, frames: 10);
+        expect(find.byKey(const Key('newChatInvite')), findsOneWidget);
+        await check(tester, 'NewChatInvite $tag');
+        await tester.tapAt(const Offset(4, 4));
         await settle(tester);
-        for (final tab in ['orders', 'contacts', 'settings']) {
+        for (final tab in ['contacts', 'settings']) {
           await tester.tap(find.byKey(Key('customerTab_$tab')));
           await settle(tester);
           await check(tester, '$tab $tag');
@@ -97,9 +106,6 @@ void main() {
         }
         await tester.tap(find.byKey(const Key('customerTab_chat')));
         await settle(tester);
-        await tester.tap(find.byKey(const Key('company_demo')));
-        await settle(tester);
-        await check(tester, 'Channels $tag');
         await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
         await settle(tester, frames: 10);
         await check(tester, 'CustomerChat $tag');
@@ -109,8 +115,9 @@ void main() {
         final staff = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
         await pumpStaffCustomers(tester, staff);
         await check(tester, 'StaffCustomers $tag');
-        // Bộ lọc + "⋯" công cụ mở được, không tràn.
-        await tester.tap(find.byKey(const Key('customerScope_all')));
+        // Bộ lọc + "⋯" công cụ mở được, không tràn (không còn "Tất cả": chat với khách là riêng tư).
+        expect(find.byKey(const Key('customerScope_all')), findsNothing);
+        await tester.tap(find.byKey(const Key('customerScope_done')));
         await settle(tester);
         await tester.tap(find.byKey(const Key('customerToolsButton')));
         await settle(tester);
@@ -173,8 +180,9 @@ void main() {
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
       await auth.addWalletSession(kTestSessionAbc, activate: false);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
-      await settle(tester);
+      final personal = personalTestController(ConnectServices.instance.mockBackend!);
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: personal.controller)));
+      await settle(tester, frames: 10);
       await check(tester, 'Shell ${scale}x');
       for (final tab in ['contacts', 'settings']) {
         await tester.tap(find.byKey(Key('customerTab_$tab')));
@@ -193,7 +201,7 @@ void main() {
       await pumpStaffCustomers(tester, staff);
       await check(tester, 'StaffCustomers ${scale}x');
       // Bộ lọc + "⋯" công cụ mở được, không tràn.
-      await tester.tap(find.byKey(const Key('customerScope_all')));
+      await tester.tap(find.byKey(const Key('customerScope_done')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('customerToolsButton')));
       await settle(tester);

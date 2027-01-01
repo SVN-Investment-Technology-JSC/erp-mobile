@@ -250,6 +250,26 @@ class MockConnectBackend {
     t.notifications.add(ConnectNotification(id: 'abc-nt1', title: staff.displayName, body: 'Hàng của chị đã về kho ABC.', createdAt: t0, conversationId: c.id));
   }
 
+  /// Vùng Cá nhân (`ca-nhan`) giả cho test / chế độ mock: chat người quen 1-1 ([personalDirect], `title` = tên người kia) và một nhóm cá nhân.
+  /// Không tự dựng (các test cũ không có vùng này); gọi khi cần.
+  MockTenantData seedPersonal({String meId = 'pa-me', String meName = 'Phạm Quốc Khách'}) {
+    final existing = tenants['ca-nhan'];
+    if (existing != null) return existing;
+    final t = MockTenantData(info: const ConnectTenant(code: 'ca-nhan', name: 'Cá nhân'), meId: meId, meName: meName);
+    tenants['ca-nhan'] = t;
+    final me = ConnectParticipant(id: meId, displayName: meName);
+    const lan = ConnectParticipant(id: 'pa-lan', displayName: 'Trần Thị Lan');
+    const tuan = ConnectParticipant(id: 'pa-tuan', displayName: 'Lê Tuấn');
+    final t0 = _now().subtract(const Duration(minutes: 20));
+    final d = ConnectConversation(id: 'pc-lan', kind: ConnectConversationKind.group, title: lan.displayName, participants: [lan, me], personalDirect: true, peerId: lan.id);
+    final g = ConnectConversation(id: 'pg-lop', kind: ConnectConversationKind.group, title: 'Lớp 12A', participants: [lan, tuan, me], canLeave: true);
+    t.messages[d.id] = [ConnectMessage(id: 'pm1', conversationId: d.id, senderId: lan.id, body: 'Tối nay đi ăn nhé', createdAt: t0)];
+    t.messages[g.id] = [ConnectMessage(id: 'pm2', conversationId: g.id, senderId: tuan.id, body: 'Chủ nhật họp lớp', createdAt: t0.subtract(const Duration(hours: 5)))];
+    t.conversations[d.id] = d.copyWith(lastMessage: t.messages[d.id]!.last, lastMessageAt: t0, unreadCount: 1);
+    t.conversations[g.id] = g.copyWith(lastMessage: t.messages[g.id]!.last, lastMessageAt: t0.subtract(const Duration(hours: 5)));
+    return t;
+  }
+
   /// Tổng tin chưa đọc của khách trong một doanh nghiệp (số trên danh sách doanh nghiệp).
   int unreadOf(String code) => tenant(code).conversations.values.fold(0, (s, c) => s + c.unreadCount);
 
@@ -1647,7 +1667,7 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
         }
       }
     }
-    final title = n.isNotEmpty ? n : '${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}';
+    final title = n.isNotEmpty ? n : local;
     final id = backend.nextId('cust');
     final convId = backend.nextId('conv');
     final link = newLink(title);

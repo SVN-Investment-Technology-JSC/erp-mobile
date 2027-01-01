@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../notifications/data/services/app_icon_badge.dart';
 import '../../../notifications/domain/chat_push_logic.dart' show ChatNotices;
+import '../../../../shared/utils/search_highlight.dart' show containsFolded;
 import '../../domain/connect_models.dart';
+import '../../domain/connect_partner.dart' show kConnectPersonalTenant;
 import '../../domain/connect_repositories.dart';
 
-/// Một dòng trong danh sách "Tin nhắn" của khách: hội thoại + doanh nghiệp chứa nó.
+/// Một dòng trong danh sách "Tin nhắn" của khách: hội thoại + nơi chứa nó (doanh nghiệp trong ví, hoặc vùng Cá nhân `ca-nhan`).
 class CustomerThread {
   const CustomerThread({required this.session, required this.conversation});
   final CustomerSession session;
@@ -17,8 +19,11 @@ class CustomerThread {
   String get tenantCode => session.tenantCode;
   String get key => '${session.tenantCode}/${conversation.id}';
 
-  /// Tên hiện ở danh sách / đầu khung chat: tên gợi nhớ (1-1, chỉ mình thấy), không thì nhóm là tên nhóm, 1-1 là tên NHÂN VIÊN
-  /// phụ trách/đang chat (máy chủ đặt người phụ trách đứng đầu); chưa có ai thì tên doanh nghiệp.
+  /// Hội thoại của vùng Cá nhân (chat người quen, nhóm cá nhân): mở bằng thẻ cá nhân, không phải thẻ doanh nghiệp.
+  bool get isPersonal => session.tenantCode == kConnectPersonalTenant;
+
+  /// Tên hiện ở danh sách / đầu khung chat: tên gợi nhớ (1-1 và chat người quen, chỉ mình thấy), không thì nhóm là tên nhóm, 1-1 là TÊN NGƯỜI
+  /// máy chủ đặt sẵn ([realName]). Không còn "Kênh chính" mang tên doanh nghiệp.
   String get title {
     final c = conversation;
     if (c.isGroup) return c.title;
@@ -26,35 +31,70 @@ class CustomerThread {
     return realName;
   }
 
-  /// Tên thật của bên kia (1-1: nhân viên hoặc doanh nghiệp), dùng làm "tên gốc" khi đặt tên gợi nhớ.
+  /// Tên thật của bên kia (1-1): máy chủ đặt `title` = người phụ trách → nhân viên nhắn gần nhất → tên doanh nghiệp (chat người quen: tên người kia);
+  /// thiếu thì tên nhân viên trong hội thoại, rồi tên doanh nghiệp. Dùng làm "tên gốc" khi đặt tên gợi nhớ.
   String get realName {
     final c = conversation;
     if (c.isGroup) return c.title;
+    final t = c.title.trim();
+    if (t.isNotEmpty) return t;
     final s = staff;
-    return s?.isStaff == true ? s!.displayName : session.tenantName;
+    if (s != null && s.displayName.trim().isNotEmpty) return s.displayName.trim();
+    return session.tenantName;
   }
 
-  /// Nhân viên đối diện (chat 1-1); nhóm: null.
+  /// Người đối diện (chat 1-1: nhân viên; chat người quen: người kia theo `peerId`); nhóm: null.
   ConnectParticipant? get staff {
-    if (conversation.isGroup) return null;
-    for (final p in conversation.participants) {
+    final c = conversation;
+    if (c.isGroup) return null;
+    final peer = c.peerId;
+    if (peer != null) {
+      for (final p in c.participants) {
+        if (p.id == peer) return p;
+      }
+    }
+    for (final p in c.participants) {
       if (p.isStaff) return p;
     }
-    for (final p in conversation.participants) {
+    for (final p in c.participants) {
       if (p.id != session.accountId) return p;
     }
     return null;
   }
 }
 
+/// Nguồn hội thoại VÙNG CÁ NHÂN trong danh sách gộp của khách (thẻ cá nhân đổi từ thẻ tài khoản). [ensure] false (chưa có tài khoản, vùng
+/// tắt…) thì danh sách chỉ có doanh nghiệp, không báo lỗi.
+class CustomerPersonalSource {
+  const CustomerPersonalSource({required this.ensure, required this.session, required this.repository});
+  final Future<bool> Function() ensure;
+  final CustomerSession? Function() session;
+  final ConnectChatRepository Function() repository;
+}
+
 /// Danh sách tin nhắn GỘP mọi doanh nghiệp trong ví của khách (Zalo-style): mỗi doanh nghiệp một repository/thẻ riêng, gộp lại sắp theo
 /// ghim rồi thời gian. Lỗi của một doanh nghiệp không làm mất danh sách của doanh nghiệp khác.
 class CustomerInboxController extends ChangeNotifier {
-  CustomerInboxController({required this.wallet, required this.repositoryFor, this.pollInterval = const Duration(seconds: 45)});
+  CustomerInboxController({required this.wallet, required ConnectChatRepository Function(String tenantCode) repositoryFor, this.personal, this.pollInterval = const Duration(seconds: 45)})
+      : _repositoryFor = repositoryFor;
 
   final List<CustomerSession> Function() wallet;
-  final ConnectChatRepository Function(String tenantCode) repositoryFor;
+  final ConnectChatRepository Function(String tenantCode) _repositoryFor;
+
+  /// Vùng Cá nhân (chat người quen + nhóm cá nhân) gộp chung danh sách; null = chỉ doanh nghiệp.
+  final CustomerPersonalSource? personal;
   final Duration pollInterval;
+
+  /// Phiên vùng Cá nhân lần tải gần nhất (null = chưa có / không dùng được).
+  CustomerSession? _personalSession;
+  CustomerSession? get personalSession => _personalSession;
+
+  /// Repository của doanh nghiệp [tenantCode] trong ví, hoặc của vùng Cá nhân (`ca-nhan`).
+  ConnectChatRepository repositoryFor(String tenantCode) {
+    final p = personal;
+    if (p != null && tenantCode == kConnectPersonalTenant) return p.repository();
+    return _repositoryFor(tenantCode);
+  }
 
   final Map<String, List<ConnectConversation>> _byTenant = {};
   final Map<String, StreamSubscription<ConnectEvent>> _subs = {};
@@ -75,25 +115,26 @@ class CustomerInboxController extends ChangeNotifier {
   /// Repository của doanh nghiệp chứa [t] (menu nhấn giữ, màn thông tin).
   ConnectChatRepository repositoryOf(CustomerThread t) => repositoryFor(t.tenantCode);
 
-  /// Số chưa đọc theo doanh nghiệp (chấm trên mục "Doanh nghiệp" ở tab Tôi).
+  /// Số chưa đọc theo doanh nghiệp trong ví (không gồm vùng Cá nhân).
   Map<String, int> get unreadByTenant {
     final out = <String, int>{};
     for (final t in _items) {
+      if (t.isPersonal) continue;
       out[t.tenantCode] = (out[t.tenantCode] ?? 0) + t.conversation.unreadCount;
     }
     return out;
   }
 
+  /// Hội thoại vùng Cá nhân đang có (tên gợi nhớ cho Danh bạ).
+  Iterable<CustomerThread> get personalItems => _items.where((t) => t.isPersonal);
+
+  /// Ô tìm: tên đang hiện, tên thật, tên doanh nghiệp, tin cuối (bỏ dấu, không phân biệt hoa thường).
   List<CustomerThread> get visible {
-    final q = _query.toLowerCase();
+    final q = _query;
     if (q.isEmpty) return _items;
     return [
       for (final t in _items)
-        if (t.conversation.title.toLowerCase().contains(q) ||
-            t.title.toLowerCase().contains(q) ||
-            t.session.tenantName.toLowerCase().contains(q) ||
-            (t.conversation.lastMessage?.body.toLowerCase().contains(q) ?? false))
-          t,
+        if ([t.title, t.realName, t.conversation.title, if (!t.isPersonal) t.session.tenantName, t.conversation.lastMessage?.body ?? ''].any((n) => containsFolded(n, q))) t,
     ];
   }
 
@@ -109,7 +150,7 @@ class CustomerInboxController extends ChangeNotifier {
 
   /// Ví đổi (thêm / rời doanh nghiệp): nghe realtime đúng các doanh nghiệp còn lại, bỏ dữ liệu doanh nghiệp đã rời rồi tải lại.
   void walletChanged() {
-    final codes = {for (final s in wallet()) s.tenantCode};
+    final codes = {for (final s in wallet()) s.tenantCode, if (personal != null) kConnectPersonalTenant};
     _byTenant.removeWhere((k, _) => !codes.contains(k));
     _syncSubscriptions();
     _rebuild();
@@ -117,7 +158,7 @@ class CustomerInboxController extends ChangeNotifier {
   }
 
   void _syncSubscriptions() {
-    final codes = {for (final s in wallet()) s.tenantCode};
+    final codes = {for (final s in wallet()) s.tenantCode, if (_personalSession != null) kConnectPersonalTenant};
     for (final k in _subs.keys.where((k) => !codes.contains(k)).toList()) {
       _subs.remove(k)?.cancel();
     }
@@ -147,6 +188,7 @@ class CustomerInboxController extends ChangeNotifier {
           _byTenant[s.tenantCode] = list;
           okCount++;
         }).catchError((Object _) {}),
+      if (personal != null) _reloadPersonal().then((ok) => ok ? okCount++ : null),
     ]);
     if (_disposed) return;
     _failed = sessions.isNotEmpty && okCount == 0 && _byTenant.isEmpty;
@@ -156,8 +198,27 @@ class CustomerInboxController extends ChangeNotifier {
     if (okCount > 0) ChatNotices.sweep({for (final t in _items) t.conversation.id: t.conversation.unreadCount}, fetchedAt);
   }
 
+  /// Hội thoại vùng Cá nhân bằng thẻ cá nhân (`chat/conversations` của `ca-nhan`). Lần đầu có thẻ thì nghe realtime luôn.
+  Future<bool> _reloadPersonal() async {
+    final p = personal;
+    if (p == null) return false;
+    try {
+      if (!await p.ensure()) return false;
+      final session = p.session();
+      if (session == null) return false;
+      final list = await p.repository().listConversations();
+      final first = _personalSession == null;
+      _personalSession = session;
+      _byTenant[kConnectPersonalTenant] = list;
+      if (first && !_disposed) _syncSubscriptions();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   void _rebuild() {
-    final sessions = {for (final s in wallet()) s.tenantCode: s};
+    final sessions = {for (final s in wallet()) s.tenantCode: s, if (_personalSession != null) kConnectPersonalTenant: _personalSession!};
     final list = <CustomerThread>[
       for (final e in _byTenant.entries)
         if (sessions[e.key] != null)

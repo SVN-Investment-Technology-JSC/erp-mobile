@@ -60,6 +60,7 @@ Future<void> openPersonalConversation(
   PersonalSpaceController controller,
   String conversationId, {
   String? fallbackTitle,
+  String? initialMessageId,
 }) async {
   if (!await controller.ensureSession()) return;
   final repo = controller.personalChatRepository;
@@ -113,7 +114,6 @@ Future<void> openPersonalConversation(
                   repository: repo,
                   conversation: b.state ?? c,
                   personName: title,
-                  subtitle: 'Bạn bè',
                   reload: () async {
                     for (final x in await repo.listConversations()) {
                       if (x.id == c.id) return x;
@@ -133,9 +133,10 @@ Future<void> openPersonalConversation(
       builder: (_) => ChatThreadScreen(
         conversation: connectConversationToChat(c.copyWith(title: title)),
         title: title,
-        subtitle: c.isGroup ? '${c.participants.length} thành viên' : 'Bạn bè',
+        subtitle: c.isGroup ? '${c.participants.length} thành viên' : null,
         backend: backend,
         toolsInMenu: true,
+        initialMessageId: initialMessageId,
         // Cam kết "tệp/ảnh chỉ lưu điện thoại" ở đầu mọi khung chat cá nhân.
         topBanner: const PersonalRelayNotice(),
         // Gọi thoại/video vùng cá nhân (thẻ cá nhân). 1-1 bạn bè vẫn dùng biểu diễn cuộc gọi nhóm ở máy chủ (chỉ là chữ trên thẻ).

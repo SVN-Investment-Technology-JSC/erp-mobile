@@ -92,7 +92,8 @@ void main() {
         final b = await setUpConnectEnv();
         final t = b.tenant('demo');
         final d = t.conversations['conv-direct']!;
-        t.conversations['conv-direct'] = d.copyWith(participants: [
+        // Máy chủ đặt sẵn `title` = tên người phụ trách (docs/connect-chat-nhu-zalo.md mục 2).
+        t.conversations['conv-direct'] = d.copyWith(title: 'Hồ Thọ', participants: [
           for (final p in d.participants) p.id == MockConnectBackend.staffId ? ConnectParticipant(id: p.id, displayName: 'Hồ Thọ', isStaff: true, role: p.role) : p,
         ]);
         attachFakeCalls(me: 'cust-1');

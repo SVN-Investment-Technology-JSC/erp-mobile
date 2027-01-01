@@ -304,9 +304,9 @@ void main() {
     expect(clipboardReads, 1, reason: 'chỉ đọc khi khách bấm Dán mã');
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
-    // Hai doanh nghiệp: vùng Công việc là danh sách doanh nghiệp (mẫu sơ đồ POSO / SAVINA).
-    expect(find.byKey(const Key('company_demo')), findsOneWidget);
-    expect(find.byKey(const Key('company_abc')), findsOneWidget);
+    // Hai doanh nghiệp: MỘT danh sách chat gộp (01/01/2027, không bước chọn doanh nghiệp).
+    expect(find.byKey(const Key('thread_demo/conv-direct')), findsOneWidget);
+    expect(find.byKey(const Key('thread_abc/conv-abc-1')), findsOneWidget);
     expect(backend.calls, contains('auth.confirmLogin'));
   });
 

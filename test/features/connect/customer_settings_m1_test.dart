@@ -172,11 +172,13 @@ void main() {
       expect(page.withoutAutoDeleted().messages.map((x) => x.id), ['m2']);
     });
 
-    test('tên + nhãn kênh (màn 3): "Kênh chính" mang tên doanh nghiệp, "Nhóm của tôi" cho nhóm khách làm trưởng', () {
+    test('tên (01/01/2027): TÊN NGƯỜI máy chủ đặt sẵn, không còn "Kênh chính"; "Nhóm của tôi" cho nhóm khách làm trưởng', () {
       const staff = ConnectParticipant(id: 's1', displayName: 'Chị Lan', isStaff: true);
       final main = CustomerThread(session: kTestSessionAbc, conversation: const ConnectConversation(id: 'c', kind: ConnectConversationKind.direct, title: 'Chị Lan', participants: [staff], isMainChannel: true));
-      expect(customerChannelName(main), 'ABC Logistics');
-      expect(customerChannelTag(main.conversation), CustomerChannelTag.main);
+      expect(customerChannelName(main), 'Chị Lan');
+      expect(customerChannelTag(main.conversation), isNull, reason: 'không nhãn "Kênh chính"');
+      final aliased = CustomerThread(session: kTestSessionAbc, conversation: main.conversation.copyWith(alias: 'Lan kho'));
+      expect((customerChannelName(aliased), aliased.realName), ('Lan kho', 'Chị Lan'));
       final own = const ConnectConversation(id: 'g', kind: ConnectConversationKind.group, title: 'Nhóm nội bộ Minh Phát', participants: [], myRole: ConnectRole.owner);
       expect(customerChannelTag(own), CustomerChannelTag.mine);
       expect(customerChannelTag(own.copyWith(myRole: ConnectRole.member)), isNull);
@@ -185,16 +187,15 @@ void main() {
     });
   });
 
-  group('vỏ khách (màn 3, 4, 19)', () {
-    testWidgets('1 doanh nghiệp: danh sách kênh với "Kênh chính" (tên doanh nghiệp) + "Nhóm của tôi"; Cá nhân / Đơn hàng là ô cắm', (tester) async {
+  group('vỏ khách (Chat | Danh bạ | Cài đặt)', () {
+    testWidgets('không còn tab Đơn hàng, không "Công việc | Cá nhân"; danh sách chat tên người, không "Kênh chính"; ✎ có mục doanh nghiệp', (tester) async {
       final backend = await setUpConnectEnv();
       final demo = backend.tenant('demo');
       demo.conversations['conv-direct'] = _withMain(demo.conversations['conv-direct']!);
       demo.conversations['conv-group'] = demo.conversations['conv-group']!.copyWith(myRole: ConnectRole.owner);
+      var invited = '';
       CustomerShellSlots.instance = CustomerShellSlots(
-        personalSpace: (ctx, slot) => const Text('PERSONAL-SLOT'),
-        ordersTab: (ctx, slot) => Text('ORDERS-${slot.session?.tenantCode}'),
-        extraNewMenuItems: [CustomerNewMenuItem(id: 'friends', emoji: '👥', label: 'Mời bạn bè', onSelected: (_, _) async {})],
+        extraNewMenuItems: [CustomerNewMenuItem(id: 'friends', label: 'Mời đồng nghiệp', onSelected: (_, s) async => invited = s?.tenantCode ?? '')],
       );
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
@@ -204,19 +205,28 @@ void main() {
 
       final bar = tester.widget<AppBar>(find.descendant(of: find.byKey(const Key('cxChatBar')), matching: find.byType(AppBar)));
       expect(bar.backgroundColor, ConnectCustomerPalette.surface, reason: 'thanh trắng kiểu ERP');
-      expect(find.text('Tìm kiếm hội thoại, đơn hàng...'), findsOneWidget);
+      expect(find.byKey(const Key('customerTab_orders')), findsNothing, reason: 'bỏ tab Đơn hàng');
+      expect(find.byKey(const Key('customerTab_chat')), findsOneWidget);
+      expect(find.byKey(const Key('customerTab_contacts')), findsOneWidget);
+      expect(find.byKey(const Key('customerTab_settings')), findsOneWidget);
+      expect(find.byKey(const Key('cxSpaces')), findsNothing, reason: 'bỏ "Công việc | Cá nhân"');
       final main = find.byKey(const Key('thread_demo/conv-direct'));
-      expect(find.descendant(of: main, matching: find.text('Công ty Demo')), findsOneWidget, reason: 'kênh chính mang tên doanh nghiệp');
-      expect(find.descendant(of: main, matching: find.text('Kênh chính')), findsOneWidget);
-      expect(find.descendant(of: main, matching: find.textContaining('Nguyễn Văn An: ')), findsOneWidget, reason: '"Chị Lan: …" dưới tên');
+      expect(find.descendant(of: main, matching: find.text('Nguyễn Văn An')), findsOneWidget, reason: 'tên NGƯỜI, không phải tên doanh nghiệp');
+      expect(find.text('Kênh chính'), findsNothing);
       expect(find.descendant(of: find.byKey(const Key('thread_demo/conv-group')), matching: find.text('Nhóm của tôi')), findsOneWidget);
       final badge = tester.widget<Container>(find.descendant(of: main, matching: find.byType(Container)).last);
       expect((badge.decoration as BoxDecoration?)?.color, ConnectCustomerPalette.badge, reason: 'huy hiệu đỏ (danger)');
 
       await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
-      expect(find.byKey(const Key('cxNewMenu_staff')), findsOneWidget);
-      expect(find.byKey(const Key('cxNewMenu_friends')), findsOneWidget, reason: 'mục cắm của phần khác');
+      expect(find.byKey(const Key('cxNewMenu_new-chat')), findsNothing, reason: 'chưa có vùng Cá nhân: không có "Nhắn tin mới"');
+      expect(find.byKey(const Key('cxNewMenu_scan')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cxNewMenu_friends')));
+      await settle(tester);
+      expect(invited, 'demo', reason: 'một doanh nghiệp: không hỏi, dùng luôn thẻ doanh nghiệp đó');
+
+      await tester.tap(find.byKey(const Key('cxNewMenu')));
+      await settle(tester);
       await tester.tap(find.byKey(const Key('cxNewMenu_staff')));
       await settle(tester);
       await tester.tap(find.text('Nguyễn Văn An').last);
@@ -225,51 +235,37 @@ void main() {
       final threadBar = tester.widget<AppBar>(find.descendant(of: find.byType(ChatThreadScreen), matching: find.byType(AppBar)));
       expect(threadBar.backgroundColor, ConnectCustomerPalette.surface, reason: 'khung chat: thanh trắng chữ tối kiểu ERP');
       expect(Theme.of(tester.element(find.byType(ChatThreadScreen))).colorScheme.primary, ConnectCustomerPalette.accent, reason: 'tin của mình nền màu nhấn của công ty');
-      Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
-      await settle(tester);
-
-      await tester.tap(find.byKey(const Key('cxSegment_1')));
-      await settle(tester);
-      expect(find.text('PERSONAL-SLOT'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('customerTab_orders')));
-      await settle(tester);
-      expect(find.text('ORDERS-demo'), findsOneWidget);
     });
 
-    testWidgets('Danh bạ: nhân viên đã trao đổi (bấm mở chat), ô cắm Đồng nghiệp / Bạn bè, nút 📞 nhật ký cuộc gọi', (tester) async {
-      await setUpConnectEnv();
-      CustomerShellSlots.instance = CustomerShellSlots(colleaguesSection: (ctx, slot) => Text('COLLEAGUES-${slot.session?.tenantCode}'), friendsSection: (ctx, slot) => const Text('FRIENDS'));
-      await setScreen(tester, width: 390, height: 860);
-      final auth = TestAuth();
-      await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
-      await settle(tester, frames: 10);
-      await tester.tap(find.byKey(const Key('customerTab_contacts')));
-      await settle(tester);
-      expect(find.text('Nhân viên Công ty Demo'), findsOneWidget);
-      expect(find.text('COLLEAGUES-demo'), findsOneWidget);
-      expect(find.text('FRIENDS'), findsOneWidget);
-      await tester.tap(find.descendant(of: find.byKey(const Key('cxContacts')), matching: find.text('Nguyễn Văn An')));
-      await settle(tester, frames: 10);
-      expect(find.byType(ChatThreadScreen), findsOneWidget);
-    });
-
-    testWidgets('tài khoản ≥ 2 doanh nghiệp: doanh nghiệp chưa mở trên máy thì đổi thẻ tài khoản (exchange) rồi vào', (tester) async {
+    testWidgets('tài khoản ≥ 2 doanh nghiệp: MỘT danh sách gộp, doanh nghiệp chưa có thẻ trên máy tự đổi thẻ rồi gộp vào; mục ✎ của doanh nghiệp hỏi doanh nghiệp nào', (tester) async {
       await setUpConnectEnv();
       final api = MockConnectSettingsApi();
       ConnectSettingsApis.debugOverride = api;
       ConnectAccountGateways.current = _AbcGateway(api);
+      var picked = '';
+      CustomerShellSlots.instance = CustomerShellSlots(
+        extraNewMenuItems: [CustomerNewMenuItem(id: 'friends', label: 'Mời đồng nghiệp', onSelected: (_, s) async => picked = s?.tenantCode ?? '')],
+      );
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
-      await settle(tester, frames: 10);
-      expect(find.byKey(const Key('company_abc')), findsOneWidget, reason: 'doanh nghiệp của tài khoản (chưa có thẻ trên máy)');
-      expect(find.descendant(of: find.byKey(const Key('company_abc')), matching: find.text('Hàng đã về kho')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('company_abc')));
-      await settle(tester, frames: 10);
-      expect(auth.customerWallet.map((s) => s.tenantCode), contains('abc'));
+      await settle(tester, frames: 14);
+      expect(auth.customerWallet.map((s) => s.tenantCode), containsAll(['demo', 'abc']), reason: 'đổi thẻ doanh nghiệp của tài khoản (không bấm chọn doanh nghiệp)');
+      expect(find.byKey(const Key('company_abc')), findsNothing, reason: 'không còn bước chọn doanh nghiệp');
+      expect(find.byKey(const Key('thread_abc/conv-abc-1')), findsOneWidget);
+      expect(find.byKey(const Key('thread_demo/conv-direct')), findsOneWidget);
       expect(find.text('Lê Văn Kho'), findsOneWidget);
+      expect(auth.customerSession?.tenantCode, 'demo', reason: 'gộp vào ví không đổi doanh nghiệp đang mở');
+
+      await tester.tap(find.byKey(const Key('cxNewMenu')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('cxNewMenu_friends')));
+      await settle(tester);
+      expect(find.byKey(const Key('cxPickCompany')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cxPickCompany_abc')));
+      await settle(tester);
+      expect(picked, 'abc');
     });
   });
 

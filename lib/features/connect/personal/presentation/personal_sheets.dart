@@ -12,12 +12,13 @@ import '../../presentation/connect_style.dart';
 import '../data/personal_space_controller.dart';
 import '../domain/personal_models.dart';
 
-String _fullLink(String path) {
+/// Link đầy đủ trên cổng khách của một đường `/ca-nhan/...`.
+String personalFullLink(String path) {
   final base = AppEnvironment.connectBaseUrl;
   return path.startsWith('http') ? path : '$base${path.startsWith('/') ? '' : '/'}$path';
 }
 
-/// Màn 20: Mời bạn bè qua QR / link kết bạn. Hiện QR, link, sao chép, chia sẻ (Zalo/Messenger/SMS), hạn & số lượt, truy vết người mời.
+/// "QR của tôi": QR + link để người khác nhắn với mình trên ERP Connect (sao chép, chia sẻ; hạn & số lượt). Máy chủ ghi người mời theo mã.
 class FriendInviteLinkSheet extends StatefulWidget {
   const FriendInviteLinkSheet({super.key, required this.controller});
   final PersonalSpaceController controller;
@@ -58,7 +59,7 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
       final link = await widget.controller.api.createFriendInviteLink(expiresInHours: 7 * 24, maxUses: 50);
       if (mounted) setState(() => _link = link);
     } on ConnectApiException catch (e) {
-      if (mounted) setState(() => _error = e.message ?? 'Không tạo được link kết bạn.');
+      if (mounted) setState(() => _error = e.message ?? 'Không tạo được link.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -68,7 +69,7 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
     final link = _link;
-    final url = link == null ? '' : _fullLink(link.path);
+    final url = link == null ? '' : personalFullLink(link.path);
     return Container(
       decoration: BoxDecoration(color: p.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(18))),
       padding: EdgeInsets.fromLTRB(20, 10, 20, MediaQuery.of(context).viewInsets.bottom + 20),
@@ -78,7 +79,7 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
           children: [
             Container(width: 40, height: 4, decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2))),
             const SizedBox(height: 14),
-            Text('Mời bạn bè', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.ink)),
+            Text('QR của tôi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.ink)),
             const SizedBox(height: 16),
             if (_loading) const Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())
             else if (_error != null) Text(_error!, key: const Key('friendInviteError'), style: TextStyle(color: p.danger))
@@ -110,33 +111,13 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
                 child: OutlinedButton.icon(
                   key: const Key('friendInviteShare'),
                   style: p.secondary(),
-                  onPressed: () => SharePlus.instance.share(ShareParams(text: url, subject: 'Kết bạn trên ERP Connect')),
+                  onPressed: () => SharePlus.instance.share(ShareParams(text: (link.shareText ?? '').trim().isEmpty ? url : '${link.shareText!.trim()}\n$url', subject: 'ERP Connect')),
                   icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalShareLink, LucideIcons.share2),
-                  label: const Text('Chia sẻ Zalo / Messenger / SMS'),
+                  label: const Text('Chia sẻ'),
                 ),
               ),
-              const SizedBox(height: 14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.line)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [Icon(LucideIcons.search, size: 15, color: p.ink), const SizedBox(width: 6), Text('Truy vết người mời', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink))]),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Mã này do ${link.inviterName ?? 'bạn'} tạo. Ai vào bằng mã này đều ghi nhận "Mời bởi ${link.inviterName ?? 'bạn'}".',
-                      style: TextStyle(fontSize: 12.5, color: p.muted, height: 1.4),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Hết hạn: 7 ngày · Số lượt: ${link.maxUses ?? 50}',
-                      style: TextStyle(fontSize: 12.5, color: p.muted),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(height: 10),
+              Text('Hết hạn sau 7 ngày · ${link.maxUses ?? 50} lượt', style: TextStyle(fontSize: 12.5, color: p.muted)),
             ],
           ],
         ),

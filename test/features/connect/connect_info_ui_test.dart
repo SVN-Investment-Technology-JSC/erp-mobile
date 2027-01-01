@@ -121,7 +121,7 @@ void main() {
     await tapKey(tester, 'inviteSendZaloOa');
     expect(backend.zaloSent, contains('cust-1'));
     expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, isNot(first), reason: 'gửi Zalo OA cấp link mới');
-    expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0901 234 567');
+    expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0901234567');
   });
 
   testWidgets('Cùng xem: Giao trao đổi thêm người, bớt người bằng dấu x; Tạo nhóm với khách này + đồng nghiệp rồi mở nhóm', (tester) async {
