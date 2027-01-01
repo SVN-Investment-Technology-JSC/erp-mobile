@@ -79,8 +79,11 @@ dependencies:
   in_app_update: ^4.2.5
   package_info_plus: ^10.2.2
   gal: ^3.0.1
-  # Dựng HTML thư (đã làm sạch ở máy chủ) bằng widget gốc: không WebView, không script (Mail).
+  # Đọc HTML thư (đã làm sạch ở máy chủ) trong Mail.
   html: ^0.15.6
+  # Hiển thị thư đúng định dạng gốc như web (CSP chặn script, ảnh ngoài chỉ khi cho phép).
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
   flutter_svg: ^2.3.4
   lucide_icons_flutter: ^4.0.5
   local_auth: ^3.0.2
