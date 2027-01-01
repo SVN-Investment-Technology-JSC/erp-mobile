@@ -1,0 +1,141 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_partner_api.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_partner_push.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
+import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_partner.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_partner.dart';
+import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_chat_list.dart';
+import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
+
+import 'connect_test_support.dart';
+import 'personal_test_support.dart';
+
+/// Nhân viên ERP dùng vùng Cá nhân qua CẦU NỐI (docs/connect-chat-nhu-zalo.md mục 4): chat người quen trong Tin nhắn › Khách hàng, nút Danh bạ
+/// (số của tôi, cho tìm bằng số, Gộp tài khoản khi trùng), Nhắn tin mới bằng số qua `partner/ca-nhan/personal/...`.
+void main() {
+  connectTestSetUpAll();
+
+  setUp(() {
+    ConnectPartnerPush.rememberCallTenants = (_) async {};
+  });
+
+  /// Cầu nối giả có vùng ca-nhan (mã mình `pa-me`) + máy chủ `personal/*` giả; trả các lời gọi `personal/*`.
+  Future<(MockConnectPartnerRepository, List<String>)> partnerEnv({ConnectPartnerPersonalProfile profile = const ConnectPartnerPersonalProfile(phone: '0366820736')}) async {
+    final backend = await setUpConnectEnv();
+    backend.seedPersonal();
+    final mock = ConnectServices.instance.partner as MockConnectPartnerRepository;
+    mock.tenantList = [const ConnectPartnerTenant(tenantCode: kConnectPersonalTenant, tenantName: 'Cá nhân', customerId: 'pa-me')];
+    mock.personalProfileValue = profile;
+    final personalCalls = <String>[];
+    mock.personalHandler = (method, path, {data, query}) async {
+      personalCalls.add('$method $path ${data ?? ''}');
+      switch ('$method $path') {
+        case 'GET personal/friends':
+          return personalFriendsJson();
+        case 'POST personal/friends/invite-link':
+          return {'id': 'il', 'code': 'NV1', 'path': '/ca-nhan/moi/NV1', 'expiresAt': '2099-01-01T00:00:00Z', 'maxUses': 1, 'shareText': 'Hồ Thọ mời bạn dùng ERP Connect.'};
+        case 'POST personal/contacts/open':
+          if ((data as Map)['phone'] == kPersonalKnownPhone) return {'friend': {'id': 'pa-lan', 'displayName': 'Trần Thị Lan', 'conversationId': 'pc-lan'}, 'conversationId': 'pc-lan'};
+          throw const ConnectApiException(status: 404, code: 'personal_not_found');
+      }
+      throw const ConnectApiException(status: 404);
+    };
+    return (mock, personalCalls);
+  }
+
+  test('route personal/* chỉ của partner/ca-nhan; personal-profile đọc số về 0366820736', () {
+    expect(connectPartnerRouteAllowed('personal/contacts/open', tenantCode: 'ca-nhan'), isTrue);
+    expect(connectPartnerRouteAllowed('personal/friends/pa-1/chat', tenantCode: 'ca-nhan'), isTrue);
+    expect(connectPartnerRouteAllowed('personal/friends/invite-link', tenantCode: 'ca-nhan'), isTrue);
+    expect(connectPartnerRouteAllowed('personal/blocks/pa-1', tenantCode: 'ca-nhan'), isTrue);
+    expect(connectPartnerRouteAllowed('personal/contacts/open', tenantCode: 'cty-b'), isFalse, reason: 'doanh nghiệp thường không có vùng Cá nhân');
+    expect(connectPartnerRouteAllowed('personal/contacts/open'), isFalse);
+    expect(connectPartnerRouteAllowed('chat/conversations', tenantCode: 'ca-nhan'), isTrue);
+    final p = parsePartnerPersonalProfile({'phone': '+84366820736', 'phoneSource': 'profile', 'discoverableByPhone': false, 'conflict': true});
+    expect((p.phone, p.phoneSource, p.discoverableByPhone, p.conflict), ('0366820736', 'profile', false, true));
+    expect(parsePartnerPersonalProfile({'phone': null}).phone, isNull);
+  });
+
+  test('chat với khách riêng tư: không còn bộ lọc "Tất cả" dù có quyền quản lý', () async {
+    await setUpConnectEnv();
+    final controller = ConnectChatListController(pollInterval: const Duration(hours: 1));
+    await controller.start(TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage'}));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(controller.scopes, [ConnectInboxScope.mine, ConnectInboxScope.waiting, ConnectInboxScope.done]);
+    controller.dispose();
+  });
+
+  testWidgets('Khách hàng: chat người quen chen trong danh sách (tên người, 1-1 không nhãn Nhóm); nút Danh bạ cạnh bộ lọc', (tester) async {
+    await setScreen(tester, width: 360, height: 800);
+    await partnerEnv();
+    await pumpStaffCustomers(tester, TestAuth(staff: true), frames: 14);
+    final lan = find.byKey(const Key('partnerChatRow_p~ca-nhan~pc-lan'));
+    expect(lan, findsOneWidget);
+    expect(find.descendant(of: lan, matching: find.text('Trần Thị Lan')), findsOneWidget);
+    expect(find.byKey(const Key('connectChatGroup_pc-lan')), findsNothing, reason: 'chat người quen là 1-1');
+    expect(find.byKey(const Key('connectChatGroup_pg-lop')), findsOneWidget, reason: 'nhóm cá nhân vẫn là nhóm');
+    expect(find.byKey(const Key('partnerContactsOpen')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(lan);
+    await settle(tester, frames: 12);
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
+    expect(find.text('Tối nay đi ăn nhé'), findsWidgets);
+  });
+
+  testWidgets('Danh bạ (nhân viên): số của tôi, công tắc cho tìm bằng số, Gộp tài khoản khi trùng; danh sách người quen mở chat qua cầu nối', (tester) async {
+    await setScreen(tester, width: 320, height: 760);
+    final (mock, calls) = await partnerEnv(profile: const ConnectPartnerPersonalProfile(phone: '0366820736', phoneSource: 'profile', conflict: true));
+    await pumpStaffCustomers(tester, TestAuth(staff: true), frames: 14);
+    await tester.tap(find.byKey(const Key('partnerContactsOpen')));
+    await settle(tester, frames: 10);
+    expect(tester.takeException(), isNull);
+    expect(find.text('0366820736'), findsOneWidget);
+    expect(find.byKey(const Key('partnerContactsMerge')), findsOneWidget);
+    final sw = find.byKey(const Key('partnerContactsDiscoverable'));
+    expect(tester.widget<SwitchListTile>(sw).value, isTrue);
+    await tester.tap(sw);
+    await settle(tester);
+    expect(mock.calls, contains('personal-profile discoverable=false'));
+    expect(tester.widget<SwitchListTile>(sw).value, isFalse);
+    expect(calls.any((c) => c.startsWith('GET personal/friends')), isTrue, reason: 'danh bạ qua partner/ca-nhan/personal/friends');
+    expect(find.byKey(const Key('contactRow_pa-lan')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('contactRow_pa-lan')));
+    await settle(tester, frames: 12);
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
+    expect(mock.calls, contains('conversation ca-nhan pc-lan'));
+  });
+
+  testWidgets('Danh bạ (nhân viên): chưa có số → "thêm ở Hồ sơ cá nhân"; Thêm → Nhắn tin qua cầu nối mở chat; không thấy → mời', (tester) async {
+    await setScreen(tester, width: 390, height: 860);
+    final (mock, calls) = await partnerEnv(profile: const ConnectPartnerPersonalProfile());
+    final actions = FakeInviteActions()..install();
+    await pumpStaffCustomers(tester, TestAuth(staff: true), frames: 14);
+    await tester.tap(find.byKey(const Key('partnerContactsOpen')));
+    await settle(tester, frames: 10);
+    expect(find.byKey(const Key('partnerContactsNoPhone')), findsOneWidget);
+    expect(find.text('Chưa có số — thêm ở Hồ sơ cá nhân'), findsOneWidget);
+    expect(find.byKey(const Key('partnerContactsAddPhone')), findsOneWidget);
+    expect(find.byKey(const Key('partnerContactsMerge')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('contactsAdd')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('newChatPhone')), '0912345678');
+    await tester.tap(find.byKey(const Key('newChatSubmit')));
+    await settle(tester, frames: 8);
+    expect(find.text('Chưa có 0912345678 trên ERP Connect'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('newChatInviteSms')));
+    await settle(tester);
+    expect(Uri.decodeComponent(actions.sms.single.toString()), contains('Hồ Thọ mời bạn dùng ERP Connect.\n'));
+    expect(calls.any((c) => c.startsWith('POST personal/friends/invite-link')), isTrue);
+
+    await tester.enterText(find.byKey(const Key('newChatPhone')), '0366 820 736');
+    await tester.tap(find.byKey(const Key('newChatSubmit')));
+    await settle(tester, frames: 14);
+    expect(calls.where((c) => c.startsWith('POST personal/contacts/open')).last, contains('0366820736'));
+    expect(find.byType(ChatThreadScreen), findsOneWidget, reason: 'mở chat qua khung chat cầu nối');
+    expect(mock.calls, contains('conversation ca-nhan pc-lan'));
+  });
+}

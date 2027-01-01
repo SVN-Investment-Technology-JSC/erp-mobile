@@ -111,12 +111,17 @@ class _ConnectPartnerContactsScreenState extends State<ConnectPartnerContactsScr
   Widget _myNumber(ConnectPalette p) {
     final profile = _profile;
     final phone = profile?.phone;
-    return Container(
+    // Material (không DecoratedBox) để công tắc / nút có hiệu ứng chạm.
+    return Padding(
       key: const Key('partnerContactsMe'),
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 2),
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
-      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line)),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
+      child: Material(
+        color: p.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: p.line)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
@@ -155,6 +160,8 @@ class _ConnectPartnerContactsScreenState extends State<ConnectPartnerContactsScr
               ),
             ),
         ],
+          ),
+        ),
       ),
     );
   }

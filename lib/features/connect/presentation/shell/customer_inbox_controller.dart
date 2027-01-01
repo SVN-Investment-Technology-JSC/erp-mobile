@@ -218,7 +218,7 @@ class CustomerInboxController extends ChangeNotifier {
   }
 
   void _rebuild() {
-    final sessions = {for (final s in wallet()) s.tenantCode: s, if (_personalSession != null) kConnectPersonalTenant: _personalSession!};
+    final sessions = {for (final s in wallet()) s.tenantCode: s, kConnectPersonalTenant: ?_personalSession};
     final list = <CustomerThread>[
       for (final e in _byTenant.entries)
         if (sessions[e.key] != null)
