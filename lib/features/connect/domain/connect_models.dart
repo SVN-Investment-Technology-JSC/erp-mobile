@@ -652,9 +652,13 @@ class ConnectConversation {
     this.avatarVersion,
     this.groupSettings = const ConnectGroupSettings(),
     this.isMainChannel = false,
+    this.personalDirect = false,
+    this.peerId,
   });
 
   final String id;
+
+  /// Loại hội thoại MÁY CHỦ trả (`kind`). Giao diện dùng [isGroup]: chat người quen ([personalDirect]) máy chủ lưu là nhóm nhưng hiện như 1-1.
   final ConnectConversationKind kind;
   final String title;
   final List<ConnectParticipant> participants;
@@ -691,10 +695,18 @@ class ConnectConversation {
   final int? avatarVersion;
   final ConnectGroupSettings groupSettings;
 
-  /// Hội thoại 1-1 CHÍNH của khách với doanh nghiệp (`ConnectConversationView.isMainChannel`, mẫu màn 3 "Kênh chính"): mang tên doanh nghiệp.
+  /// Hội thoại 1-1 CHÍNH của khách với doanh nghiệp (`ConnectConversationView.isMainChannel`). Giao diện không còn nhãn "Kênh chính".
   final bool isMainChannel;
 
-  bool get isGroup => kind == ConnectConversationKind.group;
+  /// Chat 1-1 với NGƯỜI QUEN ở vùng Cá nhân (`personalDirect: true` hoặc `groupSettings.personalDirect`): máy chủ lưu là nhóm 2 người, giao
+  /// diện coi như 1-1 (ảnh người kia, không "n thành viên", không menu nhóm, đặt được tên gợi nhớ).
+  final bool personalDirect;
+
+  /// Chat người quen: mã tài khoản cá nhân của người kia.
+  final String? peerId;
+
+  /// Hiện như NHÓM (ảnh nhóm, số thành viên, menu nhóm). Chat người quen ([personalDirect]) là 1-1.
+  bool get isGroup => kind == ConnectConversationKind.group && !personalDirect;
   bool get isDissolved => dissolvedAt != null;
   bool get hasAlias => (alias ?? '').trim().isNotEmpty;
 
@@ -747,6 +759,8 @@ class ConnectConversation {
     avatarVersion: clearAvatar ? null : (avatarVersion ?? this.avatarVersion),
     groupSettings: groupSettings ?? this.groupSettings,
     isMainChannel: isMainChannel,
+    personalDirect: personalDirect,
+    peerId: peerId,
   );
 }
 

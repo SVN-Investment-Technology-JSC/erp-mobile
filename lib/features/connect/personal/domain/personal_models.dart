@@ -6,6 +6,7 @@
 /// Quy ước an toàn (khớp hợp đồng web W7): DTO cá nhân KHÔNG lộ số điện thoại của người khác, không trường nội bộ.
 library;
 
+import '../../../../core/utils/vn_phone.dart';
 import '../../data/api/connect_http.dart';
 import '../../domain/connect_models.dart';
 
@@ -44,6 +45,32 @@ class PersonalErrorCode {
   static const disabled = 'personal_disabled';
   static const friendLimit = 'friend_limit';
   static const relayExpired = 'relay_expired';
+  static const notFound = 'personal_not_found';
+  static const blockedByMe = 'blocked_by_me';
+}
+
+/// Kết quả "Nhắn tin" bằng số (`POST personal/contacts/open`).
+enum PersonalOpenStatus { opened, notFound, blockedByMe, invalid, rateLimited }
+
+/// `ConnectPersonalOpenResponse { friend, conversationId }` hoặc lỗi đã biết (xem [PersonalApi.openContact]).
+class PersonalOpenResult {
+  const PersonalOpenResult({required this.status, this.conversationId, this.friend, this.message});
+  final PersonalOpenStatus status;
+  final String? conversationId;
+  final PersonalFriend? friend;
+
+  /// Câu máy chủ (400 / 409) nếu có.
+  final String? message;
+
+  bool get opened => status == PersonalOpenStatus.opened && (conversationId ?? '').isNotEmpty;
+
+  static PersonalOpenResult? tryParse(Object? raw) {
+    final j = asMap(raw);
+    final friend = PersonalFriend.tryParse(j['friend']);
+    final id = str(j['conversationId']) ?? friend?.conversationId;
+    if (id == null) return null;
+    return PersonalOpenResult(status: PersonalOpenStatus.opened, conversationId: id, friend: friend);
+  }
 }
 
 /// Cài đặt vùng cá nhân do máy chủ trả trong `settings` của `POST personal/session` (Super admin cấu hình được theo tenant).
@@ -100,11 +127,15 @@ class ConnectPersonalSessionResponse {
 
 /// Một người bạn (chat 1-1 đã kết bạn).
 class PersonalFriend {
-  const PersonalFriend({required this.id, required this.displayName, this.conversationId, this.lastText, this.lastAt, this.unreadCount = 0, this.online = false});
+  const PersonalFriend({required this.id, required this.displayName, this.conversationId, this.lastText, this.lastAt, this.unreadCount = 0, this.online = false, this.avatarUrl, this.phone});
 
   /// Mã bạn bè (dùng cho `friends/:id/chat`, `DELETE friends/:id`, chặn).
   final String id;
   final String displayName;
+  final String? avatarUrl;
+
+  /// Số của người đó nếu máy chủ trả (dạng `0366820736`); thường không có (DTO cá nhân không lộ số người khác).
+  final String? phone;
 
   /// Hội thoại 1-1 với bạn (có thể chưa mở — gọi `friends/:id/chat` để lấy).
   final String? conversationId;
@@ -123,8 +154,10 @@ class PersonalFriend {
       conversationId: str(j['conversationId']),
       lastText: str(j['lastText']) ?? str(j['preview']),
       lastAt: date(j['lastAt']) ?? date(j['lastMessageAt']),
-      unreadCount: (j['unreadCount'] as num?)?.toInt() ?? 0,
+      unreadCount: (j['unreadCount'] as num?)?.toInt() ?? (j['unread'] as num?)?.toInt() ?? 0,
       online: j['online'] == true,
+      avatarUrl: str(j['avatarUrl']),
+      phone: str(j['phone']) == null ? null : vnPhoneLabel(str(j['phone'])!),
     );
   }
 }
@@ -141,9 +174,10 @@ class PersonalFriendRequest {
     final j = asMap(raw);
     final id = str(j['id']) ?? str(j['requestId']);
     if (id == null) return null;
+    final person = asMap(j['person']);
     return PersonalFriendRequest(
       id: id,
-      displayName: str(j['displayName']) ?? str(j['name']) ?? '',
+      displayName: str(j['displayName']) ?? str(j['name']) ?? str(person['displayName']) ?? '',
       message: str(j['message']),
       createdAt: date(j['createdAt']),
     );
@@ -256,13 +290,16 @@ class ConnectPersonalHome {
 
 /// Link/QR kết bạn (`POST personal/friends/invite-link`), path `/ca-nhan/moi/<mã>`.
 class ConnectFriendInviteLink {
-  const ConnectFriendInviteLink({required this.code, required this.path, this.shortCode, this.expiresAt, this.maxUses, this.inviterName});
+  const ConnectFriendInviteLink({required this.code, required this.path, this.shortCode, this.expiresAt, this.maxUses, this.inviterName, this.shareText});
   final String code;
   final String? shortCode;
   final String path;
   final DateTime? expiresAt;
   final int? maxUses;
   final String? inviterName;
+
+  /// Câu mời máy chủ soạn sẵn (`shareText`), đặt trước link khi gửi SMS / chia sẻ.
+  final String? shareText;
 
   static ConnectFriendInviteLink? tryParse(Object? raw) {
     final j = asMap(raw);
@@ -275,6 +312,7 @@ class ConnectFriendInviteLink {
       expiresAt: date(j['expiresAt']),
       maxUses: (j['maxUses'] as num?)?.toInt(),
       inviterName: str(j['inviterName']),
+      shareText: str(j['shareText']),
     );
   }
 }

@@ -13,6 +13,7 @@ import '../../data/api/connect_parsers.dart';
 import '../../data/api/connect_realtime.dart';
 import '../../data/connect_push_registrar.dart';
 import '../../domain/connect_models.dart';
+import '../../domain/connect_partner.dart';
 import '../../domain/connect_repositories.dart';
 import '../domain/personal_models.dart';
 import 'personal_api.dart';
@@ -38,10 +39,30 @@ class PersonalSpaceController extends ChangeNotifier {
     Dio? uploadDio,
     String? Function()? accountTokenProvider,
     this.pollInterval = const Duration(seconds: 20),
-  }) : _accountTokenProvider = accountTokenProvider ?? _defaultAccountToken {
+    ConnectChatRepository? chatRepository,
+  }) : _accountTokenProvider = accountTokenProvider ?? _defaultAccountToken,
+       _bridge = null,
+       _chatRepo = chatRepository {
     _client = client ?? ConnectApiClient(access: _PersonalAccess(this), dio: dio, uploadDio: uploadDio);
     api = PersonalApi(_client);
   }
+
+  /// NHÂN VIÊN ERP dùng vùng Cá nhân qua CẦU NỐI (`partner/ca-nhan/<đường>` bằng phiên ERP, docs/connect-chat-nhu-zalo.md mục 4): cùng màn Danh bạ /
+  /// Nhắn tin mới với khách, chỉ khác đường gửi. Không có thẻ cá nhân trên máy (máy chủ tự tạo liên kết + tài khoản cá nhân lần đầu).
+  PersonalSpaceController.bridge({required ConnectPartnerRepository Function() partner, this.pollInterval = const Duration(seconds: 20)})
+      : _accountTokenProvider = _noAccountToken,
+        _bridge = partner {
+    _client = ConnectApiClient(access: _PersonalAccess(this));
+    api = PersonalApi.via((method, path, {data, query}) => partner().call(kPersonalTenantCode, method, path, data: data, query: query));
+  }
+
+  static String? _noAccountToken() => null;
+
+  /// Cầu nối của nhân viên (null = thẻ cá nhân của khách).
+  final ConnectPartnerRepository Function()? _bridge;
+
+  /// Đi cầu nối của nhân viên ERP (không phải thẻ cá nhân của khách).
+  bool get isBridge => _bridge != null;
 
   /// Dùng chung để deep link / đẩy định tuyến vào vùng cá nhân mà không truyền controller khắp nơi.
   static PersonalSpaceController? instance;
@@ -109,7 +130,20 @@ class PersonalSpaceController extends ChangeNotifier {
   }
 
   /// Đổi thẻ tài khoản lấy thẻ cá nhân (nếu chưa có). Đặt trạng thái notReady/disabled/error theo lỗi máy chủ.
+  /// Cầu nối: luôn sẵn sàng (máy chủ tự tạo tài khoản cá nhân); nhận mã của mình trong vùng Cá nhân từ `partner/tenants` khi đã có.
   Future<bool> ensureSession({bool force = false}) async {
+    final bridge = _bridge;
+    if (bridge != null) {
+      if (_session == null || force) {
+        try {
+          for (final t in await bridge().tenants(force: force)) {
+            if (t.tenantCode == kPersonalTenantCode) _session = t.asThreadSession(displayName: AuthProvider.instance?.fullName ?? '');
+          }
+        } catch (_) {}
+      }
+      if (_state != PersonalSpaceState.ready) _set(PersonalSpaceState.ready);
+      return true;
+    }
     if (!force && _session != null && !_session!.isExpired) {
       if (_state != PersonalSpaceState.ready) _set(PersonalSpaceState.ready);
       return true;
@@ -145,7 +179,9 @@ class PersonalSpaceController extends ChangeNotifier {
 
   /// Repository chat gắn thẻ CÁ NHÂN: dùng cho chat 1-1 bạn bè, nhóm cá nhân, sự kiện (toàn bộ `chat/*`).
   ConnectChatRepository? _chatRepo;
-  ConnectChatRepository get personalChatRepository => _chatRepo ??= ApiConnectChatRepository(
+
+  /// Repository chat của vùng Cá nhân (thay được khi test qua tham số `chatRepository`).
+  ConnectChatRepository get personalChatRepository => _bridge?.call().chatFor(kPersonalTenantCode) ?? (_chatRepo ??= ApiConnectChatRepository(
         CustomerChatTransport(
           _client,
           realtime: ConnectRealtime(
@@ -153,7 +189,7 @@ class PersonalSpaceController extends ChangeNotifier {
             tenantProvider: () => kPersonalTenantCode,
           ),
         ),
-      );
+      ));
 
   // ---- Cuộc gọi vùng cá nhân (dùng chung hạ tầng call với thẻ CÁ NHÂN) ----
 
@@ -211,6 +247,7 @@ class PersonalSpaceController extends ChangeNotifier {
   // ---- Đẩy ----
 
   Future<void> _registerPush() async {
+    if (isBridge) return;
     final token = ConnectPushRegistrar.instance.lastToken;
     if (token == null || token.isEmpty) return;
     try {

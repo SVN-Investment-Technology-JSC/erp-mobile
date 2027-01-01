@@ -170,7 +170,7 @@ void main() {
         'tenants': [{'tenantCode': 'cty-b', 'tenantName': 'Công ty B', 'logoUrl': null, 'unread': 2, 'customerId': 'cu-b1'}],
       });
       final list = await repo.conversations();
-      expect(list.items.map((i) => (i.itemId, i.title)), [('p~cty-b~c1', 'Công ty B'), ('p~cty-b~g1', 'Dự án kho')], reason: 'kênh chính mang tên doanh nghiệp');
+      expect(list.items.map((i) => (i.itemId, i.title)), [('p~cty-b~c1', 'Chị Hoa – B'), ('p~cty-b~g1', 'Dự án kho')], reason: 'tên NGƯỜI máy chủ đặt sẵn, không còn kênh chính mang tên doanh nghiệp');
       expect(list.items.first.customerId, 'cu-b1');
       expect(list.items.first.conversation.lastMessage?.senderId, 'cu-b1');
       expect(list.unreadTotal, 2);
@@ -414,7 +414,7 @@ void main() {
       final merged = mergeConnectChatEntries([staffItem], [p1, p2]);
       expect(merged.map((e) => e.key), ['p~cty-b~g1', 'p~cty-b~c1', 's1']);
       expect(mergeConnectChatEntries([staffItem], [p1, p2], query: 'binh minh').map((e) => e.key), ['p~cty-b~g1', 'p~cty-b~c1'], reason: 'tìm theo tên doanh nghiệp (bỏ dấu)');
-      expect(p1.title, 'Công ty Bình Minh', reason: 'kênh chính: tên doanh nghiệp, không nhãn');
+      expect(p1.title, 'Chị Hoa', reason: 'tên người (máy chủ đặt sẵn), không còn kênh chính mang tên doanh nghiệp');
       expect(connectChatListUnread([staffItem]) + connectPartnerListUnread([p1, p2]), 3);
     });
 

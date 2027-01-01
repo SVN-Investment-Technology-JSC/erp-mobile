@@ -131,6 +131,8 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
   final lm = j['lastMessage'] is Map ? asMap(j['lastMessage']) : null;
   final lastAt = date(j['lastMessageAt']);
   final myRole = roleOf(j['myRole']);
+  // Chat người quen (vùng Cá nhân): máy chủ lưu là nhóm, giao diện coi như 1-1.
+  final personalDirect = kind == ConnectConversationKind.group && (j['personalDirect'] == true || asMap(j['groupSettings'])['personalDirect'] == true);
   return ConnectConversation(
     id: str(j['id']) ?? '',
     kind: kind,
@@ -157,7 +159,7 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     createdAt: date(j['createdAt']),
     unreadCount: j['unreadCount'] is num ? (j['unreadCount'] as num).toInt() : 0,
     unreadMentionCount: j['unreadMentionCount'] is num ? (j['unreadMentionCount'] as num).toInt() : 0,
-    canLeave: kind == ConnectConversationKind.group,
+    canLeave: kind == ConnectConversationKind.group && !personalDirect,
     pinned: str(j['pinnedAt']) != null,
     pinnedAt: date(j['pinnedAt']),
     muted: j['muted'] == true,
@@ -169,6 +171,8 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     avatarVersion: j['avatarVersion'] is num ? (j['avatarVersion'] as num).toInt() : null,
     groupSettings: ConnectGroupSettings.fromJson(j['groupSettings']),
     isMainChannel: j['isMainChannel'] == true,
+    personalDirect: personalDirect,
+    peerId: personalDirect ? str(j['peerId']) : null,
   );
 }
 
