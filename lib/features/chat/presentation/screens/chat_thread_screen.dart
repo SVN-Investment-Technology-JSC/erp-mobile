@@ -1786,15 +1786,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   Future<void> _scrollToMessageById(String messageId, {String? highlightAttachmentId}) async {
     // Tin chưa tải (tìm thấy ở trang cũ): xin luồng "từ tin đó tới mới nhất" rồi gộp vào, như web.
     if (!_messages.any((m) => m.id == messageId)) {
-      final page = await _backend.loadAround(messageId);
+      final page = await _backend.loadAround(messageId, oldestLoadedId: _messages.isEmpty ? null : _messages.first.id);
       if (!mounted) return;
       if (page == null) {
         _snack('chat.thread.jump_failed'.tr(), error: true);
         return;
       }
+      final oldest = _messages.isEmpty ? null : _messages.first.createdAt;
       setState(() {
         _messages = mergeChatMessages(_messages, page.messages, dropDeleted: !_backend.tombstoneOnRecall);
-        _hasMore = page.hasMore || _hasMore;
+        // Đã tải lùi xa hơn phần đang có: còn tin cũ hơn hay không theo trang cũ nhất vừa tải.
+        final reachedOlder = page.messages.isNotEmpty && (oldest == null || page.messages.any((m) => m.createdAt.compareTo(oldest) < 0));
+        _hasMore = reachedOlder ? page.hasMore : (page.hasMore || _hasMore);
         _atBottom = false;
       });
       await WidgetsBinding.instance.endOfFrame;

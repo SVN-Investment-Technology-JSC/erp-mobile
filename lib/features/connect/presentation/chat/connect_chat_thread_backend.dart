@@ -1048,28 +1048,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     ];
   }
 
-  /// Nhảy tới tin chưa tải: luồng "từ tin đó tới mới nhất" (tải lùi theo trang tới khi thấy, tối đa 10 trang).
+  /// Nhảy tới tin chưa tải (tin ghim, trích dẫn, kết quả tìm, mở từ Hub): tải lùi từng trang tới khi thấy như web (tối đa
+  /// [kChatJumpMaxPages] trang, tiếp từ [oldestLoadedId] nếu khung đã có nhiều trang).
   @override
-  Future<ChatMessagePageData?> loadAround(String messageId) async {
+  Future<ChatMessagePageData?> loadAround(String messageId, {String? oldestLoadedId}) async {
     try {
-      final pages = <ConnectMessagePage>[await repository.loadMessages(conversationId)];
-      for (var i = 0; i < 10; i++) {
-        if (pages.any((p) => p.messages.any((m) => m.id == messageId))) break;
-        final oldest = pages.last.messages.isEmpty ? null : pages.last.messages.first.id;
-        if (oldest == null || !pages.last.hasMore) return null;
-        pages.add(await repository.loadMessages(conversationId, beforeId: oldest));
-      }
-      if (!pages.any((p) => p.messages.any((m) => m.id == messageId))) return null;
-      final latest = pages.first;
-      final merged = ConnectMessagePage(
-        messages: [for (final p in pages.reversed) ...p.messages],
-        participants: latest.participants,
-        readMarkers: latest.readMarkers,
-        pins: latest.pins,
-        hasMore: pages.last.hasMore,
-        conversation: latest.conversation,
+      return await chatPageBackTo(
+        messageId,
+        oldestLoadedId: oldestLoadedId,
+        fetch: (before) async => _map(await repository.loadMessages(conversationId, beforeId: before)),
       );
-      return _map(merged);
     } catch (_) {
       return null;
     }

@@ -41,7 +41,7 @@ Future<void> openConnectWorkLink(
 
 /// Khung chat với khách phía NHÂN VIÊN + "⚡ Biến thành…" (web `useThreadWork`, mẫu màn 15): mục "Biến thành…" trong menu của tin (chỉ loại được
 /// phép theo `work/capabilities`), viền vàng + chip "⚡ Biến thành 🛠 Maint.?" ở tin chữ của KHÁCH có từ khoá, chip bản ghi đã tạo dưới tin gốc.
-/// Không có quyền `connect.work.create` → không thêm gì (như khung chat cũ). Mở từ Hub: [loadAround] tải lùi tới đúng tin gốc.
+/// Không có quyền `connect.work.create` → không thêm gì (như khung chat cũ). Mở từ Hub: [loadAround] (của khung chat khách) tải lùi tới đúng tin gốc.
 class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatThreadMessageHooks {
   ConnectStaffWorkThreadBackend({
     required super.repository,
@@ -82,9 +82,6 @@ class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatTh
   Listenable? _merged;
 
   ConnectWorkCapabilities? get workCapabilities => _caps;
-
-  /// Số tầng tải lùi tối đa khi nhảy tới tin cũ chưa tải (như web).
-  static const int maxJumpPages = 12;
 
   Future<void> _init() async {
     final dir = directory;
@@ -132,28 +129,6 @@ class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatTh
       if (!first) _reloadLinks();
     }
     return page;
-  }
-
-  /// Nhảy tới tin chưa tải (mở từ Hub): tải lùi từng trang tới khi gặp tin đó, trả luồng "từ tin đó tới mới nhất".
-  @override
-  Future<ChatMessagePageData?> loadAround(String messageId) async {
-    try {
-      var page = await repository.loadMessages(conversationId);
-      final all = <ConnectMessage>[...page.messages];
-      var pages = 0;
-      while (!all.any((m) => m.id == messageId) && page.hasMore && all.isNotEmpty && pages < maxJumpPages) {
-        page = await repository.loadMessages(conversationId, beforeId: all.first.id);
-        all.insertAll(0, page.messages);
-        pages++;
-      }
-      if (!all.any((m) => m.id == messageId)) return null;
-      return connectPageToChat(
-        ConnectMessagePage(messages: all, participants: page.participants, readMarkers: page.readMarkers, hasMore: page.hasMore, conversation: page.conversation),
-        conversation,
-      );
-    } catch (_) {
-      return null;
-    }
   }
 
   bool _fromCustomer(ChatMessage m) {

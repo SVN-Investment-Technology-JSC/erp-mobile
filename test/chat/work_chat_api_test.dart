@@ -186,15 +186,36 @@ void main() {
       expect(await backendWith(api).loadLatest(), isNull);
     });
 
-    test('loadOlder passes before; loadAround returns null when the message is not found', () async {
+    test('loadOlder passes before; loadAround: one "until" window, then pages back (like web) when the server cannot (> 300 messages); null when really missing', () async {
       final api = WorkspaceChatThreadApi();
       var focusFound = false;
-      final cap = _fake(api, (o) => _ok(o, {'messages': [_msg('m1')], 'focusFound': focusFound}));
+      // Lịch sử: m1 (cũ) ← m5 ← m9 (mới nhất). Trang mới nhất chỉ có m9.
+      final cap = _fake(api, (o) {
+        final q = o.queryParameters;
+        if (q['until'] != null) return _ok(o, {'messages': focusFound ? [_msg('m1')] : [_msg('m9', at: '2026-12-02T09:00:00.000Z')], 'focusFound': focusFound, 'hasMore': !focusFound});
+        if (q['before'] == 'm9') return _ok(o, {'messages': [_msg('m5', at: '2026-12-02T05:00:00.000Z')], 'hasMore': true});
+        if (q['before'] == 'm5') return _ok(o, {'messages': [_msg('m1', at: '2026-12-02T01:00:00.000Z')], 'hasMore': false});
+        return _ok(o, {'messages': [_msg('m9', at: '2026-12-02T09:00:00.000Z')], 'hasMore': true});
+      });
       final backend = backendWith(api);
       await backend.loadOlder('m5');
       expect(cap.last.queryParameters, {'before': 'm5'});
-      expect(await backend.loadAround('m1'), isNull);
-      expect(cap.last.queryParameters, {'until': 'm1'});
+
+      // Xa quá một lượt "until": tải lùi từng trang tới m1.
+      final far = (await backend.loadAround('m1'))!;
+      expect(cap.requests.map((r) => r.queryParameters).skip(1).toList(), [
+        {'until': 'm1'},
+        <String, dynamic>{},
+        {'before': 'm9'},
+        {'before': 'm5'},
+      ]);
+      expect(far.messages.map((m) => m.id), ['m1', 'm5', 'm9']);
+      expect(far.hasMore, isFalse);
+
+      // Không có trong lịch sử.
+      expect(await backend.loadAround('khong-co'), isNull);
+
+      // Máy chủ tìm được trong một lượt.
       focusFound = true;
       expect((await backend.loadAround('m1'))!.messages.single.id, 'm1');
     });

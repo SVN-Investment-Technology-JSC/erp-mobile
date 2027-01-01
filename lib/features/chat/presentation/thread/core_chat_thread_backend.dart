@@ -76,6 +76,17 @@ class CoreChatThreadBackend extends ChatThreadBackend {
   @override
   Future<ChatMessagePageData?> loadOlder(String beforeId) async => _track(await fetchPage(before: beforeId));
 
+  /// Bấm tin ghim / trích dẫn / kết quả tìm của tin chưa tải: tải lùi từng trang tới khi gặp (như web). Trước đây không có nên luôn báo
+  /// "Không mở được tin nhắn này" dù tin vẫn còn (nhóm đông, tin cũ hơn một trang).
+  @override
+  Future<ChatMessagePageData?> loadAround(String messageId, {String? oldestLoadedId}) async {
+    try {
+      return await chatPageBackTo(messageId, oldestLoadedId: oldestLoadedId, fetch: (before) async => _track(await fetchPage(before: before)));
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ---- Lưu tin / xoá chỉ ở phía tôi / đánh dấu chưa đọc (menu tin dùng chung). Máy chủ cũ (404/503): lời nhắn lỗi ngắn, không vỡ.
 
   /// Tin người xem đã lưu (theo `saved` của máy chủ và các lần lưu / bỏ lưu trong phiên).

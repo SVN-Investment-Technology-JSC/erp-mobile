@@ -149,8 +149,9 @@ abstract class ChatThreadBackend {
   /// Trang liền trước tin có id [beforeId].
   Future<ChatMessagePageData?> loadOlder(String beforeId);
 
-  /// Luồng "từ tin [messageId] tới mới nhất" để nhảy tới tin chưa tải; null là không hỗ trợ/không có.
-  Future<ChatMessagePageData?> loadAround(String messageId) async => null;
+  /// Luồng "từ tin [messageId] tới mới nhất" để nhảy tới tin chưa tải (bấm tin ghim, trích dẫn, kết quả tìm); null là không hỗ trợ / không
+  /// có. [oldestLoadedId]: tin cũ nhất khung đang có, để tải lùi tiếp từ đó thay vì tải lại các trang đã có.
+  Future<ChatMessagePageData?> loadAround(String messageId, {String? oldestLoadedId}) async => null;
 
   /// Gửi tin. [replyToAttachmentId]: ảnh/tệp được trả lời trong tin [replyToId] (chỉ khi [supportsReplyToAttachment]).
   Future<ChatSendResult> send({
@@ -352,6 +353,45 @@ List<ChatMessage> mergeChatMessages(List<ChatMessage> current, List<ChatMessage>
       return byTime != 0 ? byTime : a.id.compareTo(b.id);
     });
   return merged;
+}
+
+/// Số trang tối đa khi tải lùi tìm một tin chưa tải (như web `MAX_JUMP_PAGES`).
+const int kChatJumpMaxPages = 30;
+
+/// Tìm tin [messageId] chưa tải như web `jumpTo` (`thread-view.tsx`): trang mới nhất (tin có thể mới hơn phần đang có), rồi tải lùi từng trang
+/// `fetch(before: tin cũ nhất)` — bắt đầu từ [oldestLoadedId] (tin cũ nhất khung đang hiện) nếu có — cho tới khi gặp, tối đa [maxPages] trang.
+/// Trả MỌI tin đã tải (gộp theo thời gian; khung tự gộp với phần đang có), `hasMore` của trang cũ nhất đã tải, thành viên / ghim của trang mới
+/// nhất. null khi lỗi mạng hoặc thật sự không thấy (đã thu hồi, trước mốc xoá hội thoại, quá xa).
+Future<ChatMessagePageData?> chatPageBackTo(
+  String messageId, {
+  required Future<ChatMessagePageData?> Function(String? before) fetch,
+  String? oldestLoadedId,
+  int maxPages = kChatJumpMaxPages,
+}) async {
+  bool has(List<ChatMessage> list) => list.any((m) => m.id == messageId);
+  final latest = await fetch(null);
+  if (latest == null) return null;
+  var all = mergeChatMessages(const [], latest.messages);
+  var hasMore = latest.hasMore;
+  // Khung đã có từ [oldestLoadedId] tới mới nhất: tải lùi tiếp từ đó (chỉ khi trang mới nhất chưa đi xa hơn).
+  final from = oldestLoadedId;
+  var cursor = all.isEmpty ? from : all.first.id;
+  if (from != null && !all.any((m) => m.id == from)) {
+    cursor = from;
+    hasMore = true;
+  }
+  for (var page = 0; page < maxPages && !has(all) && hasMore && cursor != null; page++) {
+    final older = await fetch(cursor);
+    if (older == null) return null;
+    hasMore = older.hasMore;
+    final before = all.length;
+    all = mergeChatMessages(all, older.messages);
+    // Máy chủ không trả thêm tin nào cũ hơn: dừng (tránh lặp mãi một trang).
+    if (all.length == before || older.messages.isEmpty) break;
+    cursor = all.first.id;
+  }
+  if (!has(all)) return null;
+  return ChatMessagePageData(conversation: latest.conversation, messages: all, members: latest.members, pins: latest.pins, hasMore: hasMore);
 }
 
 /// Dấu vết nội dung hiển thị của một tin (so sánh khi gộp, bắt cả sửa, xoá, cảm xúc).
