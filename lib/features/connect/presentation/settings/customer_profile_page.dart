@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -100,71 +101,14 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
   Future<void> _photoMenu() async {
     final s = CustomerSettingsScope.of(context);
     if (s.account == null || _busy) return;
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: Cx.surface,
-      builder: (ctx) => cxThemed(
-        ctx,
-        SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(key: const Key('cxPhotoCamera'), minTileHeight: 52, leading: const Text('📷', style: TextStyle(fontSize: 20)), title: Text('connect.account.profile.take_photo'.tr()), onTap: () => Navigator.pop(ctx, 'camera')),
-              ListTile(key: const Key('cxPhotoLibrary'), minTileHeight: 52, leading: const Text('🖼', style: TextStyle(fontSize: 20)), title: Text('connect.account.profile.pick_photo'.tr()), onTap: () => Navigator.pop(ctx, 'library')),
-              if ((_avatar ?? '').isNotEmpty)
-                ListTile(
-                  key: const Key('cxPhotoRemove'),
-                  minTileHeight: 52,
-                  leading: const Text('🗑', style: TextStyle(fontSize: 20)),
-                  title: Text('connect.account.profile.remove_photo'.tr(), style: const TextStyle(color: Cx.danger)),
-                  onTap: () => Navigator.pop(ctx, 'remove'),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'remove') return _removePhoto();
-    final bytes = await CustomerProfilePage.pickPhoto(context, camera: choice == 'camera');
-    if (!mounted || bytes == null || bytes.isEmpty) return;
-    if (bytes.length > kAvatarMaxSourceBytes) return _status(error: 'connect.account.profile.too_big'.tr());
-    if (!_isJpegOrPng(bytes)) return _status(error: 'connect.account.profile.bad_type'.tr());
-    Uint8List? jpeg;
-    try {
-      jpeg = await CustomerProfilePage.cropPhoto(context, bytes);
-    } on AvatarImageException {
-      return _status(error: 'connect.account.profile.bad_type'.tr());
-    }
-    if (!mounted || jpeg == null) return;
-    setState(() => _busy = true);
-    try {
-      final url = await ConnectSettingsApis.current.uploadAvatar(jpeg);
-      if (url != null) _avatar = url;
-      await s.onAccountChanged();
-      _status(ok: 'connect.account.settings.saved'.tr());
-    } catch (e) {
-      _status(error: cxErrorText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _removePhoto() async {
-    final s = CustomerSettingsScope.of(context);
-    setState(() => _busy = true);
-    try {
-      await ConnectSettingsApis.current.removeAvatar();
-      _avatar = null;
-      await s.onAccountChanged();
-      _status(ok: 'connect.account.settings.saved'.tr());
-    } catch (e) {
-      _status(error: cxErrorText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final r = await changeCustomerAvatar(context, hasAvatar: (_avatar ?? '').isNotEmpty, onBusy: (v) {
+      if (mounted) setState(() => _busy = v);
+    });
+    if (!mounted || r == null) return;
+    if (r.error != null) return _status(error: r.error);
+    _avatar = r.url;
+    await s.onAccountChanged();
+    _status(ok: 'connect.account.settings.saved'.tr());
   }
 
   Future<void> _save() async {
@@ -222,11 +166,9 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
         Center(
           child: SizedBox(
             width: 220,
-            child: CxButton('connect.account.profile.change_photo'.tr(), key: const Key('cxChangePhoto'), icon: '📷', outline: true, busy: _busy, onPressed: account == null ? null : _photoMenu),
+            child: CxButton('connect.account.profile.change_photo'.tr(), key: const Key('cxChangePhoto'), outline: true, busy: _busy, onPressed: account == null ? null : _photoMenu),
           ),
         ),
-        CxNote('connect.account.profile.photo_hint'.tr(), center: true),
-        if (account == null) CxNote('connect.account.settings.guest_note'.tr()),
         label('connect.account.profile.name'.tr()),
         TextField(key: const Key('cxProfileName'), controller: _name, maxLength: 80, decoration: cxInput().copyWith(counterText: ''), textCapitalization: TextCapitalization.words),
         label('connect.account.profile.job_title'.tr()),
@@ -237,10 +179,72 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
           label('connect.account.profile.phone_password'.tr()),
           TextField(key: const Key('cxProfilePhonePassword'), controller: _password, obscureText: true, decoration: cxInput()),
         ],
-        CxNote('connect.account.profile.erp_note'.tr()),
         CxStatus(error: _error, ok: _ok),
       ],
     );
+  }
+}
+
+/// Đổi ảnh đại diện tài khoản khách (Cài đặt › ảnh ở đầu trang, Hồ sơ cá nhân): Chụp ảnh · Chọn từ thư viện · Xoá ảnh; JPG/PNG ≤ 5MB, cắt tròn,
+/// tải lên `account/me/avatar`. Trả null khi bỏ; `url` = ảnh mới (null khi xoá); `error` = câu lỗi ngắn.
+Future<({String? url, String? error})?> changeCustomerAvatar(BuildContext context, {required bool hasAvatar, void Function(bool busy)? onBusy}) async {
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: Cx.surface,
+    builder: (ctx) => cxThemed(
+      ctx,
+      SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(key: const Key('cxPhotoCamera'), minTileHeight: 52, leading: const Icon(LucideIcons.camera, color: Cx.n600), title: Text('connect.account.profile.take_photo'.tr()), onTap: () => Navigator.pop(ctx, 'camera')),
+            ListTile(key: const Key('cxPhotoLibrary'), minTileHeight: 52, leading: const Icon(LucideIcons.image, color: Cx.n600), title: Text('connect.account.profile.pick_photo'.tr()), onTap: () => Navigator.pop(ctx, 'library')),
+            if (hasAvatar)
+              ListTile(
+                key: const Key('cxPhotoRemove'),
+                minTileHeight: 52,
+                leading: const Icon(LucideIcons.trash2, color: Cx.danger),
+                title: Text('connect.account.profile.remove_photo'.tr(), style: const TextStyle(color: Cx.danger)),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (!context.mounted || choice == null) return null;
+  if (choice == 'remove') {
+    onBusy?.call(true);
+    try {
+      await ConnectSettingsApis.current.removeAvatar();
+      return (url: null, error: null);
+    } catch (e) {
+      return (url: null, error: cxErrorText(e));
+    } finally {
+      onBusy?.call(false);
+    }
+  }
+  final bytes = await CustomerProfilePage.pickPhoto(context, camera: choice == 'camera');
+  if (!context.mounted || bytes == null || bytes.isEmpty) return null;
+  if (bytes.length > kAvatarMaxSourceBytes) return (url: null, error: 'connect.account.profile.too_big'.tr());
+  if (!_isJpegOrPng(bytes)) return (url: null, error: 'connect.account.profile.bad_type'.tr());
+  Uint8List? jpeg;
+  try {
+    jpeg = await CustomerProfilePage.cropPhoto(context, bytes);
+  } on AvatarImageException {
+    return (url: null, error: 'connect.account.profile.bad_type'.tr());
+  }
+  if (!context.mounted || jpeg == null) return null;
+  onBusy?.call(true);
+  try {
+    final url = await ConnectSettingsApis.current.uploadAvatar(jpeg);
+    return (url: url, error: null);
+  } catch (e) {
+    return (url: null, error: cxErrorText(e));
+  } finally {
+    onBusy?.call(false);
   }
 }
 

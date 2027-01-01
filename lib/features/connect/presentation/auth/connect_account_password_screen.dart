@@ -157,8 +157,6 @@ class _ConnectAccountPasswordScreenState extends State<ConnectAccountPasswordScr
               const SizedBox(height: 10),
             ],
             ConnectPasswordField(key: const Key('passwordNew'), controller: _newCtl, hint: 'connect.account.password.new'.tr(), newPassword: true),
-            const SizedBox(height: 4),
-            Text('connect.account.password.rule'.tr(), style: ConnectCustomerTheme.mutedStyle),
             const SizedBox(height: 10),
             ConnectPasswordField(
               key: const Key('passwordConfirm'),

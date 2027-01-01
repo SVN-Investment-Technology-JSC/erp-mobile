@@ -117,8 +117,6 @@ class _ConnectClaimBannerState extends State<ConnectClaimBanner> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('connect.account.claim.required_title'.tr(), style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 16, fontWeight: FontWeight.w700, height: 1.35)),
-            const SizedBox(height: 6),
-            Text((_needPassword ? 'connect.account.claim.password_hint' : 'connect.account.claim.required_hint').tr(), style: ConnectCustomerTheme.mutedStyle),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('claimOpen'),
@@ -270,7 +268,12 @@ class _ClaimSheetState extends State<_ClaimSheet> {
           children: [
             const Text('Email khôi phục', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ConnectCustomerTheme.text)),
             const SizedBox(height: 12),
-            ConnectEmailCodeForm(initialEmail: _emailCtl.text.trim(), autoStart: true, onVerified: (_) => Navigator.of(context).pop(true)),
+            ConnectEmailCodeForm(
+              initialEmail: _emailCtl.text.trim(),
+              autoStart: true,
+              onLater: () => Navigator.of(context).pop(true),
+              onVerified: (_) => Navigator.of(context).pop(true),
+            ),
           ],
         ),
       );
@@ -288,8 +291,6 @@ class _ClaimSheetState extends State<_ClaimSheet> {
               key: const Key('claimTitle'),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ConnectCustomerTheme.text),
             ),
-            const SizedBox(height: 6),
-            Text((_existing ? 'connect.account.claim.existing_hint' : 'connect.account.claim.create_hint').tr(), style: ConnectCustomerTheme.mutedStyle),
             const SizedBox(height: 12),
             connectPhoneField(_phoneCtl, key: const Key('claimPhone')),
             const SizedBox(height: 10),

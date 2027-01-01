@@ -116,8 +116,6 @@ class _FriendInviteLinkSheetState extends State<FriendInviteLinkSheet> {
                   label: const Text('Chia sẻ'),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text('Hết hạn sau 7 ngày · ${link.maxUses ?? 50} lượt', style: TextStyle(fontSize: 12.5, color: p.muted)),
             ],
           ],
         ),

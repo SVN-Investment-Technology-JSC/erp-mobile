@@ -115,7 +115,6 @@ class CustomerChatTab extends StatefulWidget {
     required this.onAddBusiness,
     required this.onSearchOpen,
     this.newMenu = const [],
-    this.moreMenu = const [],
     this.searchSources = const [],
   });
 
@@ -129,11 +128,8 @@ class CustomerChatTab extends StatefulWidget {
   /// Bấm tin / tệp ở kết quả tìm: mở đúng hội thoại của nguồn đó tại tin đó.
   final void Function(ConnectSearchSource source, String conversationId, String messageId) onSearchOpen;
 
-  /// Menu ✎: Nhắn tin mới, Tạo nhóm, mục của doanh nghiệp, Thêm doanh nghiệp.
+  /// Menu "+": Thêm bạn, Tạo nhóm, Lịch, Nhật ký, Tin nhắn đã lưu, mục của doanh nghiệp. Nút quét QR ([onAddBusiness]) đứng riêng.
   final List<CustomerChatMenuItem> newMenu;
-
-  /// Menu ⋮: Tin nhắn đã lưu, Nhật ký, Lịch.
-  final List<CustomerChatMenuItem> moreMenu;
 
   /// Nguồn tìm tin / tệp (mọi doanh nghiệp trong ví + vùng Cá nhân).
   final List<ConnectSearchSource> searchSources;
@@ -254,27 +250,26 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
 
   @override
   Widget build(BuildContext context) {
+    // Thanh đầu kiểu Zalo: ô "Tìm kiếm" chiếm cả hàng, bên phải nút quét QR và "+" (Thêm bạn, Tạo nhóm, Lịch, Nhật ký…).
     return Scaffold(
       backgroundColor: Cx.surface,
       appBar: CxTopBar(
         key: const Key('cxChatBar'),
         title: 'connect.shell.messages'.tr(),
-        subtitle: 'ERP Connect',
         showBack: false,
+        titleWidget: CxSearchField(key: const Key('convSearch'), controller: _searchCtl, hint: 'Tìm kiếm', onChanged: _search),
         actions: [
-          if (widget.moreMenu.isNotEmpty)
-            _menuButton(
-              key: const Key('customerListMore'),
-              tooltip: 'Thêm',
-              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalMore, LucideIcons.ellipsisVertical, size: 21, color: Cx.n600),
-              items: widget.moreMenu,
-              prefix: 'cxMore_',
-            ),
+          IconButton(
+            key: const Key('cxScan'),
+            tooltip: 'Quét mã QR',
+            onPressed: widget.onAddBusiness,
+            icon: const Icon(LucideIcons.scanLine, size: 21, color: Cx.n600),
+          ),
           if (widget.newMenu.isNotEmpty)
             _menuButton(
               key: const Key('cxNewMenu'),
               tooltip: 'connect.shell.new'.tr(),
-              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalNew, LucideIcons.squarePen, size: 20, color: Cx.n600),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalNew, LucideIcons.plus, size: 23, color: Cx.n600),
               items: widget.newMenu,
               prefix: 'cxNewMenu_',
             ),
@@ -284,10 +279,6 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         maxWidth: 760,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-              child: CxSearchField(key: const Key('convSearch'), controller: _searchCtl, hint: 'connect.shell.search'.tr(), onChanged: _search),
-            ),
             const ConnectNotifyBanner(),
             // Khách vào nhanh kiểu cũ (doanh nghiệp chưa gắn tài khoản): máy chủ chặn chat → thay danh sách bằng màn "Đặt mật khẩu để tiếp tục".
             Expanded(child: ConnectClaimBanner(child: _body())),
@@ -310,7 +301,11 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
       );
     }
     if (all.isEmpty) {
-      final add = [for (final i in widget.newMenu) if (i.id == 'new-chat' || i.id == 'scan') i];
+      final add = [
+        for (final i in widget.newMenu)
+          if (i.id == 'new-chat') i,
+        CustomerChatMenuItem(id: 'scan', label: 'connect.workspaces.add'.tr(), icon: LucideIcons.building2, onSelected: widget.onAddBusiness),
+      ];
       return RefreshIndicator(
         color: Cx.accentStrong,
         onRefresh: () => _c.reload(silent: true),

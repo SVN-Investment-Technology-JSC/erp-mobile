@@ -2,6 +2,7 @@ import '../../../../core/utils/vn_phone.dart';
 import '../../data/api/connect_api_client.dart';
 import '../../data/api/connect_http.dart';
 import '../domain/personal_models.dart';
+import 'personal_contact_sync.dart' show PersonalContactMatch;
 
 /// Đường gửi của vùng Cá nhân: [path] tương đối sau `/api/connect/v1/` (vd. `personal/friends`, `devices`).
 typedef PersonalSend = Future<dynamic> Function(String method, String path, {Object? data, Map<String, dynamic>? query});
@@ -81,6 +82,14 @@ class PersonalApi {
       if (e.status == 400) return PersonalOpenResult(status: PersonalOpenStatus.invalid, message: message);
       rethrow;
     }
+  }
+
+  /// Đồng bộ danh bạ máy (`POST personal/contacts/match {phones}`, tối đa 2000 số / lần): những số ĐANG dùng ERP Connect (máy chủ tôn trọng
+  /// "cho tìm bằng số" / chặn, không lưu danh bạ). [book]: số → tên trong danh bạ máy (hiện phụ khi khác tên trên ERP Connect).
+  Future<List<PersonalContactMatch>> matchContacts(List<String> phones, {Map<String, String> book = const {}}) async {
+    if (phones.isEmpty) return const [];
+    final res = asMap(await _call('POST', '$_r/contacts/match', data: {'phones': phones}));
+    return [for (final m in asList(res['matches'])) ?PersonalContactMatch.tryParse(m, book: book)];
   }
 
   /// `POST personal/friends/requests` theo số điện thoại (luồng cũ, giữ cho máy chủ cũ). 404 chung → [AddFriendStatus.notFound]; 409 → [AddFriendStatus.blockedByMe].

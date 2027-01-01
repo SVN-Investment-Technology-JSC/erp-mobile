@@ -278,7 +278,6 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
         CxRow(
           key: const Key('cxPriv_autoSave'),
           label: 'connect.account.privacy.auto_save'.tr(),
-          hint: 'connect.account.privacy.auto_save_hint'.tr(),
           trailing: CxSwitch(
             key: const Key('cxPrivSwitch_autoSave'),
             value: p.autoSaveMedia,
@@ -306,7 +305,6 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
           onTap: _pickAutoDelete,
         ),
         CxRow(key: const Key('cxPriv_clearAll'), label: 'connect.account.privacy.clear_all'.tr(), danger: true, enabled: hasTenant, onTap: _clearAll),
-        CxNote('connect.account.privacy.policy'.tr()),
         CxSectionTitle('connect.account.privacy.other'.tr()),
         _switch('discoverable', 'connect.account.privacy.discoverable'.tr(), p.discoverableByPhone, (v) => {'discoverableByPhone': v}),
         CxRow(

@@ -1167,7 +1167,7 @@ abstract final class MobileIconSlots {
   /// Mã còn khai (cấu hình cũ có thể đã lưu) nhưng app không vẽ nữa.
   /// Đợt 01/01/2027 (docs/connect-chat-nhu-zalo.md): vỏ khách bỏ tab Đơn hàng và "Công việc | Cá nhân" — còn khai (cấu hình cũ của web) nhưng
   /// không chỗ nào vẽ.
-  static const Set<String> retired = {connectInvite, connectPortalTabOrders, connectPortalSpaceWork, connectPortalSpacePersonal};
+  static const Set<String> retired = {connectInvite, connectPortalTabOrders, connectPortalSpaceWork, connectPortalSpacePersonal, connectPortalMore};
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.
   static String? forModuleKey(String key) => _moduleSlots[key.toLowerCase().replaceAll('_', '-').trim()];

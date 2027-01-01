@@ -136,7 +136,7 @@ void main() {
       // Màn 1.
       expect(find.text('Công ty Demo mời bạn tham gia kênh làm việc'), findsOneWidget);
       expect(find.text('Người mời: Nguyễn Văn An · Phòng Kinh doanh'), findsOneWidget);
-      expect(find.text('Quét QR hoặc mở link mời (hết hạn sau 7 ngày, dùng 1 lần)'), findsOneWidget);
+      expect(find.text('hết hạn sau 7 ngày, dùng 1 lần'), findsOneWidget);
       expect(find.text('Nhập mã mời: ABC-7K2Q'), findsOneWidget);
       expect(find.text('Mã mời gắn sẵn với khách hàng trong ERP (KH0123 – Cty Minh Phát)'), findsOneWidget);
       final bar = tester.widget<AppBar>(find.byType(AppBar));
@@ -147,9 +147,7 @@ void main() {
       await _tap(tester, 'inviteContinue');
       expect(find.text('Chào mừng Anh Khách'), findsOneWidget);
       expect(find.text('Xác nhận số điện thoại để vào kênh của Công ty Demo:'), findsOneWidget);
-      expect(find.text('Tên & công ty tự điền từ lời mời'), findsOneWidget);
-      expect(find.text('Đặt mật khẩu một lần, lần sau tự đăng nhập'), findsOneWidget);
-      expect(find.text('Khách chỉ thấy kênh của mình (phân quyền ERP)'), findsOneWidget);
+      expect(find.text('Tên & công ty tự điền từ lời mời'), findsNothing, reason: 'bỏ câu giải thích');
       expect(find.textContaining('✔'), findsNothing, reason: 'không dùng ký tự biểu tượng, dùng icon Lucide');
       expect(find.text('Vào nhanh không cần tài khoản'), findsNothing);
       await tester.enterText(_field('invitePhone'), '0901 234');
@@ -230,7 +228,7 @@ void main() {
       await tester.pumpWidget(wrapApp(auth: TestAuth(), home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'ORG1')));
       await settle(tester);
       expect(find.byKey(const Key('inviteShortCode')), findsNothing, reason: 'lời mời không có mã ngắn');
-      expect(find.text('Quét QR hoặc mở link mời'), findsOneWidget, reason: 'link chung: không nói hạn');
+      expect(find.byKey(const Key('inviteExpiry')), findsNothing, reason: 'link chung: không nói hạn, không câu giải thích');
       await _tap(tester, 'inviteContinue');
       expect(find.text('Chào mừng bạn'), findsOneWidget);
       await tester.enterText(_field('invitePhone'), '0909888777');
@@ -335,7 +333,6 @@ void main() {
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('claimBanner')), findsOneWidget);
-      expect(find.text('Tài khoản ERP Connect của bạn chưa có mật khẩu. Đặt mật khẩu một lần để tiếp tục; cuộc trò chuyện vẫn giữ nguyên.'), findsOneWidget);
       expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsNothing);
       await _tap(tester, 'claimOpen', frames: 10);
       expect(find.byKey(const Key('passwordForm')), findsOneWidget);

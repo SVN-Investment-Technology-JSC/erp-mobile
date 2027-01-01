@@ -37,7 +37,7 @@ final List<RegExp> kConnectPartnerRoutes = [
 
 /// Route thêm của vùng Cá nhân (`partner/ca-nhan/personal/...`): danh bạ, nhắn bằng số, chặn, nhóm, sự kiện, nhật ký.
 final List<RegExp> kConnectPartnerPersonalRoutes = [
-  RegExp(r'^personal/(home|friends|contacts/open|groups|events)$'),
+  RegExp(r'^personal/(home|friends|contacts/open|contacts/match|groups|events)$'),
   RegExp(r'^personal/friends/[A-Za-z0-9._~%-]+(/[A-Za-z0-9._~%-]+)*$'),
   RegExp(r'^personal/blocks/[A-Za-z0-9._~%-]+$'),
   RegExp(r'^personal/diary(/[A-Za-z0-9._~%-]+)*$'),

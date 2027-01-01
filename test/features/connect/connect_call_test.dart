@@ -313,10 +313,8 @@ void main() {
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
-      // Menu "＋" của thanh "Tin nhắn ＋" › Thêm doanh nghiệp (quét QR / nhập link).
-      await tester.tap(find.byKey(const Key('cxNewMenu')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('cxNewMenu_scan')));
+      // Nút quét QR cạnh "+" (như Zalo) › Thêm doanh nghiệp (quét QR / nhập link).
+      await tester.tap(find.byKey(const Key('cxScan')));
       await settle(tester);
       expect(find.byKey(const Key('fakeCamera')), findsOneWidget);
       fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');

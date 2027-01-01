@@ -94,7 +94,6 @@ class _CustomerSecurityPageState extends State<CustomerSecurityPage> {
           key: const Key('cxOtpRow'),
           icon: '🔐',
           label: 'connect.account.security.otp'.tr(),
-          hint: 'connect.account.security.otp_unavailable'.tr(),
           trailing: CxSwitch(value: false, onChanged: null, onLabel: on, offLabel: off, semanticLabel: 'connect.account.security.otp'.tr()),
         ),
         CxRow(
@@ -118,7 +117,6 @@ class _CustomerSecurityPageState extends State<CustomerSecurityPage> {
           label: 'connect.account.security.devices'.tr(args: {'n': _devices?.toString() ?? '…'}),
           onTap: () => openCustomerSettingsPage<void>(context, const CustomerDevicesPage()).then((_) => _load()),
         ),
-        CxNote('connect.account.security.note'.tr()),
       ],
     );
   }
@@ -209,7 +207,7 @@ class _CustomerPasswordFormState extends State<CustomerPasswordForm> {
             ),
           ),
         ),
-        CxNote(_next.text.isEmpty ? 'connect.account.security.policy'.tr() : '${strength.labelKey.tr()} · ${'connect.account.security.policy'.tr()}', key: const Key('cxPwStrength')),
+        if (_next.text.isNotEmpty) CxNote(strength.labelKey.tr(), key: const Key('cxPwStrength')),
         field(const Key('cxPwAgain'), _again, 'connect.account.security.confirm'.tr()),
         const SizedBox(height: 6),
         CxButton('connect.account.security.update'.tr(), key: const Key('cxPwSubmit'), busy: _busy, onPressed: canSubmit ? _submit : null),

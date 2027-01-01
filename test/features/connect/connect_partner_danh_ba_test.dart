@@ -9,6 +9,7 @@ import 'package:power_quality_analysis/features/connect/data/connect_services.da
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_partner.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_links.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_partner.dart';
+import 'package:power_quality_analysis/features/connect/personal/data/personal_contact_sync.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_chat_list.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
 
@@ -23,6 +24,7 @@ void main() {
   setUp(() {
     ConnectPartnerPush.rememberCallTenants = (_) async {};
   });
+  tearDown(PersonalContactBook.reset);
 
   /// Cầu nối giả có vùng ca-nhan (mã mình `pa-me`) + máy chủ `personal/*` giả; trả các lời gọi `personal/*`.
   Future<(MockConnectPartnerRepository, List<String>)> partnerEnv({ConnectPartnerPersonalProfile profile = const ConnectPartnerPersonalProfile(phone: '0366820736')}) async {
@@ -39,8 +41,16 @@ void main() {
           return personalFriendsJson();
         case 'POST personal/friends/invite-link':
           return {'id': 'il', 'code': 'NV1', 'path': '/ca-nhan/moi/NV1', 'expiresAt': '2099-01-01T00:00:00Z', 'maxUses': 1, 'shareText': 'Hồ Thọ mời bạn dùng ERP Connect.'};
+        case 'POST personal/contacts/match':
+          return {
+            'matches': [
+              for (final ph in ((data as Map)['phones'] as List))
+                if (ph == '0988777666') {'phone': ph, 'displayName': 'Chị Mai', 'avatarUrl': null, 'connected': false},
+            ],
+          };
         case 'POST personal/contacts/open':
-          if ((data as Map)['phone'] == kPersonalKnownPhone) return {'friend': {'id': 'pa-lan', 'displayName': 'Trần Thị Lan', 'conversationId': 'pc-lan'}, 'conversationId': 'pc-lan'};
+          if ((data as Map)['phone'] == '0988777666') return {'friend': {'id': 'pa-mai', 'displayName': 'Chị Mai', 'conversationId': 'pc-lan'}, 'conversationId': 'pc-lan'};
+          if (data['phone'] == kPersonalKnownPhone) return {'friend': {'id': 'pa-lan', 'displayName': 'Trần Thị Lan', 'conversationId': 'pc-lan'}, 'conversationId': 'pc-lan'};
           throw const ConnectApiException(status: 404, code: 'personal_not_found');
       }
       throw const ConnectApiException(status: 404);
@@ -155,6 +165,29 @@ void main() {
     await settle(tester, frames: 14);
     expect(calls.where((c) => c.startsWith('POST personal/contacts/open')).last, contains('0366820736'));
     expect(find.byType(ChatThreadScreen), findsOneWidget, reason: 'mở chat qua khung chat cầu nối');
+    expect(mock.calls, contains('conversation ca-nhan pc-lan'));
+  });
+
+  testWidgets('Danh bạ (nhân viên): đồng bộ danh bạ máy qua cầu nối partner/ca-nhan/personal/contacts/match; bấm người khớp là mở chat', (tester) async {
+    await setScreen(tester, width: 320, height: 760);
+    final (mock, calls) = await partnerEnv();
+    PersonalContactBook.status = () async => PersonalBookAccess.granted;
+    PersonalContactBook.read = () async => [(name: 'Mai Bán Hàng', phone: '+84 988 777 666'), (name: 'Số bàn', phone: '02838123456')];
+    await pumpStaffCustomers(tester, TestAuth(staff: true), frames: 14);
+    await tester.tap(find.byKey(const Key('partnerContactsOpen')));
+    await settle(tester, frames: 12);
+    final match = calls.where((c) => c.startsWith('POST personal/contacts/match')).toList();
+    expect(match.length, 1);
+    expect(match.single, contains('0988777666'));
+    expect(find.byKey(const Key('contactsAllow')), findsNothing, reason: 'đã có quyền');
+    expect(find.byKey(const Key('contactRow_m:0988777666')), findsOneWidget);
+    expect(find.text('Mai Bán Hàng'), findsOneWidget);
+    expect(find.byKey(const Key('partnerContactsSearch')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const Key('contactRow_m:0988777666')));
+    await settle(tester, frames: 12);
+    expect(calls.where((c) => c.startsWith('POST personal/contacts/open')).last, contains('0988777666'));
+    expect(find.byType(ChatThreadScreen), findsOneWidget);
     expect(mock.calls, contains('conversation ca-nhan pc-lan'));
   });
 }

@@ -146,6 +146,7 @@ class ConnectAccountProfile {
     this.hasPassword = true,
     this.email,
     this.emailVerified = false,
+    this.emailSupported = false,
   });
 
   final String id;
@@ -161,8 +162,14 @@ class ConnectAccountProfile {
   final String? email;
   final bool emailVerified;
 
+  /// Máy chủ đã có email khôi phục (trả `email` / `emailVerified` trong `account/me`); máy chủ cũ thì không hỏi email.
+  final bool emailSupported;
+
   /// Có email khôi phục đã xác nhận.
   bool get hasRecoveryEmail => (email ?? '').trim().isNotEmpty && emailVerified;
+
+  /// Cần bước email khôi phục bắt buộc (tài khoản cũ chưa có email đã xác nhận).
+  bool get needsRecoveryEmail => emailSupported && !hasRecoveryEmail;
 
   factory ConnectAccountProfile.fromJson(Object? raw) {
     // Máy chủ có thể bọc `{ account }` hoặc trả thẳng (như web `unwrap`).
@@ -179,6 +186,7 @@ class ConnectAccountProfile {
       hasPassword: j['hasPassword'] != false,
       email: str(j['email']) ?? str(asMap(outer['profile'])['email']),
       emailVerified: j['emailVerified'] == true || asMap(outer['profile'])['emailVerified'] == true,
+      emailSupported: j['emailSupported'] == true || j.containsKey('emailVerified') || asMap(outer['profile']).containsKey('emailVerified'),
     );
   }
 
@@ -193,6 +201,7 @@ class ConnectAccountProfile {
     hasPassword: hasPassword,
     email: email ?? this.email,
     emailVerified: emailVerified ?? this.emailVerified,
+    emailSupported: emailSupported,
   );
 }
 
@@ -299,8 +308,9 @@ class ConnectAccountMe {
     final acc = asMap(j['account']);
     final email = str(acc['email']) ?? str(profile['email']) ?? str(j['email']);
     final emailVerified = acc['emailVerified'] == true || profile['emailVerified'] == true || j['emailVerified'] == true;
+    final emailSupported = acc.containsKey('emailVerified') || profile.containsKey('emailVerified') || j.containsKey('emailVerified');
     return ConnectAccountMe(
-      account: ConnectAccountProfile.fromJson({...acc, 'email': ?email, 'emailVerified': emailVerified}),
+      account: ConnectAccountProfile.fromJson({...acc, 'email': ?email, 'emailVerified': emailVerified, 'emailSupported': emailSupported}),
       companies: ConnectAccountCompany.listFrom(j['companies']),
       privacy: ConnectAccountPrivacy.fromJson(j['privacy']),
       terms: j['terms'] is Map ? ConnectAccountTerms.fromJson(j['terms']) : null,

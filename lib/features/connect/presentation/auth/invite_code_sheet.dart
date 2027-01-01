@@ -74,8 +74,6 @@ class _InviteCodeSheetState extends State<_InviteCodeSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('connect.entry.code'.tr(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ConnectCustomerTheme.text)),
-          const SizedBox(height: 6),
-          Text('connect.entry.code_hint'.tr(), style: ConnectCustomerTheme.mutedStyle),
           const SizedBox(height: 12),
           TextField(
             key: const Key('inviteCodeField'),

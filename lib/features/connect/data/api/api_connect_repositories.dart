@@ -1240,7 +1240,9 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
       final manage = on && c['canManage'] == true;
       _caps = ConnectDirectoryCaps(
         create: on && c['canInvite'] == true,
-        message: manage || (on && c['canMessageAnyCustomer'] == true),
+        // Nhắn khách TRONG phạm vi của mình (danh bạ chỉ trả khách đó). 01/01/2027: không còn nhắn / tìm khách ngoài phạm vi
+        // (`canMessageAnyCustomer` luôn false), nên không suy quyền nhắn từ cờ đó.
+        message: on && (manage || c['canChat'] == true),
         share: manage,
         group: on && c['canManageGroups'] == true,
         transfer: manage,

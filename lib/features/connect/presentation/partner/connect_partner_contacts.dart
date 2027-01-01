@@ -3,6 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../call/domain/call_models.dart' show CallMedia;
+import '../../../call/domain/call_source.dart' show partnerCallSourceId;
+import '../../../call/presentation/call_service.dart';
 import '../../../profile_income/presentation/screens/profile_income_screen.dart';
 import '../../data/api/connect_http.dart';
 import '../../data/connect_partner_push.dart';
@@ -40,6 +47,7 @@ class _ConnectPartnerContactsScreenState extends State<ConnectPartnerContactsScr
   ConnectPartnerPersonalProfile? _profile;
   bool _profileFailed = false;
   bool _saving = false;
+  String _query = '';
 
   @override
   void initState() {
@@ -166,18 +174,52 @@ class _ConnectPartnerContactsScreenState extends State<ConnectPartnerContactsScr
     );
   }
 
+  /// Gọi thoại / video người quen qua nguồn cuộc gọi cầu nối `connect-partner/ca-nhan/calls`; chưa gọi được thì mở chat.
+  Future<void> _call(String conversationId, String name, CallMedia media) async {
+    final source = partnerCallSourceId(kConnectPersonalTenant);
+    if (CallService.instance.sourceEnabled(source) && CallService.instance.startCallTo(conversationId, media, name, sourceId: source)) return;
+    await _openChat(conversationId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
+    // Thanh đầu kiểu Zalo: ô "Tìm kiếm" + thêm người.
     return Scaffold(
       backgroundColor: p.card,
-      appBar: AppBar(key: const Key('partnerContactsBar'), title: const Text('Danh bạ'), backgroundColor: p.card, foregroundColor: p.ink, elevation: 0, scrolledUnderElevation: 0),
+      appBar: AppBar(
+        key: const Key('partnerContactsBar'),
+        backgroundColor: p.card,
+        foregroundColor: p.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleSpacing: 0,
+        title: TextField(
+          key: const Key('partnerContactsSearch'),
+          onChanged: (v) => setState(() => _query = v),
+          textInputAction: TextInputAction.search,
+          style: TextStyle(color: p.ink, fontSize: 15),
+          decoration: p.search('Tìm kiếm'),
+        ),
+        actions: [
+          IconButton(
+            key: const Key('contactsAdd'),
+            tooltip: 'Thêm bạn',
+            onPressed: () => PersonalContactsView.add(context, _c, onOpenChat: (id, _) => _openChat(id)),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalAddFriend, LucideIcons.userPlus, size: 21, color: p.ink),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: ConnectMaxWidth(
         maxWidth: 760,
         child: PersonalContactsView(
           controller: _c,
+          query: _query,
           header: [_myNumber(p)],
           onOpenChat: (id, _) => _openChat(id),
+          onCall: _call,
+          syncOwner: () => 'erp:${AuthProvider.instance?.tenantId ?? AuthProvider.instance?.tenantSlug ?? ''}:${AuthProvider.instance?.userId ?? ''}',
         ),
       ),
     );

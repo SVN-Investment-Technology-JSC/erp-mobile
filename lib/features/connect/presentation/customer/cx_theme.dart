@@ -99,8 +99,11 @@ const ChatThreadLook kCxThreadLook = ChatThreadLook(
 
 /// Thanh tiêu đề trắng kiểu ERP (`.bar` của mẫu): "‹" + (ô logo) + tiêu đề / dòng phụ bên trái, nút bên phải, gạch dưới mảnh.
 class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
-  const CxTopBar({super.key, required this.title, this.subtitle, this.onBack, this.actions = const [], this.showBack, this.leading});
+  const CxTopBar({super.key, required this.title, this.subtitle, this.onBack, this.actions = const [], this.showBack, this.leading, this.titleWidget});
   final String title;
+
+  /// Thay khối tiêu đề (thanh kiểu Zalo: ô "Tìm kiếm" chiếm cả hàng + biểu tượng bên phải).
+  final Widget? titleWidget;
   final String? subtitle;
 
   /// Null + có route trước = nút quay lại mặc định (pop).
@@ -136,7 +139,7 @@ class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
       shape: const Border(bottom: BorderSide(color: Cx.borderStrong)),
       systemOverlayStyle: SystemUiOverlayStyle.dark,
       automaticallyImplyLeading: false,
-      titleSpacing: back ? 0 : 16,
+      titleSpacing: back ? 0 : (titleWidget != null ? 12 : 16),
       iconTheme: const IconThemeData(color: Cx.n600),
       actionsIconTheme: const IconThemeData(color: Cx.n600),
       leading: back
@@ -147,7 +150,7 @@ class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
               onPressed: onBack ?? () => Navigator.of(context).maybePop(),
             )
           : null,
-      title: leading == null ? titleBlock : Row(children: [leading!, const SizedBox(width: 10), Expanded(child: titleBlock)]),
+      title: titleWidget ?? (leading == null ? titleBlock : Row(children: [leading!, const SizedBox(width: 10), Expanded(child: titleBlock)])),
       actions: [...actions, const SizedBox(width: 4)],
     );
   }

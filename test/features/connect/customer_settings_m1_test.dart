@@ -220,7 +220,7 @@ void main() {
       await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
       expect(find.byKey(const Key('cxNewMenu_new-chat')), findsNothing, reason: 'chưa có vùng Cá nhân: không có "Nhắn tin mới"');
-      expect(find.byKey(const Key('cxNewMenu_scan')), findsOneWidget);
+      expect(find.byKey(const Key('cxScan')), findsOneWidget, reason: 'quét QR: nút riêng cạnh "+"');
       await tester.tap(find.byKey(const Key('cxNewMenu_friends')));
       await settle(tester);
       expect(invited, 'demo', reason: 'một doanh nghiệp: không hỏi, dùng luôn thẻ doanh nghiệp đó');
@@ -353,7 +353,7 @@ void main() {
       final (api, _, _) = await openSettings(tester);
       await tester.tap(find.byKey(const Key('cxSet_profile')));
       await settle(tester);
-      expect(find.text('Email & công ty do ERP quản lý, liên hệ admin để đổi.'), findsOneWidget);
+      expect(find.text('Email & công ty do ERP quản lý, liên hệ admin để đổi.'), findsNothing, reason: 'bỏ câu giải thích');
       await tester.enterText(find.byKey(const Key('cxProfileName')), 'Nguyễn Văn Hùng');
       await tester.enterText(find.byKey(const Key('cxProfilePhone')), '0903 999 888');
       await settle(tester);
@@ -388,12 +388,12 @@ void main() {
       final (api, _, _) = await openSettings(tester);
       await tester.tap(find.byKey(const Key('cxSet_security')));
       await settle(tester);
-      expect(find.text('Cần Zalo OA'), findsOneWidget);
+      expect(find.text('Cần Zalo OA'), findsNothing, reason: 'bỏ câu giải thích');
       expect(find.text('Thiết bị đăng nhập (2)'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('cxPwCurrent')), 'MatKhau@123');
       await tester.enterText(find.byKey(const Key('cxPwNew')), 'Abcdefgh1234!');
       await settle(tester);
-      expect(find.text('Mạnh · ≥ 8 ký tự, gồm chữ hoa, số, ký tự đặc biệt'), findsOneWidget);
+      expect(find.text('Mạnh'), findsOneWidget, reason: 'chỉ nhãn độ mạnh, bỏ câu quy định');
       await tester.enterText(find.byKey(const Key('cxPwAgain')), 'Khac');
       await tester.tap(find.byKey(const Key('cxPwSubmit')));
       await settle(tester);
@@ -426,7 +426,7 @@ void main() {
       for (final label in ['Đọc', 'Lưu', 'Xoá', 'Riêng tư khác', 'Hiện “Đã xem”', 'Hiện trạng thái “đang nhập”', 'Lưu ảnh/file tự động', 'Xuất cuộc trò chuyện (PDF)', 'Xoá toàn bộ cuộc trò chuyện']) {
         expect(find.text(label), findsWidgets, reason: label);
       }
-      expect(find.text('Chứng từ ERP và nhật ký kiểm toán của công ty vẫn được lưu theo chính sách.'), findsOneWidget);
+      expect(find.text('Chứng từ ERP và nhật ký kiểm toán của công ty vẫn được lưu theo chính sách.'), findsNothing, reason: 'bỏ câu giải thích');
       await tester.tap(find.byKey(const Key('cxPrivSwitch_readReceipts')));
       await settle(tester);
       expect(api.calls, contains('updateAccountPrivacy:readReceipts'));

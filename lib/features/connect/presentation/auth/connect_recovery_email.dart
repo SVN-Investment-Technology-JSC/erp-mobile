@@ -42,11 +42,15 @@ mixin _ResendCountdown<T extends StatefulWidget> on State<T> {
 
 /// Nhập email → "Gửi mã" → "Mã xác thực" (6 số) → "Xác nhận". [autoStart] + [initialEmail]: gửi mã ngay (vừa tạo tài khoản).
 class ConnectEmailCodeForm extends StatefulWidget {
-  const ConnectEmailCodeForm({super.key, required this.onVerified, this.initialEmail, this.autoStart = false, this.api});
+  const ConnectEmailCodeForm({super.key, required this.onVerified, this.initialEmail, this.autoStart = false, this.api, this.onLater});
   final ValueChanged<String> onVerified;
   final String? initialEmail;
   final bool autoStart;
   final ConnectRecoveryApi? api;
+
+  /// "Để sau": CHỈ hiện khi máy chủ chưa gửi được thư (`mail_not_configured` / `email_not_ready`) hoặc chưa có chức năng (máy chủ cũ) — bước
+  /// email bắt buộc không nhốt người dùng.
+  final VoidCallback? onLater;
 
   @override
   State<ConnectEmailCodeForm> createState() => _ConnectEmailCodeFormState();
@@ -58,8 +62,12 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
   ConnectEmailTicket? _ticket;
   bool _busy = false;
   String? _error;
+  ConnectRecoveryError? _errorKind;
 
   ConnectRecoveryApi get _api => widget.api ?? ConnectRecoveryApis.current;
+
+  bool get _canLater =>
+      widget.onLater != null && (_errorKind == ConnectRecoveryError.mailNotConfigured || _errorKind == ConnectRecoveryError.unsupported);
 
   @override
   void initState() {
@@ -79,11 +87,17 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
     setState(() {
       _busy = true;
       _error = null;
+      _errorKind = null;
     });
     try {
       await work();
     } on ConnectRecoveryException catch (e) {
-      if (mounted) setState(() => _error = e.text);
+      if (mounted) {
+        setState(() {
+          _error = e.text;
+          _errorKind = e.error;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -143,6 +157,7 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, key: const Key('recoveryEmailError'), style: ConnectCustomerTheme.error)),
           const SizedBox(height: 12),
           FilledButton(key: const Key('recoveryEmailSend'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : _send, child: _busyChild('Gửi mã')),
+          if (_canLater) TextButton(key: const Key('recoveryEmailLater'), style: ConnectCustomerTheme.linkButton(), onPressed: widget.onLater, child: const Text('Để sau')),
         ] else ...[
           Text(t.maskedEmail ?? _email.text.trim(), key: const Key('recoveryEmailTo'), style: ConnectCustomerTheme.mutedStyle),
           const SizedBox(height: 8),
@@ -173,6 +188,7 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
               ),
             ],
           ),
+          if (_canLater) TextButton(key: const Key('recoveryEmailLater'), style: ConnectCustomerTheme.linkButton(), onPressed: widget.onLater, child: const Text('Để sau')),
         ],
       ],
     );
@@ -181,7 +197,10 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
 
 /// Trang "Email khôi phục" (Cài đặt, hoặc ngay sau khi tạo tài khoản). Xác nhận xong thì đóng trang, trả email.
 class ConnectRecoveryEmailPage extends StatelessWidget {
-  const ConnectRecoveryEmailPage({super.key, this.currentEmail, this.initialEmail, this.autoStart = false, this.api, this.onBack});
+  const ConnectRecoveryEmailPage({super.key, this.currentEmail, this.initialEmail, this.autoStart = false, this.api, this.onBack, this.onLater});
+
+  /// "Để sau" (bước bắt buộc, chỉ khi máy chủ chưa gửi được thư).
+  final VoidCallback? onLater;
   final String? currentEmail;
   final String? initialEmail;
   final bool autoStart;
@@ -208,6 +227,7 @@ class ConnectRecoveryEmailPage extends StatelessWidget {
             api: api,
             initialEmail: initialEmail,
             autoStart: autoStart,
+            onLater: onLater,
             onVerified: (email) => Navigator.of(context).pop(email),
           ),
         ],
@@ -227,6 +247,7 @@ Future<String?> openConnectRecoveryEmail(BuildContext context, {String? currentE
           autoStart: autoStart,
           api: api,
           onBack: required ? null : () => Navigator.of(ctx).maybePop(),
+          onLater: required ? () => Navigator.of(ctx).pop() : null,
         ),
       ),
     ));

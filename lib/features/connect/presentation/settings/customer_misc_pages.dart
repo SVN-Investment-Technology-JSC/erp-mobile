@@ -59,7 +59,6 @@ class _CustomerCallPrefsPageState extends State<CustomerCallPrefsPage> {
         row('mic', '🎤', 'connect.account.calls.mic'.tr(), v.micOnJoin, (x) => v.copyWith(micOnJoin: x)),
         row('camera', '📹', 'connect.account.calls.camera'.tr(), v.cameraOnJoin, (x) => v.copyWith(cameraOnJoin: x)),
         row('ringtone', '🔔', 'connect.account.calls.ringtone'.tr(), v.ringtone, (x) => v.copyWith(ringtone: x)),
-        CxNote('connect.account.calls.note'.tr()),
       ],
     );
   }
@@ -255,10 +254,8 @@ class _CustomerStoragePageState extends State<CustomerStoragePage> {
               hint: '${(i.sent ? 'connect.account.storage.sent' : 'connect.account.storage.received').tr()} · ${i.conversationTitle} · ${day(i.createdAt)}',
               value: connectFormatSize(i.sizeBytes),
             ),
-          if (sum.truncated) CxNote('connect.account.storage.more'.tr()),
         ],
         CxStatus(error: _error, ok: _ok),
-        CxNote('connect.account.storage.server_note'.tr()),
       ],
     );
   }

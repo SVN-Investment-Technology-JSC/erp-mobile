@@ -1,0 +1,325 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
+import 'package:power_quality_analysis/features/connect/data/account/connect_account_gateway.dart';
+import 'package:power_quality_analysis/features/connect/data/account/connect_recovery_api.dart';
+import 'package:power_quality_analysis/features/connect/data/account/connect_settings_api.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_account_models.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/personal/data/personal_contact_sync.dart';
+import 'package:power_quality_analysis/features/connect/presentation/settings/customer_profile_page.dart';
+import 'package:power_quality_analysis/features/connect/presentation/shell/connect_notify_prompt.dart';
+import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'connect_test_support.dart';
+import 'fake_connect_server.dart';
+import 'personal_test_support.dart';
+
+/// Đợt 2 (01/01/2027) theo góp ý của chủ dự án: chữ nhắc bật thông báo, thanh tab chia đều, thanh đầu / Danh bạ kiểu Zalo (gọi từ dòng người
+/// quen), đồng bộ danh bạ máy, email khôi phục bắt buộc với tài khoản cũ, đổi ảnh ở đầu Cài đặt.
+
+class _Gateway implements ConnectAccountGateway {
+  _Gateway(this.api, {this.email, this.emailVerified = false, this.emailSupported = true});
+  final MockConnectSettingsApi api;
+  String? email;
+  bool emailVerified;
+  final bool emailSupported;
+  int meCalls = 0;
+
+  @override
+  bool get hasAccount => true;
+  @override
+  Future<String?> accountToken({bool forceRefresh = false}) async => 'cid1.test';
+  @override
+  Future<ConnectAccountMe?> me() async {
+    meCalls++;
+    return ConnectAccountMe(
+      account: ConnectAccountProfile(
+        id: 'acc-1',
+        displayName: 'Nguyễn Hùng',
+        phone: '+84903123456',
+        avatarUrl: api.profile.avatarUrl,
+        email: email,
+        emailVerified: emailVerified,
+        emailSupported: emailSupported,
+      ),
+      companies: const [ConnectAccountCompany(tenantCode: 'demo', tenantName: 'Công ty Demo')],
+    );
+  }
+
+  @override
+  Future<List<ConnectAccountCompany>> companies() async => const [];
+  @override
+  Future<CustomerSession> exchange(String tenantCode) async => kTestSession;
+  @override
+  Future<void> logout() async {}
+  @override
+  Future<void> forget() async {}
+}
+
+class _Perm implements ConnectNotifyPermission {
+  @override
+  Future<bool> isGranted() async => false;
+  @override
+  Future<bool> request() async => false;
+}
+
+void main() {
+  connectTestSetUpAll();
+  tearDown(() {
+    ConnectSettingsApis.debugOverride = null;
+    ConnectRecoveryApis.debugOverride = null;
+    ConnectAccountGateways.resetForTest();
+    PersonalContactBook.reset();
+    ConnectNotifyPrompt.permission = const FirebaseConnectNotifyPermission();
+  });
+
+  testWidgets('nhắc bật thông báo đúng chữ "Bật thông báo để nhận tin nhắn" (không tên công ty); thanh tab 3 ô chia đều', (tester) async {
+    await setUpConnectEnv();
+    ConnectNotifyPrompt.permission = _Perm();
+    await setScreen(tester, width: 360, height: 800);
+    final auth = TestAuth();
+    await auth.addWalletSession(kTestSession);
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await settle(tester, frames: 10);
+    expect(find.text('Bật thông báo để nhận tin nhắn'), findsOneWidget);
+    expect(find.textContaining('Công ty Demo'), findsNothing);
+    final widths = [for (final t in ['chat', 'contacts', 'settings']) tester.getSize(find.byKey(Key('customerTab_$t'))).width];
+    expect(widths.toSet().length, 1, reason: 'ba ô bằng nhau: $widths');
+    expect(widths.first, closeTo((360 - 8) / 3, 1), reason: 'chia đều cả chiều ngang (không chừa chỗ ô thứ tư)');
+    final centers = [for (final t in ['chat', 'contacts', 'settings']) tester.getCenter(find.byKey(Key('customerTab_$t'))).dx];
+    expect(centers[1], closeTo(180, 1), reason: 'Danh bạ nằm giữa');
+  });
+
+  group('đồng bộ danh bạ máy', () {
+    test('chuẩn hoá số VN, bỏ trùng / số nước ngoài; chia lô ≤ 2000; lưu kết quả, 6 giờ mới đồng bộ lại; giữ dưới giới hạn 30 lần / giờ', () async {
+      SharedPreferences.setMockInitialValues({});
+      final backend = await setUpConnectEnv();
+      final p = personalTestController(backend);
+      final sent = <int>[];
+      p.server.on('POST /api/connect/v1/personal/contacts/match', (r) {
+        final phones = ((r.body as Map)['phones'] as List).cast<String>();
+        sent.add(phones.length);
+        return FakeReply(200, {
+          'matches': [
+            if (phones.contains('0912345678')) {'phone': '0912345678', 'displayName': 'Chị Mai', 'avatarUrl': null, 'connected': false},
+            if (phones.contains('0366820736')) {'phone': '0366820736', 'displayName': 'Trần Thị Lan', 'avatarUrl': null, 'connected': true},
+          ],
+        });
+      });
+      final book = [
+        (name: 'Mai Kế Toán', phone: '+84 912 345 678'),
+        (name: 'Mai (trùng)', phone: '0912.345.678'),
+        (name: 'Lan', phone: '0366820736'),
+        (name: 'Nước ngoài', phone: '+1 415 555 2671'),
+        for (var i = 0; i < 2100; i++) (name: 'Số $i', phone: '09${(10000000 + i).toString()}'),
+      ];
+      expect(normalizePhoneBook(book).length, 2102, reason: 'bỏ trùng, bỏ số nước ngoài');
+      PersonalContactBook.status = () async => PersonalBookAccess.granted;
+      PersonalContactBook.read = () async => book;
+      var now = DateTime(2027, 1, 1, 9);
+      final sync = PersonalContactSync(api: () => p.controller.api, ensure: p.controller.ensureSession, owner: () => 'acc-1', clock: () => now);
+      addTearDown(sync.dispose);
+      await sync.load();
+      expect(sent, [2000, 102], reason: 'hai lô');
+      expect(sync.matches.map((m) => (m.phone, m.displayName, m.bookName)), contains(('0912345678', 'Chị Mai', 'Mai Kế Toán')));
+      expect(personalNewMatches(const [], sync.matches).map((m) => m.phone), ['0912345678'], reason: 'người đã kết nối không lặp');
+
+      // Mở lại Danh bạ sau 1 giờ: dùng kết quả đã lưu, không gọi máy chủ.
+      now = now.add(const Duration(hours: 1));
+      final again = PersonalContactSync(api: () => p.controller.api, ensure: p.controller.ensureSession, owner: () => 'acc-1', clock: () => now);
+      addTearDown(again.dispose);
+      await again.load();
+      expect(sent.length, 2);
+      expect(again.matches.length, 2, reason: 'đọc từ máy');
+      // Sau 6 giờ: đồng bộ lại.
+      now = now.add(const Duration(hours: 6));
+      await again.load();
+      expect(sent.length, 4);
+      // Kéo làm mới liên tục: dừng trước giới hạn máy chủ.
+      for (var i = 0; i < 15; i++) {
+        await again.sync(force: true);
+      }
+      expect(sent.length, 2 + kPersonalContactMatchCallsPerHour, reason: 'lượt lúc 9 giờ đã quá 1 giờ; trong giờ này tối đa 25 lần');
+      expect(again.error, 'Thử lại sau ít phút');
+    });
+
+    testWidgets('Danh bạ: "Cho phép truy cập danh bạ" → xin quyền → người trong danh bạ máy đang dùng ERP Connect hiện cùng người quen; bấm là mở chat (contacts/open)', (tester) async {
+      final backend = await setUpConnectEnv();
+      final p = personalTestController(backend);
+      p.server.reply('POST /api/connect/v1/personal/contacts/match', {
+        'matches': [
+          {'phone': '0366820736', 'displayName': 'Trần Thị Lan', 'avatarUrl': null, 'connected': true},
+          {'phone': '0988777666', 'displayName': 'Chị Mai', 'avatarUrl': null, 'connected': false},
+        ],
+      });
+      p.server.on('POST /api/connect/v1/personal/contacts/open', (r) => const FakeReply(200, {
+            'friend': {'id': 'pa-mai', 'displayName': 'Chị Mai', 'avatarUrl': null, 'since': '2027-01-01T00:00:00Z', 'conversationId': 'pc-lan'},
+            'conversationId': 'pc-lan',
+          }));
+      var granted = false;
+      PersonalContactBook.status = () async => granted ? PersonalBookAccess.granted : PersonalBookAccess.denied;
+      PersonalContactBook.request = () async {
+        granted = true;
+        return PersonalBookAccess.granted;
+      };
+      PersonalContactBook.read = () async => [(name: 'Mai Bán Hàng', phone: '0988 777 666'), (name: 'Lan', phone: '0366820736')];
+      await setScreen(tester, width: 320, height: 800);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await settle(tester, frames: 10);
+      await tester.tap(find.byKey(const Key('customerTab_contacts')));
+      await settle(tester, frames: 8);
+      expect(find.byKey(const Key('contactsAllow')), findsOneWidget);
+      expect(find.text('Cho phép truy cập danh bạ'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('contactsAllow')));
+      await settle(tester, frames: 8);
+      expect(find.byKey(const Key('contactsAllow')), findsNothing);
+      expect(find.byKey(const Key('contactRow_m:0988777666')), findsOneWidget, reason: 'người mới trong danh bạ máy');
+      expect(find.byKey(const Key('contactRow_m:0366820736')), findsNothing, reason: 'Lan đã kết nối: không lặp');
+      expect(find.text('Mai Bán Hàng'), findsOneWidget, reason: 'tên trong danh bạ máy (khác tên trên ERP Connect) ở dòng phụ');
+      expect(find.byKey(const Key('contactsLetter_C')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('contactRow_m:0988777666')));
+      await settle(tester, frames: 12);
+      final open = p.server.requests.lastWhere((r) => r.uri.path.endsWith('/contacts/open'));
+      expect(open.body, {'phone': '0988777666'});
+      expect(find.byType(ChatThreadScreen), findsOneWidget);
+    });
+
+    testWidgets('Danh bạ kiểu Zalo: thanh đầu ô "Tìm kiếm" + thêm người; dòng có nút gọi thoại / video khi vùng Cá nhân bật gọi', (tester) async {
+      final backend = await setUpConnectEnv();
+      final p = personalTestController(backend);
+      p.server.reply('POST /api/connect/v1/personal/session', {...personalSessionJson(), 'settings': {'callsEnabled': true}});
+      PersonalContactBook.status = () async => PersonalBookAccess.denied;
+      await setScreen(tester, width: 320, height: 800);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await settle(tester, frames: 10);
+      await tester.tap(find.byKey(const Key('customerTab_contacts')));
+      await settle(tester, frames: 8);
+      final bar = find.byKey(const Key('cxContactsBar'));
+      expect(find.descendant(of: bar, matching: find.text('Tìm kiếm')), findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.byKey(const Key('contactsAdd'))), findsOneWidget);
+      expect(find.byKey(const Key('contactCall_pa-lan')), findsOneWidget);
+      expect(find.byKey(const Key('contactVideo_pa-lan')), findsOneWidget);
+      expect(tester.getSize(find.byKey(const Key('contactRow_pa-lan'))).height, lessThanOrEqualTo(64), reason: 'dòng gọn');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('email khôi phục bắt buộc với tài khoản cũ', () {
+    testWidgets('chưa có email đã xác nhận: vào app là bước email (không quay lại được) → mã → xong đọc lại hồ sơ', (tester) async {
+      await setUpConnectEnv();
+      final settings = MockConnectSettingsApi();
+      ConnectSettingsApis.debugOverride = settings;
+      final gw = _Gateway(settings);
+      ConnectAccountGateways.current = gw;
+      final recovery = MockConnectRecoveryApi();
+      ConnectRecoveryApis.debugOverride = recovery;
+      await setScreen(tester, width: 360, height: 800);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await settle(tester, frames: 12);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
+      expect(find.byKey(const Key('cxBack')), findsNothing, reason: 'bắt buộc');
+      expect(find.byKey(const Key('recoveryEmailLater')), findsNothing, reason: '"Để sau" chỉ khi máy chủ chưa gửi được thư');
+      await tester.enterText(find.descendant(of: find.byKey(const Key('recoveryEmail')), matching: find.byType(TextField), matchRoot: true), 'hung@example.com');
+      await tester.tap(find.byKey(const Key('recoveryEmailSend')));
+      await settle(tester);
+      gw
+        ..email = 'hung@example.com'
+        ..emailVerified = true;
+      await tester.enterText(find.descendant(of: find.byKey(const Key('recoveryEmailCode')), matching: find.byType(TextField)), '123456');
+      await settle(tester, frames: 12);
+      expect(recovery.verified, 'hung@example.com');
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+      final before = gw.meCalls;
+      // Quay lại app: đọc lại account/me, đã có email thì không hỏi nữa.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester, frames: 8);
+      expect(gw.meCalls, greaterThan(before));
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+    });
+
+    testWidgets('máy chủ chưa gửi được thư (mail_not_configured): hiện "Để sau", bấm thì vào app, không hỏi lại trong phiên', (tester) async {
+      await setUpConnectEnv();
+      final settings = MockConnectSettingsApi();
+      ConnectSettingsApis.debugOverride = settings;
+      ConnectAccountGateways.current = _Gateway(settings);
+      final recovery = MockConnectRecoveryApi()..failNext = const ConnectRecoveryException(ConnectRecoveryError.mailNotConfigured);
+      ConnectRecoveryApis.debugOverride = recovery;
+      await setScreen(tester, width: 360, height: 800);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await settle(tester, frames: 12);
+      await tester.enterText(find.descendant(of: find.byKey(const Key('recoveryEmail')), matching: find.byType(TextField), matchRoot: true), 'hung@example.com');
+      await tester.tap(find.byKey(const Key('recoveryEmailSend')));
+      await settle(tester);
+      expect(find.text('Chưa gửi được email. Thử lại sau'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('recoveryEmailLater')));
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester, frames: 8);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing, reason: 'đã chọn Để sau trong phiên này');
+    });
+
+    testWidgets('máy chủ cũ (account/me không có email): không hỏi email', (tester) async {
+      await setUpConnectEnv();
+      final settings = MockConnectSettingsApi();
+      ConnectSettingsApis.debugOverride = settings;
+      ConnectAccountGateways.current = _Gateway(settings, emailSupported: false);
+      await setScreen(tester, width: 360, height: 800);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await settle(tester, frames: 12);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+    });
+  });
+
+  testWidgets('Cài đặt: bấm ảnh ở đầu trang (có huy hiệu máy ảnh) → Chụp ảnh / Chọn từ thư viện → cắt → tải lên → đọc lại hồ sơ', (tester) async {
+    await setUpConnectEnv();
+    final settings = MockConnectSettingsApi();
+    ConnectSettingsApis.debugOverride = settings;
+    final gw = _Gateway(settings, email: 'hung@example.com', emailVerified: true);
+    ConnectAccountGateways.current = gw;
+    final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+    final pick = CustomerProfilePage.pickPhoto;
+    final crop = CustomerProfilePage.cropPhoto;
+    CustomerProfilePage.pickPhoto = (_, {required camera}) async => jpeg;
+    CustomerProfilePage.cropPhoto = (_, src) async => src;
+    addTearDown(() {
+      CustomerProfilePage.pickPhoto = pick;
+      CustomerProfilePage.cropPhoto = crop;
+    });
+    await setScreen(tester, width: 360, height: 900);
+    final auth = TestAuth();
+    await auth.addWalletSession(kTestSession);
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await settle(tester, frames: 10);
+    await tester.tap(find.byKey(const Key('customerTab_settings')));
+    await settle(tester);
+    expect(find.byKey(const Key('cxSettingsAvatarBadge')), findsOneWidget, reason: 'dễ thấy là đổi được');
+    final calls = gw.meCalls;
+    await tester.tap(find.byKey(const Key('cxSettingsAvatarEdit')));
+    await settle(tester);
+    expect(find.byKey(const Key('cxPhotoCamera')), findsOneWidget);
+    expect(find.byKey(const Key('cxPhotoLibrary')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cxPhotoLibrary')));
+    await settle(tester, frames: 8);
+    expect(settings.calls, contains('uploadAvatar'));
+    expect(gw.meCalls, greaterThan(calls));
+  });
+}

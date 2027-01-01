@@ -371,8 +371,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       children: [
         const SizedBox(height: 40),
         Text('connect.invite.invalid'.tr(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ConnectCustomerTheme.text)),
-        const SizedBox(height: 8),
-        Text('connect.invite.invalid_hint'.tr(), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
       ],
     ),
   );
@@ -431,13 +429,10 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
             const SizedBox(height: 6),
             Text('connect.invite.invited_by'.tr(args: {'name': inviter}), key: const Key('inviteInviter'), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
           ],
-          const SizedBox(height: 10),
-          Text(
-            expiry.isEmpty ? 'connect.invite.open_hint'.tr() : 'connect.invite.open_hint_expiry'.tr(args: {'expiry': expiry}),
-            key: const Key('inviteExpiry'),
-            textAlign: TextAlign.center,
-            style: ConnectCustomerTheme.mutedStyle,
-          ),
+          if (expiry.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(expiry, key: const Key('inviteExpiry'), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
+          ],
           const SizedBox(height: 16),
           FilledButton(key: const Key('inviteContinue'), style: ConnectCustomerTheme.primaryButton(), onPressed: () => _go(_Step.phone), child: Text('connect.common.continue'.tr())),
           if (shortCode != null) ...[
@@ -525,8 +520,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                 style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 15),
                 decoration: ConnectCustomerTheme.input('connect.account.auth.phone'.tr()),
               ),
-              const SizedBox(height: 6),
-              Text('connect.account.auth.phone_fixed_hint'.tr(), style: ConnectCustomerTheme.mutedStyle),
             ] else
               connectPhoneField(_phoneCtl, key: const Key('invitePhone'), onChanged: (_) => _error == null ? null : setState(() => _error = null)),
             _errorText(),
@@ -537,7 +530,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
               onPressed: _busy ? null : _confirmPhone,
               child: _busyChild((masked.isNotEmpty ? 'connect.account.auth.phone_confirm_fixed' : 'connect.common.continue').tr()),
             ),
-            const ConnectAccountTicks(),
           ],
         ),
       ),
@@ -578,6 +570,10 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       key: const Key('inviteEmailStep'),
       initialEmail: _emailCtl.text.trim(),
       autoStart: true,
+      onLater: () {
+        final session = _registered;
+        if (session != null) unawaited(_entered(session, offerBiometric: true));
+      },
       onVerified: (_) {
         final session = _registered;
         if (session != null) unawaited(_entered(session, offerBiometric: true));
@@ -593,8 +589,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
         key: const Key('inviteReset'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text.rich(TextSpan(children: connectBoldArgs('connect.account.auth.reset_intro'.tr(), {'tenant': p.tenant.name}))),
-          const SizedBox(height: 8),
           _phoneLine(),
           ConnectPasswordField(key: const Key('resetPassword'), controller: _passwordCtl, hint: 'connect.account.auth.password_new'.tr(args: {'n': kConnectPasswordMinLength}), newPassword: true),
           const SizedBox(height: 10),
@@ -617,8 +611,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           key: const Key('inviteVerify'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('connect.account.auth.create_intro'.tr()),
-            const SizedBox(height: 8),
             _phoneLine(),
             if (needName) ...[connectNameField(_nameCtl, key: const Key('regName')), const SizedBox(height: 10)],
             TextField(

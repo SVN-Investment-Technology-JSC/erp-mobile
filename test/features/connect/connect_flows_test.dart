@@ -332,7 +332,7 @@ void main() {
     await tester.tap(find.byKey(const Key('cxSet_security')));
     await settle(tester);
     expect(find.byKey(const Key('verifyPhoneButton')), findsNothing);
-    expect(find.text('Cần Zalo OA'), findsOneWidget);
+    expect(find.text('Cần Zalo OA'), findsNothing, reason: 'bỏ câu giải thích');
     expect(tester.widget<CxSwitch>(find.descendant(of: find.byKey(const Key('cxOtpRow')), matching: find.byType(CxSwitch))).onChanged, isNull, reason: 'OTP chưa có (chưa mua Zalo OA)');
     await tester.tap(find.byKey(const Key('cxDevicesRow')));
     await settle(tester);

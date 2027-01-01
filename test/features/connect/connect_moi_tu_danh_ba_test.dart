@@ -129,30 +129,31 @@ void main() {
       expect(find.byKey(const Key('convMenu_renameGroup')), findsNothing);
     });
 
-    testWidgets('✎: Nhắn tin mới / Tạo nhóm / Thêm doanh nghiệp; ⋮: Tin nhắn đã lưu / Nhật ký / Lịch (Lucide, không emoji)', (tester) async {
+    testWidgets('thanh đầu kiểu Zalo: ô "Tìm kiếm" + quét QR + "+" (Thêm bạn, Tạo nhóm, Lịch, Nhật ký); Lucide, không emoji', (tester) async {
       final backend = await setUpConnectEnv();
       final p = personalTestController(backend);
-      await setScreen(tester, width: 360, height: 800);
+      await setScreen(tester, width: 320, height: 760);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 10);
+      final bar = find.byKey(const Key('cxChatBar'));
+      expect(find.descendant(of: bar, matching: find.byKey(const Key('convSearch'))), findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('Tìm kiếm')), findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.byKey(const Key('cxScan'))), findsOneWidget);
+      expect(find.byKey(const Key('customerListMore')), findsNothing, reason: 'gộp vào "+"');
+      expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
-      for (final id in ['new-chat', 'new-group', 'staff', 'scan']) {
+      for (final id in ['new-chat', 'new-group', 'calendar', 'diary', 'saved', 'staff']) {
         expect(find.byKey(Key('cxNewMenu_$id')), findsOneWidget, reason: id);
       }
-      expect(find.text('Nhắn tin mới'), findsOneWidget);
-      expect(find.text('Tạo nhóm'), findsOneWidget);
-      await tester.tapAt(const Offset(4, 400));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('customerListMore')));
-      await settle(tester);
-      for (final id in ['saved', 'diary', 'calendar']) {
-        expect(find.byKey(Key('cxMore_$id')), findsOneWidget, reason: id);
+      for (final label in ['Thêm bạn', 'Tạo nhóm', 'Lịch', 'Nhật ký']) {
+        expect(find.text(label), findsOneWidget, reason: label);
       }
-      expect(find.text('Nhật ký'), findsOneWidget);
-      expect(find.text('Lịch'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cxNewMenu_new-chat')));
+      await settle(tester);
+      expect(find.byKey(const Key('personalNewChat')), findsOneWidget, reason: '"Thêm bạn" = nhắn bằng số');
     });
 
     testWidgets('Danh bạ: chỉ người đã kết nối (theo chữ cái), ô tìm bỏ dấu / số, lời mời cũ Đồng ý, bấm là mở chat; không mục nhân viên / đồng nghiệp', (tester) async {

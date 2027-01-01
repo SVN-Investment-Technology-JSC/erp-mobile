@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../features/notifications/data/services/notification_router.dart';
 import '../../call/connect_call_binding.dart';
 import '../../call/connect_call_buttons.dart';
+import '../../../call/domain/call_models.dart' show CallMedia;
 import '../../../call/presentation/call_service.dart';
 import '../../data/api/connect_http.dart';
 import '../../data/connect_chat_mapper.dart';
@@ -61,6 +64,7 @@ Future<void> openPersonalConversation(
   String conversationId, {
   String? fallbackTitle,
   String? initialMessageId,
+  CallMedia? startCall,
 }) async {
   if (!await controller.ensureSession()) return;
   final repo = controller.personalChatRepository;
@@ -128,6 +132,8 @@ Future<void> openPersonalConversation(
             if (closed == true) await navigator.maybePop();
           },
   );
+  // Gọi từ Danh bạ (nút gọi thoại / video ở dòng người đó): mở khung chat rồi bắt đầu gọi khi phiên gọi cá nhân sẵn sàng.
+  if (startCall != null && callsOn) unawaited(_startWhenReady(c.id, startCall, title, group: c.isGroup));
   await navigator.push<void>(
     MaterialPageRoute(
       builder: (_) => ChatThreadScreen(
@@ -137,8 +143,6 @@ Future<void> openPersonalConversation(
         backend: backend,
         toolsInMenu: true,
         initialMessageId: initialMessageId,
-        // Cam kết "tệp/ảnh chỉ lưu điện thoại" ở đầu mọi khung chat cá nhân.
-        topBanner: const PersonalRelayNotice(),
         // Gọi thoại/video vùng cá nhân (thẻ cá nhân). 1-1 bạn bè vẫn dùng biểu diễn cuộc gọi nhóm ở máy chủ (chỉ là chữ trên thẻ).
         trailingActions: callsOn
             ? personalConnectCallActions(conversationId: c.id, title: title, isGroup: c.isGroup, expectMe: session.accountId)
@@ -149,6 +153,18 @@ Future<void> openPersonalConversation(
   // Đóng khung chat cá nhân: trả phiên gọi về doanh nghiệp đang mở (giữ nguyên nếu đang dở cuộc gọi — attachCustomer tự bỏ qua).
   if (callsOn) {
     CallService.instance.attachCustomer(CallService.customerBindingFactory?.call(), navigatorKey: NotificationRouter.navigatorKey);
+  }
+}
+
+/// Bắt đầu gọi khi bộ điều khiển cuộc gọi (vừa gắn phiên cá nhân) đã bật; thử trong ~3 giây.
+Future<void> _startWhenReady(String conversationId, CallMedia media, String title, {required bool group}) async {
+  for (var i = 0; i < 12; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final c = CallService.instance.controller.value;
+    if (c != null && c.enabled && !c.busy) {
+      CallService.instance.startCallTo(conversationId, media, title, group: group);
+      return;
+    }
   }
 }
 

@@ -145,6 +145,21 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
   // context của tab nằm TRÊN _HolderScope nó dựng: đưa thẳng holder cho route mới.
   void _open(Widget page) => Navigator.of(context).push<void>(cxRoute<void>((ctx) => _LiveScope(holder: _holder, child: page)));
 
+  bool _avatarBusy = false;
+
+  /// Bấm ảnh ở đầu Cài đặt: Chụp ảnh · Chọn từ thư viện · Xoá ảnh (cắt tròn, tải lên), xong đọc lại hồ sơ.
+  Future<void> _changeAvatar(ConnectAccountMe account) async {
+    final r = await changeCustomerAvatar(context, hasAvatar: (account.account.avatarUrl ?? '').isNotEmpty, onBusy: (v) {
+      if (mounted) setState(() => _avatarBusy = v);
+    });
+    if (!mounted || r == null) return;
+    if (r.error != null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(r.error!)));
+      return;
+    }
+    await widget.settings.onAccountChanged();
+  }
+
   /// "Email khôi phục": thêm / đổi email (mã 6 số gửi tới email), xong đọc lại hồ sơ.
   Future<void> _recoveryEmail(ConnectAccountMe account) async {
     final email = await openConnectRecoveryEmail(context, currentEmail: account.account.hasRecoveryEmail ? account.account.email : null);
@@ -188,7 +203,37 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                   decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Cx.border))),
                   child: Row(
                     children: [
-                      CxAvatar(key: const Key('cxSettingsAvatar'), seed: account?.account.id ?? s.session?.accountId ?? name, name: name, imageUrl: account?.account.avatarUrl, size: 54),
+                      // Bấm ảnh để đổi (có tài khoản): huy hiệu máy ảnh cho dễ thấy.
+                      Semantics(
+                        button: account != null,
+                        label: account != null ? 'connect.account.profile.change_photo'.tr() : null,
+                        child: InkWell(
+                          key: const Key('cxSettingsAvatarEdit'),
+                          customBorder: const CircleBorder(),
+                          onTap: account == null || _avatarBusy ? null : () => _changeAvatar(account),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              CxAvatar(key: const Key('cxSettingsAvatar'), seed: account?.account.id ?? s.session?.accountId ?? name, name: name, imageUrl: account?.account.avatarUrl, size: 58),
+                              if (account != null)
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    key: const Key('cxSettingsAvatarBadge'),
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(color: Cx.surface, shape: BoxShape.circle, border: Border.all(color: Cx.borderStrong)),
+                                    alignment: Alignment.center,
+                                    child: _avatarBusy
+                                        ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6))
+                                        : const Icon(LucideIcons.camera, size: 14, color: Cx.n600),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(

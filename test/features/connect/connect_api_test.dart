@@ -518,7 +518,7 @@ void main() {
       expect((dir.caps.create, dir.caps.message, dir.caps.share, dir.caps.transfer, dir.caps.group), (true, true, true, true, false));
       erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canManage': false, 'canInvite': false, 'canMessageAnyCustomer': true});
       await dir.refreshCaps();
-      expect((dir.caps.create, dir.caps.message, dir.caps.share), (false, true, false), reason: 'chỉ có quyền nhắn riêng ngoài phạm vi');
+      expect((dir.caps.create, dir.caps.message, dir.caps.share), (false, false, false), reason: '01/01/2027: canMessageAnyCustomer không còn cho nhắn khách ngoài phạm vi');
       erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': false, 'canView': true, 'canManage': true, 'canInvite': true});
       await dir.refreshCaps();
       expect(dir.caps.create, isFalse, reason: 'tính năng chưa bật cho công ty');
