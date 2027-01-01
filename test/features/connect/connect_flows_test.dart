@@ -111,7 +111,7 @@ void main() {
     await settle(tester);
     expect(find.byKey(const Key('customerForgot')), findsOneWidget, reason: 'link chung: quên mật khẩu bằng số + email đã xác nhận');
     Navigator.of(tester.element(find.byKey(const Key('customerForgot')))).pop();
-    await settle(tester);
+    await settle(tester, frames: 12);
     await tester.enterText(find.descendant(of: find.byKey(const Key('linkPassword')), matching: find.byType(TextField), matchRoot: true), 'matkhau123');
     await tester.tap(find.byKey(const Key('linkSubmit')));
     await settle(tester, frames: 14);

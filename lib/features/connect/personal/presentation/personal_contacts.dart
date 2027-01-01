@@ -227,11 +227,8 @@ class _PersonalNewChatSheetState extends State<PersonalNewChatSheet> {
     }
   }
 
-  String _inviteBody(ConnectFriendInviteLink link) => personalInviteText(
-        name: _contactName,
-        shareText: (link.shareText ?? '').trim().isEmpty ? kPersonalInviteFallback : link.shareText!,
-        url: personalInviteUrl(link.path),
-      );
+  String _inviteBody(ConnectFriendInviteLink link) =>
+      personalInviteText(name: _contactName, shareText: (link.shareText ?? '').trim().isEmpty ? kPersonalInviteFallback : link.shareText!, url: personalInviteUrl(link.path));
 
   Future<void> _withLink(Future<void> Function(String body) run) async {
     final link = _link ?? await _ensureLink();
@@ -240,23 +237,26 @@ class _PersonalNewChatSheetState extends State<PersonalNewChatSheet> {
   }
 
   Future<void> _sms() => _withLink((body) async {
-        final ok = await PersonalInviteActions.launchSms(personalSmsUri(_invitePhone ?? _phone.text, body, ios: PersonalInviteActions.isIos()));
-        if (!ok && mounted) setState(() => _linkError = 'Không mở được Tin nhắn');
-      });
+    final ok = await PersonalInviteActions.launchSms(personalSmsUri(_invitePhone ?? _phone.text, body, ios: PersonalInviteActions.isIos()));
+    if (!ok && mounted) setState(() => _linkError = 'Không mở được Tin nhắn');
+  });
 
   Future<void> _share() => _withLink(PersonalInviteActions.share);
 
   Future<void> _copy() => _withLink((body) async {
-        await Clipboard.setData(ClipboardData(text: body));
-        if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Đã sao chép lời mời')));
-      });
+    await Clipboard.setData(ClipboardData(text: body));
+    if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Đã sao chép lời mời')));
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
     final who = _contactName.isNotEmpty ? _contactName : (_invitePhone ?? '');
     return Container(
-      decoration: BoxDecoration(color: p.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(18))),
+      decoration: BoxDecoration(
+        color: p.bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+      ),
       padding: EdgeInsets.fromLTRB(16, 10, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       child: SafeArea(
         top: false,
@@ -266,9 +266,18 @@ class _PersonalNewChatSheetState extends State<PersonalNewChatSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2)))),
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
               const SizedBox(height: 12),
-              Text('Nhắn tin mới', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.ink)),
+              Text(
+                'Nhắn tin mới',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.ink),
+              ),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('newChatPhone'),
@@ -295,16 +304,20 @@ class _PersonalNewChatSheetState extends State<PersonalNewChatSheet> {
               ),
               if (_contactName.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(_contactName, key: const Key('newChatContactName'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 13)),
+                Text(
+                  _contactName,
+                  key: const Key('newChatContactName'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: p.muted, fontSize: 13),
+                ),
               ],
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('newChatSubmit'),
                 style: p.primary(height: 48),
                 onPressed: _busy ? null : _submit,
-                child: _busy
-                    ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onBrand))
-                    : const Text('Nhắn tin'),
+                child: _busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onBrand)) : const Text('Nhắn tin'),
               ),
               if (_invitePhone != null) ...[const SizedBox(height: 14), _inviteBlock(p, who)],
               const SizedBox(height: 6),
@@ -323,43 +336,52 @@ class _PersonalNewChatSheetState extends State<PersonalNewChatSheet> {
   }
 
   Widget _inviteBlock(ConnectPalette p, String who) => Container(
-        key: const Key('newChatInvite'),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-        decoration: BoxDecoration(color: p.field, borderRadius: BorderRadius.circular(14)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    key: const Key('newChatInvite'),
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+    decoration: BoxDecoration(color: p.field, borderRadius: BorderRadius.circular(14)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Chưa có $who trên ERP Connect',
+          key: const Key('newChatInviteTitle'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.ink),
+        ),
+        const SizedBox(height: 12),
+        ChatInfoQuickActions(
           children: [
-            Text(
-              'Chưa có $who trên ERP Connect',
-              key: const Key('newChatInviteTitle'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.ink),
+            ChatInfoQuickAction(key: const Key('newChatInviteSms'), icon: LucideIcons.messageSquareText, label: 'Gửi SMS', onTap: () => unawaited(_sms())),
+            ChatInfoQuickAction(
+              key: const Key('newChatInviteShare'),
+              icon: LucideIcons.share2,
+              slot: MobileIconSlots.connectPortalPersonalShareLink,
+              label: 'Chia sẻ',
+              onTap: () => unawaited(_share()),
             ),
-            const SizedBox(height: 12),
-            ChatInfoQuickActions(
-              children: [
-                ChatInfoQuickAction(key: const Key('newChatInviteSms'), icon: LucideIcons.messageSquareText, label: 'Gửi SMS', onTap: () => unawaited(_sms())),
-                ChatInfoQuickAction(
-                  key: const Key('newChatInviteShare'),
-                  icon: LucideIcons.share2,
-                  slot: MobileIconSlots.connectPortalPersonalShareLink,
-                  label: 'Chia sẻ',
-                  onTap: () => unawaited(_share()),
-                ),
-                ChatInfoQuickAction(
-                  key: const Key('newChatInviteCopy'),
-                  icon: LucideIcons.copy,
-                  slot: MobileIconSlots.connectActionCopyLink,
-                  label: 'Sao chép lời mời',
-                  onTap: () => unawaited(_copy()),
-                ),
-              ],
-            ),
-            if (_linkLoading) Padding(padding: const EdgeInsets.only(top: 8), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.muted)))),
-            if (_linkError != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_linkError!, key: const Key('newChatInviteError'), textAlign: TextAlign.center, style: TextStyle(color: p.danger, fontSize: 13))),
+            ChatInfoQuickAction(key: const Key('newChatInviteCopy'), icon: LucideIcons.copy, slot: MobileIconSlots.connectActionCopyLink, label: 'Sao chép lời mời', onTap: () => unawaited(_copy())),
           ],
         ),
-      );
+        if (_linkLoading)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Center(
+              child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.muted)),
+            ),
+          ),
+        if (_linkError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _linkError!,
+              key: const Key('newChatInviteError'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: p.danger, fontSize: 13),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Chữ cái đầu để gom nhóm danh bạ (bỏ dấu; không phải chữ → `#`).
@@ -476,10 +498,16 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
   void _add() {
     final custom = widget.onAdd;
     if (custom != null) return custom();
-    unawaited(PersonalNewChatSheet.show(context, _c, onOpen: (id, friend) async {
-      if (!mounted) return;
-      await widget.onOpenChat(id, friend ?? PersonalFriend(id: '', displayName: '', conversationId: id));
-    }));
+    unawaited(
+      PersonalNewChatSheet.show(
+        context,
+        _c,
+        onOpen: (id, friend) async {
+          if (!mounted) return;
+          await widget.onOpenChat(id, friend ?? PersonalFriend(id: '', displayName: '', conversationId: id));
+        },
+      ),
+    );
   }
 
   Future<void> _menu(PersonalFriend f) async {
@@ -572,34 +600,45 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
             // Hẹp / chữ to: hai nút xếp dọc (320px, chữ 1.3–1.6x) thay vì cắt chữ.
             final narrow = box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 280;
             if (narrow) return Column(children: [add, const SizedBox(height: 8), qr]);
-            return Row(children: [Expanded(child: add), const SizedBox(width: 8), Expanded(child: qr)]);
+            return Row(
+              children: [
+                Expanded(child: add),
+                const SizedBox(width: 8),
+                Expanded(child: qr),
+              ],
+            );
           },
         ),
       ),
-      if (incoming.isNotEmpty) ...[
-        _head(p, 'Lời mời (${incoming.length})'),
-        for (final r in incoming) _requestRow(p, r),
-      ],
+      if (incoming.isNotEmpty) ...[_head(p, 'Lời mời (${incoming.length})'), for (final r in incoming) _requestRow(p, r)],
       if (data == null)
-        const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+        const Padding(
+          padding: EdgeInsets.all(28),
+          child: Center(child: CircularProgressIndicator()),
+        )
       else if (all.isEmpty)
         Padding(
           key: const Key('contactsEmpty'),
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
-          child: Text('Chưa có ai trong danh bạ', textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
+          child: Text(
+            'Chưa có ai trong danh bạ',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.muted),
+          ),
         )
       else if (shown.isEmpty)
         Padding(
           key: const Key('contactsNoMatch'),
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
-          child: Text('Không tìm thấy', textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
+          child: Text(
+            'Không tìm thấy',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.muted),
+          ),
         )
       else
         ..._grouped(p, shown),
-      if (blocked.isNotEmpty && _query.trim().isEmpty) ...[
-        _head(p, 'Đã chặn (${blocked.length})'),
-        for (final b in blocked) _blockedRow(p, b),
-      ],
+      if (blocked.isNotEmpty && _query.trim().isEmpty) ...[_head(p, 'Đã chặn (${blocked.length})'), for (final b in blocked) _blockedRow(p, b)],
       const SizedBox(height: 24),
     ];
     return RefreshIndicator(
@@ -615,11 +654,16 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
       final l = personalContactLetter(_nameOf(f));
       if (l != letter) {
         letter = l;
-        out.add(Padding(
-          key: Key('contactsLetter_$l'),
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-          child: Text(l, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.muted)),
-        ));
+        out.add(
+          Padding(
+            key: Key('contactsLetter_$l'),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+            child: Text(
+              l,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.muted),
+            ),
+          ),
+        );
       }
       out.add(_contactRow(p, f));
     }
@@ -627,9 +671,12 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
   }
 
   Widget _head(ConnectPalette p, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-        child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: p.ink, fontSize: 14)),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+    child: Text(
+      text,
+      style: TextStyle(fontWeight: FontWeight.w700, color: p.ink, fontSize: 14),
+    ),
+  );
 
   Widget _contactRow(ConnectPalette p, PersonalFriend f) {
     final name = _nameOf(f);
@@ -652,9 +699,19 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: p.ink, fontSize: 15.5)),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w600, color: p.ink, fontSize: 15.5),
+                    ),
                     if (name != real && real.isNotEmpty)
-                      Text(real, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 13)),
+                      Text(
+                        real,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: p.muted, fontSize: 13),
+                      ),
                   ],
                 ),
               ),
@@ -666,43 +723,68 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
     );
   }
 
+  // Tên trên, nút dưới (Wrap): 320px / chữ to không tràn.
   Widget _requestRow(ConnectPalette p, PersonalFriendRequest r) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Row(
-          children: [
-            CxAvatar(seed: r.id, name: r.displayName, size: 42),
-            const SizedBox(width: 10),
-            Expanded(child: Text(r.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: p.ink))),
-            TextButton(
-              key: Key('acceptRequest_${r.id}'),
-              style: TextButton.styleFrom(foregroundColor: p.ok, minimumSize: const Size(48, 44)),
-              onPressed: _busy ? null : () => unawaited(_run(() => _c.api.acceptRequest(r.id).then((_) => _c.loadFriends()))),
-              child: const Text('Đồng ý'),
-            ),
-            TextButton(
-              key: Key('declineRequest_${r.id}'),
-              style: TextButton.styleFrom(foregroundColor: p.muted, minimumSize: const Size(48, 44)),
-              onPressed: _busy ? null : () => unawaited(_run(() => _c.api.declineRequest(r.id).then((_) => _c.loadFriends()))),
-              child: const Text('Từ chối'),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    child: Row(
+      children: [
+        CxAvatar(seed: r.id, name: r.displayName, size: 42),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                r.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w600, color: p.ink),
+              ),
+              Wrap(
+                spacing: 4,
+                children: [
+                  TextButton(
+                    key: Key('acceptRequest_${r.id}'),
+                    style: TextButton.styleFrom(foregroundColor: p.ok, minimumSize: const Size(48, 44)),
+                    onPressed: _busy ? null : () => unawaited(_run(() => _c.api.acceptRequest(r.id).then((_) => _c.loadFriends()))),
+                    child: const Text('Đồng ý'),
+                  ),
+                  TextButton(
+                    key: Key('declineRequest_${r.id}'),
+                    style: TextButton.styleFrom(foregroundColor: p.muted, minimumSize: const Size(48, 44)),
+                    onPressed: _busy ? null : () => unawaited(_run(() => _c.api.declineRequest(r.id).then((_) => _c.loadFriends()))),
+                    child: const Text('Từ chối'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _blockedRow(ConnectPalette p, PersonalFriend b) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Row(
-          children: [
-            CxAvatar(seed: b.id, name: b.displayName, size: 40),
-            const SizedBox(width: 10),
-            Expanded(child: Text(b.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted))),
-            TextButton(
-              key: Key('unblock_${b.id}'),
-              style: TextButton.styleFrom(minimumSize: const Size(48, 44)),
-              onPressed: _busy ? null : () => unawaited(_run(() => _c.api.unblock(b.id).then((_) => _c.loadFriends()))),
-              child: const Text('Bỏ chặn'),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Row(
+      children: [
+        CxAvatar(seed: b.id, name: b.displayName, size: 40),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            b.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: p.muted),
+          ),
         ),
-      );
+        TextButton(
+          key: Key('unblock_${b.id}'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 44)),
+          onPressed: _busy ? null : () => unawaited(_run(() => _c.api.unblock(b.id).then((_) => _c.loadFriends()))),
+          child: const Text('Bỏ chặn'),
+        ),
+      ],
+    ),
+  );
 }

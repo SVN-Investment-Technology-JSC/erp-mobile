@@ -239,7 +239,7 @@ void main() {
     final created = backend.tenant('demo').inbox.values.last;
     final row = find.byKey(Key('connectChatRow_${created.conversation.id}'));
     expect(row, findsOneWidget);
-    expect(find.descendant(of: row, matching: find.text('0933 222 111')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('0933222111')), findsOneWidget, reason: 'số một định dạng');
     expect(find.descendant(of: row, matching: find.text('Chưa mở link mời')), findsOneWidget);
   });
 
@@ -263,8 +263,9 @@ void main() {
     });
   }
 
-  testWidgets('không có quyền Connect: không gọi máy chủ, chỉ 2 tab Nội bộ | Công việc, không dòng khách hay nút mời', (tester) async {
+  testWidgets('không có quyền Connect, công ty chưa bật Connect: không hỏi khách, chỉ 2 tab Nội bộ | Công việc, không dòng khách hay nút mời', (tester) async {
     await setScreen(tester, width: 390, height: 900);
+    backend.featureEnabled = false;
     ChatListTabMemory.selected.value = ChatListTab.customers; // máy từng chọn Khách hàng (vd. tài khoản khác)
     await pumpList(tester, const {});
     expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty);
@@ -272,6 +273,18 @@ void main() {
     expect(find.byKey(const Key('chatInviteCustomerButton')), findsNothing);
     expect(find.byKey(const Key('connectChatRow_conv-direct')), findsNothing);
     expect(find.text('Nhóm Kỹ thuật'), findsOneWidget, reason: 'luôn là danh sách nội bộ như cũ');
+  });
+
+  testWidgets('không có quyền Khách hàng nhưng công ty bật Connect (01/01/2027): có tab Khách hàng (người quen, nút Danh bạ), không dòng khách / nút mời', (tester) async {
+    await setScreen(tester, width: 390, height: 900);
+    await pumpList(tester, const {});
+    expect(tabLabels(tester), ['internal', 'customers', 'work']);
+    expect(backend.calls.where((c) => c.startsWith('inbox.')), isEmpty, reason: 'không hỏi danh sách khách của công ty');
+    await tester.tap(find.byKey(const Key('chatListTab_customers')));
+    await settle(tester, frames: 8);
+    expect(find.byKey(const Key('partnerContactsOpen')), findsOneWidget);
+    expect(find.byKey(const Key('chatInviteCustomerButton')), findsNothing);
+    expect(find.byKey(const Key('connectChatRow_conv-direct')), findsNothing);
   });
 
   testWidgets('công ty chưa bật tính năng: ẩn hết dù có quyền', (tester) async {
@@ -311,6 +324,8 @@ void main() {
             await setScreen(tester, width: width, height: 800);
             tester.platformDispatcher.textScaleFactorTestValue = scale;
             addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            // 2 tab: công ty chưa bật Connect (bật thì mọi nhân viên có tab Khách hàng).
+            if (tabs == 2) backend.featureEnabled = false;
             await pumpList(tester, tabs == 3 ? {'connect.invite.manage'} : const {}, provider: chat(unread: 345));
             expect(tester.takeException(), isNull);
             final names = tabLabels(tester);
@@ -356,6 +371,7 @@ void main() {
 
     testWidgets('màn rộng chữ thường: tab giữ icon', (tester) async {
       await setScreen(tester, width: 430, height: 800);
+      backend.featureEnabled = false;
       await pumpList(tester, const {}, provider: chat(unread: 0));
       for (final name in tabLabels(tester)) {
         expect(find.descendant(of: find.byKey(Key('chatListTab_$name')), matching: find.byType(Icon)), findsOneWidget, reason: name);

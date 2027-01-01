@@ -436,12 +436,20 @@ void main() {
       expect(mock.calls.where((c) => c == 'conversations').length, greaterThan(before));
       controller.dispose();
 
-      // Không là khách ở đâu, không quyền: không bật, không hỏi danh sách.
+      // Không là khách ở đâu, không quyền, công ty chưa bật Connect: không bật.
       mock.tenantList = [];
+      backend.featureEnabled = false;
       final none = ConnectChatListController(pollInterval: const Duration(hours: 1));
       await none.start(TestAuth(staff: true));
       expect(none.enabled, isFalse);
       none.dispose();
+
+      // Công ty bật Connect: MỌI nhân viên có tab Khách hàng (chat người quen, nút Danh bạ) dù chưa là khách ở đâu.
+      backend.featureEnabled = true;
+      final personal = ConnectChatListController(pollInterval: const Duration(hours: 1));
+      await personal.start(TestAuth(staff: true));
+      expect((personal.enabled, personal.staffEnabled), (true, false));
+      personal.dispose();
     });
 
     testWidgets('nhân viên KHÔNG có quyền Khách hàng nhưng là khách ở doanh nghiệp khác: tab có dòng phía khách, không nhãn, menu ⋯ chỉ "Nhập link mời"', (tester) async {

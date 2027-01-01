@@ -53,8 +53,9 @@ void main() {
     });
   }
 
-  testWidgets('(5) nhân viên không được chat với khách: chỉ Nội bộ | Công việc, không hỏi máy chủ về khách', (tester) async {
+  testWidgets('(5) nhân viên không được chat với khách, công ty chưa bật Connect: chỉ Nội bộ | Công việc, không hỏi máy chủ về khách', (tester) async {
     await setScreen(tester, width: 320, height: 800);
+    backend.featureEnabled = false;
     await tester.pumpWidget(_hub(TestAuth(staff: true, grants: const {})));
     await settle(tester);
     expect(find.text('Nội bộ'), findsOneWidget);

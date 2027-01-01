@@ -283,9 +283,10 @@ void main() {
       final chips = {
         'mine': LucideIcons.user,
         'waiting': LucideIcons.inbox,
-        'all': LucideIcons.users,
         'done': LucideIcons.circleCheck,
       };
+      // Chat với khách là riêng tư (01/01/2027): không còn bộ lọc "Tất cả".
+      expect(find.byKey(const Key('customerScope_all')), findsNothing);
       for (final e in chips.entries) {
         final chip = find.byKey(Key('customerScope_${e.key}'));
         expect(iconIn(chip, e.value), findsOneWidget, reason: e.key);

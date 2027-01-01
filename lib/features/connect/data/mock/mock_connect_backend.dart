@@ -1487,6 +1487,9 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
   @override
   Future<bool> isChatEnabled() => backend.run('inbox.chatEnabled', () => backend.featureEnabled);
 
+  @override
+  Future<bool> isConnectEnabled() => backend.run('caps.connectEnabled', () => backend.featureEnabled);
+
   /// Khách CỦA MÌNH (mình phụ trách hoặc là thành viên hội thoại riêng), mới nhất trước.
   @override
   Future<List<ConnectInboxItem>> chatList() => backend.run('inbox.chatList', () {

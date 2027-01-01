@@ -1025,6 +1025,16 @@ class ApiConnectInboxRepository implements ConnectInboxRepository {
   }
 
   @override
+  Future<bool> isConnectEnabled() async {
+    try {
+      final j = asMap(await api.call('GET', 'capabilities'));
+      return j['enabled'] == true;
+    } on ConnectApiException {
+      return false;
+    }
+  }
+
+  @override
   Future<bool> isChatEnabled() async {
     try {
       final j = asMap(await api.call('GET', 'capabilities'));

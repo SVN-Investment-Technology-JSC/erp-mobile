@@ -242,6 +242,10 @@ abstract class ConnectInboxRepository {
   /// Được chat với khách CỦA MÌNH trong danh sách chat nội bộ (`capabilities.enabled && canChat`: quyền `connect.inbox.view` hoặc `connect.invite.manage`).
   Future<bool> isChatEnabled();
 
+  /// Công ty đã bật ERP Connect (`capabilities.enabled`), không xét quyền Khách hàng: MỌI nhân viên có tab con Khách hàng để nhắn người
+  /// ngoài bằng số điện thoại (vùng Cá nhân, nút Danh bạ) — docs/connect-chat-nhu-zalo.md, như web `chat-tab`.
+  Future<bool> isConnectEnabled();
+
   /// Hội thoại khách hiện trong danh sách chat nội bộ (`GET chat-list`): khách mình mời/phụ trách, hội thoại mình là thành viên.
   Future<List<ConnectInboxItem>> chatList();
 

@@ -208,11 +208,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       setState(() => _error = problem);
       return;
     }
-    // Email khôi phục bắt buộc với tài khoản mới (quên mật khẩu bằng email).
-    if (!connectLooksLikeEmail(_emailCtl.text)) {
-      setState(() => _error = 'Email không hợp lệ');
-      return;
-    }
     final terms = _terms;
     if (terms == null) {
       setState(() => _error = 'connect.account.auth.terms_missing'.tr());
@@ -221,6 +216,11 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     }
     if (_checked?.otpRequired == true && (_otpRequestId == null || _otpCtl.text.trim().isEmpty)) {
       setState(() => _error = 'connect.account.auth.otp_needed'.tr());
+      return;
+    }
+    // Email khôi phục bắt buộc với tài khoản mới (quên mật khẩu bằng email).
+    if (!connectLooksLikeEmail(_emailCtl.text)) {
+      setState(() => _error = 'Email không hợp lệ');
       return;
     }
     final service = _service();

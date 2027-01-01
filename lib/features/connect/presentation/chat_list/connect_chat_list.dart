@@ -191,6 +191,14 @@ class ConnectChatListController extends ChangeNotifier {
       } catch (_) {
         partnerOnly = false;
       }
+      // Công ty bật Connect: mọi nhân viên có tab Khách hàng (chat người quen qua vùng Cá nhân, nút Danh bạ), kể cả chưa là khách ở đâu.
+      if (!partnerOnly && !_disposed) {
+        try {
+          partnerOnly = await _inbox.isConnectEnabled();
+        } catch (_) {
+          partnerOnly = false;
+        }
+      }
       if (_disposed) return;
     }
     if (!ok && !partnerOnly) {
