@@ -9,6 +9,8 @@ import '../../domain/connect_models.dart';
 import '../connect_customer_theme.dart';
 import 'connect_account_password_screen.dart';
 import 'connect_biometric_offer.dart';
+import '../../data/account/connect_recovery_api.dart' show connectLooksLikeEmail;
+import 'connect_recovery_email.dart';
 
 /// Cổng "Đặt mật khẩu để tiếp tục" (như `ClaimGate` của web): khách vào nhanh bằng link KIỂU CŨ, doanh nghiệp đang mở chưa gắn tài khoản
 /// (`GET me` → `hasAccount: false`). Máy chủ đã chặn chat của phiên này (403 `account_required`), nên thay danh sách bằng màn bắt tạo tài khoản
@@ -158,6 +160,10 @@ class _ClaimSheetState extends State<_ClaimSheet> {
   final _phoneCtl = TextEditingController();
   final _passwordCtl = TextEditingController();
   final _confirmCtl = TextEditingController();
+  final _emailCtl = TextEditingController();
+
+  /// Tài khoản vừa tạo: xác nhận email khôi phục (mã 6 số) rồi mới đóng.
+  bool _verifyEmail = false;
   bool _existing = false;
   bool _agree = false;
   bool _busy = false;
@@ -175,6 +181,7 @@ class _ClaimSheetState extends State<_ClaimSheet> {
     _phoneCtl.dispose();
     _passwordCtl.dispose();
     _confirmCtl.dispose();
+    _emailCtl.dispose();
     super.dispose();
   }
 
@@ -192,6 +199,10 @@ class _ClaimSheetState extends State<_ClaimSheet> {
         : connectPasswordFormProblem(phone: _phoneCtl.text, password: _passwordCtl.text, confirm: _confirmCtl.text, terms: _agree);
     if (problem != null) {
       setState(() => _error = problem);
+      return;
+    }
+    if (!_existing && !connectLooksLikeEmail(_emailCtl.text)) {
+      setState(() => _error = 'Email không hợp lệ');
       return;
     }
     final terms = _terms;
@@ -215,7 +226,15 @@ class _ClaimSheetState extends State<_ClaimSheet> {
         acceptTermsVersion: _existing ? '' : terms!.version,
         existing: _existing,
       );
-      if (mounted) navigator.pop(true);
+      if (!mounted) return;
+      if (_existing) {
+        navigator.pop(true);
+      } else {
+        setState(() {
+          _busy = false;
+          _verifyEmail = true;
+        });
+      }
     } on ConnectAccountException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -241,6 +260,21 @@ class _ClaimSheetState extends State<_ClaimSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (_verifyEmail) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          key: const Key('claimEmailStep'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Email khôi phục', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ConnectCustomerTheme.text)),
+            const SizedBox(height: 12),
+            ConnectEmailCodeForm(initialEmail: _emailCtl.text.trim(), autoStart: true, onVerified: (_) => Navigator.of(context).pop(true)),
+          ],
+        ),
+      );
+    }
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: AutofillGroup(
@@ -268,6 +302,16 @@ class _ClaimSheetState extends State<_ClaimSheet> {
               onSubmitted: _existing ? (_) => _submit() : null,
             ),
             if (!_existing) ...[
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('claimEmail'),
+                controller: _emailCtl,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
+                style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 15),
+                decoration: ConnectCustomerTheme.input('Email'),
+              ),
               const SizedBox(height: 10),
               ConnectPasswordField(key: const Key('claimConfirm'), controller: _confirmCtl, hint: 'connect.account.auth.password_confirm'.tr(), newPassword: true, textInputAction: TextInputAction.done),
               ConnectTermsCheck(value: _agree, onChanged: (v) => setState(() => _agree = v), terms: _terms),

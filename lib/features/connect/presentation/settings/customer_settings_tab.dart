@@ -5,6 +5,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_account_models.dart';
 import '../../domain/connect_models.dart';
 import '../customer/cx_theme.dart';
+import '../auth/connect_recovery_email.dart' show openConnectRecoveryEmail;
 import '../shell/customer_chat_tab.dart';
 import '../shell/customer_inbox_controller.dart';
 import '../shell/customer_shell_slots.dart';
@@ -144,6 +145,12 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
   // context của tab nằm TRÊN _HolderScope nó dựng: đưa thẳng holder cho route mới.
   void _open(Widget page) => Navigator.of(context).push<void>(cxRoute<void>((ctx) => _LiveScope(holder: _holder, child: page)));
 
+  /// "Email khôi phục": thêm / đổi email (mã 6 số gửi tới email), xong đọc lại hồ sơ.
+  Future<void> _recoveryEmail(ConnectAccountMe account) async {
+    final email = await openConnectRecoveryEmail(context, currentEmail: account.account.hasRecoveryEmail ? account.account.email : null);
+    if (email != null && mounted) await widget.settings.onAccountChanged();
+  }
+
   Future<void> _logout() async {
     final ok = await cxConfirmLogout(context);
     if (ok) await widget.settings.onLogout();
@@ -207,6 +214,17 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                   ),
                 ),
                 CxRow(key: const Key('cxSet_profile'), iconData: LucideIcons.userRound, slot: MobileIconSlots.connectPortalSettingsProfile, label: 'connect.account.settings.profile'.tr(), onTap: () => _open(const CustomerProfilePage())),
+                if (account != null)
+                  CxRow(
+                    key: const Key('cxSet_email'),
+                    iconData: LucideIcons.mail,
+                    label: 'Email khôi phục',
+                    hint: account.account.hasRecoveryEmail ? account.account.email!.trim() : null,
+                    trailing: account.account.hasRecoveryEmail
+                        ? null
+                        : const Text('Thêm email', key: Key('cxSet_emailAdd'), style: TextStyle(color: Cx.link, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                    onTap: () => _recoveryEmail(account),
+                  ),
                 CxRow(key: const Key('cxSet_security'), iconData: LucideIcons.lock, slot: MobileIconSlots.connectPortalSettingsSecurity, label: 'connect.account.settings.security'.tr(), onTap: () => _open(const CustomerSecurityPage())),
                 CxRow(key: const Key('cxSet_privacy'), iconData: LucideIcons.shieldCheck, slot: MobileIconSlots.connectPortalSettingsPrivacy, label: 'connect.account.settings.privacy'.tr(), onTap: () => _open(const CustomerPrivacyPage())),
                 CxRow(key: const Key('cxSet_calls'), iconData: LucideIcons.phone, slot: MobileIconSlots.connectPortalSettingsCalls, label: 'connect.account.settings.calls'.tr(), onTap: () => _open(const CustomerCallPrefsPage())),

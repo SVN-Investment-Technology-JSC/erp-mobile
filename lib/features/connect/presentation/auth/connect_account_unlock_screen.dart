@@ -10,6 +10,7 @@ import '../../data/connect_account_service.dart';
 import '../../data/connect_biometric.dart';
 import '../../domain/connect_phone.dart';
 import '../connect_customer_theme.dart';
+import 'connect_recovery_email.dart' show openConnectForgotPassword;
 
 /// Mở app khi tài khoản khách đã bật Face ID / vân tay (`AuthProvider.customerAccountLocked`): hỏi sinh trắc học thay vì mật khẩu. Không mở
 /// được thì "Đăng nhập bằng mật khẩu" (số điền sẵn) hoặc "Đăng xuất". Mở khoá xong gốc app tự chuyển sang vỏ khách.
@@ -138,8 +139,12 @@ class _ConnectAccountUnlockScreenState extends State<ConnectAccountUnlockScreen>
               onPressed: _busy || phone.isEmpty ? null : () => _passwordLogin(phone),
               child: Text('connect.account.auth.login'.tr()),
             ),
-            const SizedBox(height: 6),
-            Text('connect.login.forgot_password'.tr(), style: ConnectCustomerTheme.mutedStyle),
+            TextButton(
+              key: const Key('unlockForgot'),
+              style: ConnectCustomerTheme.linkButton(),
+              onPressed: _busy ? null : () => openConnectForgotPassword(context, phone: phone),
+              child: Text('connect.account.auth.forgot'.tr()),
+            ),
           ],
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, key: const Key('unlockError'), textAlign: TextAlign.center, style: ConnectCustomerTheme.error)),
           const SizedBox(height: 24),

@@ -144,6 +144,8 @@ class ConnectAccountProfile {
     this.phoneVerified = false,
     this.language = 'vi',
     this.hasPassword = true,
+    this.email,
+    this.emailVerified = false,
   });
 
   final String id;
@@ -154,6 +156,13 @@ class ConnectAccountProfile {
   final bool phoneVerified;
   final String language;
   final bool hasPassword;
+
+  /// Email khôi phục (quên mật khẩu bằng email, docs/connect-chat-nhu-zalo.md mục 6); null = chưa có.
+  final String? email;
+  final bool emailVerified;
+
+  /// Có email khôi phục đã xác nhận.
+  bool get hasRecoveryEmail => (email ?? '').trim().isNotEmpty && emailVerified;
 
   factory ConnectAccountProfile.fromJson(Object? raw) {
     // Máy chủ có thể bọc `{ account }` hoặc trả thẳng (như web `unwrap`).
@@ -168,10 +177,12 @@ class ConnectAccountProfile {
       phoneVerified: j['phoneVerified'] == true,
       language: j['language'] == 'en' ? 'en' : 'vi',
       hasPassword: j['hasPassword'] != false,
+      email: str(j['email']) ?? str(asMap(outer['profile'])['email']),
+      emailVerified: j['emailVerified'] == true || asMap(outer['profile'])['emailVerified'] == true,
     );
   }
 
-  ConnectAccountProfile copyWith({String? displayName, String? avatarUrl, bool clearAvatar = false, String? jobTitle, String? phone, String? language}) => ConnectAccountProfile(
+  ConnectAccountProfile copyWith({String? displayName, String? avatarUrl, bool clearAvatar = false, String? jobTitle, String? phone, String? language, String? email, bool? emailVerified}) => ConnectAccountProfile(
     id: id,
     displayName: displayName ?? this.displayName,
     avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
@@ -180,6 +191,8 @@ class ConnectAccountProfile {
     phoneVerified: phoneVerified,
     language: language ?? this.language,
     hasPassword: hasPassword,
+    email: email ?? this.email,
+    emailVerified: emailVerified ?? this.emailVerified,
   );
 }
 
@@ -281,8 +294,13 @@ class ConnectAccountMe {
 
   factory ConnectAccountMe.fromJson(Object? raw) {
     final j = asMap(raw);
+    // Email khôi phục: trong `account`, `profile` hoặc ngay gốc (máy chủ mới, platform 0045).
+    final profile = asMap(j['profile']);
+    final acc = asMap(j['account']);
+    final email = str(acc['email']) ?? str(profile['email']) ?? str(j['email']);
+    final emailVerified = acc['emailVerified'] == true || profile['emailVerified'] == true || j['emailVerified'] == true;
     return ConnectAccountMe(
-      account: ConnectAccountProfile.fromJson(j['account']),
+      account: ConnectAccountProfile.fromJson({...acc, 'email': ?email, 'emailVerified': emailVerified}),
       companies: ConnectAccountCompany.listFrom(j['companies']),
       privacy: ConnectAccountPrivacy.fromJson(j['privacy']),
       terms: j['terms'] is Map ? ConnectAccountTerms.fromJson(j['terms']) : null,

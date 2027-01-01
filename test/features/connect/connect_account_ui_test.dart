@@ -176,7 +176,10 @@ void main() {
       await tester.tapAt(const Offset(195, 30));
       await settle(tester);
       await _tap(tester, 'accountTerms');
-      await _tap(tester, 'regSubmit', frames: 16);
+      await tester.enterText(_field('regEmail'), 'khach@example.com');
+      await _tap(tester, 'regSubmit', frames: 10);
+      expect(find.byKey(const Key('inviteEmailStep')), findsOneWidget);
+      await completeRecoveryEmail(tester, frames: 16);
 
       expect(api.calls, contains('register'));
       expect(auth.customerAccount, isNotNull);
@@ -257,6 +260,7 @@ void main() {
       await _tap(tester, 'regOtpSend');
       expect(api.calls, contains('inviteOtp'));
       await tester.enterText(_field('regOtp'), MockConnectAccountApi.otpCodeForTest);
+      await tester.enterText(_field('regEmail'), 'khach@example.com');
       await _tap(tester, 'regSubmit', frames: 16);
       expect(api.calls, contains('register'));
       expect(auth.customerAccount, isNotNull);
@@ -306,6 +310,7 @@ void main() {
       await tester.enterText(_field('claimPhone'), '0912345678');
       await tester.enterText(_field('claimPassword'), 'matkhaumoi1');
       await tester.enterText(_field('claimConfirm'), 'matkhaumoi1');
+      await tester.enterText(_field('claimEmail'), 'lan@example.com');
       await _tap(tester, 'accountTerms');
       await _tap(tester, 'claimSubmit');
       expect(find.text('Số này đã có tài khoản. Đăng nhập để liên kết doanh nghiệp này vào tài khoản đó.'), findsOneWidget);

@@ -173,13 +173,26 @@ Future<void> openPasswordStep(WidgetTester tester, {String? phone}) async {
 
 /// Luồng vào bằng link (24/12): xác nhận số → số MỚI: đặt mật khẩu 2 lần (+ tên khi lời mời chưa điền sẵn) + đồng ý thoả thuận → vào chat.
 /// Không còn đường "vào nhanh không cần tài khoản".
-Future<void> enterInviteAsNewAccount(WidgetTester tester, {String? phone, String? name, String password = 'matkhau123', int frames = 14}) async {
+Future<void> enterInviteAsNewAccount(WidgetTester tester, {String? phone, String? name, String password = 'matkhau123', String email = 'khach@example.com', int frames = 14}) async {
   await openPasswordStep(tester, phone: phone);
   if (name != null && find.byKey(const Key('regName')).evaluate().isNotEmpty) await tester.enterText(_inner('regName'), name);
+  await tester.enterText(_inner('regEmail'), email);
   await tester.enterText(_inner('regPassword'), password);
   await tester.enterText(_inner('regConfirm'), password);
   await _tapKey(tester, 'accountTerms');
-  await _tapKey(tester, 'regSubmit', frames: frames);
+  await _tapKey(tester, 'regSubmit', frames: 10);
+  await completeRecoveryEmail(tester, frames: frames);
+}
+
+/// Bước "Email khôi phục" sau khi tạo tài khoản: nhập mã 6 số của bản giả ([MockConnectRecoveryApi], mã `123456`) → Xác nhận.
+Future<void> completeRecoveryEmail(WidgetTester tester, {String code = '123456', int frames = 14}) async {
+  await settle(tester);
+  final field = find.descendant(of: find.byKey(const Key('recoveryEmailCode')), matching: find.byType(TextField));
+  if (field.evaluate().isEmpty) return;
+  await tester.enterText(field, code);
+  await settle(tester, frames: 4);
+  if (find.byKey(const Key('recoveryEmailVerify')).evaluate().isNotEmpty) await _tapKey(tester, 'recoveryEmailVerify', frames: frames);
+  await settle(tester, frames: frames);
 }
 
 /// Hàm nhận mã của ô camera giả đang hiện (gọi để giả lập quét QR).

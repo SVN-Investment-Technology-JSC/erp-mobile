@@ -56,7 +56,14 @@ void main() {
     await tester.tap(find.byKey(const Key('accountTerms')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('regSubmit')));
-    await settle(tester, frames: 14);
+    await settle(tester);
+    expect(find.byKey(const Key('inviteError')), findsOneWidget, reason: 'tài khoản mới phải có email khôi phục');
+    await tester.enterText(find.descendant(of: find.byKey(const Key('regEmail')), matching: find.byType(TextField), matchRoot: true), 'khach@example.com');
+    await tester.tap(find.byKey(const Key('regSubmit')));
+    await settle(tester, frames: 10);
+    expect(find.byKey(const Key('inviteEmailStep')), findsOneWidget, reason: 'tạo tài khoản xong: xác nhận email bằng mã');
+    expect(find.byType(CustomerShell, skipOffstage: false), findsNothing, reason: 'chưa xác nhận email thì chưa vào chat');
+    await completeRecoveryEmail(tester);
     expect(find.byType(CustomerShell, skipOffstage: false), findsOneWidget);
     expect(find.byType(ChatThreadScreen), findsOneWidget, reason: 'xong hết mới vào thẳng cuộc trò chuyện');
     expect(find.text('Nguyễn Văn An'), findsWidgets, reason: 'đầu khung chat là tên nhân viên');
@@ -102,7 +109,9 @@ void main() {
     expect(auth.isCustomerSession, isFalse);
     await tester.tap(find.byKey(const Key('inviteForgot')));
     await settle(tester);
-    expect(find.byKey(const Key('inviteForgotHint')), findsOneWidget, reason: 'link chung: không đặt lại được, hướng dẫn xin link vào lại');
+    expect(find.byKey(const Key('customerForgot')), findsOneWidget, reason: 'link chung: quên mật khẩu bằng số + email đã xác nhận');
+    Navigator.of(tester.element(find.byKey(const Key('customerForgot')))).pop();
+    await settle(tester);
     await tester.enterText(find.descendant(of: find.byKey(const Key('linkPassword')), matching: find.byType(TextField), matchRoot: true), 'matkhau123');
     await tester.tap(find.byKey(const Key('linkSubmit')));
     await settle(tester, frames: 14);

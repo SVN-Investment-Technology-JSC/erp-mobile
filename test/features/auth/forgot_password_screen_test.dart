@@ -173,18 +173,19 @@ void main() {
       expect(tester.widget<TextField>(_field('login.email')).controller!.text, 'binh@demo.com');
     });
 
-    testWidgets('khách (số điện thoại): giữ ghi chú "link vào lại" như cũ', (tester) async {
+    testWidgets('khách (số điện thoại): mở màn quên mật khẩu của khách (số + email đã xác nhận), điền sẵn số', (tester) async {
       if (!LoginScreen.customerLoginEnabled) return;
       LoginThemeService.instance.resetForTest(fetcher: () async => null);
       await setScreen(tester, width: 390, height: 844);
       await tester.pumpWidget(wrap(FakeLoginAuth(), const LoginScreen()));
       await settle(tester);
-      await tester.enterText(_field('login.email'), '0912345678');
+      await tester.enterText(_field('login.email'), '0912 345 678');
       await tester.pump();
       await tester.tap(find.byKey(const Key('login.forgot')));
       await settle(tester);
       expect(find.byType(ForgotPasswordScreen), findsNothing);
-      expect(find.text('connect.login.forgot_password'.tr()), findsOneWidget);
+      expect(find.byKey(const Key('customerForgot')), findsOneWidget);
+      expect(tester.widget<TextField>(find.descendant(of: find.byKey(const Key('forgotPhone')), matching: find.byType(TextField), matchRoot: true)).controller!.text, '0912345678');
     });
 
     testWidgets('máy chủ cũ đã trả 404: ẩn lối của nhân viên', (tester) async {
