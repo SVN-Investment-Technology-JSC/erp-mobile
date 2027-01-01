@@ -61,6 +61,9 @@ class _FakePhone implements PhoneCalendarPort {
   final Map<String, ({String calendarId, PhoneEventDraft draft})> events = {};
   int _seq = 0;
 
+  /// Tiêu đề sự kiện máy từ chối ghi (giả lập lỗi của nhà cung cấp lịch).
+  Set<String> rejectTitles = {};
+
   _FakePhone() {
     // Sự kiện cá nhân sẵn có: app không bao giờ được đụng.
     events['own-1'] = (
@@ -94,6 +97,7 @@ class _FakePhone implements PhoneCalendarPort {
   @override
   Future<String> create(String calendarId, PhoneEventDraft draft) async {
     if (current != PhoneCalendarAccess.granted) throw StateError('no access');
+    if (rejectTitles.contains(draft.title)) throw StateError('provider rejected');
     final id = 'dev-${++_seq}';
     events[id] = (calendarId: calendarId, draft: draft);
     return id;
@@ -225,6 +229,34 @@ void main() {
       expect(pickTargetCalendar(cals, 'holidays')!.id, 'personal'); // chỉ đọc
       expect(pickTargetCalendar(cals, 'mat-roi')!.id, 'personal');
       expect(pickTargetCalendar(const [PhoneCalendar(id: 'r', name: 'r', readOnly: true)], null), isNull);
+    });
+
+    test('máy không đánh dấu lịch mặc định (nhiều máy Android): lịch chính của tài khoản Google, không phải lịch "trên máy" đầu danh sách', () {
+      const android = [
+        PhoneCalendar(id: 'local', name: 'Lịch của tôi', accountName: 'Điện thoại'),
+        PhoneCalendar(id: 'vn', name: 'Ngày lễ ở Việt Nam', accountName: 'me@gmail.com'),
+        PhoneCalendar(id: 'main', name: 'me@gmail.com', accountName: 'me@gmail.com'),
+      ];
+      expect(pickTargetCalendar(android, null)!.id, 'main');
+      // Không có lịch trùng tên tài khoản: lịch đầu tiên của một tài khoản email.
+      expect(pickTargetCalendar(android.take(2).toList(), null)!.id, 'vn');
+      // Chỉ có lịch trên máy: vẫn ghi được.
+      expect(pickTargetCalendar(android.take(1).toList(), null)!.id, 'local');
+      // Lịch ẩn không chọn khi còn lịch hiện.
+      expect(pickTargetCalendar(const [PhoneCalendar(id: 'h', name: 'a@b.c', accountName: 'a@b.c', hidden: true), PhoneCalendar(id: 'v', name: 'x')], null)!.id, 'v');
+    });
+  });
+
+  group('platformDraft', () {
+    final d = PhoneEventDraft(key: 'k', title: 'Họp', start: DateTime(2027, 1, 2, 9), end: DateTime(2027, 1, 2, 10), allDay: false, description: 'Phòng 1', url: 'https://erp/x');
+    test('Android: liên kết xuống cuối ghi chú, bỏ ô URL (CUSTOM_APP_URI); iPhone giữ nguyên', () {
+      final a = platformDraft(d, android: true);
+      expect(a.url, isNull);
+      expect(a.description, 'Phòng 1\nhttps://erp/x');
+      expect(a.title, 'Họp');
+      expect(a.start, d.start);
+      expect(platformDraft(PhoneEventDraft(key: 'k', title: 'a', start: d.start, end: d.end, allDay: false, url: 'https://erp/y'), android: true).description, 'https://erp/y');
+      expect(identical(platformDraft(d, android: false), d), isTrue);
     });
   });
 
@@ -413,6 +445,59 @@ void main() {
       expect(source.calls.last, [_me, _boss]);
     });
 
+    test('bật khi chưa cấp quyền → mở Cài đặt cấp quyền → quay lại app: tự bật + đồng bộ, không phải bấm lại', () async {
+      phone.onRequest = PhoneCalendarAccess.denied;
+      await service.bindSession(me);
+      expect(await service.enable(), PhoneCalendarAccess.denied);
+      expect(service.settings.enabled, isFalse);
+      phone.current = PhoneCalendarAccess.granted; // người dùng cấp trong Cài đặt
+      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      for (var i = 0; i < 100 && !(service.settings.enabled && service.status == CalendarSyncStatus.idle); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await service.sync();
+      expect(service.settings.enabled, isTrue);
+      expect(phone.titlesIn('personal').toSet(), {'Sinh nhật mẹ', 'Giao ban', 'Nghỉ phép'});
+    });
+
+    test('không có quyền xem Lịch biểu: bật báo rõ "noAccess" (trước đây bật lên nhưng im lặng không ghi gì)', () async {
+      await service.bindSession(const CalendarSyncSession(tenant: 't1', userId: _me, canView: false));
+      expect(await service.enable(), PhoneCalendarAccess.denied);
+      expect(service.status, CalendarSyncStatus.noAccess);
+      expect(phone.requests, 0);
+      expect(phone.events.length, 1);
+    });
+
+    test('máy từ chối ghi một sự kiện: các sự kiện khác vẫn ghi, báo số sự kiện lỗi + lỗi đầu tiên', () async {
+      phone.rejectTitles = {'Nghỉ phép'};
+      await service.bindSession(me);
+      await service.enable();
+      expect(phone.titlesIn('personal').toSet(), {'Sinh nhật mẹ', 'Giao ban'});
+      expect(service.status, CalendarSyncStatus.error);
+      expect(service.failedCount, 1);
+      expect(service.lastError, contains('provider rejected'));
+      phone.rejectTitles = {};
+      await service.sync(force: true);
+      expect(service.status, CalendarSyncStatus.idle);
+      expect(service.failedCount, 0);
+      expect(phone.titlesIn('personal'), contains('Nghỉ phép'));
+    });
+
+    test('app đang mở: tự đồng bộ định kỳ (lịch sửa ở web hiện lên máy); app ở nền thì dừng', () async {
+      final auto = CalendarSyncService(port: phone, store: CalendarSyncStore(), source: source, clock: () => now, debounce: Duration.zero, autoInterval: const Duration(milliseconds: 40));
+      await auto.bindSession(me);
+      await auto.enable();
+      final n = source.calls.length;
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(source.calls.length, greaterThan(n));
+      auto.didChangeAppLifecycleState(AppLifecycleState.paused);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final m = source.calls.length;
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(source.calls.length, m, reason: 'app ở nền: dừng');
+      await auto.bindSession(null);
+    });
+
     test('đổi lịch ghi: chuyển sự kiện sang lịch mới, lịch cũ chỉ còn sự kiện cá nhân', () async {
       await service.bindSession(me);
       await service.enable();
@@ -466,6 +551,19 @@ void main() {
         });
       }
     }
+
+    testWidgets('sự kiện ghi lỗi: hiện số lịch lỗi thay vì chữ chung chung', (tester) async {
+      final (service, phone) = await pump(tester, 320, 1.0);
+      phone.rejectTitles = {'Giao ban'};
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('calendar-sync-switch')));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await service.sync(force: true);
+      });
+      await tester.pump();
+      expect(find.text('Đồng bộ chưa xong (1 lịch lỗi)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('từ chối quyền: một dòng + Mở Cài đặt', (tester) async {
       final (_, phone) = await pump(tester, 320, 1.3, deny: true);

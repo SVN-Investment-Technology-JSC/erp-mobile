@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:device_calendar_plus/device_calendar_plus.dart';
 
 import 'calendar_sync_mapping.dart';
@@ -56,7 +58,10 @@ abstract class PhoneCalendarPort {
   Future<void> delete(String deviceId);
 }
 
-/// Chọn lịch ghi: lịch đã chọn nếu còn ghi được; không thì lịch mặc định của máy (ghi được, không ẩn, `isPrimary`), rồi lịch ghi được đầu tiên.
+/// Chọn lịch ghi: lịch đã chọn nếu còn ghi được; không thì lịch mặc định của máy (ghi được, không ẩn, `isPrimary`); không máy nào đánh dấu
+/// mặc định (nhiều máy Android để trống `IS_PRIMARY`) thì lịch CHÍNH của tài khoản (tên lịch = tên tài khoản, vd. email Google — lịch
+/// người dùng thấy trong app Lịch), rồi mới tới lịch ghi được đầu tiên. Trước đây rơi vào lịch đầu danh sách (thường là lịch "trên máy" mà app
+/// Google Calendar không hiện) nên người dùng tưởng đồng bộ không chạy.
 PhoneCalendar? pickTargetCalendar(List<PhoneCalendar> all, String? preferredId) {
   final writable = all.where((c) => c.writable).toList();
   if (writable.isEmpty) return null;
@@ -69,13 +74,45 @@ PhoneCalendar? pickTargetCalendar(List<PhoneCalendar> all, String? preferredId) 
   for (final c in visible) {
     if (c.isPrimary) return c;
   }
+  for (final c in visible) {
+    final acc = (c.accountName ?? '').trim().toLowerCase();
+    if (acc.contains('@') && c.name.trim().toLowerCase() == acc) return c;
+  }
+  for (final c in visible) {
+    if ((c.accountName ?? '').contains('@')) return c;
+  }
   if (visible.isNotEmpty) return visible.first;
   return writable.first;
+}
+
+/// Android không có ô URL cho sự kiện (plugin ghi vào `CUSTOM_APP_URI`, chỉ có tác dụng kèm `CUSTOM_APP_PACKAGE`, vài máy từ chối): đưa liên
+/// kết xuống dòng cuối phần ghi chú (app Lịch tự bấm được), bỏ ô URL. iPhone giữ URL như cũ.
+PhoneEventDraft platformDraft(PhoneEventDraft d, {required bool android}) {
+  final url = (d.url ?? '').trim();
+  if (!android || url.isEmpty) return d;
+  final desc = (d.description ?? '').trim();
+  return PhoneEventDraft(
+    key: d.key,
+    title: d.title,
+    start: d.start,
+    end: d.end,
+    allDay: d.allDay,
+    description: desc.isEmpty ? url : '$desc\n$url',
+    location: d.location,
+  );
 }
 
 /// Bản chạy thật: `device_calendar_plus` (Android Calendar Provider, iOS EventKit).
 class DevicePhoneCalendarPort implements PhoneCalendarPort {
   DeviceCalendar get _plugin => DeviceCalendar.instance;
+
+  static bool get _android {
+    try {
+      return Platform.isAndroid;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static PhoneCalendarAccess _map(CalendarPermissionStatus s) => switch (s) {
         CalendarPermissionStatus.granted => PhoneCalendarAccess.granted,
@@ -110,19 +147,31 @@ class DevicePhoneCalendarPort implements PhoneCalendarPort {
   }
 
   @override
-  Future<String> create(String calendarId, PhoneEventDraft draft) => _plugin.createEvent(
-        calendarId: calendarId,
-        title: draft.title,
-        startDate: draft.start,
-        endDate: draft.end,
-        isAllDay: draft.allDay,
-        description: draft.description,
-        location: draft.location,
-        url: draft.url,
-      );
+  Future<String> create(String calendarId, PhoneEventDraft d) async {
+    final draft = platformDraft(d, android: _android);
+    Future<String> go(String? url) => _plugin.createEvent(
+          calendarId: calendarId,
+          title: draft.title,
+          startDate: draft.start,
+          endDate: draft.end,
+          isAllDay: draft.allDay,
+          description: draft.description,
+          location: draft.location,
+          url: url,
+        );
+    if (draft.url == null) return go(null);
+    try {
+      return await go(draft.url);
+    } on DeviceCalendarException catch (e) {
+      // Lịch / máy không nhận URL: ghi lại không có URL (liên kết đã ở phần ghi chú trên Android).
+      if (e.errorCode == DeviceCalendarError.permissionDenied) rethrow;
+      return go(null);
+    }
+  }
 
   @override
-  Future<bool> update(String deviceId, PhoneEventDraft draft) async {
+  Future<bool> update(String deviceId, PhoneEventDraft d) async {
+    final draft = platformDraft(d, android: _android);
     Patch<String> patch(String? v) => (v == null || v.isEmpty) ? const Patch.clear() : Patch.set(v);
     try {
       await _plugin.updateEvent(

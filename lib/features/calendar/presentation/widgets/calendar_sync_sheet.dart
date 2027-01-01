@@ -66,7 +66,10 @@ class CalendarSyncSheet extends StatelessWidget {
       case CalendarSyncStatus.syncing:
         return 'calendar.sync.status_syncing'.tr();
       case CalendarSyncStatus.error:
-        return 'calendar.sync.status_error'.tr();
+        final n = service.failedCount;
+        return n > 0 ? 'calendar.sync.status_failed'.tr(args: {'n': n}) : 'calendar.sync.status_error'.tr();
+      case CalendarSyncStatus.noAccess:
+        return 'calendar.sync.no_access'.tr();
       case CalendarSyncStatus.noCalendar:
         return 'calendar.sync.no_calendar'.tr();
       default:
@@ -83,6 +86,7 @@ class CalendarSyncSheet extends StatelessWidget {
       builder: (context, _) {
         final enabled = service.settings.enabled;
         final needsPermission = service.status == CalendarSyncStatus.needsPermission;
+        final noAccess = service.status == CalendarSyncStatus.noAccess;
         final target = service.targetCalendar;
         final status = _statusText();
         return SafeArea(
@@ -109,6 +113,12 @@ class CalendarSyncSheet extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (noAccess)
+                  Padding(
+                    key: const ValueKey('calendar-sync-no-access'),
+                    padding: const EdgeInsets.only(right: 8, bottom: 4),
+                    child: Text('calendar.sync.no_access'.tr(), style: const TextStyle(fontSize: 13, color: WebPalette.danger600Xb91c1c)),
+                  ),
                 if (needsPermission)
                   Row(
                     children: [
@@ -124,7 +134,7 @@ class CalendarSyncSheet extends StatelessWidget {
                       ),
                     ],
                   ),
-                if (enabled && !needsPermission) ...[
+                if (enabled && !needsPermission && !noAccess) ...[
                   if (canChooseScope)
                     Padding(
                       padding: const EdgeInsets.only(top: 8, right: 8),
