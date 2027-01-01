@@ -102,10 +102,10 @@ void main() {
     expect(find.text('Trần Minh'), findsOneWidget);
     expect(find.text('Nhóm dự án ABC'), findsNothing);
     expect(find.text('Nguyễn Văn An'), findsNothing);
-    await tester.ensureVisible(find.byKey(const Key('customerScope_all')));
-    await tester.tap(find.byKey(const Key('customerScope_all')));
+    // Chat với khách là riêng tư: không còn "Tất cả".
+    expect(find.byKey(const Key('customerScope_all')), findsNothing);
+    await tester.tap(find.byKey(const Key('customerScope_mine')));
     await settle(tester);
-    expect(find.text('Nhóm dự án ABC'), findsOneWidget);
 
     // Mở hội thoại 1-1 -> bảng thông tin.
     await tester.tap(find.text('Nguyễn Văn An').first);
@@ -199,8 +199,8 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
-      expect(find.text('Mời 0912 345 678'), findsOneWidget, reason: 'mời chỉ bằng SĐT: tên tạm là số');
-      expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0912 345 678');
+      expect(find.text('Mời 0912345678'), findsOneWidget, reason: 'mời chỉ bằng SĐT: tên tạm là số');
+      expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0912345678');
       final created = backend.tenant('demo').inbox.values.last;
       expect(created.assigneeId, 'staff-1', reason: 'người mời là người phụ trách');
       await tester.ensureVisible(find.byKey(const Key('inviteOpenChat')));

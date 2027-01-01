@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/utils/vn_phone.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
@@ -302,8 +303,24 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
     });
   }
 
+  /// Lỗi ô "Số di động": chỉ nhận di động Việt Nam (người ngoài tìm số này để nhắn trên ERP Connect).
+  String? _phoneError;
+
   Future<void> _saveContactAndEmergencyInfo() async {
-    setState(() => _isSavingContact = true);
+    // Số di động lưu MỘT dạng `0366820736` (máy chủ cũng chuẩn hoá); để trống thì giữ trống.
+    final typedPhone = _phoneCtrl.text.trim();
+    if (typedPhone.isNotEmpty) {
+      final local = localVnPhone(typedPhone);
+      if (local == null) {
+        setState(() => _phoneError = 'Số điện thoại không hợp lệ');
+        return;
+      }
+      _phoneCtrl.text = local;
+    }
+    setState(() {
+      _phoneError = null;
+      _isSavingContact = true;
+    });
     final payload = {
       'personalEmail': _personalEmailCtrl.text.trim(),
       'phone': _phoneCtrl.text.trim(),
@@ -1064,6 +1081,10 @@ class _ProfileIncomeScreenState extends State<ProfileIncomeScreen> with TickerPr
       employeeCode: employeeCode,
       personalEmailCtrl: _personalEmailCtrl,
       phoneCtrl: _phoneCtrl,
+      phoneError: _phoneError,
+      onPhoneChanged: (_) {
+        if (_phoneError != null) setState(() => _phoneError = null);
+      },
       permanentAddressCtrl: _permanentAddressCtrl,
       currentAddressCtrl: _currentAddressCtrl,
       emergencyNameCtrl: _emergencyNameCtrl,

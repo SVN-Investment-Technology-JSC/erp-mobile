@@ -109,6 +109,32 @@ Future<void> openConnectPartnerThread(
     }));
   }
 
+  // Vùng Cá nhân (chat người quen, nhóm cá nhân): không thẻ ERP / đơn hàng, không mục của doanh nghiệp (tạo nhóm, mời đồng nghiệp, họp);
+  // gọi thoại/video qua `connect-partner/ca-nhan/calls` như cầu nối cũ.
+  if (p.isPersonal) {
+    await openCustomerThread(
+      context,
+      CustomerThread(session: p.tenant.asThreadSession(displayName: _meName(p)), conversation: p.conversation.copyWith(title: p.realTitle)),
+      initialMessageId: initialMessageId,
+      source: CustomerThreadSource(
+        repository: chat,
+        callActions: (_) => [
+          ConnectCallButtons(
+            conversationId: p.conversation.id,
+            title: p.realTitle,
+            staffSide: false,
+            group: p.conversation.isGroup,
+            sourceId: partnerCallSourceId(p.tenantCode),
+          ),
+        ],
+        wrap: (child) => CallSourceScope(sourceId: partnerCallSourceId(p.tenantCode), tenantCode: p.tenantCode, child: child),
+        onOpenMessage: (ctx, conversationId, messageId) =>
+            openConnectPartnerThreadById(ctx, p.tenantCode, conversationId, messageId: messageId, onChanged: onChanged, repository: repository),
+      ),
+    );
+    onChanged?.call();
+    return;
+  }
   await openCustomerThread(
     context,
     CustomerThread(session: p.tenant.asThreadSession(displayName: _meName(p)), conversation: p.conversation.copyWith(title: p.realTitle)),

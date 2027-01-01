@@ -123,6 +123,8 @@ Widget buildProfileInputField({
   IconData? prefixIcon,
   TextInputType keyboardType = TextInputType.text,
   bool isRequired = false,
+  String? errorText,
+  ValueChanged<String>? onChanged,
 }) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,9 +140,11 @@ Widget buildProfileInputField({
       TextField(
         controller: controller,
         keyboardType: keyboardType,
+        onChanged: onChanged,
         style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral900),
         decoration: InputDecoration(
           hintText: hintText,
+          errorText: errorText,
           hintStyle: const TextStyle(fontSize: 12, color: WebPalette.neutral400),
           prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 16, color: WebPalette.neutral400) : null,
           prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 36),

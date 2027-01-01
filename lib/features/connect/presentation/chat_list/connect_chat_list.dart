@@ -103,11 +103,11 @@ class ConnectChatListController extends ChangeNotifier {
   bool _canManage = false;
   bool _canView = false;
 
-  /// Các bộ lọc người này dùng được (luôn có "Của tôi").
+  /// Các bộ lọc người này dùng được (luôn có "Của tôi"). Chat với khách là RIÊNG TƯ (01/01/2027, máy chủ luôn `canViewAll: false`): không còn
+  /// "Tất cả" khách của công ty; còn "Chờ nhận" (hộp thư chung) và "Đã xong" (của mình).
   List<ConnectInboxScope> get scopes => [
     ConnectInboxScope.mine,
     if (_staffEnabled && _canManage) ConnectInboxScope.waiting,
-    if (_staffEnabled && _canManage) ConnectInboxScope.all,
     if (_staffEnabled && (_canView || _canManage)) ConnectInboxScope.done,
   ];
 
@@ -624,7 +624,8 @@ ConnectInboxFilter connectInboxScopeFilter(ConnectInboxScope scope, {required bo
   ConnectInboxScope.mine => const ConnectInboxFilter(onlyMine: true),
   ConnectInboxScope.waiting => const ConnectInboxFilter(onlyUnassigned: true),
   ConnectInboxScope.all => const ConnectInboxFilter(),
-  ConnectInboxScope.done => ConnectInboxFilter(status: ConnectInboxStatus.resolved, onlyMine: !canManage),
+  // Chat riêng tư: "Đã xong" chỉ của mình (không còn xem mọi khách của công ty).
+  ConnectInboxScope.done => const ConnectInboxFilter(status: ConnectInboxStatus.resolved, onlyMine: true),
 };
 
 String connectInboxScopeLabel(ConnectInboxScope s) => switch (s) {
@@ -653,13 +654,17 @@ String connectInboxScopeEmpty(ConnectInboxScope s) => switch (s) {
 /// Hàng chip bộ lọc ở ĐẦU danh sách khách (không nằm trong thanh tab, nên tab Khách hàng nào dựng danh sách này cũng có): Của tôi |
 /// Chờ nhận (số) | Tất cả | Đã xong. Cuộn ngang khi hẹp / chữ to. Chỉ một bộ lọc thì không vẽ.
 class ConnectCustomerScopeBar extends StatelessWidget {
-  const ConnectCustomerScopeBar({super.key, required this.controller});
+  const ConnectCustomerScopeBar({super.key, required this.controller, this.trailing});
   final ConnectChatListController controller;
+
+  /// Nút thêm cuối hàng (nút "Danh bạ" người quen, cạnh bộ lọc).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final scopes = controller.scopes;
-    if (scopes.length < 2) return const SizedBox.shrink();
+    final extra = trailing;
+    if (scopes.length < 2 && extra == null) return const SizedBox.shrink();
     Widget chip(ConnectInboxScope s) {
       final selected = controller.scope == s;
       final count = s == ConnectInboxScope.waiting ? controller.waitingCount : 0;
@@ -706,7 +711,7 @@ class ConnectCustomerScopeBar extends StatelessWidget {
       key: const Key('customerScopeBar'),
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 0, 10, 2),
-      child: Row(children: [for (final s in scopes) chip(s)]),
+      child: Row(children: [if (scopes.length >= 2) for (final s in scopes) chip(s), ?extra]),
     );
   }
 }
