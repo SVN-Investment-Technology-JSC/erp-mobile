@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/config/app_environment.dart';
+import '../../../core/lifecycle/polling_controller.dart';
 import '../data/calendar_service.dart';
 import '../domain/calendar_models.dart';
 import 'calendar_sync_mapping.dart';
@@ -80,7 +81,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Đồng bộ định kỳ khi app đang mở (lịch sửa ở web hiện lên máy mà không cần mở lại app); null = tắt (test).
   final Duration? autoInterval;
-  Timer? _autoTimer;
+  PollingController? _auto;
 
   /// Người dùng đã bật nhưng chưa cấp quyền Lịch (mở Cài đặt): quay lại app có quyền thì bật tiếp, không phải bấm lại.
   bool _pendingEnable = false;
@@ -187,11 +188,12 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _restartAuto() {
-    _autoTimer?.cancel();
-    _autoTimer = null;
+    _auto?.dispose();
+    _auto = null;
     final every = autoInterval;
     if (every == null || _session == null || !_settings.enabled) return;
-    _autoTimer = Timer.periodic(every, (_) => unawaited(sync(force: true)));
+    // PollingController: tự dừng khi app ở nền, chạy bù khi quay lại nếu đã quá chu kỳ.
+    _auto = PollingController(name: 'calendar.sync', interval: every, onTick: () => sync(force: true))..start();
   }
 
   /// Tắt: gỡ mọi sự kiện app đã tạo cho tài khoản này.
@@ -246,12 +248,10 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Bộ tự đồng bộ định kỳ tự nghe vòng đời; chuyển tiếp để chắc chắn dừng / chạy lại cùng lúc.
+    _auto?.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
-      _restartAuto();
       unawaited(_resumePendingEnable().then((done) => done ? null : sync()));
-    } else if (state == AppLifecycleState.paused) {
-      _autoTimer?.cancel();
-      _autoTimer = null;
     }
   }
 
