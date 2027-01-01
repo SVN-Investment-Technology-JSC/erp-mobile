@@ -93,7 +93,7 @@ void main() {
     expect(connectPhoneE164('84912345678'), '+84912345678');
     expect(connectPhoneE164('0212345678'), isNull);
     expect(connectPhoneE164('12345'), isNull);
-    expect(connectPhoneLabel('+84912345678'), '0912 345 678');
+    expect(connectPhoneLabel('+84912345678'), '0912345678');
   });
 
   testWidgets('một hàng tab Nội bộ | Khách hàng | Công việc: Nội bộ chỉ hội thoại nội bộ, Khách hàng chỉ khách; mỗi tab một huy hiệu chưa đọc', (tester) async {

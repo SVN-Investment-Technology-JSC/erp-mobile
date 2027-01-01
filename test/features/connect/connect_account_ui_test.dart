@@ -161,7 +161,7 @@ void main() {
 
       // Đặt mật khẩu.
       expect(find.byKey(const Key('regName')), findsNothing, reason: 'tên đã điền sẵn từ lời mời');
-      expect(find.text('Số điện thoại: 090••••567'), findsOneWidget);
+      expect(find.text('Số điện thoại: 0901***567'), findsOneWidget);
       await tester.enterText(_field('regPassword'), 'matkhau123');
       await tester.enterText(_field('regConfirm'), 'matkhau124');
       await _tap(tester, 'regSubmit');
@@ -421,7 +421,7 @@ void main() {
       await ConnectAccountService(auth: auth, api: api).login(phone: '0901234567', password: 'matkhau123');
       await tester.pumpWidget(wrapApp(auth: auth, home: const ConnectAccountPasswordScreen()));
       await settle(tester);
-      expect(find.text('Số đăng nhập: 0901 234 567'), findsOneWidget);
+      expect(find.text('Số đăng nhập: 0901234567'), findsOneWidget);
       await tester.enterText(_field('passwordCurrent'), 'sai');
       await tester.enterText(_field('passwordNew'), 'matkhaumoi1');
       await tester.enterText(_field('passwordConfirm'), 'matkhaumoi1');

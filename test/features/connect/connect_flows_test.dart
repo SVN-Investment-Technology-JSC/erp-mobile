@@ -134,7 +134,7 @@ void main() {
     expect(find.byKey(const Key('invitePhone')), findsNothing, reason: 'không cho gõ số khác');
     final fixed = tester.widget<TextField>(find.byKey(const Key('invitePhoneFixed')));
     expect(fixed.readOnly, isTrue);
-    expect(fixed.controller!.text, '090••••567');
+    expect(fixed.controller!.text, '0901***567');
     await tester.tap(find.byKey(const Key('invitePhoneSubmit')));
     await settle(tester);
     expect(find.byKey(const Key('inviteChangePhone')), findsNothing);

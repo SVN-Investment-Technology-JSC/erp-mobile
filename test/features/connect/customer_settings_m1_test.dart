@@ -149,7 +149,7 @@ void main() {
       expect(isConnectAccountDeleteConfirm(' xoá '), isTrue);
       expect(isConnectAccountDeleteConfirm('XOA'), isTrue);
       expect(isConnectAccountDeleteConfirm('XO'), isFalse);
-      expect(connectDisplayPhone('+84903123456'), '0903 123 456');
+      expect(connectDisplayPhone('+84903123456'), '0903123456');
       expect(connectFormatSize(1536), '1.5 KB');
       expect(connectFileNameFromDisposition("attachment; filename=\"a.pdf\"; filename*=UTF-8''tro-chuyen-ABC%20Logistics-2026-12-23.pdf"), 'tro-chuyen-ABC Logistics-2026-12-23.pdf');
       expect(connectFileNameFromDisposition('attachment; filename="../x.pdf"'), '..-x.pdf');
@@ -318,7 +318,7 @@ void main() {
     testWidgets('màn 8: đủ mục theo mẫu + sơ đồ; tên, "Cty … · số"; thoả thuận mới có dấu "!"; Đăng xuất', (tester) async {
       final (_, gw, auth) = await openSettings(tester, termsOutdated: true);
       expect(find.text('Nguyễn Hùng'), findsOneWidget);
-      expect(find.text('Cty Minh Phát · 0903 123 456'), findsOneWidget);
+      expect(find.text('Cty Minh Phát · 0903123456'), findsOneWidget);
       for (final label in [
         'Hồ sơ cá nhân (ảnh, tên)',
         'Bảo mật & mật khẩu',
