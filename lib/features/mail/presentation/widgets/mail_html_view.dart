@@ -6,7 +6,7 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
-/// Hiển thị HTML thư ĐÃ LÀM SẠCH ở máy chủ bằng widget gốc (không WebView, không chạy script, không tải gì từ mạng):
+/// Bản dựng đơn giản bằng widget gốc (khi máy không có WebView, xem [MailBodyView]) cho HTML thư ĐÃ LÀM SẠCH ở máy chủ:
 /// đoạn văn, đậm/nghiêng/gạch chân, liên kết (mở khi chạm), danh sách, trích dẫn, bảng (dòng ghép bằng " | "), ảnh nhúng `data:`.
 /// Bố cục phức tạp của thư quảng cáo được đơn giản hoá; cần bản đầy đủ thì mở thư trên web.
 class MailHtmlView extends StatefulWidget {
@@ -45,6 +45,11 @@ class _MailHtmlViewState extends State<MailHtmlView> {
 
   static const _blockTags = {'p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'ul', 'ol', 'li', 'pre', 'table', 'tr', 'hr', 'section', 'article', 'header', 'footer', 'address', 'center', 'figure', 'details'};
 
+  static final _hiddenStyle = RegExp(r'(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|max-height\s*:\s*0(?:px)?\s*(?:;|$|!)|opacity\s*:\s*0(?:\.0+)?\s*(?:;|$|!))', caseSensitive: false);
+
+  /// Đoạn thư giấu đi (xem trước của hoá đơn, quảng cáo) thì không hiện.
+  static bool _hidden(dom.Node n) => n is dom.Element && _hiddenStyle.hasMatch(n.attributes['style'] ?? '');
+
   bool _hasBlock(dom.Node n) => n is dom.Element && (_blockTags.contains(n.localName) || n.nodes.any(_hasBlock));
 
   void _blocks(List<dom.Node> nodes, TextStyle style, List<Widget> out, int depth) {
@@ -63,6 +68,7 @@ class _MailHtmlViewState extends State<MailHtmlView> {
     }
 
     for (final n in nodes) {
+      if (_hidden(n)) continue;
       if (n is dom.Element && _blockTags.contains(n.localName) && n.localName != 'li') {
         flush();
         _block(n, style, out, depth);
@@ -137,7 +143,7 @@ class _MailHtmlViewState extends State<MailHtmlView> {
       if (text.isNotEmpty) out.add(TextSpan(text: text));
       return;
     }
-    if (n is! dom.Element) return;
+    if (n is! dom.Element || _hidden(n)) return;
     switch (n.localName) {
       case 'br':
         out.add(const TextSpan(text: '\n'));

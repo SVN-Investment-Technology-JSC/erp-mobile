@@ -12,12 +12,12 @@ import '../../data/mail_api.dart';
 import '../../domain/mail_logic.dart';
 import '../../domain/mail_models.dart';
 import '../mail_scope.dart';
-import '../widgets/mail_html_view.dart';
+import '../widgets/mail_web_view.dart';
 import 'mail_compose_screen.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Đọc thư: tiêu đề, người gửi/nhận, tệp đính kèm (chạm để tải và mở/chia sẻ), nội dung HTML đã làm sạch dựng bằng widget gốc.
+/// Đọc thư: tiêu đề, người gửi/nhận, tệp đính kèm (chạm để tải và mở/chia sẻ), nội dung HTML đã làm sạch hiển thị đúng định dạng gốc.
 /// Ảnh từ bên ngoài bị chặn mặc định (nút "Hiện ảnh").
 class MailReaderScreen extends StatefulWidget {
   final MailListItem item;
@@ -174,7 +174,7 @@ class _MailReaderScreenState extends State<MailReaderScreen> {
                     ),
                   ),
                 const Divider(height: 24),
-                if (m.html.isNotEmpty) MailHtmlView(html: m.html, onLink: _link) else SelectableText(m.text, style: const TextStyle(fontSize: 14, height: 1.45)),
+                if (m.html.isNotEmpty) MailBodyView(html: m.html, allowRemoteImages: _images, onLink: _link) else SelectableText(m.text, style: const TextStyle(fontSize: 14, height: 1.45)),
                 SizedBox(height: scaledExtent(context, 24)),
               ],
             ),
