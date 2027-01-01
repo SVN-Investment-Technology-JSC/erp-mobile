@@ -8,6 +8,8 @@ import 'data/api/connect_http.dart';
 import 'data/api/connect_w3_api.dart';
 import 'data/connect_account_service.dart';
 import 'data/connect_biometric.dart';
+import 'data/connect_push_registrar.dart';
+import 'data/connect_session_hooks.dart';
 import 'domain/connect_account_models.dart';
 import 'domain/connect_models.dart';
 import 'personal/data/personal_space_controller.dart';
@@ -27,6 +29,9 @@ void installConnectCustomerIntegration() {
   BiometricUnlockServices.current = AccountBiometricUnlockService();
   // M7: vùng Cá nhân đọc thẻ TÀI KHOẢN thật của M0 (không phải thẻ danh tính OTP cũ).
   PersonalSpaceController.instance = PersonalSpaceController(accountTokenProvider: _accountToken);
+  // Vùng Cá nhân nhận push cùng token FCM của kênh khách (token đổi / có muộn hơn thẻ cá nhân); đăng xuất thì gỡ + bỏ thẻ cá nhân.
+  ConnectPushRegistrar.afterRegister = (token) async => PersonalSpaceController.instance?.registerPushToken(token);
+  ConnectSessionHooks.personalLogout = (token) async => PersonalSpaceController.instance?.signOut(pushToken: token);
 
   CustomerShellSlots.instance = CustomerShellSlots(
     // M3: mục của doanh nghiệp trong menu ✎ — "Tạo nhóm với doanh nghiệp" (gắn đơn hàng của M4) và "Mời đồng nghiệp". Vỏ hỏi doanh nghiệp

@@ -247,14 +247,38 @@ class PersonalSpaceController extends ChangeNotifier {
   // ---- Đẩy ----
 
   Future<void> _registerPush() async {
-    if (isBridge) return;
     final token = ConnectPushRegistrar.instance.lastToken;
     if (token == null || token.isEmpty) return;
+    await registerPushToken(token);
+  }
+
+  /// Đăng ký [token] nhận push của vùng Cá nhân (đã có thẻ cá nhân; token FCM đổi / có muộn hơn thẻ cá nhân). Cầu nối nhân viên: thiết bị đăng
+  /// ký qua `partner/ca-nhan/devices` ([ConnectPartnerPush]), không ở đây.
+  Future<void> registerPushToken(String token) async {
+    if (isBridge || token.trim().isEmpty || _session == null) return;
     try {
-      await api.registerDevice(token: token, platform: Platform.isIOS ? 'ios' : 'android');
+      await api.registerDevice(token: token.trim(), platform: Platform.isIOS ? 'ios' : 'android');
     } catch (e) {
       debugPrint('[Personal] register push failed: $e');
     }
+  }
+
+  /// Đăng xuất khách: gỡ thiết bị (nếu còn thẻ) rồi bỏ thẻ cá nhân + dữ liệu đã tải trên máy.
+  Future<void> signOut({String? pushToken}) async {
+    final token = pushToken?.trim() ?? '';
+    if (!isBridge && _session != null && token.isNotEmpty) {
+      try {
+        await api.unregisterDevice(token);
+      } catch (e) {
+        debugPrint('[Personal] unregister push failed: $e');
+      }
+    }
+    _session = null;
+    _home = null;
+    _friends = null;
+    _errorMessage = null;
+    _set(PersonalSpaceState.idle);
+    _notify();
   }
 
   // ---- Lời mời (màn 21) ----

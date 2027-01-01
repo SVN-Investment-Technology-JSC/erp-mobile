@@ -60,6 +60,24 @@ void main() {
     });
   });
 
+  test('push vùng Cá nhân (khách): đăng ký thiết bị bằng thẻ cá nhân khi có token; đăng xuất gỡ thiết bị và bỏ thẻ cá nhân', () async {
+    final backend = await setUpConnectEnv();
+    final p = personalTestController(backend);
+    p.server.reply('POST /api/connect/v1/devices', {'ok': true});
+    p.server.reply('POST /api/connect/v1/devices/remove', {'ok': true});
+    await p.controller.registerPushToken('fcm-1');
+    expect(p.server.requests.where((r) => r.path == '/api/connect/v1/devices'), isEmpty, reason: 'chưa có thẻ cá nhân thì chưa đăng ký');
+    expect(await p.controller.ensureSession(), isTrue);
+    await p.controller.registerPushToken('fcm-1');
+    final reg = p.server.requests.lastWhere((r) => r.path == '/api/connect/v1/devices');
+    expect((reg.body as Map)['token'], 'fcm-1');
+    expect(reg.header('authorization'), 'Bearer cx1.personal');
+    await p.controller.signOut(pushToken: 'fcm-1');
+    expect(p.server.requests.any((r) => r.path == '/api/connect/v1/devices/remove'), isTrue);
+    expect(p.controller.session, isNull, reason: 'tài khoản khác đăng nhập sau không dùng thẻ cũ');
+    expect(p.controller.friends, isNull);
+  });
+
   group('vỏ khách', () {
     testWidgets('danh sách gộp: doanh nghiệp + người quen (tên người, ảnh người, không nhãn nhóm); số chưa đọc cộng cả hai; tìm lọc cả hai', (tester) async {
       final backend = await setUpConnectEnv();

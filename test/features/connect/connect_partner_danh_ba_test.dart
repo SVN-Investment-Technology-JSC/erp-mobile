@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_partner_api.dart';
+import 'package:power_quality_analysis/features/connect/data/connect_link_router.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_partner_push.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_services.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_partner.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_links.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_partner.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_chat_list.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
@@ -57,6 +59,23 @@ void main() {
     final p = parsePartnerPersonalProfile({'phone': '+84366820736', 'phoneSource': 'profile', 'discoverableByPhone': false, 'conflict': true});
     expect((p.phone, p.phoneSource, p.discoverableByPhone, p.conflict), ('0366820736', 'profile', false, true));
     expect(parsePartnerPersonalProfile({'phone': null}).phone, isNull);
+  });
+
+  test('thông báo tin người quen (nhân viên): push ca-nhan và liên kết #chat/khach/p~ca-nhan~<id> mở khung chat cầu nối; thiết bị đăng ký cả ca-nhan', () async {
+    final target = ConnectLinkRouter.partnerTargetOf(ConnectLink.fromPushData({'type': 'connect.message', 'tenantCode': 'ca-nhan', 'conversationId': 'pc-lan'})!);
+    expect((target?.isInvite, target?.tenantCode, target?.conversationId), (false, 'ca-nhan', 'pc-lan'));
+    final item = parseConnectPartnerItemId('p~ca-nhan~pc-lan');
+    expect((item?.tenantCode, item?.conversationId), ('ca-nhan', 'pc-lan'));
+    expect(connectPartnerItemId('ca-nhan', 'pc-lan'), 'p~ca-nhan~pc-lan');
+
+    final (mock, _) = await partnerEnv();
+    mock.tenantList = [...mock.tenantList, const ConnectPartnerTenant(tenantCode: 'cty-b', tenantName: 'Công ty B', customerId: 'cu-b1')];
+    final remembered = <String, String>{};
+    ConnectPartnerPush.rememberCallTenants = (t) async => remembered.addAll(t);
+    final push = ConnectPartnerPush(repository: () => mock, platform: 'android');
+    await push.registerAll('fcm-1');
+    expect(mock.registered.map((r) => r.tenantCode), containsAll(['ca-nhan', 'cty-b']));
+    expect(remembered.keys, contains('ca-nhan'), reason: 'cuộc gọi người quen khi app ở nền nhận ra là cầu nối');
   });
 
   test('chat với khách riêng tư: không còn bộ lọc "Tất cả" dù có quyền quản lý', () async {
