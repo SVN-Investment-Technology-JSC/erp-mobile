@@ -17,7 +17,8 @@ Map<String, dynamic> personalSessionJson() => {
       'accessToken': 'cx1.personal',
       'refreshToken': 'r.personal',
       'accessExpiresAt': '2099-01-01T00:00:00Z',
-      'settings': {'callsEnabled': false},
+      // Máy chủ mới (01/01/2027): ảnh/tệp lưu vĩnh viễn.
+      'settings': {'callsEnabled': false, 'filesAutoDelete': false},
     };
 
 /// Danh bạ giả: Lan (đã có chat `pc-lan`), Tuấn (chưa có chat), một lời mời cũ, một người đã chặn.

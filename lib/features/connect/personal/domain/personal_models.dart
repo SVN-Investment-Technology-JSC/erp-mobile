@@ -75,7 +75,7 @@ class PersonalOpenResult {
 
 /// Cài đặt vùng cá nhân do máy chủ trả trong `settings` của `POST personal/session` (Super admin cấu hình được theo tenant).
 class ConnectPersonalSettings {
-  const ConnectPersonalSettings({this.callsEnabled = false, this.callMax = 0});
+  const ConnectPersonalSettings({this.callsEnabled = false, this.callMax = 0, this.filesAutoDelete = true});
 
   /// Bật gọi cá nhân/nhóm trong vùng Cá nhân (ẩn nút gọi nếu tắt).
   final bool callsEnabled;
@@ -83,11 +83,17 @@ class ConnectPersonalSettings {
   /// Trần số người một cuộc gọi nhóm cá nhân (0 = không giới hạn/không nói).
   final int callMax;
 
+  /// Ảnh/tệp có tự xoá khỏi máy chủ sau vài ngày không (01/01/2027: mặc định KHÔNG, lưu vĩnh viễn; Super admin bật được). Vắng = máy chủ cũ
+  /// (có tự xoá): chỉ khi đó mới hiện dải "Tệp và ảnh chỉ lưu trên điện thoại…".
+  final bool filesAutoDelete;
+
   static ConnectPersonalSettings parse(Object? raw) {
     final j = asMap(raw);
+    final files = j['filesAutoDelete'];
     return ConnectPersonalSettings(
       callsEnabled: j['callsEnabled'] == true,
       callMax: (j['callMax'] as num?)?.toInt() ?? 0,
+      filesAutoDelete: files is bool ? files : true,
     );
   }
 }
@@ -269,10 +275,13 @@ class PersonalHomeItem {
 
 /// `GET personal/home` → nội dung màn 19 + lời mời kết bạn đang chờ (POLL vì không có đẩy).
 class ConnectPersonalHome {
-  const ConnectPersonalHome({this.items = const [], this.incomingRequests = const [], this.friendCount = 0, this.privacyNote});
+  const ConnectPersonalHome({this.items = const [], this.incomingRequests = const [], this.friendCount = 0, this.privacyNote, this.filesAutoDelete});
   final List<PersonalHomeItem> items;
   final List<PersonalFriendRequest> incomingRequests;
   final int friendCount;
+
+  /// `filesAutoDelete` của trang chính (null = máy chủ không nói, dùng cài đặt của phiên).
+  final bool? filesAutoDelete;
 
   /// Câu cam kết (nếu máy chủ trả; mặc định app dùng chữ mẫu).
   final String? privacyNote;
@@ -284,6 +293,7 @@ class ConnectPersonalHome {
       incomingRequests: [for (final x in asList(j['incomingRequests'])) ?PersonalFriendRequest.tryParse(x)],
       friendCount: (j['friendCount'] as num?)?.toInt() ?? 0,
       privacyNote: str(j['privacyNote']),
+      filesAutoDelete: j['filesAutoDelete'] is bool ? j['filesAutoDelete'] as bool : null,
     );
   }
 }

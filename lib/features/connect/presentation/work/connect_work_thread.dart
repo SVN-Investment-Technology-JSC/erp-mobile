@@ -8,7 +8,6 @@ import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/chat_thread_message_hooks.dart';
 import '../../../maintenance/presentation/screens/maintenance_occurrence_detail_screen.dart';
 import '../../../notifications/data/services/notification_router.dart';
-import '../../data/connect_chat_mapper.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../data/connect_work_api.dart';
 import '../../domain/connect_models.dart';

@@ -20,7 +20,7 @@ import '../../../chat/presentation/screens/chat_thread_screen.dart';
 /// Câu hiển thị khi tệp/ảnh đã bị thu hồi khỏi kho chuyển tạm (410 `relay_expired`): "chỉ còn trên máy người nhận".
 const String kPersonalRelayExpiredText = 'Tệp chỉ còn trên máy người nhận.';
 
-/// Chữ cam kết đầu khung chat cá nhân (tệp/ảnh chỉ lưu điện thoại).
+/// Chữ cam kết đầu khung chat cá nhân (tệp/ảnh chỉ lưu điện thoại) — chỉ khi máy chủ còn tự xoá ảnh/tệp ([PersonalSpaceController.filesAutoDelete]).
 const String kPersonalRelayNoticeText = 'Tệp và ảnh chỉ lưu trên điện thoại của người nhận. Tải về để giữ.';
 
 /// Trả câu lỗi hợp cảnh cho tệp của vùng cá nhân: 410 (`relay_expired`) → "chỉ còn trên máy người nhận".
@@ -143,6 +143,8 @@ Future<void> openPersonalConversation(
         backend: backend,
         toolsInMenu: true,
         initialMessageId: initialMessageId,
+        // Ảnh/tệp lưu vĩnh viễn (mặc định từ 01/01/2027): không nhắc gì; máy chủ cũ / Super admin bật tự xoá thì nhắc tải về để giữ.
+        topBanner: controller.filesAutoDelete ? const PersonalRelayNotice(key: Key('personalRelayNotice')) : null,
         // Gọi thoại/video vùng cá nhân (thẻ cá nhân). 1-1 bạn bè vẫn dùng biểu diễn cuộc gọi nhóm ở máy chủ (chỉ là chữ trên thẻ).
         trailingActions: callsOn
             ? personalConnectCallActions(conversationId: c.id, title: title, isGroup: c.isGroup, expectMe: session.accountId)

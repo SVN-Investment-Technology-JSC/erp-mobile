@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,10 @@ import 'package:power_quality_analysis/features/connect/data/account/connect_rec
 import 'package:power_quality_analysis/features/connect/data/account/connect_settings_api.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_account_models.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart';
 import 'package:power_quality_analysis/features/connect/personal/data/personal_contact_sync.dart';
+import 'package:power_quality_analysis/features/connect/personal/domain/personal_models.dart';
+import 'package:power_quality_analysis/features/connect/personal/presentation/personal_thread.dart';
 import 'package:power_quality_analysis/features/connect/presentation/settings/customer_profile_page.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/connect_notify_prompt.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
@@ -195,7 +199,7 @@ void main() {
     testWidgets('Danh bạ kiểu Zalo: thanh đầu ô "Tìm kiếm" + thêm người; dòng có nút gọi thoại / video khi vùng Cá nhân bật gọi', (tester) async {
       final backend = await setUpConnectEnv();
       final p = personalTestController(backend);
-      p.server.reply('POST /api/connect/v1/personal/session', {...personalSessionJson(), 'settings': {'callsEnabled': true}});
+      p.server.reply('POST /api/connect/v1/personal/session', {...personalSessionJson(), 'settings': {'callsEnabled': true, 'filesAutoDelete': false}});
       PersonalContactBook.status = () async => PersonalBookAccess.denied;
       await setScreen(tester, width: 320, height: 800);
       final auth = TestAuth();
@@ -321,5 +325,57 @@ void main() {
     await settle(tester, frames: 8);
     expect(settings.calls, contains('uploadAvatar'));
     expect(gw.meCalls, greaterThan(calls));
+  });
+
+  group('ảnh/tệp chat cá nhân lưu vĩnh viễn (filesAutoDelete)', () {
+    test('đọc từ personal/session settings và personal/home; vắng = máy chủ cũ (có tự xoá)', () {
+      expect(ConnectPersonalSettings.parse({'callsEnabled': true}).filesAutoDelete, isTrue, reason: 'máy chủ cũ');
+      expect(ConnectPersonalSettings.parse(null).filesAutoDelete, isTrue);
+      expect(ConnectPersonalSettings.parse({'filesAutoDelete': false}).filesAutoDelete, isFalse);
+      expect(ConnectPersonalSettings.parse({'filesAutoDelete': true}).filesAutoDelete, isTrue);
+      expect(ConnectPersonalHome.parse({'filesAutoDelete': false}).filesAutoDelete, isFalse);
+      expect(ConnectPersonalHome.parse({}).filesAutoDelete, isNull);
+      expect(personalAttachmentErrorText(const ConnectApiException(status: 410, code: 'relay_expired')), kPersonalRelayExpiredText, reason: 'tệp đã bị xoá trước đây vẫn báo đúng');
+    });
+
+    Future<void> openLan(WidgetTester tester, Map<String, dynamic> settings, {bool? homeFlag}) async {
+      final backend = await setUpConnectEnv();
+      final p = personalTestController(backend);
+      p.server.reply('POST /api/connect/v1/personal/session', {...personalSessionJson(), 'settings': settings});
+      if (homeFlag != null) p.server.reply('GET /api/connect/v1/personal/home', {'items': [], 'incomingRequests': [], 'friendCount': 1, 'filesAutoDelete': homeFlag});
+      PersonalContactBook.status = () async => PersonalBookAccess.denied;
+      await setScreen(tester, width: 320, height: 800);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await settle(tester, frames: 10);
+      if (homeFlag != null) {
+        unawaited(p.controller.loadHome());
+        await settle(tester, frames: 8);
+        expect(p.controller.filesAutoDelete, homeFlag);
+      }
+      await tester.tap(find.byKey(const Key('customerTab_contacts')));
+      await settle(tester, frames: 8);
+      await tester.tap(find.byKey(const Key('contactRow_pa-lan')));
+      await settle(tester, frames: 12);
+      expect(find.byType(ChatThreadScreen), findsOneWidget);
+    }
+
+    testWidgets('mặc định (lưu vĩnh viễn): không còn dải "Tệp và ảnh chỉ lưu trên điện thoại…"', (tester) async {
+      await openLan(tester, {'callsEnabled': false, 'filesAutoDelete': false});
+      expect(find.byKey(const Key('personalRelayNotice')), findsNothing);
+      expect(find.text(kPersonalRelayNoticeText), findsNothing);
+    });
+
+    testWidgets('máy chủ cũ (không có filesAutoDelete): vẫn nhắc tải về để giữ', (tester) async {
+      await openLan(tester, {'callsEnabled': false});
+      expect(find.text(kPersonalRelayNoticeText), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Super admin bật tự xoá (personal/home filesAutoDelete: true): nhắc lại', (tester) async {
+      await openLan(tester, {'callsEnabled': false, 'filesAutoDelete': false}, homeFlag: true);
+      expect(find.byKey(const Key('personalRelayNotice')), findsOneWidget);
+    });
   });
 }

@@ -95,6 +95,10 @@ class PersonalSpaceController extends ChangeNotifier {
   /// Vùng cá nhân có bật gọi cá nhân/nhóm không (quyết định hiện nút gọi trong khung chat cá nhân).
   bool get callsEnabled => _settings.callsEnabled;
 
+  /// Ảnh/tệp tự xoá khỏi máy chủ (máy chủ cũ / Super admin bật): trang chính mới nhất, không có thì cài đặt của phiên. Tắt (mặc định mới):
+  /// không nhắc "chỉ lưu trên điện thoại".
+  bool get filesAutoDelete => _home?.filesAutoDelete ?? _settings.filesAutoDelete;
+
   /// Số lời mời kết bạn đang chờ (huy hiệu trên chip "Bạn bè").
   int get incomingCount => _home?.incomingRequests.length ?? _friends?.incoming.length ?? 0;
 
