@@ -12868,7 +12868,7 @@
   "connect.account.settings.login_methods": "Sign-in methods",
   "connect.account.settings.delete_account": "Delete account",
   "connect.account.settings.create_account": "Create account",
-  "connect.account.settings.other_company": "Another company",
+  "connect.account.settings.other_company": "Companies",
   "connect.account.settings.logout": "Sign out",
   "connect.account.settings.save": "Save",
   "connect.account.settings.saved": "Saved.",

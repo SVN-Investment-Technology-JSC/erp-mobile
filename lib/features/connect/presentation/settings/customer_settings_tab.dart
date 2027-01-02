@@ -272,9 +272,9 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                   ),
                 ),
                 if (s.onCalendar != null)
-                  CxRow(key: const Key('cxSet_calendar'), iconData: LucideIcons.calendar, slot: MobileIconSlots.connectPortalPersonalCalendar, label: 'Lịch', onTap: s.onCalendar),
+                  CxRow(key: const Key('cxSet_calendar'), iconData: LucideIcons.calendar, slot: MobileIconSlots.connectPortalSettingsCalendar, label: 'Lịch', onTap: s.onCalendar),
                 if (s.onCalls != null)
-                  CxRow(key: const Key('cxSet_callLog'), iconData: LucideIcons.history, slot: MobileIconSlots.connectProfileCallHistory, label: 'connect.shell.calls'.tr(), onTap: s.onCalls),
+                  CxRow(key: const Key('cxSet_callLog'), iconData: LucideIcons.history, slot: MobileIconSlots.connectPortalSettingsRecentCalls, label: 'connect.shell.calls'.tr(), onTap: s.onCalls),
                 CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
                 if (s.onDiary != null)
                   CxRow(key: const Key('cxSet_diary'), iconData: LucideIcons.notebook, slot: MobileIconSlots.connectPortalPersonalDiary, label: 'Nhật ký', onTap: s.onDiary),

@@ -367,7 +367,7 @@ class _CustomerTermsPageState extends State<CustomerTermsPage> {
   }
 }
 
-/// "🏢 Doanh nghiệp khác": doanh nghiệp đã kết nối (bấm để rời), thêm doanh nghiệp bằng QR / link mời.
+/// "Doanh nghiệp" (Cài đặt): doanh nghiệp đã kết nối (bấm để rời), thêm doanh nghiệp bằng QR / link mời.
 class CustomerCompaniesPage extends StatelessWidget {
   const CustomerCompaniesPage({super.key});
 

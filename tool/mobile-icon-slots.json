@@ -1238,6 +1238,10 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.settings.calendar",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.settings.calls",
       "kind": "shared"
     },
@@ -1271,6 +1275,10 @@
     },
     {
       "id": "connect.portal.settings.profile",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.recent-calls",
       "kind": "shared"
     },
     {

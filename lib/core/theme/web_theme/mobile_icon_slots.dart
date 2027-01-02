@@ -143,6 +143,8 @@ abstract final class MobileIconSlots {
   static const connectPortalSettingsDelete = 'connect.portal.settings.delete';
   static const connectPortalSettingsClaim = 'connect.portal.settings.claim';
   static const connectPortalSettingsCompanies = 'connect.portal.settings.companies';
+  static const connectPortalSettingsCalendar = 'connect.portal.settings.calendar';
+  static const connectPortalSettingsRecentCalls = 'connect.portal.settings.recent-calls';
   static const connectModerateRemove = 'connect.moderate.remove';
   static const connectModerateLock = 'connect.moderate.lock';
   static const connectModerateUnlock = 'connect.moderate.unlock';
@@ -709,6 +711,8 @@ abstract final class MobileIconSlots {
     connectPortalSettingsDelete,
     connectPortalSettingsClaim,
     connectPortalSettingsCompanies,
+    connectPortalSettingsCalendar,
+    connectPortalSettingsRecentCalls,
     connectModerateRemove,
     connectModerateLock,
     connectModerateUnlock,
