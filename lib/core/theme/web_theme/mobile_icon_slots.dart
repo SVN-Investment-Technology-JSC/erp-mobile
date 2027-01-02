@@ -1398,6 +1398,21 @@ abstract final class MobileIconSlots {
     // Kênh nhắn ngoài cũ đã bỏ (02/01/2027): không còn nút gửi / chip trạng thái.
     connectActionSendZalo,
     connectProfileReachZalo,
+    // Màn "Cá nhân" cũ (bạn bè, nhật ký cũ, nhóm cá nhân) đã gỡ (02/01/2027): vỏ khách dùng Danh bạ / Nhật ký mới.
+    connectPortalPersonalAcceptRequest,
+    connectPortalPersonalCalendar,
+    connectPortalPersonalCommentSend,
+    connectPortalPersonalCreate,
+    connectPortalPersonalCreateGroup,
+    connectPortalPersonalDeclineRequest,
+    connectPortalPersonalDiary,
+    connectPortalPersonalDiaryComment,
+    connectPortalPersonalDiaryCompose,
+    connectPortalPersonalDiaryLike,
+    connectPortalPersonalFriends,
+    connectPortalPersonalUnfriend,
+    connectPortalPersonalVisibilityFriends,
+    connectPortalPersonalVisibilityPrivate,
   };
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.

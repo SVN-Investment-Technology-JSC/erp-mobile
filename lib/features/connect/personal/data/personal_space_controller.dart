@@ -102,9 +102,6 @@ class PersonalSpaceController extends ChangeNotifier {
   /// không nhắc "chỉ lưu trên điện thoại".
   bool get filesAutoDelete => _home?.filesAutoDelete ?? _settings.filesAutoDelete;
 
-  /// Mục "Nhật ký" có mở không (máy chủ `diaryEnabled`, mặc định tắt): tắt thì ẩn mọi lối vào Nhật ký.
-  bool get diaryEnabled => _home?.diaryEnabled ?? _settings.diaryEnabled;
-
   /// Tab "Nhật ký" (Mạng nội bộ của vùng Cá nhân, `personal/social/*`): máy chủ `socialEnabled` (trang chính mới nhất, không có thì cài đặt
   /// của phiên); vắng = máy chủ cũ, ẩn. Cầu nối của nhân viên: ẩn ở đây — Nhật ký của nhân viên là tab riêng ở khu Chat (StaffFeedAccess).
   bool get socialEnabled => !isBridge && !_socialOff && (_home?.socialEnabled ?? _settings.socialEnabled);

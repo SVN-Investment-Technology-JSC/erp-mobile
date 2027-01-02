@@ -59,7 +59,6 @@ class ConnectAccountPrivacy {
     this.autoSaveMedia = false,
     this.discoverableByPhone = true,
     this.friendRequestsEveryone = true,
-    this.diaryCommunity = false,
     this.showOnlineStatus = true,
     this.allowStrangerMessages = true,
     this.allowStrangerCalls = true,
@@ -85,8 +84,6 @@ class ConnectAccountPrivacy {
   /// `friendRequests`: 'everyone' | 'nobody'.
   final bool friendRequestsEveryone;
 
-  /// `diaryDefaultVisibility`: 'community' | 'private'.
-  final bool diaryCommunity;
   final bool showOnlineStatus;
 
   /// Như web `normalizeAccountPrivacy`: thiếu khoá / sai kiểu thì về mặc định.
@@ -101,7 +98,6 @@ class ConnectAccountPrivacy {
       autoSaveMedia: _bool(j['autoSaveMedia'], d.autoSaveMedia),
       discoverableByPhone: _bool(j['discoverableByPhone'], d.discoverableByPhone),
       friendRequestsEveryone: j['friendRequests'] == 'nobody' ? false : true,
-      diaryCommunity: j['diaryDefaultVisibility'] == 'community',
       showOnlineStatus: _bool(j['showOnlineStatus'], d.showOnlineStatus),
       allowStrangerMessages: _bool(j['allowStrangerMessages'], d.allowStrangerMessages),
       allowStrangerCalls: _bool(j['allowStrangerCalls'], d.allowStrangerCalls),
@@ -117,7 +113,6 @@ class ConnectAccountPrivacy {
     'autoSaveMedia': autoSaveMedia,
     'discoverableByPhone': discoverableByPhone,
     'friendRequests': friendRequestsEveryone ? 'everyone' : 'nobody',
-    'diaryDefaultVisibility': diaryCommunity ? 'community' : 'private',
     'showOnlineStatus': showOnlineStatus,
     'allowStrangerMessages': allowStrangerMessages,
     'allowStrangerCalls': allowStrangerCalls,

@@ -41,7 +41,6 @@ final List<RegExp> kConnectPartnerPersonalRoutes = [
   RegExp(r'^personal/(home|friends|contacts/open|contacts/match|groups|events|birthdays)$'),
   RegExp(r'^personal/friends/[A-Za-z0-9._~%-]+(/[A-Za-z0-9._~%-]+)*$'),
   RegExp(r'^personal/blocks/[A-Za-z0-9._~%-]+$'),
-  RegExp(r'^personal/diary(/[A-Za-z0-9._~%-]+)*$'),
   RegExp(r'^personal/social(/[A-Za-z0-9._~%-]+)*$'),
   // Trang cá nhân (ảnh bìa, giới thiệu) + chia sẻ bài vào chat (mục 14).
   RegExp(r'^personal/(profile|profile/cover|share-post)$'),

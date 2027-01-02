@@ -79,7 +79,6 @@ class ConnectPersonalSettings {
     this.callsEnabled = false,
     this.callMax = 0,
     this.filesAutoDelete = true,
-    this.diaryEnabled = false,
     this.socialEnabled = false,
     this.socialStorageMb = 0,
   });
@@ -94,9 +93,6 @@ class ConnectPersonalSettings {
   /// (có tự xoá): chỉ khi đó mới hiện dải "Tệp và ảnh chỉ lưu trên điện thoại…".
   final bool filesAutoDelete;
 
-  /// Mục "Nhật ký" (02/01/2027: bỏ). Mặc định TẮT (vắng cũng coi là tắt): ẩn mọi lối vào Nhật ký.
-  final bool diaryEnabled;
-
   /// Tab "Nhật ký" kiểu Zalo trên nền Mạng nội bộ (`personal/social/*`, docs/connect-mang-xa-hoi.md). Vắng = máy chủ cũ: ẩn.
   final bool socialEnabled;
 
@@ -110,7 +106,6 @@ class ConnectPersonalSettings {
       callsEnabled: j['callsEnabled'] == true,
       callMax: (j['callMax'] as num?)?.toInt() ?? 0,
       filesAutoDelete: files is bool ? files : true,
-      diaryEnabled: j['diaryEnabled'] == true,
       socialEnabled: j['socialEnabled'] == true,
       socialStorageMb: (j['socialStorageMb'] as num?)?.toInt() ?? 0,
     );
@@ -303,15 +298,11 @@ class ConnectPersonalHome {
     this.friendCount = 0,
     this.privacyNote,
     this.filesAutoDelete,
-    this.diaryEnabled,
     this.socialEnabled,
   });
   final List<PersonalHomeItem> items;
   final List<PersonalFriendRequest> incomingRequests;
   final int friendCount;
-
-  /// `diaryEnabled` của trang chính (null = máy chủ không nói, dùng cài đặt của phiên).
-  final bool? diaryEnabled;
 
   /// `filesAutoDelete` của trang chính (null = máy chủ không nói, dùng cài đặt của phiên).
   final bool? filesAutoDelete;
@@ -330,7 +321,6 @@ class ConnectPersonalHome {
       friendCount: (j['friendCount'] as num?)?.toInt() ?? 0,
       privacyNote: str(j['privacyNote']),
       filesAutoDelete: j['filesAutoDelete'] is bool ? j['filesAutoDelete'] as bool : null,
-      diaryEnabled: j['diaryEnabled'] is bool ? j['diaryEnabled'] as bool : null,
       socialEnabled: j['socialEnabled'] is bool ? j['socialEnabled'] as bool : null,
     );
   }
@@ -466,146 +456,6 @@ class PersonalEventItem {
       emoji: str(ev['emoji']),
       myRsvp: str(ev['myRsvp']),
       goingCount: (ev['goingCount'] as num?)?.toInt() ?? 0,
-    );
-  }
-}
-
-/// Phạm vi hiển thị bài nhật ký.
-enum DiaryVisibility {
-  /// 🔒 Riêng tư.
-  private,
-
-  /// 👥 Cộng đồng (bạn bè thấy).
-  community,
-
-  /// Theo cài đặt riêng tư (dùng `diaryDefaultVisibility` của tài khoản).
-  byPrivacy,
-}
-
-String diaryVisibilityWire(DiaryVisibility v) => switch (v) {
-  DiaryVisibility.private => 'private',
-  DiaryVisibility.community => 'community',
-  DiaryVisibility.byPrivacy => 'default',
-};
-
-DiaryVisibility diaryVisibilityFrom(String? wire) => switch (wire) {
-  'private' => DiaryVisibility.private,
-  'community' => DiaryVisibility.community,
-  _ => DiaryVisibility.community,
-};
-
-/// Ảnh của bài nhật ký.
-class DiaryMedia {
-  const DiaryMedia({required this.id, this.url, this.width, this.height});
-  final String id;
-  final String? url;
-  final int? width;
-  final int? height;
-
-  static DiaryMedia? tryParse(Object? raw) {
-    final j = asMap(raw);
-    final id = str(j['id']);
-    if (id == null) return null;
-    return DiaryMedia(id: id, url: str(j['url']), width: (j['width'] as num?)?.toInt(), height: (j['height'] as num?)?.toInt());
-  }
-}
-
-/// Một bình luận của bài nhật ký.
-class DiaryComment {
-  const DiaryComment({required this.id, required this.authorName, required this.body, this.createdAt, this.mine = false});
-  final String id;
-  final String authorName;
-  final String body;
-  final DateTime? createdAt;
-  final bool mine;
-
-  static DiaryComment? tryParse(Object? raw) {
-    final j = asMap(raw);
-    final id = str(j['id']);
-    if (id == null) return null;
-    return DiaryComment(
-      id: id,
-      authorName: str(j['authorName']) ?? str(j['author']) ?? '',
-      body: str(j['body']) ?? '',
-      createdAt: date(j['createdAt']),
-      mine: j['mine'] == true,
-    );
-  }
-}
-
-/// Một bài nhật ký cá nhân.
-class ConnectDiaryPost {
-  const ConnectDiaryPost({
-    required this.id,
-    required this.authorId,
-    required this.authorName,
-    required this.body,
-    required this.visibility,
-    this.media = const [],
-    this.createdAt,
-    this.likeCount = 0,
-    this.liked = false,
-    this.commentCount = 0,
-    this.mine = false,
-  });
-
-  final String id;
-  final String authorId;
-  final String authorName;
-  final String body;
-  final DiaryVisibility visibility;
-  final List<DiaryMedia> media;
-  final DateTime? createdAt;
-  final int likeCount;
-  final bool liked;
-  final int commentCount;
-  final bool mine;
-
-  ConnectDiaryPost copyWith({int? likeCount, bool? liked, int? commentCount, String? body}) => ConnectDiaryPost(
-    id: id,
-    authorId: authorId,
-    authorName: authorName,
-    body: body ?? this.body,
-    visibility: visibility,
-    media: media,
-    createdAt: createdAt,
-    likeCount: likeCount ?? this.likeCount,
-    liked: liked ?? this.liked,
-    commentCount: commentCount ?? this.commentCount,
-    mine: mine,
-  );
-
-  static ConnectDiaryPost? tryParse(Object? raw) {
-    final j = asMap(raw);
-    final id = str(j['id']);
-    if (id == null) return null;
-    return ConnectDiaryPost(
-      id: id,
-      authorId: str(j['authorId']) ?? '',
-      authorName: str(j['authorName']) ?? str(j['author']) ?? '',
-      body: str(j['body']) ?? '',
-      visibility: diaryVisibilityFrom(str(j['visibility'])),
-      media: [for (final x in asList(j['media'])) ?DiaryMedia.tryParse(x)],
-      createdAt: date(j['createdAt']),
-      likeCount: (j['likeCount'] as num?)?.toInt() ?? 0,
-      liked: j['liked'] == true,
-      commentCount: (j['commentCount'] as num?)?.toInt() ?? 0,
-      mine: j['mine'] == true,
-    );
-  }
-}
-
-/// Một trang nhật ký (phân trang bằng `before`).
-class ConnectDiaryPage {
-  const ConnectDiaryPage({this.items = const [], this.nextBefore});
-  final List<ConnectDiaryPost> items;
-  final String? nextBefore;
-
-  static ConnectDiaryPage parse(Object? raw) {
-    final j = asMap(raw);
-    return ConnectDiaryPage(
-      items: [for (final x in asList(j['items'])) ?ConnectDiaryPost.tryParse(x)],
-      nextBefore: str(j['nextBefore']),
     );
   }
 }

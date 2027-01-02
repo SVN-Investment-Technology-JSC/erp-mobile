@@ -46,7 +46,7 @@ import '../chat/connect_saved_messages.dart';
 import '../chat/connect_message_search.dart' show ConnectSearchSource;
 import '../connect_list_tile.dart';
 import '../crm/connect_erp_chat_binding.dart';
-import '../crm/customer_orders_tab.dart' show openCustomerOrderDetail;
+import '../crm/customer_order_detail.dart' show openCustomerOrderDetail;
 import '../customer/cx_theme.dart';
 import '../settings/customer_settings_tab.dart';
 import '../settings/customer_terms_gate.dart';

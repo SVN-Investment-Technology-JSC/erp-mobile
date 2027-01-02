@@ -320,19 +320,6 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
                   if (v != null && v != p.friendRequestsEveryone) await _update({'friendRequests': v ? 'everyone' : 'nobody'});
                 },
         ),
-        CxRow(
-          key: const Key('cxPriv_diary'),
-          label: 'connect.account.privacy.diary'.tr(),
-          value: '${(p.diaryCommunity ? 'connect.account.privacy.diary_community' : 'connect.account.privacy.diary_private').tr()} ▾',
-          enabled: _ready,
-          onTap: () async {
-                  final v = await cxPick<bool>(context, title: 'connect.account.privacy.diary'.tr(), selected: p.diaryCommunity, options: [
-                    (false, 'connect.account.privacy.diary_private'.tr()),
-                    (true, 'connect.account.privacy.diary_community'.tr()),
-                  ]);
-                  if (v != null && v != p.diaryCommunity) await _update({'diaryDefaultVisibility': v ? 'community' : 'private'});
-                },
-        ),
         _switch('online', 'connect.account.privacy.online'.tr(), p.showOnlineStatus, (v) => {'showOnlineStatus': v}),
         // Vùng Cá nhân như Zalo (tài khoản): người lạ nhắn / gọi, bạn bè thấy ngày sinh tới đâu.
         if (s.account != null) ...[

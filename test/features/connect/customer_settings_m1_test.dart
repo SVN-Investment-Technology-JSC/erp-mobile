@@ -129,7 +129,7 @@ void main() {
       expect(p.historyRetention, ConnectHistoryRetention.m6);
       expect(p.autoDelete, ConnectAutoDelete.off);
       expect(p.friendRequestsEveryone, isFalse);
-      expect(p.diaryCommunity, isTrue);
+      expect(p.toJson().containsKey('diaryDefaultVisibility'), isFalse, reason: 'Nhật ký cũ đã bỏ: không gửi lại quyền xem mặc định của nó');
       expect(p.toJson()['historyRetention'], '6m');
       final q = p.apply({'autoDelete': '7d'});
       expect(q.autoDelete, ConnectAutoDelete.d7);
