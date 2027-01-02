@@ -26,7 +26,7 @@ class ChatInfoScaffold extends StatelessWidget {
         foregroundColor: WebPalette.neutral900,
         elevation: 0,
         scrolledUnderElevation: 0,
-        // Ghi màu rõ: theme app đặt `appBarTheme.titleTextStyle` không kèm màu nên AppBar bỏ qua [foregroundColor] (chữ trắng trên nền sáng).
+        // Màu tiêu đề ghi rõ theo nền sáng của màn thông tin.
         title: Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
         leading: IconButton(icon: const Icon(LucideIcons.chevronLeft, size: 19), onPressed: () => Navigator.of(context).maybePop()),
       ),
