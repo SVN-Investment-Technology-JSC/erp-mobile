@@ -15,6 +15,7 @@ import 'package:power_quality_analysis/features/connect/domain/connect_models.da
 import 'package:power_quality_analysis/features/connect/personal/data/personal_contact_sync.dart';
 import 'package:power_quality_analysis/features/connect/personal/data/personal_space_controller.dart';
 import 'package:power_quality_analysis/features/connect/presentation/auth/connect_signup_screen.dart';
+import 'package:power_quality_analysis/features/connect/presentation/connect_customer_theme.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -352,6 +353,8 @@ void main() {
       expect(find.byKey(const Key('signupStep_3')), findsOneWidget);
       expect(find.textContaining('ng***@gmail.com'), findsOneWidget);
       expect(find.textContaining('Gửi lại mã sau'), findsOneWidget);
+      final box = tester.widget<Container>(find.byKey(const ValueKey('otpBox0')));
+      expect(((box.decoration! as BoxDecoration).border! as Border).top.color, ConnectCustomerTheme.accentStrong, reason: 'ô mã theo màu doanh nghiệp');
       await tester.enterText(find.descendant(of: find.byKey(const Key('signupCode')), matching: find.byType(TextField)), '123456');
       await settle(tester, frames: 8);
       expect((f.server.requests.lastWhere((r) => r.path.endsWith('/signup/complete')).body as Map)['code'], '123456');

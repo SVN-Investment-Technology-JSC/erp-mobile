@@ -6,9 +6,12 @@ import '../connect_style.dart';
 /// Ô nhập mã OTP 6 số: một TextField thật (bàn phím số, dán mã, tự điền SMS/Zalo) phủ lên 6 ô hiển thị.
 /// Co giãn theo bề rộng (320px vẫn đủ 6 ô, mỗi ô cao >= 48).
 class OtpInputField extends StatelessWidget {
-  const OtpInputField({super.key, required this.controller, required this.onCompleted, this.enabled = true, this.hasError = false});
+  const OtpInputField({super.key, required this.controller, required this.onCompleted, this.enabled = true, this.hasError = false, this.activeColor});
 
   static const int length = 6;
+
+  /// Viền ô đang nhập; null = màu Connect mặc định. Vỏ khách truyền màu của doanh nghiệp (`ConnectCustomerTheme.accentStrong`).
+  final Color? activeColor;
   final TextEditingController controller;
   final ValueChanged<String> onCompleted;
   final bool enabled;
@@ -48,7 +51,7 @@ class OtpInputField extends StatelessWidget {
                               border: Border.all(
                                 color: hasError
                                     ? ConnectStyle.danger
-                                    : (i == text.length ? ConnectStyle.brand : ConnectStyle.line),
+                                    : (i == text.length ? (activeColor ?? ConnectStyle.brand) : ConnectStyle.line),
                                 width: i == text.length ? 1.6 : 1,
                               ),
                             ),

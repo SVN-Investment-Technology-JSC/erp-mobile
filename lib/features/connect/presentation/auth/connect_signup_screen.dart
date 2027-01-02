@@ -347,7 +347,7 @@ class _ConnectSignupScreenState extends State<ConnectSignupScreen> {
       _stepLabel(3),
       Text('Nhập mã 6 số đã gửi tới ${_ticket?.emailMasked ?? 'email'}', key: const Key('signupCodeHint'), style: const TextStyle(fontSize: 15, color: ConnectCustomerTheme.text)),
       const SizedBox(height: 14),
-      OtpInputField(key: const Key('signupCode'), controller: _codeCtl, enabled: !_busy, hasError: _error != null, onCompleted: (c) => unawaited(_complete(c))),
+      OtpInputField(key: const Key('signupCode'), activeColor: ConnectCustomerTheme.accentStrong, controller: _codeCtl, enabled: !_busy, hasError: _error != null, onCompleted: (c) => unawaited(_complete(c))),
       _errorText(),
       const SizedBox(height: 14),
       FilledButton(key: const Key('signupComplete'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : () => unawaited(_complete(_codeCtl.text)), child: _busyChild('Xác nhận')),

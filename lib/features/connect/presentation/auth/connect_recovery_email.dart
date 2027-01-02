@@ -163,7 +163,7 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
           const SizedBox(height: 8),
           Text('Mã xác thực', style: const TextStyle(color: ConnectCustomerTheme.text, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          OtpInputField(key: const Key('recoveryEmailCode'), controller: _code, enabled: !_busy, hasError: _error != null, onCompleted: (_) => _verify()),
+          OtpInputField(key: const Key('recoveryEmailCode'), activeColor: ConnectCustomerTheme.accentStrong, controller: _code, enabled: !_busy, hasError: _error != null, onCompleted: (_) => _verify()),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, key: const Key('recoveryEmailError'), style: ConnectCustomerTheme.error)),
           const SizedBox(height: 12),
           FilledButton(key: const Key('recoveryEmailVerify'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : _verify, child: _busyChild('Xác nhận')),
@@ -387,7 +387,7 @@ class _ConnectForgotPasswordScreenState extends State<ConnectForgotPasswordScree
               const SizedBox(height: 8),
               const Text('Mã xác thực', style: TextStyle(color: ConnectCustomerTheme.text, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              OtpInputField(key: const Key('forgotCode'), controller: _code, enabled: !_busy, hasError: _error != null, onCompleted: (_) {}),
+              OtpInputField(key: const Key('forgotCode'), activeColor: ConnectCustomerTheme.accentStrong, controller: _code, enabled: !_busy, hasError: _error != null, onCompleted: (_) {}),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
