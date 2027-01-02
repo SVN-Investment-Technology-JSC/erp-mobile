@@ -1,3 +1,5 @@
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -92,24 +94,31 @@ class _PersonalFriendshipBarState extends State<PersonalFriendshipBar> {
     if (c == null || c.isGroup || c.isDissolved || f == null || f == ConnectFriendship.friend) return const SizedBox.shrink();
     final p = ConnectPalette.of(context);
     final id = c.friendRequestId;
-    final (IconData icon, String text, List<Widget> actions) = switch (f) {
+    final (String slot, IconData icon, String text, List<Widget> actions) = switch (f) {
       ConnectFriendship.outgoing => (
+        MobileIconSlots.connectPortalFriendPending,
         LucideIcons.userCheck,
         'Đã gửi lời mời kết bạn',
         [if (id != null) _button(p, 'friendCancel', 'Huỷ', primary: false, onTap: () => unawaited(_cancel(id)))],
       ),
       ConnectFriendship.incoming => (
+        MobileIconSlots.connectPortalFriendIncoming,
         LucideIcons.userPlus,
         '${widget.name} muốn kết bạn',
         [
           if (id != null) ...[
-            _button(p, 'friendDecline', 'Từ chối', primary: false, onTap: () => unawaited(_decline(id))),
+            _button(p, 'friendDecline', 'Từ chối', primary: false, slot: MobileIconSlots.connectPortalFriendDecline, icon: LucideIcons.x, onTap: () => unawaited(_decline(id))),
             const SizedBox(width: 6),
-            _button(p, 'friendAccept', 'Đồng ý', primary: true, onTap: () => unawaited(_accept(id))),
+            _button(p, 'friendAccept', 'Đồng ý', primary: true, slot: MobileIconSlots.connectPortalFriendAccept, icon: LucideIcons.check, onTap: () => unawaited(_accept(id))),
           ],
         ],
       ),
-      _ => (LucideIcons.userPlus, 'Chưa là bạn bè', [_button(p, 'friendAdd', 'Kết bạn', primary: true, onTap: () => unawaited(_add()))]),
+      _ => (
+        MobileIconSlots.connectPortalFriendAdd,
+        LucideIcons.userPlus,
+        'Chưa là bạn bè',
+        [_button(p, 'friendAdd', 'Kết bạn', primary: true, onTap: () => unawaited(_add()))],
+      ),
     };
     return Container(
       key: Key('friendshipBar_${f.name}'),
@@ -117,7 +126,7 @@ class _PersonalFriendshipBarState extends State<PersonalFriendshipBar> {
       decoration: BoxDecoration(color: p.card, border: Border(bottom: BorderSide(color: p.line))),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: p.muted),
+          BrandSlotIcon.lucide(slot, icon, size: 18, color: p.muted),
           const SizedBox(width: 8),
           Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: p.ink, fontWeight: FontWeight.w500))),
           const SizedBox(width: 8),
@@ -128,7 +137,7 @@ class _PersonalFriendshipBarState extends State<PersonalFriendshipBar> {
   }
 
   /// Nút gọn của dải (cao 34): chính = nền màu chủ đạo, phụ = nền xám nhạt.
-  Widget _button(ConnectPalette p, String key, String label, {required bool primary, required VoidCallback onTap}) => FilledButton(
+  Widget _button(ConnectPalette p, String key, String label, {required bool primary, required VoidCallback onTap, String? slot, IconData? icon}) => FilledButton(
     key: Key(key),
     onPressed: _busy ? null : onTap,
     style: FilledButton.styleFrom(
@@ -141,6 +150,11 @@ class _PersonalFriendshipBarState extends State<PersonalFriendshipBar> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
       textStyle: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, fontFamily: p.family),
     ),
-    child: Text(label, maxLines: 1),
+    child: icon == null
+        ? Text(label, maxLines: 1)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [BrandSlotIcon.lucide(slot, icon, size: 15), const SizedBox(width: 4), Text(label, maxLines: 1)],
+          ),
   );
 }

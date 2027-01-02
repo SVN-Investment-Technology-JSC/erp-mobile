@@ -146,6 +146,17 @@ abstract final class MobileIconSlots {
   static const connectPortalSettingsCalendar = 'connect.portal.settings.calendar';
   static const connectPortalSettingsRecentCalls = 'connect.portal.settings.recent-calls';
   // Vỏ khách kiểu Zalo (02/01/2027): mã do web đăng ký (nhóm ERP Connect, `connect.portal.<khu>.<tên>`), mobile dùng đúng mã này.
+  static const connectPortalBirthday = 'connect.portal.birthday';
+  static const connectPortalFriendAccept = 'connect.portal.friend.accept';
+  static const connectPortalFriendAdd = 'connect.portal.friend.add';
+  static const connectPortalFriendDecline = 'connect.portal.friend.decline';
+  static const connectPortalFriendIncoming = 'connect.portal.friend.incoming';
+  static const connectPortalFriendPending = 'connect.portal.friend.pending';
+  static const connectPortalSignupCode = 'connect.portal.signup.code';
+  static const connectPortalSignupEmail = 'connect.portal.signup.email';
+  static const connectPortalSignupEntry = 'connect.portal.signup.entry';
+  static const connectPortalSignupPhone = 'connect.portal.signup.phone';
+  static const connectPortalSignupStart = 'connect.portal.signup.start';
   static const connectGroupEventCelebrate = 'connect.group.event-celebrate';
   static const connectGroupEventGift = 'connect.group.event-gift';
   static const connectPortalCalendarDate = 'connect.portal.calendar.date';
@@ -164,8 +175,6 @@ abstract final class MobileIconSlots {
   static const connectPortalCallGroup = 'connect.portal.call.group';
   static const connectPortalCallMic = 'connect.portal.call.mic';
   static const connectPortalCallMicOff = 'connect.portal.call.mic-off';
-  static const connectPortalCallScreen = 'connect.portal.call.screen';
-  static const connectPortalCallScreenOff = 'connect.portal.call.screen-off';
   static const connectPortalCallSpeaker = 'connect.portal.call.speaker';
   static const connectPortalCallSpeakerOff = 'connect.portal.call.speaker-off';
   static const connectPortalCallWeak = 'connect.portal.call.weak';
@@ -174,7 +183,6 @@ abstract final class MobileIconSlots {
   static const connectPortalChatStaff = 'connect.portal.chat.staff';
   static const connectPortalCommonChevron = 'connect.portal.common.chevron';
   static const connectPortalCommonClose = 'connect.portal.common.close';
-  static const connectPortalCommonDownload = 'connect.portal.common.download';
   static const connectPortalCommonOffline = 'connect.portal.common.offline';
   static const connectPortalComposerKeyboard = 'connect.portal.composer.keyboard';
   static const connectPortalContactsDiary = 'connect.portal.contacts.diary';
@@ -201,7 +209,6 @@ abstract final class MobileIconSlots {
   static const connectPortalPinPinned = 'connect.portal.pin.pinned';
   static const connectPortalPinUnpin = 'connect.portal.pin.unpin';
   static const connectPortalSettingsAvatarCamera = 'connect.portal.settings.avatar-camera';
-  static const connectPortalSettingsDesktopApp = 'connect.portal.settings.desktop-app';
   static const connectPortalSettingsEmail = 'connect.portal.settings.email';
   static const connectPortalTabFeed = 'connect.portal.tab.feed';
   static const connectPortalThreadJumpLatest = 'connect.portal.thread.jump-latest';
@@ -808,6 +815,17 @@ abstract final class MobileIconSlots {
     connectPortalSettingsCompanies,
     connectPortalSettingsCalendar,
     connectPortalSettingsRecentCalls,
+    connectPortalBirthday,
+    connectPortalFriendAccept,
+    connectPortalFriendAdd,
+    connectPortalFriendDecline,
+    connectPortalFriendIncoming,
+    connectPortalFriendPending,
+    connectPortalSignupCode,
+    connectPortalSignupEmail,
+    connectPortalSignupEntry,
+    connectPortalSignupPhone,
+    connectPortalSignupStart,
     connectGroupEventCelebrate,
     connectGroupEventGift,
     connectPortalCalendarDate,
@@ -826,8 +844,6 @@ abstract final class MobileIconSlots {
     connectPortalCallGroup,
     connectPortalCallMic,
     connectPortalCallMicOff,
-    connectPortalCallScreen,
-    connectPortalCallScreenOff,
     connectPortalCallSpeaker,
     connectPortalCallSpeakerOff,
     connectPortalCallWeak,
@@ -836,7 +852,6 @@ abstract final class MobileIconSlots {
     connectPortalChatStaff,
     connectPortalCommonChevron,
     connectPortalCommonClose,
-    connectPortalCommonDownload,
     connectPortalCommonOffline,
     connectPortalComposerKeyboard,
     connectPortalContactsDiary,
@@ -863,7 +878,6 @@ abstract final class MobileIconSlots {
     connectPortalPinPinned,
     connectPortalPinUnpin,
     connectPortalSettingsAvatarCamera,
-    connectPortalSettingsDesktopApp,
     connectPortalSettingsEmail,
     connectPortalTabFeed,
     connectPortalThreadJumpLatest,
@@ -1361,10 +1375,6 @@ abstract final class MobileIconSlots {
   /// Đợt 01/01/2027 (docs/connect-chat-nhu-zalo.md): vỏ khách bỏ tab Đơn hàng và "Công việc | Cá nhân" — còn khai (cấu hình cũ của web) nhưng
   /// không chỗ nào vẽ.
   static const Set<String> retired = {connectInvite, connectPortalTabOrders, connectPortalSpaceWork, connectPortalSpacePersonal, connectPortalMore};
-
-  /// Mã web đăng ký cho cổng khách mà ứng dụng điện thoại KHÔNG có nút tương ứng (chia sẻ màn hình trong cuộc gọi, tải ứng dụng máy tính): còn
-  /// khai để khớp danh sách của web, không chỗ nào vẽ (đã báo web, 02/01/2027).
-  static const Set<String> notOnPhone = {connectPortalCallScreen, connectPortalCallScreenOff, connectPortalCommonDownload, connectPortalSettingsDesktopApp};
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.
   static String? forModuleKey(String key) => _moduleSlots[key.toLowerCase().replaceAll('_', '-').trim()];

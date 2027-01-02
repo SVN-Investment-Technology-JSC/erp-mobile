@@ -88,15 +88,12 @@ void main() {
       final moduleBlock = definition.substring(definition.indexOf('_moduleSlots = {'));
       final unused = [
         for (final e in constants.entries)
-          if (!MobileIconSlots.retired.contains(e.value) &&
-              !MobileIconSlots.notOnPhone.contains(e.value) &&
-              !code.values.any((src) => src.contains('MobileIconSlots.${e.key}')) &&
-              !moduleBlock.contains(': ${e.key},'))
+          if (!MobileIconSlots.retired.contains(e.value) && !code.values.any((src) => src.contains('MobileIconSlots.${e.key}')) && !moduleBlock.contains(': ${e.key},'))
             e.value,
       ];
       expect(unused, isEmpty);
-      // Mã đã nghỉ / mã web không có nút trên điện thoại: còn khai nhưng không chỗ nào vẽ.
-      for (final id in {...MobileIconSlots.retired, ...MobileIconSlots.notOnPhone}) {
+      // Mã đã nghỉ: còn khai (cấu hình cũ) nhưng không chỗ nào vẽ.
+      for (final id in MobileIconSlots.retired) {
         final name = constants.entries.firstWhere((e) => e.value == id).key;
         expect(code.values.any((src) => src.contains('MobileIconSlots.$name')), isFalse, reason: id);
       }

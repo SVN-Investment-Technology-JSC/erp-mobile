@@ -1,3 +1,6 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -217,8 +220,18 @@ class _ConnectSignupScreenState extends State<ConnectSignupScreen> {
 
   Widget _stepLabel(int n) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: Text('Bước $n/3', key: Key('signupStep_$n'), style: const TextStyle(fontSize: 13, color: ConnectCustomerTheme.muted)),
+    child: Row(
+      children: [
+        // Đầu màn "Tạo tài khoản" (bước 1).
+        if (n == 1) ...[BrandSlotIcon.lucide(MobileIconSlots.connectPortalSignupStart, LucideIcons.userPlus, size: 18, color: ConnectCustomerTheme.muted), const SizedBox(width: 6)],
+        Text('Bước $n/3', key: Key('signupStep_$n'), style: const TextStyle(fontSize: 13, color: ConnectCustomerTheme.muted)),
+      ],
+    ),
   );
+
+  Widget _label(String slot, IconData icon, String text) => _busy
+      ? _busyChild(text)
+      : Row(mainAxisSize: MainAxisSize.min, children: [BrandSlotIcon.lucide(slot, icon, size: 18), const SizedBox(width: 8), Flexible(child: Text(text))]);
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +293,7 @@ class _ConnectSignupScreenState extends State<ConnectSignupScreen> {
         ),
       ],
       const SizedBox(height: 14),
-      FilledButton(key: const Key('signupPhoneNext'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : () => unawaited(_checkPhone()), child: _busyChild('Tiếp tục')),
+      FilledButton(key: const Key('signupPhoneNext'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : () => unawaited(_checkPhone()), child: _label(MobileIconSlots.connectPortalSignupPhone, LucideIcons.smartphone, 'Tiếp tục')),
     ],
   );
 
@@ -335,7 +348,7 @@ class _ConnectSignupScreenState extends State<ConnectSignupScreen> {
         ConnectTermsCheck(key: const Key('signupTerms'), value: _agree, onChanged: (v) => setState(() => _agree = v), terms: _terms),
         _errorText(),
         const SizedBox(height: 12),
-        FilledButton(key: const Key('signupStart'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : () => unawaited(_start()), child: _busyChild('Tiếp tục')),
+        FilledButton(key: const Key('signupStart'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : () => unawaited(_start()), child: _label(MobileIconSlots.connectPortalSignupEmail, LucideIcons.mail, 'Gửi mã tới email')),
       ],
     ),
   );
@@ -350,7 +363,7 @@ class _ConnectSignupScreenState extends State<ConnectSignupScreen> {
       OtpInputField(key: const Key('signupCode'), activeColor: ConnectCustomerTheme.accentStrong, controller: _codeCtl, enabled: !_busy, hasError: _error != null, onCompleted: (c) => unawaited(_complete(c))),
       _errorText(),
       const SizedBox(height: 14),
-      FilledButton(key: const Key('signupComplete'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : () => unawaited(_complete(_codeCtl.text)), child: _busyChild('Xác nhận')),
+      FilledButton(key: const Key('signupComplete'), style: ConnectCustomerTheme.primaryButton(), onPressed: _busy ? null : () => unawaited(_complete(_codeCtl.text)), child: _label(MobileIconSlots.connectPortalSignupCode, LucideIcons.keyRound, 'Tạo tài khoản')),
       const SizedBox(height: 6),
       TextButton(
         key: const Key('signupResend'),

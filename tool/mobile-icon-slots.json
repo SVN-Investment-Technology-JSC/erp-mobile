@@ -1154,6 +1154,10 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.birthday",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.block",
       "kind": "shared"
     },
@@ -1226,14 +1230,6 @@
       "kind": "shared"
     },
     {
-      "id": "connect.portal.call.screen",
-      "kind": "shared"
-    },
-    {
-      "id": "connect.portal.call.screen-off",
-      "kind": "shared"
-    },
-    {
       "id": "connect.portal.call.speaker",
       "kind": "shared"
     },
@@ -1263,10 +1259,6 @@
     },
     {
       "id": "connect.portal.common.close",
-      "kind": "shared"
-    },
-    {
-      "id": "connect.portal.common.download",
       "kind": "shared"
     },
     {
@@ -1383,6 +1375,26 @@
     },
     {
       "id": "connect.portal.feed.video",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.accept",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.add",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.decline",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.incoming",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.pending",
       "kind": "shared"
     },
     {
@@ -1614,10 +1626,6 @@
       "kind": "shared"
     },
     {
-      "id": "connect.portal.settings.desktop-app",
-      "kind": "shared"
-    },
-    {
       "id": "connect.portal.settings.email",
       "kind": "shared"
     },
@@ -1655,6 +1663,26 @@
     },
     {
       "id": "connect.portal.settings.terms",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.code",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.email",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.entry",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.phone",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.start",
       "kind": "shared"
     },
     {

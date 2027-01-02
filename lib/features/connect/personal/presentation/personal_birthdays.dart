@@ -152,6 +152,7 @@ class PersonalBirthdayRow extends StatelessWidget {
       return CxRow(
         key: const Key('contactsBirthdays'),
         iconData: LucideIcons.cake,
+        slot: MobileIconSlots.connectPortalBirthday,
         label: 'Sinh nhật',
         hint: hint,
         onTap: () => Navigator.of(context).push<void>(cxRoute((_) => PersonalBirthdaysPage(controller: controller))),
@@ -216,7 +217,7 @@ class _PersonalBirthdayBannerState extends State<PersonalBirthdayBanner> {
         decoration: BoxDecoration(color: Cx.tileBg, borderRadius: BorderRadius.circular(12)),
         child: Row(
           children: [
-            const Icon(LucideIcons.cake, size: 20, color: Cx.tileInk),
+            BrandSlotIcon.lucide(MobileIconSlots.connectPortalBirthday, LucideIcons.cake, size: 20, color: Cx.tileInk),
             const SizedBox(width: 10),
             Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Cx.tileInk))),
             TextButton(
