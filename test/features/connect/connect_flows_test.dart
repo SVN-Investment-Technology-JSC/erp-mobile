@@ -295,7 +295,7 @@ void main() {
     await tester.tap(find.byKey(const Key('phoneNext')));
     await settle(tester);
     expect(find.byKey(const Key('otpField')), findsOneWidget);
-    expect(find.textContaining('09******67'), findsOneWidget, reason: 'số được che');
+    expect(find.textContaining('0901***567'), findsOneWidget, reason: 'số được che');
     expect(clipboardReads, 0, reason: 'không đọc clipboard tự động');
 
     await tester.enterText(find.byKey(const Key('otpField')), '000000');

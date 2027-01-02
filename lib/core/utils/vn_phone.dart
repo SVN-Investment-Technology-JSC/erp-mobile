@@ -4,6 +4,9 @@
 /// - Gõ kiểu nào cũng được: `0366820736`, `0366 820 736`, `0366.820.736`, `(036) 682-0736`, `+84 366 820 736`, `84366820736`, `0084366820736`,
 ///   lỡ gõ `+84 0366…`.
 /// - Người dùng luôn thấy `0366820736` (10 số, liền); dạng `+84…` chỉ dùng làm khoá tra.
+///
+/// Đây là NƠI DUY NHẤT của app xử lý số điện thoại (chuẩn hoá, hiển thị, che, tìm theo số). Bộ ca thử dùng chung với web / trợ lý:
+/// `test/fixtures/vn-phone-test-cases.json` (chép từ web `packages/shared/vn-phone/test-cases.json`).
 library;
 
 final RegExp _separators = RegExp(r'[\s.\-()]');
@@ -48,4 +51,24 @@ String maskVnPhone(String phone) {
   if (local.length <= 6) return '***';
   final stars = local.length - 7 < 3 ? 3 : local.length - 7;
   return '${local.substring(0, 4)}${'*' * stars}${local.substring(local.length - 3)}';
+}
+
+/// Số gửi máy chủ khi đăng nhập / đổi số: khoá `+84…` khi hợp lệ, không thì giữ chữ người dùng gõ (máy chủ tự chuẩn hoá / báo lỗi chung).
+String vnPhoneKeyOrRaw(String raw) => normalizeVnPhone(raw) ?? raw.trim();
+
+/// Các chuỗi CHỮ SỐ mà một số có thể đang được lưu ở dữ liệu cũ (`0366820736`, `84366820736`, `366820736`); sai → rỗng.
+List<String> storedVnPhoneDigits(String? input) {
+  final local = localVnPhone(input);
+  if (local == null) return const [];
+  return [local, '84${local.substring(1)}', local.substring(1)];
+}
+
+/// Ô tìm theo số: [query] có từ 3 chữ số (gõ `0912…`, `912…`, `84912…`, `+84 912…` đều được) nằm trong số [stored] (dạng `0…` hoặc chữ số gốc).
+bool vnPhoneMatches(String? stored, String query) {
+  final digits = query.replaceAll(RegExp(r'\D'), '');
+  final raw = (stored ?? '').replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 3 || raw.isEmpty) return false;
+  final local = localVnPhone(stored) ?? (raw.startsWith('84') ? '0${raw.substring(2)}' : raw);
+  final typed = digits.startsWith('84') && digits.length > 3 ? '0${digits.substring(2)}' : digits;
+  return local.contains(typed) || local.contains(digits) || raw.contains(digits);
 }

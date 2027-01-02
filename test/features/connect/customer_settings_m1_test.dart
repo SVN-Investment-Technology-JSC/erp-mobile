@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/utils/vn_phone.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -149,7 +150,7 @@ void main() {
       expect(isConnectAccountDeleteConfirm(' xoá '), isTrue);
       expect(isConnectAccountDeleteConfirm('XOA'), isTrue);
       expect(isConnectAccountDeleteConfirm('XO'), isFalse);
-      expect(connectDisplayPhone('+84903123456'), '0903123456');
+      expect(vnPhoneLabel('+84903123456'), '0903123456');
       expect(connectFormatSize(1536), '1.5 KB');
       expect(connectFileNameFromDisposition("attachment; filename=\"a.pdf\"; filename*=UTF-8''tro-chuyen-ABC%20Logistics-2026-12-23.pdf"), 'tro-chuyen-ABC Logistics-2026-12-23.pdf');
       expect(connectFileNameFromDisposition('attachment; filename="../x.pdf"'), '..-x.pdf');

@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'cx_date_wheel.dart';
 import 'dart:typed_data';
 
@@ -11,8 +12,6 @@ import '../../../../core/utils/avatar_image.dart';
 import '../../../../shared/widgets/avatar_crop_screen.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/account/connect_settings_api.dart';
-import '../../domain/connect_account_models.dart';
-import '../../domain/connect_phone.dart';
 import '../../personal/data/personal_space_controller.dart';
 import '../../personal/presentation/personal_photo_sheet.dart';
 import '../customer/cx_theme.dart';
@@ -78,7 +77,7 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
     final a = s.account?.account;
     _name.text = s.displayName;
     _job.text = a?.jobTitle ?? '';
-    _phone.text = connectDisplayPhone(a?.phone);
+    _phone.text = vnPhoneLabel(a?.phone ?? '');
     _avatar = a?.avatarUrl;
     _fullName.text = a?.fullName ?? '';
     _birth = a?.dateOfBirth;
@@ -99,7 +98,7 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
     final a = CustomerSettingsScope.of(context).account?.account;
     if (a == null) return false;
     String digits(String v) => v.replaceAll(RegExp(r'\D'), '');
-    return digits(_phone.text) != digits(connectDisplayPhone(a.phone));
+    return digits(_phone.text) != digits(vnPhoneLabel(a.phone ?? ''));
   }
 
   void _status({String? error, String? ok}) => setState(() {
@@ -146,7 +145,7 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
         );
         if (changePhone) {
           final raw = _phone.text.replaceAll(RegExp(r'\s+'), '');
-          await api.changePhone(phone: connectPhoneE164(raw) ?? raw, password: _password.text);
+          await api.changePhone(phone: normalizeVnPhone(raw) ?? raw, password: _password.text);
           _password.clear();
         }
         await s.onAccountChanged();

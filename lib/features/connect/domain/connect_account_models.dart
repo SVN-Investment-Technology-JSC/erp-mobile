@@ -1,4 +1,3 @@
-import '../../../core/utils/vn_phone.dart';
 import '../data/api/connect_http.dart';
 
 /// Mô hình CÀI ĐẶT phía khách (phần M1, theo web W1 `connect-settings.ts` + W0 `connect-account.ts` / `connect-account-auth.ts`).
@@ -555,12 +554,6 @@ class ConnectCallDevicePrefs {
 
 /// "XOÁ" (hoặc "XÓA", "XOA", không phân biệt hoa thường) — xác nhận xoá tài khoản, như web `isAccountDeleteConfirm`.
 bool isConnectAccountDeleteConfirm(String value) => const ['XOÁ', 'XÓA', 'XOA'].contains(value.trim().toUpperCase());
-
-/// Số đăng nhập hiện MỘT kiểu `0903123456` (10 số, liền; web `localPhoneLabel`); số không hợp lệ (dữ liệu cũ) giữ nguyên.
-String connectDisplayPhone(String? phone) {
-  if (phone == null || phone.isEmpty) return '';
-  return vnPhoneLabel(phone);
-}
 
 /// Dung lượng dễ đọc (web `formatSize`).
 String connectFormatSize(int bytes) {

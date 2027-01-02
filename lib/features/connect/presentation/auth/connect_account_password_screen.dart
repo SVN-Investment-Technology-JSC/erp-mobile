@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,7 +6,6 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_account_service.dart';
 import '../../domain/connect_account.dart';
-import '../../domain/connect_phone.dart';
 import '../connect_customer_theme.dart';
 import 'connect_claim.dart';
 
@@ -141,7 +141,7 @@ class _ConnectAccountPasswordScreenState extends State<ConnectAccountPasswordScr
           key: const Key('passwordForm'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if ((st.phone ?? '').isNotEmpty) Text('connect.account.password.login_phone'.tr(args: {'phone': connectPhoneLabel(st.phone!)}), key: const Key('passwordPhone')),
+            if ((st.phone ?? '').isNotEmpty) Text('connect.account.password.login_phone'.tr(args: {'phone': vnPhoneLabel(st.phone!)}), key: const Key('passwordPhone')),
             if (st.canResetWithoutCurrent) ...[
               const SizedBox(height: 10),
               Container(

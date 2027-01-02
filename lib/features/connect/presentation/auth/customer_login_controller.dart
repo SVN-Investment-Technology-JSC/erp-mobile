@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -38,7 +39,6 @@ class CustomerLoginController extends ChangeNotifier {
 
   final ConnectAuthRepository repository;
 
-  static final RegExp _phoneRe = RegExp(r'^\+?\d{9,12}$');
 
   CustomerLoginStep _step = CustomerLoginStep.phone;
   ConnectOtpChallenge? _challenge;
@@ -55,8 +55,8 @@ class CustomerLoginController extends ChangeNotifier {
   int get resendLeft => _resendLeft;
   bool get canResend => _resendLeft <= 0 && !_busy;
 
-  static String normalizePhone(String raw) => raw.replaceAll(RegExp(r'[\s.\-()]'), '');
-  static bool isPhone(String raw) => _phoneRe.hasMatch(normalizePhone(raw));
+  /// Số di động Việt Nam hợp lệ (cùng luật máy chủ, [normalizeVnPhone]).
+  static bool isPhone(String raw) => normalizeVnPhone(raw) != null;
 
   void clearError() {
     if (_error == null) return;
@@ -87,7 +87,7 @@ class CustomerLoginController extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    final c = await _guard(() => repository.requestLoginOtp(phone: normalizePhone(input)));
+    final c = await _guard(() => repository.requestLoginOtp(phone: localVnPhone(input)!));
     if (c == null) return false;
     _challenge = c;
     _step = CustomerLoginStep.otp;

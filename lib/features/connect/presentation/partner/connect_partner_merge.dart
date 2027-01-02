@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,7 +11,6 @@ import '../../data/connect_partner_push.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_partner.dart';
 import '../../domain/connect_partner_merge.dart';
-import '../../domain/connect_phone.dart';
 
 /// Lời gọi route riêng của cầu nối (`/api/platform/v1/connect/partner/<path>`, thẻ NHÂN VIÊN: Bearer, không cần CSRF).
 typedef ConnectPartnerMergeSend = Future<dynamic> Function(String method, String path, {Object? data});
@@ -32,7 +32,7 @@ class ConnectPartnerMergeApi {
     return ConnectPartnerMergeApi((method, path, {data}) => partner.api.call(method, '$kConnectPartnerRoot/$path', data: data));
   }
 
-  static Map<String, Object> _body(String phone, String password) => {'phone': connectPhoneE164(phone) ?? phone.trim(), 'password': password};
+  static Map<String, Object> _body(String phone, String password) => {'phone': normalizeVnPhone(phone) ?? phone.trim(), 'password': password};
 
   Future<ConnectPartnerMergePreview> preview(String phone, String password) async =>
       ConnectPartnerMergePreview.fromJson(asMap(await send('POST', 'merge-preview', data: _body(phone, password))));

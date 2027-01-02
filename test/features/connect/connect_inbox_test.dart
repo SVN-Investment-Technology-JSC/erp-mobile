@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapChatTool(tester, 'chatTools-info');
     // Số điện thoại che sẵn như web; bấm "Hiện số" mới thấy đủ.
-    expect(find.text('0901 ••• 567'), findsOneWidget);
+    expect(find.text('0901***567'), findsOneWidget);
     await tester.tap(find.byKey(const Key('phoneReveal')));
     await tester.pumpAndSettle();
     expect(find.text('0901234567'), findsOneWidget, reason: 'nhân viên thấy số điện thoại khách');

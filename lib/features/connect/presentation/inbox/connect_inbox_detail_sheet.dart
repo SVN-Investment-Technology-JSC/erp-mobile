@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -61,13 +62,6 @@ Future<void> showConnectInboxDetailSheet(
       ),
     ),
   );
-}
-
-/// Che số điện thoại như web (`0901 ••• 567`); số quá ngắn thì giữ nguyên.
-String maskConnectPhone(String phone) {
-  final local = phone.replaceFirst(RegExp(r'^\+?84'), '0').replaceAll(RegExp(r'\D'), '');
-  if (local.length < 7) return phone;
-  return '${local.substring(0, 4)} ••• ${local.substring(local.length - 3)}';
 }
 
 /// Màn thông tin hội thoại khách cho NHÂN VIÊN, dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`):
@@ -700,7 +694,7 @@ class _ConnectInboxDetailState extends State<ConnectInboxDetail> {
     const compact = BoxConstraints(minWidth: 36, minHeight: 36);
     return Row(
       children: [
-        Flexible(child: Text(_showPhone ? phone : maskConnectPhone(phone), key: const Key('customerPhone'), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(_showPhone ? phone : maskVnPhone(phone), key: const Key('customerPhone'), maxLines: 1, overflow: TextOverflow.ellipsis)),
         if (!_showPhone)
           IconButton(
             key: const Key('phoneReveal'),

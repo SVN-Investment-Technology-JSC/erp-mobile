@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -13,7 +14,6 @@ import '../../data/connect_services.dart';
 import '../../domain/connect_account.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
-import '../../domain/connect_phone.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import '../crm/connect_erp_profile_section.dart';
@@ -169,7 +169,7 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
       setState(() => _error = 'connect.invite.sheet.need_phone_or_name'.tr());
       return;
     }
-    if (phone.isNotEmpty && connectPhoneE164(phone) == null) {
+    if (phone.isNotEmpty && normalizeVnPhone(phone) == null) {
       setState(() => _error = 'connect.invite.sheet.bad_phone'.tr());
       return;
     }

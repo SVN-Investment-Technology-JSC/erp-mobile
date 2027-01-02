@@ -547,12 +547,7 @@ bool personalContactMatches(PersonalFriend f, String query, {String? alias}) {
   if (q.isEmpty) return true;
   final needle = foldSearchText(q);
   if ([f.displayName, alias ?? ''].any((n) => foldSearchText(n).contains(needle))) return true;
-  final digits = q.replaceAll(RegExp(r'\D'), '');
-  final phone = (f.phone ?? '').replaceAll(RegExp(r'\D'), '');
-  if (digits.length < 3 || phone.isEmpty) return false;
-  final local = phone.startsWith('84') ? '0${phone.substring(2)}' : phone;
-  final typed = digits.startsWith('84') && digits.length > 3 ? '0${digits.substring(2)}' : digits;
-  return local.contains(typed) || local.contains(digits);
+  return vnPhoneMatches(f.phone, q);
 }
 
 /// Một dòng Danh bạ: người quen đã kết nối ([friend]) hoặc người trong danh bạ máy đang dùng ERP Connect ([match]).

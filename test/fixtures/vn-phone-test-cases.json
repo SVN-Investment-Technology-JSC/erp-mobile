@@ -1,0 +1,42 @@
+{
+  "$comment": "Bộ ca thử DÙNG CHUNG cho số di động Việt Nam (TS: packages/shared/vn-phone, Rust: trợ lý máy tính, Dart: lib/core/utils/vn_phone.dart). Mỗi ca: input → e164 (khoá lưu/tra, null = không hợp lệ) và local (dạng hiển thị 0xxxxxxxxx). masks: e164 → dạng che.",
+  "version": 1,
+  "cases": [
+    { "input": "0366820736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "0366 820 736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "0366.820.736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "036-682-0736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "(036) 682 0736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "+84366820736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "+84 366 820 736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "84366820736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "0084366820736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": "+84 0366820736", "e164": "+84366820736", "local": "0366820736" },
+    { "input": " 0901234567 ", "e164": "+84901234567", "local": "0901234567" },
+    { "input": "0512345678", "e164": "+84512345678", "local": "0512345678" },
+    { "input": "0712345678", "e164": "+84712345678", "local": "0712345678" },
+    { "input": "0812345678", "e164": "+84812345678", "local": "0812345678" },
+    { "input": "0912345678", "e164": "+84912345678", "local": "0912345678" },
+    { "input": "901234567", "e164": null, "local": null },
+    { "input": "0201234567", "e164": null, "local": null },
+    { "input": "0412345678", "e164": null, "local": null },
+    { "input": "0612345678", "e164": null, "local": null },
+    { "input": "090123456", "e164": null, "local": null },
+    { "input": "09012345678", "e164": null, "local": null },
+    { "input": "+1 555 010 0100", "e164": null, "local": null },
+    { "input": "+6591234567", "e164": null, "local": null },
+    { "input": "abc", "e164": null, "local": null },
+    { "input": "", "e164": null, "local": null },
+    { "input": "09o1234567", "e164": null, "local": null },
+    { "input": "0901/234/567", "e164": null, "local": null }
+  ],
+  "masks": [
+    { "input": "+84901234567", "masked": "0901***567" },
+    { "input": "0366820736", "masked": "0366***736" },
+    { "input": "12345", "masked": "***" }
+  ],
+  "storedDigits": [
+    { "input": "+84366820736", "digits": ["0366820736", "84366820736", "366820736"] },
+    { "input": "+1 555", "digits": [] }
+  ]
+}

@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:async';
 
 import '../../../../core/config/app_environment.dart';
@@ -9,7 +10,6 @@ import '../../../chat/data/services/group_board_api.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_message_actions.dart';
 import '../../domain/connect_models.dart';
-import '../../domain/connect_phone.dart';
 import '../../domain/connect_repositories.dart';
 import '../api/connect_http.dart' show ConnectApiException;
 
@@ -371,7 +371,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
       tenant: t.info,
       inviteeName: inv?.inviteeName,
       phone: inv?.phone,
-      phoneMasked: backend.invitePhones[inviteCode] == null ? null : connectMaskPhone(backend.invitePhones[inviteCode]!),
+      phoneMasked: backend.invitePhones[inviteCode] == null ? null : maskVnPhone(backend.invitePhones[inviteCode]!),
       captchaRequired: backend.captchaRequired,
       inviterName: inv == null ? null : 'Nguyễn Văn An',
       inviterTitle: inv == null ? null : 'Phòng Kinh doanh',
@@ -420,7 +420,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     }
     final id = backend.nextId('otp');
     backend.challenges[id] = clean;
-    return ConnectOtpChallenge(id: id, maskedTarget: _maskPhone(clean));
+    return ConnectOtpChallenge(id: id, maskedTarget: maskVnPhone(clean));
   });
 
   @override
@@ -447,7 +447,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     }
     final id = backend.nextId('otp');
     backend.challenges[id] = clean;
-    return ConnectOtpChallenge(id: id, maskedTarget: _maskPhone(clean));
+    return ConnectOtpChallenge(id: id, maskedTarget: maskVnPhone(clean));
   });
 
   @override
@@ -457,7 +457,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     if (++backend.otpRequests > backend.maxOtpRequests) {
       throw const ConnectAuthException(ConnectAuthError.rateLimited, retryAfter: Duration(minutes: 10));
     }
-    return ConnectOtpChallenge(id: challengeId, maskedTarget: _maskPhone(phone));
+    return ConnectOtpChallenge(id: challengeId, maskedTarget: maskVnPhone(phone));
   });
 
   @override
@@ -558,7 +558,6 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     backend.devices.removeWhere((d) => d.id == deviceId);
   });
 
-  static String _maskPhone(String p) => p.length <= 4 ? p : '${p.substring(0, 2)}${'*' * (p.length - 4)}${p.substring(p.length - 2)}';
 }
 
 // ------------------------------------------------------------------ Mặt tiền: chat

@@ -1,7 +1,51 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/core/utils/vn_phone.dart';
 
 void main() {
+  // Bộ ca thử DÙNG CHUNG với web (packages/shared/vn-phone) và trợ lý Rust: chép nguyên tệp test-cases.json của web.
+  group('bộ ca thử dùng chung test/fixtures/vn-phone-test-cases.json', () {
+    final fixture = jsonDecode(File('test/fixtures/vn-phone-test-cases.json').readAsStringSync()) as Map<String, dynamic>;
+    test('có đủ ca', () {
+      expect((fixture['cases'] as List).length, greaterThan(20));
+      expect(fixture['version'], 1);
+    });
+    for (final c in (fixture['cases'] as List).cast<Map<String, dynamic>>()) {
+      test('"${c['input']}" → ${c['e164']} / ${c['local']}', () {
+        final input = c['input'] as String;
+        expect(normalizeVnPhone(input), c['e164']);
+        expect(localVnPhone(input), c['local']);
+        final e164 = c['e164'] as String?;
+        final local = c['local'] as String?;
+        if (e164 != null && local != null) {
+          expect(normalizeVnPhone(e164), e164);
+          expect(normalizeVnPhone(local), e164);
+          expect(vnPhoneLabel(input), local);
+        }
+      });
+    }
+    for (final m in (fixture['masks'] as List).cast<Map<String, dynamic>>()) {
+      test('che ${m['input']} → ${m['masked']}', () => expect(maskVnPhone(m['input'] as String), m['masked']));
+    }
+    for (final d in (fixture['storedDigits'] as List).cast<Map<String, dynamic>>()) {
+      test('chữ số đã lưu của ${d['input']}', () => expect(storedVnPhoneDigits(d['input'] as String), (d['digits'] as List).cast<String>()));
+    }
+  });
+
+  test('tìm theo số (vnPhoneMatches): 0912…, 912…, 84912…, +84 912… đều khớp; dưới 3 chữ số thì không', () {
+    for (final q in ['0912', '912 345', '84912', '+84 912 345 678', '678']) {
+      expect(vnPhoneMatches('+84912345678', q), isTrue, reason: q);
+      expect(vnPhoneMatches('0912345678', q), isTrue, reason: q);
+    }
+    expect(vnPhoneMatches('+84912345678', '09'), isFalse);
+    expect(vnPhoneMatches(null, '0912'), isFalse);
+    expect(vnPhoneMatches('+84912345678', '0988'), isFalse);
+    expect(vnPhoneKeyOrRaw(' 0912 345 678 '), '+84912345678');
+    expect(vnPhoneKeyOrRaw(' abc '), 'abc');
+  });
+
   group('normalizeVnPhone (cùng luật máy chủ normalizePhone)', () {
     test('mọi kiểu gõ số di động Việt Nam về một khoá +84…', () {
       for (final raw in [

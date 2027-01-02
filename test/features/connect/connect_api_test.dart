@@ -136,7 +136,7 @@ void main() {
       await expectLater(repo.requestLoginOtp(phone: '0901234567'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'e', ConnectAuthError.rateLimited)));
       server.reply('POST /api/connect/v1/auth/otp/request', {'requestId': 'rq1', 'expiresInSeconds': 300, 'resendAfterSeconds': 30});
       final c = await repo.requestLoginOtp(phone: '0901234567');
-      expect((c.id, c.maskedTarget, c.resendAfter.inSeconds), ('rq1', '09******67', 30));
+      expect((c.id, c.maskedTarget, c.resendAfter.inSeconds), ('rq1', '0901***567', 30));
       server.reply('POST /api/connect/v1/auth/otp/verify', {'statusCode': 400, 'message': 'sai'}, status: 400);
       await expectLater(repo.confirmLoginOtp(challengeId: 'rq1', code: '000000'), throwsA(isA<ConnectAuthException>().having((e) => e.error, 'e', ConnectAuthError.otpRejected)));
     });

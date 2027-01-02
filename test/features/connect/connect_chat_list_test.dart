@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/utils/vn_phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -10,7 +11,6 @@ import 'package:power_quality_analysis/features/chat/presentation/widgets/compon
 import 'package:power_quality_analysis/features/connect/data/connect_inbox_access.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
-import 'package:power_quality_analysis/features/connect/domain/connect_phone.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat_list/connect_chat_list.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_inbox_entry.dart';
 
@@ -88,12 +88,12 @@ void main() {
   });
 
   test('SĐT cùng luật với máy chủ: nhận 0/+84/84, chặn số sai; hiện kiểu 0912 345 678', () {
-    expect(connectPhoneE164('0912 345 678'), '+84912345678');
-    expect(connectPhoneE164('+84 912.345.678'), '+84912345678');
-    expect(connectPhoneE164('84912345678'), '+84912345678');
-    expect(connectPhoneE164('0212345678'), isNull);
-    expect(connectPhoneE164('12345'), isNull);
-    expect(connectPhoneLabel('+84912345678'), '0912345678');
+    expect(normalizeVnPhone('0912 345 678'), '+84912345678');
+    expect(normalizeVnPhone('+84 912.345.678'), '+84912345678');
+    expect(normalizeVnPhone('84912345678'), '+84912345678');
+    expect(normalizeVnPhone('0212345678'), isNull);
+    expect(normalizeVnPhone('12345'), isNull);
+    expect(vnPhoneLabel('+84912345678'), '0912345678');
   });
 
   testWidgets('một hàng tab Nội bộ | Khách hàng | Công việc: Nội bộ chỉ hội thoại nội bộ, Khách hàng chỉ khách; mỗi tab một huy hiệu chưa đọc', (tester) async {

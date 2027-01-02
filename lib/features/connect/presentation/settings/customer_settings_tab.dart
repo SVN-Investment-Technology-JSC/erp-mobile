@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -194,7 +195,7 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
     final langName = AppI18n.instance.isVietnamese ? 'Tiếng Việt' : 'English';
     final subtitle = [
       s.accountCompany?.myCompanyName ?? (account == null ? s.session?.tenantName : null),
-      if (account?.account.phone != null) connectDisplayPhone(account!.account.phone),
+      if (account?.account.phone != null) vnPhoneLabel(account!.account.phone!),
     ].whereType<String>().where((x) => x.isNotEmpty).join(' · ');
     final claim = CustomerShellSlots.instance.claimAccount;
     return _HolderScope(

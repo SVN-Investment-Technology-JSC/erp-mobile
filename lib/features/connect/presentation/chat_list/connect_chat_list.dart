@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -609,11 +610,7 @@ bool connectChatListMatches(ConnectInboxItem item, String query) {
   final customer = item.customer;
   final names = [item.conversation.title, item.conversation.alias ?? '', customer?.displayName ?? '', ...?customer?.groupTitles];
   if (names.any((n) => foldVietnamese(n).contains(needle))) return true;
-  final digits = q.replaceAll(RegExp(r'\D'), '');
-  final phone = (customer?.phone ?? '').replaceAll(RegExp(r'\D'), '');
-  if (digits.length < 3 || phone.isEmpty) return false;
-  final local = phone.startsWith('84') ? '0${phone.substring(2)}' : phone;
-  return phone.contains(digits) || local.contains(digits);
+  return vnPhoneMatches(customer?.phone, q);
 }
 
 /// Xếp hội thoại khách như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo hoạt động mới nhất (tin cuối, chưa có tin thì lúc

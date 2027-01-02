@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,6 @@ import '../../data/connect_biometric.dart';
 import '../../domain/connect_account.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
-import '../../domain/connect_phone.dart';
 import '../connect_customer_theme.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
@@ -104,7 +104,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           if (name.isNotEmpty) _nameCtl.text = name;
         }
         final phone = (p.phone ?? '').trim();
-        if (_phoneCtl.text.isEmpty && phone.isNotEmpty && (p.phoneMasked ?? '').isEmpty) _phoneCtl.text = connectPhoneLabel(phone);
+        if (_phoneCtl.text.isEmpty && phone.isNotEmpty && (p.phoneMasked ?? '').isEmpty) _phoneCtl.text = vnPhoneLabel(phone);
       });
       _autoLink();
     } catch (_) {
@@ -490,7 +490,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     final account = context.watch<AuthProvider>().customerAccount;
     if (account != null) {
       // Đã đăng nhập (đang áp lời mời tự động, hoặc tài khoản khoá sinh trắc học / áp lời mời lỗi): "Vào kênh" thử lại, "Dùng tài khoản khác".
-      final who = (account.phone ?? '').isNotEmpty ? connectPhoneLabel(account.phone!) : account.displayName;
+      final who = (account.phone ?? '').isNotEmpty ? vnPhoneLabel(account.phone!) : account.displayName;
       return ConnectAccountScaffold(
         title: _welcome(p),
         onBack: () => _go(_Step.invite),

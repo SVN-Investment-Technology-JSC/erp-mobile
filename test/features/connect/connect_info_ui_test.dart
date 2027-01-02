@@ -101,7 +101,7 @@ void main() {
 
   testWidgets('điện thoại che sẵn, Hiện số rồi Sao chép; Cấp lại link vào mở QR + link dùng 1 lần, gửi tới số của khách đổi link', (tester) async {
     await openDetail(tester, 'conv-direct');
-    expect(find.text('0901 ••• 567'), findsOneWidget);
+    expect(find.text('0901***567'), findsOneWidget);
     expect(find.text('0901234567'), findsNothing);
     await tapKey(tester, 'phoneReveal');
     expect(find.text('0901234567'), findsOneWidget);

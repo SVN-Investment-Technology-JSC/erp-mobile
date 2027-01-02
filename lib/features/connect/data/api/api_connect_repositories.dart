@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -41,7 +42,6 @@ String pairingCodeOf(String codeOrLink) {
   return t.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
 }
 
-String _maskPhone(String p) => p.length <= 4 ? p : '${p.substring(0, 2)}${'*' * (p.length - 4)}${p.substring(p.length - 2)}';
 
 // ------------------------------------------------------------------ Đăng nhập / ví phiên
 
@@ -166,7 +166,7 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
     final m = asMap(j);
     return ConnectOtpChallenge(
       id: str(m['requestId']) ?? '',
-      maskedTarget: _maskPhone(phone),
+      maskedTarget: maskVnPhone(phone),
       resendAfter: Duration(seconds: m['resendAfterSeconds'] is num ? (m['resendAfterSeconds'] as num).toInt() : 45),
       expiresIn: Duration(seconds: m['expiresInSeconds'] is num ? (m['expiresInSeconds'] as num).toInt() : 300),
     );

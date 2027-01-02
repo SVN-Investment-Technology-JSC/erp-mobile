@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -8,7 +9,6 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_account_service.dart';
 import '../../data/connect_biometric.dart';
-import '../../domain/connect_phone.dart';
 import '../connect_customer_theme.dart';
 import 'connect_recovery_email.dart' show openConnectForgotPassword;
 
@@ -105,7 +105,7 @@ class _ConnectAccountUnlockScreenState extends State<ConnectAccountUnlockScreen>
           ),
           const SizedBox(height: 12),
           Text.rich(TextSpan(children: connectBoldArgs('connect.account.bio.hello'.tr(), {'name': name})), textAlign: TextAlign.center),
-          if (phone.isNotEmpty) Text(connectPhoneLabel(phone), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
+          if (phone.isNotEmpty) Text(vnPhoneLabel(phone), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
           const SizedBox(height: 20),
           if (!_passwordMode) ...[
             FilledButton.icon(
