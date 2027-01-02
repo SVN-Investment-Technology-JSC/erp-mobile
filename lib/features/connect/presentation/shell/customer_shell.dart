@@ -1,3 +1,4 @@
+import '../../personal/presentation/personal_birthdays.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -154,6 +155,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       _ensureActive();
       unawaited(_registerPush());
       unawaited(_loadAccount());
+      // Sinh nhật bạn bè (dải nhắc trong ngày ở Chat, dòng Sinh nhật ở Danh bạ).
+      final p = _personal;
+      if (p != null && !p.isBridge) unawaited(p.loadBirthdays());
       // Gợi ý bật Face ID / vân tay một lần sau khi có tài khoản (mẫu màn 10); tự ẩn khi máy không hỗ trợ / đã bật / đã từ chối.
       unawaited(ConnectBiometricOffer.showIfPending(context));
       _onLink();
@@ -648,12 +652,13 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         onSelected: () => openCustomerSavedMessages(context, personal: _inbox.personalSession == null ? null : personal),
       ),
       if (hasCompany) ...[
-        CustomerChatMenuItem(id: 'staff', label: 'connect.shell.message_staff'.tr(), icon: LucideIcons.headset, onSelected: _pickStaff),
+        CustomerChatMenuItem(id: 'staff', label: 'connect.shell.message_staff'.tr(), icon: LucideIcons.headset, slot: MobileIconSlots.connectPortalChatStaff, onSelected: _pickStaff),
         for (final item in CustomerShellSlots.instance.extraNewMenuItems)
           CustomerChatMenuItem(
             id: item.id,
             label: item.label,
             icon: item.icon ?? LucideIcons.circlePlus,
+            slot: item.slot,
             onSelected: () async {
               final session = await _pickCompany();
               if (session != null && mounted) await item.onSelected(context, session);
@@ -766,6 +771,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         onSearchOpen: _onSearchOpen,
         newMenu: _newMenu(),
         searchSources: _searchSources(),
+        topBanner: personal == null || personal.isBridge ? null : PersonalBirthdayBanner(controller: personal),
       ),
       CustomerTab.contacts: CustomerContactsTab(
         personal: personal,
@@ -811,16 +817,17 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   }
 }
 
-/// Vị trí icon web gán được của từng tab (cổng khách, nhóm ERP Connect). "Nhật ký" chờ web đăng ký `connect.portal.tab.feed`.
+/// Vị trí icon web gán được của từng tab (cổng khách, nhóm ERP Connect).
 const Map<CustomerTab, String> _tabSlot = {
   CustomerTab.chat: MobileIconSlots.connectPortalTabChat,
   CustomerTab.contacts: MobileIconSlots.connectPortalTabContacts,
+  CustomerTab.feed: MobileIconSlots.connectPortalTabFeed,
   CustomerTab.settings: MobileIconSlots.connectPortalTabSettings,
 };
 const Map<CustomerTab, IconData> _tabIcon = {
   CustomerTab.chat: LucideIcons.messageCircle,
   CustomerTab.contacts: LucideIcons.users,
-  CustomerTab.feed: LucideIcons.clock,
+  CustomerTab.feed: LucideIcons.clock3,
   CustomerTab.settings: LucideIcons.settings,
 };
 const Map<CustomerTab, String> _tabLabel = {

@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -36,11 +37,11 @@ class ConnectGroupEventCardView extends StatelessWidget {
     final sub = pink
         ? [if (e.repeatYearly) 'Lặp hàng năm', if (e.reminderLabel != null) 'nhắc ${e.reminderLabel}'].join(' · ')
         : ['Tạo bởi ${connectShortName(e.createdBy.name)}', if (e.reminderLabel != null) 'Nhắc ${e.reminderLabel}', if (e.repeatYearly) 'Lặp hàng năm'].join(' · ');
-    Widget line(IconData icon, Widget text) => Padding(
+    Widget line(String slot, IconData icon, Widget text) => Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [Icon(icon, size: 14, color: l.muted), const SizedBox(width: 6), Expanded(child: text)],
+        children: [BrandSlotIcon.lucide(l.customer ? slot : null, icon, size: 14, color: l.muted), const SizedBox(width: 6), Expanded(child: text)],
       ),
     );
     return W3Card(
@@ -63,13 +64,14 @@ class ConnectGroupEventCardView extends StatelessWidget {
           ])),
           if (!pink)
             line(
+              MobileIconSlots.connectPortalCalendarDate,
               LucideIcons.calendar,
               Text.rich(TextSpan(children: [
                 TextSpan(text: day, style: const TextStyle(fontWeight: FontWeight.w700)),
                 if ((e.timeLabel ?? '').isNotEmpty) TextSpan(text: ' · ${e.timeLabel}'),
               ])),
             ),
-          if ((e.place ?? '').isNotEmpty) line(LucideIcons.mapPin, Text(e.place!)),
+          if ((e.place ?? '').isNotEmpty) line(MobileIconSlots.connectPortalCalendarPlace, LucideIcons.mapPin, Text(e.place!)),
           if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(sub, style: l.mutedStyle)),
           if (e.rsvpEnabled && !e.isCancelled) ...[
             const SizedBox(height: 8),
@@ -121,7 +123,7 @@ class ConnectGroupEventCardView extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.gift, size: 14, color: l.muted),
+                      BrandSlotIcon.lucide(MobileIconSlots.connectGroupEventGift, LucideIcons.gift, size: 14, color: l.muted),
                       const SizedBox(width: 6),
                       Text('Gom quà: ${e.contributionCount}/${e.contributionTotal} đã góp', key: const Key('eventContribution')),
                     ],
@@ -630,7 +632,7 @@ class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard>
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
+            BrandSlotIcon.lucide(l.customer ? MobileIconSlots.connectPortalCommonChevron : null, LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
           ],
         ),
       ),

@@ -126,7 +126,11 @@ class CustomerChatTab extends StatefulWidget {
     required this.onSearchOpen,
     this.newMenu = const [],
     this.searchSources = const [],
+    this.topBanner,
   });
+
+  /// Dải nhắc trên danh sách (sinh nhật bạn bè hôm nay).
+  final Widget? topBanner;
 
   final CustomerInboxController inbox;
 
@@ -308,6 +312,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     if (_c.loading && all.isEmpty) return const Center(child: CircularProgressIndicator(color: Cx.accentStrong));
     if (_c.failed && all.isEmpty) {
       return CustomerEmptyState(
+        slot: MobileIconSlots.connectPortalCommonOffline,
         icon: LucideIcons.wifiOff,
         text: 'connect.chat.load_failed'.tr(),
         actions: [CxButton('connect.common.retry'.tr(), onPressed: () => _c.reload())],
@@ -324,6 +329,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         onRefresh: () => _c.reload(silent: true),
         child: CustomerEmptyState(
           key: const Key('cxChatEmpty'),
+          slot: MobileIconSlots.connectPortalChatEmpty,
           icon: LucideIcons.messageCircle,
           text: 'Chưa có tin nhắn',
           actions: [
@@ -336,6 +342,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
     final shown = customerChatFilter(list, _filter);
     return Column(
       children: [
+        ?widget.topBanner,
         CxChips(key: const Key('chatFilters'), keyPrefix: 'chatFilter_', labels: kCustomerChatFilters, index: _filter, onChanged: (i) => setState(() => _filter = i)),
         Expanded(
           child: RefreshIndicator(
@@ -413,8 +420,11 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
 
 /// Trạng thái trống gọn (biểu tượng Lucide, một dòng chữ, nút).
 class CustomerEmptyState extends StatelessWidget {
-  const CustomerEmptyState({super.key, required this.icon, required this.text, this.actions = const []});
+  const CustomerEmptyState({super.key, required this.icon, required this.text, this.actions = const [], this.slot});
   final IconData icon;
+
+  /// Vị trí icon của hình minh hoạ (quản trị gán icon web thay [icon]).
+  final String? slot;
   final String text;
   final List<Widget> actions;
 
@@ -429,7 +439,7 @@ class CustomerEmptyState extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 40, color: Cx.n400),
+                  BrandSlotIcon.lucide(slot, icon, size: 40, color: Cx.n400),
                   const SizedBox(height: 12),
                   Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Cx.textSub)),
                   for (final a in actions) ...[const SizedBox(height: 10), SizedBox(width: 240, child: a)],

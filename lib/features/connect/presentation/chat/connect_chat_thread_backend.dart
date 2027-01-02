@@ -212,11 +212,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Cập nhật trạng thái hội thoại (màn thông tin đổi tên gợi nhớ, nhóm giải tán...): đầu khung và ô soạn vẽ lại.
   void applyConversation(ConnectConversation c) {
-    final before = (composerLockedReason, _liveTitle, liveSubtitle, _state?.avatarVersion);
+    final before = (composerLockedReason, _liveTitle, liveSubtitle, _state?.avatarVersion, _state?.friendship, _state?.friendRequestId);
     _state = c;
     // 1-1: tên gợi nhớ nếu có, không thì giữ tên lúc mở (khách: tên nhân viên phụ trách). Nhóm: tên nhóm mới nhất.
     _liveTitle = c.isGroup ? c.title : (c.hasAlias ? c.alias!.trim() : _baseTitle);
-    if (!_uiDisposed && before != (composerLockedReason, _liveTitle, liveSubtitle, c.avatarVersion)) _ui.value++;
+    // Dải "Kết bạn" của chat người lạ (vùng Cá nhân) vẽ lại theo quan hệ mới nhất.
+    if (!_uiDisposed && before != (composerLockedReason, _liveTitle, liveSubtitle, c.avatarVersion, c.friendship, c.friendRequestId)) _ui.value++;
   }
 
   /// Báo đầu khung vẽ lại khi trạng thái ngoài hội thoại đổi (vd. khách vừa bị khoá: dòng phụ đổi).
@@ -260,6 +261,8 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   String? get composerLockedReason {
     final c = _state;
     if (c == null) return null;
+    // Chat 1-1 cá nhân bị khoá vì chặn nhau (máy chủ `dissolvedAt`): không phải "nhóm giải tán".
+    if (c.isDissolved && c.personalDirect) return 'Không nhắn được trong cuộc trò chuyện này.';
     if (c.isDissolved) return 'connect.group.dissolved_notice'.tr();
     if (c.isGroup && !connectMayPost(c.myRole, c.groupSettings)) return 'connect.group.post_locked'.tr();
     return null;
@@ -409,6 +412,10 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   Future<ChatSendResult> _send(Future<ConnectMessage> Function() call) async {
     try {
       return ChatSendResult(message: connectMessageToChat(await call()));
+    } on ConnectApiException catch (e) {
+      // Người lạ tắt "nhận tin nhắn từ người lạ" (403 `stranger_messages_off`) và các lỗi có câu của máy chủ: báo đúng câu đó.
+      if (e.status == 403 && (e.message ?? '').trim().isNotEmpty) return ChatSendResult(errorMessage: e.message!.trim());
+      return const ChatSendResult(errorMessage: 'Không gửi được tin nhắn. Vui lòng thử lại.');
     } catch (_) {
       return const ChatSendResult(errorMessage: 'Không gửi được tin nhắn. Vui lòng thử lại.');
     }

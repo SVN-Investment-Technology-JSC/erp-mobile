@@ -80,6 +80,9 @@ class ChatThreadScreen extends StatefulWidget {
   /// Mở xong thì cuộn tới tin này (bấm thông báo / nhắc hẹn của một tin), tải thêm luồng nếu tin còn cũ.
   final String? initialMessageId;
 
+  /// Chữ soạn sẵn trong ô soạn (vd. "Gửi lời chúc" sinh nhật): thay nháp cũ, người dùng sửa / gửi.
+  final String? initialText;
+
   /// Nút thêm riêng cho một lần mở (đặt trước các nút mặc định).
   final List<Widget> trailingActions;
 
@@ -109,6 +112,7 @@ class ChatThreadScreen extends StatefulWidget {
     this.subtitle,
     this.backend,
     this.initialMessageId,
+    this.initialText,
     this.trailingActions = const [],
     this.topBanner,
     this.toolsInMenu = false,
@@ -209,6 +213,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   @override
   void initState() {
     super.initState();
+    final preset = widget.initialText;
+    if (preset != null && preset.isNotEmpty) _setComposerText(preset);
     final loader = widget.menuActionsLoader;
     if (loader != null) {
       loader().then((list) {
@@ -2354,7 +2360,13 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           // Nhóm: ghi chú đang ghim / bình chọn đang mở (như web `BoardBar`), trên thanh tin đã ghim.
           if (_board != null) ChatGroupBoardBar(notes: _boardNotes, polls: _boardPolls, onOpenNotes: () => _openBoard(polls: false), onOpenPolls: () => _openBoard(polls: true)),
           if (_pins.isNotEmpty)
-            ChatPinnedMessagesBar(pins: _pins, onTapMessage: _scrollToMessageById, onUnpin: _unpinById),
+            ChatPinnedMessagesBar(
+              pins: _pins,
+              onTapMessage: _scrollToMessageById,
+              onUnpin: _unpinById,
+              pinSlot: _slot(ChatThreadLookSlot.pin, MobileIconSlots.chatPinPinnedMessage),
+              unpinSlot: widget.look?.slots[ChatThreadLookSlot.unpin],
+            ),
           if (_unreadSummary case final unread?)
             ChatUnreadSummaryCard(
               key: ValueKey('unreadSummary_${unread.messages.last.id}'),
@@ -2464,6 +2476,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                     bottom: 12,
                     child: ChatJumpLatestButton(
                       hasNew: _unseenBelow,
+                      slot: _slot(ChatThreadLookSlot.jumpLatest, MobileIconSlots.chatThreadJumpLatest),
                       onTap: () {
                         setState(() => _unseenBelow = false);
                         _scrollToBottom();
@@ -3046,8 +3059,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             if (!recording)
               icon(
                 'chatComposerEmoji',
-                // Đang mở bảng cảm xúc: nút thành "bàn phím" (web chưa có mã riêng → icon Lucide).
-                _showEmoji ? null : ChatThreadLookSlot.emoji,
+                // Đang mở bảng cảm xúc: nút thành "bàn phím".
+                _showEmoji ? ChatThreadLookSlot.keyboard : ChatThreadLookSlot.emoji,
                 _showEmoji ? null : MobileIconSlots.chatComposerEmoji,
                 _showEmoji ? LucideIcons.keyboard : LucideIcons.smile,
                 _toggleEmoji,

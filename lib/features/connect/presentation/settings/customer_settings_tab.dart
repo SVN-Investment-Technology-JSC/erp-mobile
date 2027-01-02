@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -240,7 +241,7 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                                     alignment: Alignment.center,
                                     child: _avatarBusy
                                         ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6))
-                                        : const Icon(LucideIcons.camera, size: 14, color: Cx.n600),
+                                        : BrandSlotIcon.lucide(MobileIconSlots.connectPortalSettingsAvatarCamera, LucideIcons.camera, size: 14, color: Cx.n600),
                                   ),
                                 ),
                             ],
@@ -283,6 +284,7 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                   CxRow(
                     key: const Key('cxSet_email'),
                     iconData: LucideIcons.mail,
+                    slot: MobileIconSlots.connectPortalSettingsEmail,
                     label: 'Email khôi phục',
                     hint: account.account.hasRecoveryEmail ? account.account.email!.trim() : null,
                     trailing: account.account.hasRecoveryEmail

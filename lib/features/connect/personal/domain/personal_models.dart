@@ -232,9 +232,12 @@ class ConnectPersonalFriends {
 enum AddFriendStatus { sent, accepted, alreadyFriends, notFound, blockedByMe }
 
 class AddFriendResponse {
-  const AddFriendResponse({required this.status, this.friend});
+  const AddFriendResponse({required this.status, this.friend, this.requestId});
   final AddFriendStatus status;
   final PersonalFriend? friend;
+
+  /// Mã lời mời vừa gửi (`sent`): huỷ được ngay ở dải "Đã gửi lời mời".
+  final String? requestId;
 
   static AddFriendResponse parse(Object? raw) {
     final j = asMap(raw);
@@ -244,7 +247,7 @@ class AddFriendResponse {
       'already_friends' => AddFriendStatus.alreadyFriends,
       _ => AddFriendStatus.sent,
     };
-    return AddFriendResponse(status: s, friend: PersonalFriend.tryParse(j['friend']));
+    return AddFriendResponse(status: s, friend: PersonalFriend.tryParse(j['friend']), requestId: str(j['requestId']));
   }
 }
 
@@ -603,6 +606,56 @@ class ConnectDiaryPage {
     return ConnectDiaryPage(
       items: [for (final x in asList(j['items'])) ?ConnectDiaryPost.tryParse(x)],
       nextBefore: str(j['nextBefore']),
+    );
+  }
+}
+
+/// Một người bạn có sinh nhật (`GET personal/birthdays`, docs connect-chat-nhu-zalo.md mục 13): tên (tên gợi nhớ nếu có), ngày / tháng (năm chỉ khi
+/// bạn chia sẻ đủ), lần tới [date] `YYYY-MM-DD`, chat 1-1 ([conversationId] null thì mở bằng [id]).
+class PersonalBirthday {
+  const PersonalBirthday({required this.id, required this.displayName, required this.day, required this.month, required this.date, this.year, this.avatarUrl, this.conversationId});
+  final String id;
+  final String displayName;
+  final int day;
+  final int month;
+  final int? year;
+  final String date;
+  final String? avatarUrl;
+  final String? conversationId;
+
+  /// `12/03` (kèm năm khi bạn chia sẻ đủ).
+  String get label => '${day.toString().padLeft(2, '0')}/${month.toString().padLeft(2, '0')}${year == null ? '' : '/$year'}';
+
+  static PersonalBirthday? tryParse(Object? raw) {
+    final j = asMap(raw);
+    final id = str(j['id']);
+    final day = (j['day'] as num?)?.toInt();
+    final month = (j['month'] as num?)?.toInt();
+    if (id == null || day == null || month == null) return null;
+    return PersonalBirthday(
+      id: id,
+      displayName: str(j['displayName']) ?? '',
+      day: day,
+      month: month,
+      year: (j['year'] as num?)?.toInt(),
+      date: str(j['date']) ?? '',
+      avatarUrl: str(j['avatarUrl']),
+      conversationId: str(j['conversationId']),
+    );
+  }
+}
+
+/// `GET personal/birthdays`: hôm nay + 30 ngày tới (không gồm hôm nay), sớm trước; chỉ bạn bè đang chia sẻ.
+class PersonalBirthdays {
+  const PersonalBirthdays({this.today = const [], this.upcoming = const []});
+  final List<PersonalBirthday> today;
+  final List<PersonalBirthday> upcoming;
+
+  static PersonalBirthdays parse(Object? raw) {
+    final j = asMap(raw);
+    return PersonalBirthdays(
+      today: [for (final x in asList(j['today'])) ?PersonalBirthday.tryParse(x)],
+      upcoming: [for (final x in asList(j['upcoming'])) ?PersonalBirthday.tryParse(x)],
     );
   }
 }

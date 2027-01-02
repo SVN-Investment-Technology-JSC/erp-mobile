@@ -99,7 +99,7 @@ List<Widget> connectMenuActionTiles(ChatThreadControl? control) {
 
 /// Kiểu Zalo: dòng "Ẩn trò chuyện" (thẻ thiết lập) và vùng đỏ "Xoá lịch sử trò chuyện", "Xoá hội thoại phía mình" (vị trí icon `connect.portal.info.*`).
 Widget connectCustomerHideTile({required VoidCallback? onHide}) =>
-    ChatInfoTile(key: const Key('infoHide'), slot: MobileIconSlots.connectConversationHide, icon: LucideIcons.eyeOff, title: 'connect.chat.hide'.tr(), onTap: onHide);
+    ChatInfoTile(key: const Key('infoHide'), slot: MobileIconSlots.connectPortalInfoHide, icon: LucideIcons.eyeOff, title: 'connect.chat.hide'.tr(), onTap: onHide);
 
 List<Widget> connectCustomerDangerTiles({required VoidCallback? onClear, required VoidCallback? onDelete}) => [
   ChatInfoTile(key: const Key('infoClear'), slot: MobileIconSlots.connectPortalInfoClear, icon: LucideIcons.trash2, title: 'connect.chat.clear'.tr(), isDanger: true, showChevron: false, onTap: onClear),

@@ -156,8 +156,14 @@ class MockConnectBackend {
   Future<T> run<T>(String name, T Function() body) async {
     calls.add(name);
     if (latency > Duration.zero) await Future<void>.delayed(latency);
+    // Test: lỗi máy chủ cho MỘT lần gọi (vd. 403 `stranger_messages_off` khi gửi tin).
+    final fail = failNext.remove(name);
+    if (fail != null) throw fail;
     return body();
   }
+
+  /// Lỗi ném ở lần gọi kế tiếp theo tên lời gọi (như [calls]); dùng một lần.
+  final Map<String, Object> failNext = {};
 
   MockTenantData tenant(String code) {
     final t = tenants[code];

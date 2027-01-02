@@ -104,6 +104,11 @@ class PersonalApi {
     }
   }
 
+  /// Kết bạn NGAY TRONG CHAT với người đã gặp (`POST personal/friends/requests { accountId }`, docs connect-chat-nhu-zalo.md mục 11): `sent` / `accepted`
+  /// (người kia đã mời mình) / `already_friends`. Lỗi giữ nguyên để báo đúng câu máy chủ: 403 `friend_requests_off`, 409 `blocked_by_me`, 404.
+  Future<AddFriendResponse> requestFriend(String accountId, {String? message}) async =>
+      AddFriendResponse.parse(await _call('POST', '$_r/friends/requests', data: {'accountId': accountId, if (message != null && message.isNotEmpty) 'message': message}));
+
   Future<ConnectPersonalFriends> acceptRequest(String id) async =>
       ConnectPersonalFriends.parse(await _call('POST', '$_r/friends/requests/$id/accept'));
 
@@ -246,6 +251,9 @@ class PersonalApi {
     if (put == null) throw const ConnectApiException(code: 'no_upload', message: 'Không tải được ảnh.');
     return put(uploadUrl, bytes, headers);
   }
+
+  /// Sinh nhật bạn bè (hôm nay + 30 ngày tới, chỉ người đang chia sẻ).
+  Future<PersonalBirthdays> birthdays() async => PersonalBirthdays.parse(await _call('GET', '$_r/birthdays'));
 
   // ---- Nhật ký (Mạng nội bộ của vùng Cá nhân, docs/connect-mang-xa-hoi.md) ----
 

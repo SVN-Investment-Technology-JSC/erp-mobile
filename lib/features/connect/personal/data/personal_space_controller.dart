@@ -133,6 +133,20 @@ class PersonalSpaceController extends ChangeNotifier {
     putSigned: (url, bytes, type) => api.putSignedSocial(url, bytes, type),
   );
 
+  PersonalBirthdays? _birthdays;
+
+  /// Sinh nhật bạn bè (Danh bạ › Sinh nhật, dải nhắc trong ngày ở Chat); null = chưa tải / máy chủ cũ.
+  PersonalBirthdays? get birthdays => _birthdays;
+
+  /// Tải sinh nhật bạn bè (`personal/birthdays`). Lỗi bỏ qua (máy chủ cũ / mạng): giữ kết quả cũ. Cầu nối của nhân viên chưa có đường này.
+  Future<void> loadBirthdays() async {
+    if (isBridge || !await ensureSession()) return;
+    try {
+      _birthdays = await api.birthdays();
+      notifyListeners();
+    } catch (_) {}
+  }
+
   /// Số lời mời kết bạn đang chờ (huy hiệu trên chip "Bạn bè").
   int get incomingCount => _home?.incomingRequests.length ?? _friends?.incoming.length ?? 0;
 

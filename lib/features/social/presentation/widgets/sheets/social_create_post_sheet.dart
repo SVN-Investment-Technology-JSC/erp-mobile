@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -523,11 +524,11 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     // Màu nhấn của vỏ khách / doanh nghiệp (không phải xanh của Mạng nội bộ).
     final accent = SocialScope.accentOf(context);
-    Widget audience(String value, IconData icon, String label) {
+    Widget audience(String value, String slotKey, IconData icon, String label) {
       final on = _visibility == value;
       return ChoiceChip(
         key: Key('socialAudience_$value'),
-        avatar: Icon(icon, size: 15, color: on ? accent.onSoft : WebPalette.neutral600),
+        avatar: BrandSlotIcon.lucide(SocialScope.slotOf(context, slotKey), icon, size: 15, color: on ? accent.onSoft : WebPalette.neutral600),
         label: Text(label),
         selected: on,
         showCheckmark: false,
@@ -541,11 +542,11 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
     }
 
     // Màn hẹp / chữ to: nút co lại, nhãn cắt "…" (nút Đăng luôn đủ chỗ).
-    Widget tool(String key, IconData icon, String label, VoidCallback? onTap) => Flexible(
+    Widget tool(String key, String slotKey, IconData icon, String label, VoidCallback? onTap) => Flexible(
       child: TextButton.icon(
         key: Key(key),
         onPressed: onTap,
-        icon: Icon(icon, size: 20),
+        icon: BrandSlotIcon.lucide(SocialScope.slotOf(context, slotKey), icon, size: 20),
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         style: TextButton.styleFrom(foregroundColor: WebPalette.neutral700, minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
       ),
@@ -590,8 +591,8 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
               child: Wrap(
                 spacing: 8,
                 children: [
-                  audience('company', LucideIcons.users, 'Bạn bè'),
-                  audience('private', LucideIcons.lock, 'Chỉ mình tôi'),
+                  audience('company', SocialSlot.audienceFriends, LucideIcons.users, 'Bạn bè'),
+                  audience('private', SocialSlot.audiencePrivate, LucideIcons.lock, 'Chỉ mình tôi'),
                 ],
               ),
             ),
@@ -641,8 +642,8 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
               child: Row(
                 children: [
                   if (!_isEdit) ...[
-                    tool('socialComposeImage', LucideIcons.image, 'Ảnh', canAdd && !hasVideo ? () => unawaited(_pickMedia(video: false)) : null),
-                    tool('socialComposeVideo', LucideIcons.video, 'Video', canAdd && _media.isEmpty ? () => unawaited(_pickMedia(video: true)) : null),
+                    tool('socialComposeImage', SocialSlot.image, LucideIcons.image, 'Ảnh', canAdd && !hasVideo ? () => unawaited(_pickMedia(video: false)) : null),
+                    tool('socialComposeVideo', SocialSlot.video, LucideIcons.video, 'Video', canAdd && _media.isEmpty ? () => unawaited(_pickMedia(video: true)) : null),
                   ],
                   const Spacer(),
                   const SizedBox(width: 8),
@@ -704,7 +705,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                child: const Icon(LucideIcons.x, size: 14, color: Colors.white),
+                child: BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.remove), LucideIcons.x, size: 14, color: Colors.white),
               ),
             ),
           ),

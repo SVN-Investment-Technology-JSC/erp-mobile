@@ -5,13 +5,16 @@ import '../../domain/connect_models.dart';
 /// Mục CỦA DOANH NGHIỆP thêm vào menu ✎ của tab Chat, do phần khác cắm (vd. M3 "Tạo nhóm với doanh nghiệp", "Mời đồng nghiệp").
 /// Chọn mục thì vỏ hỏi doanh nghiệp nào (khi ví có nhiều doanh nghiệp) rồi gọi [onSelected] với thẻ doanh nghiệp đó.
 class CustomerNewMenuItem {
-  const CustomerNewMenuItem({required this.id, required this.label, required this.onSelected, this.icon, this.emoji = ''});
+  const CustomerNewMenuItem({required this.id, required this.label, required this.onSelected, this.icon, this.slot, this.emoji = ''});
 
   /// Khoá ổn định (test: `Key('cxNewMenu_<id>')`).
   final String id;
 
   /// Biểu tượng Lucide của mục (null = biểu tượng chung).
   final IconData? icon;
+
+  /// Vị trí icon của mục (quản trị gán icon web thay [icon]).
+  final String? slot;
 
   /// Cũ (không còn hiện).
   final String emoji;

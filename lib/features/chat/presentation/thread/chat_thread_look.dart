@@ -71,12 +71,14 @@ class ChatThreadLook {
   final double? sendRadius;
 }
 
-/// Khoá của [ChatThreadLook.slots]: nút của thanh đầu ([back], [options] mở Tuỳ chọn), ô soạn ([emoji], [more] mở khay công cụ, [mic],
-/// [image], [send]), mục của khay công cụ ([file], [location]; ảnh dùng [image]) và của menu nhấn giữ tin ([reply], [forward]).
+/// Khoá của [ChatThreadLook.slots]: nút của thanh đầu ([back], [options] mở Tuỳ chọn), ô soạn ([emoji] / [keyboard], [more] mở khay công cụ,
+/// [mic], [image], [send]), mục của khay công cụ ([file], [location]; ảnh dùng [image]), menu nhấn giữ tin ([reply], [forward]), nút xuống tin
+/// mới ([jumpLatest]) và thanh tin ghim ([pin], [unpin]).
 abstract final class ChatThreadLookSlot {
   static const back = 'back';
   static const options = 'options';
   static const emoji = 'emoji';
+  static const keyboard = 'keyboard';
   static const more = 'more';
   static const mic = 'mic';
   static const image = 'image';
@@ -85,4 +87,7 @@ abstract final class ChatThreadLookSlot {
   static const location = 'location';
   static const reply = 'reply';
   static const forward = 'forward';
+  static const jumpLatest = 'jumpLatest';
+  static const pin = 'pin';
+  static const unpin = 'unpin';
 }

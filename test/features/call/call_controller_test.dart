@@ -369,6 +369,15 @@ void main() {
       expect(h.room, isNull);
     });
 
+    test('gọi người lạ đã tắt "Nhận cuộc gọi từ người lạ" (stranger_calls_off, ERP Connect): báo đúng câu của máy chủ', () async {
+      final h = Harness();
+      h.api.inviteAck = () => const CallAck.fail('stranger_calls_off', 'Người này chưa nhận cuộc gọi từ người lạ.');
+      await h.startCall();
+      expect(h.controller.phase, CallPhase.idle);
+      expect(h.controller.error, 'Người này chưa nhận cuộc gọi từ người lạ.');
+      expect(h.room, isNull);
+    });
+
     test('người nhận từ chối: cuộc kết thúc, phòng đóng', () async {
       final h = Harness();
       await h.startCall();

@@ -28,12 +28,18 @@ class SocialAccent {
 /// `PersonalSpaceController.social` để CÙNG màn (thẻ bài, bình luận, soạn bài, trang bài) gọi `personal/social/*`.
 /// Bảng dưới / màn đẩy lên Navigator không thừa kế scope: bọc lại bằng [SocialScope.wrap].
 class SocialScope extends InheritedWidget {
-  const SocialScope({super.key, required this.service, this.accent = SocialAccent.erp, required super.child});
+  const SocialScope({super.key, required this.service, this.accent = SocialAccent.erp, this.slots = const {}, required super.child});
 
   final SocialService service;
 
   /// Màu nhấn của nhánh (Nhật ký của khách: màu chủ đạo của vỏ khách).
   final SocialAccent accent;
+
+  /// Vị trí icon của nhánh theo khoá [SocialSlot] (Nhật ký của khách: `connect.portal.feed.*`); vắng = icon Lucide như cũ.
+  final Map<String, String> slots;
+
+  /// Vị trí icon của [key] ([SocialSlot]) trong nhánh; null = không có (vẽ icon Lucide).
+  static String? slotOf(BuildContext context, String key) => context.getInheritedWidgetOfExactType<SocialScope>()?.slots[key];
 
   /// Màu nhấn của nhánh; ngoài scope là màu Mạng nội bộ.
   static SocialAccent accentOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SocialScope>()?.accent ?? SocialAccent.erp;
@@ -50,9 +56,26 @@ class SocialScope extends InheritedWidget {
   /// Bọc [child] (bảng dưới, màn mới) bằng scope của [context]; ngoài scope trả nguyên [child].
   static Widget wrap(BuildContext context, Widget child) {
     final s = context.getInheritedWidgetOfExactType<SocialScope>();
-    return s == null ? child : SocialScope(service: s.service, accent: s.accent, child: child);
+    return s == null ? child : SocialScope(service: s.service, accent: s.accent, slots: s.slots, child: child);
   }
 
   @override
   bool updateShouldNotify(SocialScope oldWidget) => !identical(oldWidget.service, service) || !identical(oldWidget.accent, accent);
+}
+
+/// Khoá của [SocialScope.slots]: nút dưới bài ([like], [comment], [bookmark]), menu bài / bình luận ([more]), gửi bình luận ([send]), ô soạn
+/// ([compose], [image], [video], [remove] gỡ tệp, người xem [audienceFriends] / [audiencePrivate]), bài đã lưu ([saved]).
+abstract final class SocialSlot {
+  static const like = 'like';
+  static const comment = 'comment';
+  static const bookmark = 'bookmark';
+  static const more = 'more';
+  static const send = 'send';
+  static const compose = 'compose';
+  static const image = 'image';
+  static const video = 'video';
+  static const remove = 'remove';
+  static const audienceFriends = 'audienceFriends';
+  static const audiencePrivate = 'audiencePrivate';
+  static const saved = 'saved';
 }

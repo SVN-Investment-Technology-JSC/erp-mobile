@@ -185,7 +185,7 @@ class _ConnectSharedMediaStripState extends State<ConnectSharedMediaStrip> {
   Widget build(BuildContext context) {
     return ChatInfoCard(
       children: [
-        ChatInfoTile(key: const Key('infoMedia'), slot: MobileIconSlots.connectConversationMedia, icon: LucideIcons.images, title: 'Ảnh, file, link', onTap: _open),
+        ChatInfoTile(key: const Key('infoMedia'), slot: MobileIconSlots.connectPortalInfoMedia, icon: LucideIcons.images, title: 'Ảnh, file, link', onTap: _open),
         if (_urls.isNotEmpty)
           Padding(
             key: const Key('infoMediaStrip'),

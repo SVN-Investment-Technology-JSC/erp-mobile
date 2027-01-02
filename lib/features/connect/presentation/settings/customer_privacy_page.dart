@@ -334,6 +334,25 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
                 },
         ),
         _switch('online', 'connect.account.privacy.online'.tr(), p.showOnlineStatus, (v) => {'showOnlineStatus': v}),
+        // Vùng Cá nhân như Zalo (tài khoản): người lạ nhắn / gọi, bạn bè thấy ngày sinh tới đâu.
+        if (s.account != null) ...[
+          CxSectionTitle('Người lạ và bạn bè'),
+          _switch('strangerMessages', 'Cho người lạ nhắn tin', p.allowStrangerMessages, (v) => {'allowStrangerMessages': v}),
+          _switch('strangerCalls', 'Cho người lạ gọi', p.allowStrangerCalls, (v) => {'allowStrangerCalls': v}),
+          CxRow(
+            key: const Key('cxPriv_birthday'),
+            label: 'Ngày sinh',
+            hint: 'Chỉ bạn bè thấy',
+            value: '${p.birthdayVisibility.label} ▾',
+            enabled: _ready,
+            onTap: () async {
+              final v = await cxPick<ConnectBirthdayVisibility>(context, title: 'Ngày sinh', selected: p.birthdayVisibility, options: [
+                for (final b in ConnectBirthdayVisibility.values) (b, b.label),
+              ]);
+              if (v != null && v != p.birthdayVisibility) await _update({'birthdayVisibility': v.wire});
+            },
+          ),
+        ],
       ],
     );
   }

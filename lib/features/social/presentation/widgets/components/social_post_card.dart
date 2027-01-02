@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
@@ -568,19 +569,12 @@ class _SocialPostCardState extends State<SocialPostCard> {
     Color textColor = WebPalette.neutral500;
     FontWeight fontWeight = FontWeight.w500;
 
+    final likeSlot = SocialScope.slotOf(context, SocialSlot.like);
     if (myReaction == null) {
-      iconWidget = const Icon(
-        LucideIcons.thumbsUp,
-        size: 17,
-        color: WebPalette.neutral500,
-      );
+      iconWidget = BrandSlotIcon.lucide(likeSlot, LucideIcons.thumbsUp, size: 17, color: WebPalette.neutral500);
     } else if (myReaction == 'like') {
       final accent = SocialScope.accentOf(context).text;
-      iconWidget = Icon(
-        LucideIcons.thumbsUp,
-        size: 17,
-        color: accent,
-      );
+      iconWidget = BrandSlotIcon.lucide(likeSlot, LucideIcons.thumbsUp, size: 17, color: accent);
       label = 'Thích';
       textColor = accent;
       fontWeight = FontWeight.w600;
@@ -780,7 +774,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral400, size: 20),
+                  icon: BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.more), LucideIcons.ellipsis, color: WebPalette.neutral400, size: 20),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -1017,11 +1011,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            LucideIcons.messageCircle,
-                            size: 17,
-                            color: WebPalette.neutral500,
-                          ),
+                          BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.comment), LucideIcons.messageCircle, size: 17, color: WebPalette.neutral500),
                           const SizedBox(width: 6),
                           // Màn hẹp / chữ to: nhãn cắt "…" thay vì tràn.
                           const Flexible(
@@ -1050,8 +1040,9 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            _post.bookmarked ? LucideIcons.bookmark : LucideIcons.bookmark,
+                          BrandSlotIcon.lucide(
+                            SocialScope.slotOf(context, SocialSlot.bookmark),
+                            LucideIcons.bookmark,
                             size: 18,
                             color: _post.bookmarked ? WebPalette.warning500 : WebPalette.neutral500,
                           ),

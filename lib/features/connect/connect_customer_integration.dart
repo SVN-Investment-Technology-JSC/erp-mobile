@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../auth/presentation/providers/auth_provider.dart';
@@ -39,7 +40,8 @@ void installConnectCustomerIntegration() {
     extraNewMenuItems: [
       CustomerNewMenuItem(
         id: 'create-group',
-        icon: LucideIcons.building2,
+        icon: LucideIcons.users,
+        slot: MobileIconSlots.connectPortalListCompanyGroup,
         label: 'Nhóm với doanh nghiệp',
         onSelected: (context, session) async {
           final tenant = session?.tenantCode;
@@ -56,6 +58,7 @@ void installConnectCustomerIntegration() {
       CustomerNewMenuItem(
         id: 'invite-colleagues',
         icon: LucideIcons.userPlus,
+        slot: MobileIconSlots.connectPortalListInviteColleagues,
         label: 'Mời đồng nghiệp',
         onSelected: (context, session) async {
           final tenant = session?.tenantCode;

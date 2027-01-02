@@ -83,6 +83,7 @@ String? connectNamedSlot(String? name) =>
       'utensils' => MobileIconSlots.connectGroupEventParty,
       'plane' => MobileIconSlots.connectGroupEventTravel,
       'calendar' => MobileIconSlots.connectGroupEventOther,
+      'party-popper' => MobileIconSlots.connectGroupEventCelebrate,
       'thumbs-up' => MobileIconSlots.connectGroupRsvpYes,
       'help-circle' => MobileIconSlots.connectGroupRsvpMaybe,
       'thumbs-down' => MobileIconSlots.connectGroupRsvpNo,

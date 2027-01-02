@@ -20,6 +20,7 @@ import '../../presentation/chat/connect_direct_info_screen.dart';
 import '../../presentation/connect_style.dart';
 import '../../presentation/customer/cx_theme.dart' show cxRoute, kCxThreadLook;
 import '../data/personal_space_controller.dart';
+import 'personal_friendship_bar.dart';
 import 'personal_sheets.dart' show CreatePersonalGroupSheet;
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 
@@ -71,6 +72,7 @@ Future<void> openPersonalConversation(
   String? fallbackTitle,
   String? initialMessageId,
   CallMedia? startCall,
+  String? initialText,
 }) async {
   if (!await controller.ensureSession()) return;
   final repo = controller.personalChatRepository;
@@ -187,8 +189,15 @@ Future<void> openPersonalConversation(
         toolsInMenu: true,
         look: zalo ? kCxThreadLook : null,
         initialMessageId: initialMessageId,
-        // Ảnh/tệp lưu vĩnh viễn (mặc định từ 01/01/2027): không nhắc gì; máy chủ cũ / Super admin bật tự xoá thì nhắc tải về để giữ.
-        topBanner: controller.filesAutoDelete ? const PersonalRelayNotice(key: Key('personalRelayNotice')) : null,
+        initialText: initialText,
+        // Đầu khung: dải Kết bạn của chat người lạ (như Zalo) + nhắc "chỉ lưu trên điện thoại" khi máy chủ còn tự xoá ảnh/tệp.
+        topBanner: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!c.isGroup) PersonalFriendshipBar(controller: controller, backend: backend, name: title),
+            if (controller.filesAutoDelete) const PersonalRelayNotice(key: Key('personalRelayNotice')),
+          ],
+        ),
         // Gọi thoại/video vùng cá nhân (thẻ cá nhân). 1-1 bạn bè vẫn dùng biểu diễn cuộc gọi nhóm ở máy chủ (chỉ là chữ trên thẻ).
         trailingActions: callsOn
             ? personalConnectCallActions(conversationId: c.id, title: title, isGroup: c.isGroup, expectMe: session.accountId)
@@ -244,6 +253,7 @@ Future<void> openPersonalFriendChat(
   PersonalSpaceController controller,
   String friendId, {
   String? displayName,
+  String? initialText,
 }) async {
   if (!await controller.ensureSession()) return;
   String conversationId;
@@ -256,5 +266,5 @@ Future<void> openPersonalFriendChat(
     return;
   }
   if (!context.mounted) return;
-  await openPersonalConversation(context, controller, conversationId, fallbackTitle: displayName);
+  await openPersonalConversation(context, controller, conversationId, fallbackTitle: displayName, initialText: initialText);
 }

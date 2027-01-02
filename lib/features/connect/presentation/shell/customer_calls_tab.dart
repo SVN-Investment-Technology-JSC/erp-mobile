@@ -58,7 +58,7 @@ class _CustomerCallsTabState extends State<CustomerCallsTab> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(LucideIcons.phone, size: 52, color: p.muted),
+                            BrandSlotIcon.lucide(MobileIconSlots.connectPortalCallsEmpty, LucideIcons.phone, size: 52, color: p.muted),
                             const SizedBox(height: 12),
                             Text('connect.calls.empty'.tr(), key: const Key('callsEmpty'), textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: p.muted, height: 1.4)),
                           ],

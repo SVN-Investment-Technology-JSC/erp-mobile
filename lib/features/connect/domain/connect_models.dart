@@ -654,9 +654,18 @@ class ConnectConversation {
     this.isMainChannel = false,
     this.personalDirect = false,
     this.peerId,
+    this.friendship,
+    this.friendRequestId,
   });
 
   final String id;
+
+  /// Chat 1-1 cá nhân: quan hệ với người kia như Zalo (`friend` | `none` người lạ | `outgoing` mình đã mời | `incoming` họ mời mình); null = máy
+  /// chủ cũ / không phải chat cá nhân (không hiện dải Kết bạn). Docs connect-chat-nhu-zalo.md mục 11.
+  final ConnectFriendship? friendship;
+
+  /// Mã lời mời kết bạn (khi [friendship] là `outgoing` / `incoming`): huỷ / đồng ý / từ chối.
+  final String? friendRequestId;
 
   /// Loại hội thoại MÁY CHỦ trả (`kind`). Giao diện dùng [isGroup]: chat người quen ([personalDirect]) máy chủ lưu là nhóm nhưng hiện như 1-1.
   final ConnectConversationKind kind;
@@ -737,6 +746,9 @@ class ConnectConversation {
     bool clearAvatar = false,
     ConnectGroupSettings? groupSettings,
     ConnectRole? myRole,
+    ConnectFriendship? friendship,
+    String? friendRequestId,
+    bool clearFriendRequest = false,
   }) => ConnectConversation(
     id: id,
     kind: kind,
@@ -761,7 +773,25 @@ class ConnectConversation {
     isMainChannel: isMainChannel,
     personalDirect: personalDirect,
     peerId: peerId,
+    friendship: friendship ?? this.friendship,
+    friendRequestId: clearFriendRequest ? null : (friendRequestId ?? this.friendRequestId),
   );
+}
+
+/// Quan hệ trong chat 1-1 cá nhân (`friendship` của máy chủ).
+enum ConnectFriendship {
+  friend,
+  none,
+  outgoing,
+  incoming;
+
+  static ConnectFriendship? parse(Object? raw) => switch (raw) {
+    'friend' => ConnectFriendship.friend,
+    'none' => ConnectFriendship.none,
+    'outgoing' => ConnectFriendship.outgoing,
+    'incoming' => ConnectFriendship.incoming,
+    _ => null,
+  };
 }
 
 /// Xếp hội thoại như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo hoạt động mới nhất ([activityOf]); cùng mốc giữ thứ tự cũ.

@@ -173,6 +173,8 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     isMainChannel: j['isMainChannel'] == true,
     personalDirect: personalDirect,
     peerId: personalDirect ? str(j['peerId']) : null,
+    friendship: personalDirect ? ConnectFriendship.parse(j['friendship']) : null,
+    friendRequestId: personalDirect ? str(j['friendRequestId']) : null,
   );
 }
 

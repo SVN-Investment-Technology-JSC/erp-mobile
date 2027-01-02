@@ -1,3 +1,5 @@
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -47,8 +49,7 @@ class _PersonalCalendarState extends State<PersonalCalendar> {
     final d = e.startAt?.toLocal();
     if (d == null) return e.timeLabel ?? '';
     String two(int v) => v.toString().padLeft(2, '0');
-    final base = '${two(d.day)}/${two(d.month)}';
-    return e.timeLabel != null ? '$base · ${e.timeLabel}' : base;
+    return '${two(d.day)}/${two(d.month)}';
   }
 
   @override
@@ -64,7 +65,7 @@ class _PersonalCalendarState extends State<PersonalCalendar> {
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.calendar, size: 38, color: p.muted),
+            BrandSlotIcon.lucide(MobileIconSlots.connectPortalCalendarEmpty, LucideIcons.calendarX, size: 38, color: p.muted),
             const SizedBox(height: 10),
             Text('Chưa có sự kiện sắp tới', style: TextStyle(color: p.muted)),
           ]),
@@ -89,11 +90,11 @@ class _PersonalCalendarState extends State<PersonalCalendar> {
   }
 
   Widget _eventCard(ConnectPalette p, PersonalEventItem e) {
-    Widget line(IconData icon, String text, {Color? color, FontWeight? weight}) => Padding(
+    Widget line(String slot, IconData icon, String text, {Color? color, FontWeight? weight}) => Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Icon(icon, size: 15, color: p.muted),
+          BrandSlotIcon.lucide(slot, icon, size: 15, color: p.muted),
           const SizedBox(width: 6),
           Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: color ?? p.ink, fontSize: 13.5, fontWeight: weight))),
         ],
@@ -108,11 +109,13 @@ class _PersonalCalendarState extends State<PersonalCalendar> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, color: p.ink, fontSize: 15)),
-          line(LucideIcons.calendar, _dateLabel(e), weight: FontWeight.w600),
-          if ((e.location ?? '').isNotEmpty) line(LucideIcons.mapPin, e.location!, color: p.muted),
+          line(MobileIconSlots.connectPortalCalendarDate, LucideIcons.calendar, _dateLabel(e), weight: FontWeight.w600),
+          // Giờ một dòng riêng (icon giờ); sự kiện chưa có ngày thì giờ đã nằm ở dòng ngày.
+          if (e.startAt != null && (e.timeLabel ?? '').isNotEmpty) line(MobileIconSlots.connectPortalCalendarTime, LucideIcons.clock, e.timeLabel!),
+          if ((e.location ?? '').isNotEmpty) line(MobileIconSlots.connectPortalCalendarPlace, LucideIcons.mapPin, e.location!, color: p.muted),
           Row(
             children: [
-              Icon(LucideIcons.usersRound, size: 15, color: p.muted),
+              BrandSlotIcon.lucide(MobileIconSlots.connectPortalCalendarGroup, LucideIcons.usersRound, size: 15, color: p.muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

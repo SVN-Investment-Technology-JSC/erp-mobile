@@ -23,7 +23,8 @@ const int kPersonalContactMatchCallsPerHour = 25;
 
 /// Một người trong danh bạ máy đang dùng ERP Connect.
 class PersonalContactMatch {
-  const PersonalContactMatch({required this.phone, required this.displayName, this.avatarUrl, this.connected = false, this.bookName});
+  const PersonalContactMatch({required this.phone, required this.displayName, this.avatarUrl, this.connected = false, this.bookName, bool? friend})
+    : friend = friend ?? connected;
 
   /// `0xxxxxxxxx`.
   final String phone;
@@ -34,6 +35,9 @@ class PersonalContactMatch {
 
   /// Đã kết nối (đã có trong danh sách người quen).
   final bool connected;
+
+  /// Là bạn bè (máy chủ mới trả `friend`; máy chủ cũ: như [connected]). Có trong danh sách khớp mà chưa bạn → "Kết bạn" (bấm dòng để nhắn).
+  final bool friend;
 
   /// Tên trong danh bạ máy (chỉ hiện phụ khi khác [displayName]).
   final String? bookName;
@@ -47,11 +51,12 @@ class PersonalContactMatch {
       displayName: str(j['displayName']) ?? phone,
       avatarUrl: str(j['avatarUrl']),
       connected: j['connected'] == true,
+      friend: j['friend'] is bool ? j['friend'] as bool : null,
       bookName: str(j['bookName']) ?? book[phone],
     );
   }
 
-  Map<String, Object?> toJson() => {'phone': phone, 'displayName': displayName, 'avatarUrl': avatarUrl, 'connected': connected, 'bookName': bookName};
+  Map<String, Object?> toJson() => {'phone': phone, 'displayName': displayName, 'avatarUrl': avatarUrl, 'connected': connected, 'friend': friend, 'bookName': bookName};
 }
 
 /// Quyền đọc danh bạ máy.

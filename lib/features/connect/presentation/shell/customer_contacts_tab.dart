@@ -1,3 +1,4 @@
+import '../../personal/presentation/personal_birthdays.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -174,7 +175,7 @@ class _CustomerContactsTabState extends State<CustomerContactsTab> {
       body: ConnectMaxWidth(
         maxWidth: 760,
         child: c == null
-            ? const CustomerEmptyState(key: Key('cxContactsUnavailable'), icon: LucideIcons.bookUser, text: 'Chưa mở được danh bạ')
+            ? const CustomerEmptyState(key: Key('cxContactsUnavailable'), slot: MobileIconSlots.connectPortalContactsEmpty, icon: LucideIcons.bookUser, text: 'Chưa mở được danh bạ')
             : ListenableBuilder(
                 listenable: c,
                 builder: (context, _) => Column(
@@ -209,6 +210,8 @@ class _CustomerContactsTabState extends State<CustomerContactsTab> {
                           aliasOf: widget.aliasOf,
                           onAlias: widget.onAlias,
                           onViewDiary: widget.onViewDiary,
+                          // Như Zalo: dòng "Sinh nhật" đầu Bạn bè (hôm nay / sắp tới, Gửi lời chúc).
+                          header: [if (!c.isBridge) PersonalBirthdayRow(controller: c)],
                         ),
                       },
                     ),

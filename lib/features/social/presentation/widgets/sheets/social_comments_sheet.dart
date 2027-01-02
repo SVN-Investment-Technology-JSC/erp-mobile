@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/utils/user_resolver.dart';
@@ -759,11 +760,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                                 _reactionEmoji(comment.myReaction),
                                 style: const TextStyle(fontSize: 14),
                               )
-                            : const Icon(
-                                LucideIcons.thumbsUp,
-                                size: 14,
-                                color: WebPalette.neutral500,
-                              ),
+                            : BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.like), LucideIcons.thumbsUp, size: 14, color: WebPalette.neutral500),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1067,7 +1064,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               ),
                             )
-                          : Icon(LucideIcons.send, color: SocialScope.accentOf(context).onFill, size: 18),
+                          : BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.send), LucideIcons.send, color: SocialScope.accentOf(context).onFill, size: 18),
                     ),
                   ),
                 ],

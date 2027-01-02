@@ -216,7 +216,8 @@ void main() {
     expect(connectNamedSlot('thumbs-up'), MobileIconSlots.connectGroupRsvpYes);
     expect(connectNamedSlot('help-circle'), MobileIconSlots.connectGroupRsvpMaybe);
     expect(connectNamedSlot('thumbs-down'), MobileIconSlots.connectGroupRsvpNo);
-    expect(connectNamedSlot('party-popper'), isNull);
+    expect(connectNamedSlot('party-popper'), MobileIconSlots.connectGroupEventCelebrate, reason: 'icon chúc mừng (web đăng ký 02/01/2027)');
+    expect(connectNamedSlot('rocket'), isNull);
     expect(connectNamedSlot(null), isNull);
   });
 

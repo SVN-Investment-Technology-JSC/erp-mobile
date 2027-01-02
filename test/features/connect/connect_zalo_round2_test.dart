@@ -187,7 +187,8 @@ void main() {
       await tester.tap(find.byKey(const Key('contactsAllow')));
       await settle(tester, frames: 8);
       expect(find.byKey(const Key('contactsAllow')), findsNothing);
-      expect(find.byKey(const Key('bookChat_0988777666')), findsOneWidget, reason: 'đang dùng ERP Connect: Nhắn tin');
+      // Như Zalo (docs connect-chat-nhu-zalo.md mục 11): có dùng ERP Connect mà chưa là bạn → "Kết bạn", bấm dòng để nhắn.
+      expect(find.byKey(const Key('bookAdd_0988777666')), findsOneWidget, reason: 'đang dùng ERP Connect, chưa bạn: Kết bạn');
       expect(find.byKey(const Key('bookChat_0366820736')), findsOneWidget, reason: 'Lan (đã kết nối): Nhắn tin');
       expect(find.byKey(const Key('bookInvite_0903111222')), findsOneWidget, reason: 'chưa dùng: Mời');
       expect(find.text('Mai Bán Hàng'), findsOneWidget, reason: 'tên trong danh bạ máy');
@@ -205,7 +206,7 @@ void main() {
       await tester.tapAt(const Offset(160, 40));
       await settle(tester, frames: 8);
 
-      await tester.tap(find.byKey(const Key('bookChat_0988777666')));
+      await tester.tap(find.byKey(const Key('bookTap_0988777666')));
       await settle(tester, frames: 12);
       final open = p.server.requests.lastWhere((r) => r.uri.path.endsWith('/contacts/open'));
       expect(open.body, {'phone': '0988777666'});

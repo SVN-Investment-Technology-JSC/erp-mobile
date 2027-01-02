@@ -66,6 +66,12 @@ class ConnectAccountService {
     return _entered(r, tenantCode);
   }
 
+  /// Tự đăng ký xong (`account/signup/complete`): nhận phiên tài khoản như đăng nhập rồi vào thẳng vùng Cá nhân (Chat). Không có doanh nghiệp nào.
+  Future<void> adoptSignup(ConnectAccountAuthResult r) async {
+    _requireNotStaff();
+    await _adopt(r);
+  }
+
   Future<CustomerSession> _entered(ConnectAccountAuthResult r, String tenantCode) async {
     await _adopt(r, activate: r.companySession?.tenantCode ?? tenantCode);
     return r.companySession ?? _walletSession(tenantCode) ?? (throw const ConnectAccountException(ConnectAccountError.unavailable));

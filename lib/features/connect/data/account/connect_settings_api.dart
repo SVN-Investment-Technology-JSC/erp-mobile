@@ -16,7 +16,8 @@ import 'connect_account_gateway.dart';
 /// Lỗi: [ConnectApiException] (câu tiếng Việt của máy chủ ở `message`).
 abstract class ConnectSettingsApi {
   // ---- tài khoản
-  Future<ConnectAccountProfile> updateProfile({String? displayName, String? jobTitle, bool clearJobTitle = false, String? language});
+  /// `PATCH account/me`: tên hiển thị, chức danh, ngôn ngữ; [fullName] họ tên đầy đủ và [dateOfBirth] `YYYY-MM-DD` (chỉ chính chủ xem, sai → 400).
+  Future<ConnectAccountProfile> updateProfile({String? displayName, String? jobTitle, bool clearJobTitle = false, String? language, String? fullName, String? dateOfBirth});
   Future<String?> uploadAvatar(Uint8List jpeg, {String fileName = 'avatar.jpg'});
   Future<void> removeAvatar();
   Future<ConnectAccountProfile> changePhone({required String phone, required String password});
@@ -93,11 +94,13 @@ class ApiConnectSettingsApi implements ConnectSettingsApi {
       _company(s).call(method, '$_root/$path', data: data, query: query, session: s);
 
   @override
-  Future<ConnectAccountProfile> updateProfile({String? displayName, String? jobTitle, bool clearJobTitle = false, String? language}) async =>
+  Future<ConnectAccountProfile> updateProfile({String? displayName, String? jobTitle, bool clearJobTitle = false, String? language, String? fullName, String? dateOfBirth}) async =>
       ConnectAccountProfile.fromJson(await _account('PATCH', 'account/me', data: {
         'displayName': ?displayName,
         if (jobTitle != null || clearJobTitle) 'jobTitle': clearJobTitle ? null : jobTitle,
         'language': ?language,
+        'fullName': ?fullName,
+        'dateOfBirth': ?dateOfBirth,
       }));
 
   @override
@@ -266,7 +269,7 @@ class MockConnectSettingsApi implements ConnectSettingsApi {
   }
 
   @override
-  Future<ConnectAccountProfile> updateProfile({String? displayName, String? jobTitle, bool clearJobTitle = false, String? language}) async {
+  Future<ConnectAccountProfile> updateProfile({String? displayName, String? jobTitle, bool clearJobTitle = false, String? language, String? fullName, String? dateOfBirth}) async {
     _hit('updateProfile');
     profile = ConnectAccountProfile(
       id: profile.id,
@@ -275,6 +278,8 @@ class MockConnectSettingsApi implements ConnectSettingsApi {
       jobTitle: clearJobTitle ? null : (jobTitle ?? profile.jobTitle),
       phone: profile.phone,
       language: language ?? profile.language,
+      fullName: fullName ?? profile.fullName,
+      dateOfBirth: dateOfBirth ?? profile.dateOfBirth,
     );
     return profile;
   }

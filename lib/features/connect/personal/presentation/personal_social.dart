@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../shared/widgets/app_bottom_sheet.dart';
 import '../../../social/data/models/social_models.dart';
@@ -18,6 +20,22 @@ import '../data/personal_space_controller.dart';
 /// Màu nhấn của Nhật ký: màu chủ đạo của vỏ khách / doanh nghiệp (nút Đăng, gửi bình luận, người xem đang chọn), chữ nhấn trên nền trắng
 /// theo `primary-900` của công ty — không dùng xanh của Mạng nội bộ.
 const SocialAccent kPersonalSocialAccent = SocialAccent(fill: Cx.accent, onFill: Cx.onAccent, text: Cx.tileInk, soft: Cx.tileBg, onSoft: Cx.tileInk);
+
+/// Vị trí icon của Nhật ký (web đăng ký `connect.portal.feed.*`) cho thẻ bài, bình luận, ô soạn dùng lại của Mạng nội bộ.
+const Map<String, String> kPersonalSocialSlots = {
+  SocialSlot.like: MobileIconSlots.connectPortalFeedLike,
+  SocialSlot.comment: MobileIconSlots.connectPortalFeedComment,
+  SocialSlot.bookmark: MobileIconSlots.connectPortalFeedBookmark,
+  SocialSlot.more: MobileIconSlots.connectPortalFeedMore,
+  SocialSlot.send: MobileIconSlots.connectPortalFeedSend,
+  SocialSlot.compose: MobileIconSlots.connectPortalFeedCompose,
+  SocialSlot.image: MobileIconSlots.connectPortalFeedImage,
+  SocialSlot.video: MobileIconSlots.connectPortalFeedVideo,
+  SocialSlot.remove: MobileIconSlots.connectPortalFeedRemoveMedia,
+  SocialSlot.audienceFriends: MobileIconSlots.connectPortalFeedAudienceFriends,
+  SocialSlot.audiencePrivate: MobileIconSlots.connectPortalFeedAudiencePrivate,
+  SocialSlot.saved: MobileIconSlots.connectPortalFeedSaved,
+};
 
 /// "Nhật ký" của khách ERP Connect (như Nhật ký của Zalo) trên nền Mạng nội bộ của vùng Cá nhân (docs/connect-mang-xa-hoi.md): bài của mình
 /// + bài "Bạn bè" của bạn bè, đăng bài (chữ, ảnh, video; người xem Bạn bè / Chỉ mình tôi), cảm xúc, bình luận 2 cấp, lưu bài. Dùng lại thẻ bài,
@@ -110,7 +128,7 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
     }
   }
 
-  Widget _scoped(Widget child) => SocialScope(service: _svc, accent: kPersonalSocialAccent, child: child);
+  Widget _scoped(Widget child) => SocialScope(service: _svc, accent: kPersonalSocialAccent, slots: kPersonalSocialSlots, child: child);
 
   Future<void> _compose() => showAppModalBottomSheet<void>(
     context: context,
@@ -153,7 +171,7 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
                 key: const Key('socialSavedOpen'),
                 tooltip: 'Bài đã lưu',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(LucideIcons.bookmark, size: 21, color: Cx.n600),
+                icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalFeedSaved, LucideIcons.bookmark, size: 21, color: Cx.n600),
                 onPressed: () => Navigator.of(context).push<void>(cxRoute((_) => PersonalSocialFeed(controller: widget.controller, bookmarked: true))),
               ),
           ],
@@ -235,8 +253,10 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
           children: [
             SocialUserAvatar(user: SocialUserRef(id: s?.accountId ?? '', name: s?.displayName ?? ''), radius: 20),
             const SizedBox(width: 10),
+            BrandSlotIcon.lucide(MobileIconSlots.connectPortalFeedCompose, LucideIcons.penLine, size: 16, color: Cx.muted),
+            const SizedBox(width: 6),
             const Expanded(child: Text('Hôm nay bạn thế nào?', style: TextStyle(fontSize: 15, color: Cx.muted))),
-            const Icon(LucideIcons.image, size: 21, color: Cx.n500),
+            BrandSlotIcon.lucide(MobileIconSlots.connectPortalFeedImage, LucideIcons.image, size: 21, color: Cx.n500),
           ],
         ),
       ),
@@ -252,6 +272,7 @@ Future<void> openPersonalSocialPost(BuildContext context, PersonalSpaceControlle
         (_) => SocialScope(
           service: controller.social,
           accent: kPersonalSocialAccent,
+          slots: kPersonalSocialSlots,
           child: SocialPostScreen(postId: postId, openComments: commentId != null && commentId.isNotEmpty),
         ),
       ),

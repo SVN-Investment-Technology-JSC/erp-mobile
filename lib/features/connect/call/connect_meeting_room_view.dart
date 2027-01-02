@@ -165,7 +165,7 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
                 children: [
                   _RoomButton(
                     key: const Key('connectMeetingMic'),
-                    slot: MobileIconSlots.callControlMic,
+                    slot: c.micOn ? MobileIconSlots.connectPortalCallMic : MobileIconSlots.connectPortalCallMicOff,
                     icon: c.micOn ? LucideIcons.mic : LucideIcons.micOff,
                     label: c.micOn ? 'Tắt micro' : 'Bật micro',
                     off: !c.micOn,
@@ -173,7 +173,7 @@ class _ConnectMeetingRoomViewState extends State<ConnectMeetingRoomView> {
                   ),
                   _RoomButton(
                     key: const Key('connectMeetingCamera'),
-                    slot: MobileIconSlots.callControlCamera,
+                    slot: c.cameraOn ? MobileIconSlots.connectPortalCallCamera : MobileIconSlots.connectPortalCallCameraOff,
                     icon: c.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
                     label: c.cameraOn ? 'Tắt camera' : 'Bật camera',
                     off: !c.cameraOn,

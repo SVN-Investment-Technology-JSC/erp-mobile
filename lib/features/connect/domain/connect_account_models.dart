@@ -61,7 +61,17 @@ class ConnectAccountPrivacy {
     this.friendRequestsEveryone = true,
     this.diaryCommunity = false,
     this.showOnlineStatus = true,
+    this.allowStrangerMessages = true,
+    this.allowStrangerCalls = true,
+    this.birthdayVisibility = ConnectBirthdayVisibility.dayMonth,
   });
+
+  /// Vùng Cá nhân (như Zalo): người lạ nhắn tin / gọi được cho mình (mặc định bật; tắt → máy chủ 403 `stranger_messages_off`, gọi `stranger_calls_off`).
+  final bool allowStrangerMessages;
+  final bool allowStrangerCalls;
+
+  /// Bạn bè thấy ngày sinh của mình tới đâu (`hidden` / `day_month` mặc định / `full`); người lạ không bao giờ thấy.
+  final ConnectBirthdayVisibility birthdayVisibility;
 
   final bool readReceipts;
   final bool typingIndicator;
@@ -93,6 +103,9 @@ class ConnectAccountPrivacy {
       friendRequestsEveryone: j['friendRequests'] == 'nobody' ? false : true,
       diaryCommunity: j['diaryDefaultVisibility'] == 'community',
       showOnlineStatus: _bool(j['showOnlineStatus'], d.showOnlineStatus),
+      allowStrangerMessages: _bool(j['allowStrangerMessages'], d.allowStrangerMessages),
+      allowStrangerCalls: _bool(j['allowStrangerCalls'], d.allowStrangerCalls),
+      birthdayVisibility: ConnectBirthdayVisibility.parse(j['birthdayVisibility']),
     );
   }
 
@@ -106,10 +119,30 @@ class ConnectAccountPrivacy {
     'friendRequests': friendRequestsEveryone ? 'everyone' : 'nobody',
     'diaryDefaultVisibility': diaryCommunity ? 'community' : 'private',
     'showOnlineStatus': showOnlineStatus,
+    'allowStrangerMessages': allowStrangerMessages,
+    'allowStrangerCalls': allowStrangerCalls,
+    'birthdayVisibility': birthdayVisibility.wire,
   };
 
   /// Áp một bản sửa một phần (cùng khoá với máy chủ) — để giao diện đổi ngay trước khi máy chủ trả lời.
   ConnectAccountPrivacy apply(Map<String, Object> patch) => ConnectAccountPrivacy.fromJson({...toJson(), ...patch});
+}
+
+/// Mức chia sẻ ngày sinh với bạn bè (`ConnectBirthdayVisibility` của web, nhãn `CONNECT_BIRTHDAY_LABELS`).
+enum ConnectBirthdayVisibility {
+  hidden('hidden', 'Không chia sẻ'),
+  dayMonth('day_month', 'Ngày và tháng'),
+  full('full', 'Ngày, tháng và năm');
+
+  const ConnectBirthdayVisibility(this.wire, this.label);
+  final String wire;
+  final String label;
+
+  static ConnectBirthdayVisibility parse(Object? raw) => switch (raw) {
+    'hidden' => ConnectBirthdayVisibility.hidden,
+    'full' => ConnectBirthdayVisibility.full,
+    _ => ConnectBirthdayVisibility.dayMonth,
+  };
 }
 
 /// GET/PUT `me/privacy` (thẻ doanh nghiệp): quyền riêng tư + công ty có cho tự xoá / xuất PDF không.
@@ -147,10 +180,16 @@ class ConnectAccountProfile {
     this.email,
     this.emailVerified = false,
     this.emailSupported = false,
+    this.fullName,
+    this.dateOfBirth,
   });
 
   final String id;
   final String displayName;
+
+  /// Họ tên đầy đủ và ngày sinh `YYYY-MM-DD` (chỉ chính chủ xem, sửa bằng `PATCH account/me`); tài khoản cũ có thể null.
+  final String? fullName;
+  final String? dateOfBirth;
   final String? avatarUrl;
   final String? jobTitle;
   final String? phone;
@@ -187,10 +226,23 @@ class ConnectAccountProfile {
       email: str(j['email']) ?? str(asMap(outer['profile'])['email']),
       emailVerified: j['emailVerified'] == true || asMap(outer['profile'])['emailVerified'] == true,
       emailSupported: j['emailSupported'] == true || j.containsKey('emailVerified') || asMap(outer['profile']).containsKey('emailVerified'),
+      fullName: str(j['fullName']),
+      dateOfBirth: str(j['dateOfBirth']),
     );
   }
 
-  ConnectAccountProfile copyWith({String? displayName, String? avatarUrl, bool clearAvatar = false, String? jobTitle, String? phone, String? language, String? email, bool? emailVerified}) => ConnectAccountProfile(
+  ConnectAccountProfile copyWith({
+    String? displayName,
+    String? avatarUrl,
+    bool clearAvatar = false,
+    String? jobTitle,
+    String? phone,
+    String? language,
+    String? email,
+    bool? emailVerified,
+    String? fullName,
+    String? dateOfBirth,
+  }) => ConnectAccountProfile(
     id: id,
     displayName: displayName ?? this.displayName,
     avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
@@ -202,6 +254,8 @@ class ConnectAccountProfile {
     email: email ?? this.email,
     emailVerified: emailVerified ?? this.emailVerified,
     emailSupported: emailSupported,
+    fullName: fullName ?? this.fullName,
+    dateOfBirth: dateOfBirth ?? this.dateOfBirth,
   );
 }
 

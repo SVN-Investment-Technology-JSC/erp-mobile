@@ -102,6 +102,10 @@ const ChatThreadLook kCxThreadLook = ChatThreadLook(
     ChatThreadLookSlot.back: MobileIconSlots.connectPortalBack,
     ChatThreadLookSlot.options: MobileIconSlots.connectPortalThreadInfo,
     ChatThreadLookSlot.emoji: MobileIconSlots.connectPortalComposerEmoji,
+    ChatThreadLookSlot.keyboard: MobileIconSlots.connectPortalComposerKeyboard,
+    ChatThreadLookSlot.jumpLatest: MobileIconSlots.connectPortalThreadJumpLatest,
+    ChatThreadLookSlot.pin: MobileIconSlots.connectPortalPinPinned,
+    ChatThreadLookSlot.unpin: MobileIconSlots.connectPortalPinUnpin,
     ChatThreadLookSlot.more: MobileIconSlots.connectPortalComposerTools,
     ChatThreadLookSlot.mic: MobileIconSlots.connectPortalComposerVoice,
     ChatThreadLookSlot.image: MobileIconSlots.connectPortalComposerImage,
@@ -399,7 +403,7 @@ class CxRow extends StatelessWidget {
           ],
           // Nút bên phải không đẩy nhãn ra ngoài khi chữ to / màn hẹp (chữ của nút xuống dòng).
           if (trailing != null) ...[const SizedBox(width: 6), ConstrainedBox(constraints: const BoxConstraints(maxWidth: 132), child: trailing!)],
-          if (onTap != null) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.chevronRight, size: 18, color: Cx.muted)),
+          if (onTap != null) Padding(padding: const EdgeInsets.only(left: 6), child: BrandSlotIcon.lucide(MobileIconSlots.connectPortalCommonChevron, LucideIcons.chevronRight, size: 18, color: Cx.muted)),
         ],
       ),
     );

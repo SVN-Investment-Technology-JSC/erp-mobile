@@ -518,7 +518,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
   }) {
     final caps = widget.repository.capabilities;
     final rows = <Widget>[
-      if (canManage) ChatInfoTile(key: const Key('quickManage'), slot: MobileIconSlots.connectGroupManage, icon: LucideIcons.settings, title: 'connect.group.manage'.tr(), onTap: _openManage),
+      if (canManage) ChatInfoTile(key: const Key('quickManage'), slot: MobileIconSlots.connectPortalInfoManage, icon: LucideIcons.settings, title: 'connect.group.manage'.tr(), onTap: _openManage),
       if (canManage && info.joinRequests.isNotEmpty)
         ChatInfoTile(
           key: const Key('infoJoinRequests'),

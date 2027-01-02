@@ -1,3 +1,4 @@
+import 'cx_date_wheel.dart';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -57,6 +58,10 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
   final _job = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  final _fullName = TextEditingController();
+
+  /// Ngày sinh `YYYY-MM-DD` (chỉ mình thấy đủ; bạn bè thấy theo Quyền riêng tư › Ngày sinh).
+  String? _birth;
   bool _busy = false;
   String? _error;
   String? _ok;
@@ -74,6 +79,8 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
     _job.text = a?.jobTitle ?? '';
     _phone.text = connectDisplayPhone(a?.phone);
     _avatar = a?.avatarUrl;
+    _fullName.text = a?.fullName ?? '';
+    _birth = a?.dateOfBirth;
     _phone.addListener(() => setState(() {}));
   }
 
@@ -83,6 +90,7 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
     _job.dispose();
     _phone.dispose();
     _password.dispose();
+    _fullName.dispose();
     super.dispose();
   }
 
@@ -126,7 +134,15 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
     try {
       if (s.account != null) {
         final job = _job.text.trim();
-        await api.updateProfile(displayName: clean, jobTitle: job.isEmpty ? null : job, clearJobTitle: job.isEmpty);
+        final a = s.account!.account;
+        final full = _fullName.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        await api.updateProfile(
+          displayName: clean,
+          jobTitle: job.isEmpty ? null : job,
+          clearJobTitle: job.isEmpty,
+          fullName: full.isNotEmpty && full != (a.fullName ?? '') ? full : null,
+          dateOfBirth: _birth != null && _birth != a.dateOfBirth ? _birth : null,
+        );
         if (changePhone) {
           final raw = _phone.text.replaceAll(RegExp(r'\s+'), '');
           await api.changePhone(phone: connectPhoneE164(raw) ?? raw, password: _password.text);
@@ -171,6 +187,26 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
         ),
         label('connect.account.profile.name'.tr()),
         TextField(key: const Key('cxProfileName'), controller: _name, maxLength: 80, decoration: cxInput().copyWith(counterText: ''), textCapitalization: TextCapitalization.words),
+        if (account != null) ...[
+          label('Họ tên'),
+          TextField(key: const Key('cxProfileFullName'), controller: _fullName, maxLength: 80, decoration: cxInput().copyWith(counterText: ''), textCapitalization: TextCapitalization.words),
+          label('Ngày sinh'),
+          InkWell(
+            key: const Key('cxProfileBirthday'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: _busy
+                ? null
+                : () async {
+                    final v = await showCxDateWheel(context, initial: _birth);
+                    if (v != null && mounted) setState(() => _birth = v);
+                  },
+            child: InputDecorator(
+              decoration: cxInput(hint: 'Chọn ngày sinh'),
+              isEmpty: (_birth ?? '').isEmpty,
+              child: Text(cxDateLabel(_birth), style: const TextStyle(fontSize: 14.5, color: Cx.text)),
+            ),
+          ),
+        ],
         label('connect.account.profile.job_title'.tr()),
         TextField(key: const Key('cxProfileJob'), controller: _job, maxLength: 80, enabled: account != null, decoration: cxInput().copyWith(counterText: '')),
         label('connect.account.profile.phone'.tr()),

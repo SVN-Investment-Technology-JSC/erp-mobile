@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_signup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -392,6 +393,17 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
+                ),
+              ),
+              // Tự đăng ký tài khoản ERP Connect bằng số điện thoại (không cần lời mời): vào thẳng Chat.
+              Center(
+                child: TextButton(
+                  key: const Key('loginSignup'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.label),
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(builder: (_) => ConnectSignupScreen(initialPhone: _identifierIsPhone ? _emailController.text.trim() : null)),
+                  ),
+                  child: const Text('Chưa có tài khoản? Đăng ký', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
               ),
             ],
