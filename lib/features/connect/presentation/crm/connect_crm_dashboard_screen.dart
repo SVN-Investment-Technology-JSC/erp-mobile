@@ -369,7 +369,7 @@ class _CrmCustomerDashboardScreenState extends State<CrmCustomerDashboardScreen>
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0.5,
-        title: const Text('Bảng điều khiển đơn hàng của khách', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        title: const Text('Bảng điều khiển đơn hàng của khách', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
       ),
       body: b == null
           ? Center(child: Text(_error ?? 'Đang tải…', key: const Key('dashState'), style: TextStyle(color: _error == null ? WebPalette.neutral500 : ConnectCx.danger)))

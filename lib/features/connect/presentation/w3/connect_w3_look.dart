@@ -497,3 +497,47 @@ class W3QrFrame extends StatelessWidget {
     ),
   );
 }
+
+/// Nút chọn gọn dạng viên (RSVP "Tham gia / Có thể / Không", "Tôi đã góp"): đang chọn thì tô nền; không dấu ngoặc, không emoji.
+class W3Chip extends StatelessWidget {
+  const W3Chip({super.key, required this.side, required this.label, this.icon, this.selected = false, this.onPressed});
+
+  final ConnectW3Side side;
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = W3Look.of(context, side);
+    final on = l.customer ? ConnectCustomerPalette.tileInk : l.primary;
+    final bg = selected ? (l.customer ? ConnectCustomerPalette.tileBg : l.primary.withValues(alpha: 0.14)) : l.surface;
+    final fg = selected ? on : l.text;
+    final family = Theme.of(context).textTheme.labelLarge?.fontFamily;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: bg,
+        shape: StadiumBorder(side: BorderSide(color: selected ? on.withValues(alpha: 0.35) : l.inputBorder)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 36, minWidth: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 5)],
+                Text(label, style: TextStyle(fontSize: 13.5, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: onPressed == null ? fg.withValues(alpha: 0.5) : fg, fontFamily: family)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

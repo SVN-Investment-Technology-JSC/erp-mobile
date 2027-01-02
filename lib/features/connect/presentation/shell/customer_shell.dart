@@ -1,3 +1,4 @@
+import '../../personal/presentation/personal_birthdays.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,9 +8,11 @@ import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../call/presentation/call_service.dart';
+import '../../../chat/data/models/chat_models.dart' show ChatMessage;
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../../chat/presentation/thread/chat_composer_trigger.dart';
+import '../../../call/domain/call_models.dart' show CallMedia;
 import '../../call/connect_call_buttons.dart';
 import '../../call/connect_meetings_screen.dart';
 import '../../data/account/connect_account_gateway.dart';
@@ -31,39 +34,57 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../auth/connect_biometric_offer.dart';
 import '../auth/customer_entry_screen.dart';
+import '../../../call/domain/call_controller.dart';
+import '../auth/connect_email_gate.dart';
+import '../auth/connect_recovery_email.dart' show openConnectRecoveryEmail;
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
+import '../chat/connect_conversation_info_parts.dart' show ConnectInfoExtrasBuilder;
+import '../chat/connect_conversation_menu.dart' show ConnectConversationActions;
 import '../chat/connect_direct_info_screen.dart';
 import '../chat/connect_saved_messages.dart';
-import '../connect_customer_theme.dart' show connectCompanyBlockedText;
+import '../chat/connect_message_search.dart' show ConnectSearchSource;
 import '../connect_list_tile.dart';
 import '../crm/connect_erp_chat_binding.dart';
-import '../crm/customer_orders_tab.dart';
+import '../crm/customer_order_detail.dart' show openCustomerOrderDetail;
 import '../customer/cx_theme.dart';
 import '../settings/customer_settings_tab.dart';
 import '../settings/customer_terms_gate.dart';
 import 'connect_device_approval.dart';
+import 'customer_calls_tab.dart';
 import 'customer_chat_tab.dart';
 import 'customer_contacts_tab.dart';
 import 'customer_inbox_controller.dart';
 import 'customer_shell_slots.dart';
+import '../../personal/data/personal_space_controller.dart';
+import '../../personal/domain/personal_models.dart' show PersonalFriend, kPersonalTenantCode, kPersonalTenantName;
+import '../../personal/presentation/personal_calendar.dart';
+import '../../personal/presentation/personal_contacts.dart';
+import '../../personal/presentation/personal_invite_landing.dart';
+import '../../personal/presentation/personal_profile.dart' show openPersonalProfile;
+import '../../personal/presentation/personal_sheets.dart' show CreatePersonalGroupSheet;
+import '../../personal/presentation/personal_social.dart';
+import '../../personal/presentation/personal_thread.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 /// Nút gọi thoại/video trên đầu khung chat của KHÁCH (nối ở `features/connect/call`); null = chưa có gọi.
 typedef CustomerCallActions = List<Widget> Function(BuildContext context, CustomerThread thread);
 
-/// Vỏ app cho phiên KHÁCH kiểu ERP (màn 3): thanh tab dưới Chat / Đơn hàng / Danh bạ / Cài đặt, màu theo doanh nghiệp đang mở ([CxBrand]).
-/// Phiên khách luôn vào đây, KHÔNG BAO GIỜ dựng `HomeScreen` ERP. Không dùng provider/dịch vụ ERP nào.
+/// Vỏ app cho phiên KHÁCH kiểu ERP, như Zalo: thanh tab dưới Chat / Danh bạ / Cài đặt (docs/connect-chat-nhu-zalo.md mục 5). Phiên khách luôn
+/// vào đây, KHÔNG BAO GIỜ dựng `HomeScreen` ERP. Không dùng provider/dịch vụ ERP nào.
 ///
-/// Chat: "Công việc | Cá nhân". Công việc: tài khoản ≥ 2 doanh nghiệp → mỗi dòng một doanh nghiệp (số chưa đọc), bấm để vào danh sách kênh
-/// của doanh nghiệp đó; 1 doanh nghiệp → danh sách kênh luôn. Mỗi hội thoại mở bằng thẻ của đúng doanh nghiệp chứa nó, dữ liệu không lẫn.
-/// Nhật ký cuộc gọi (trước là tab "Cuộc gọi") ở nút 📞 của tab Danh bạ.
+/// Chat: MỘT danh sách gộp mọi doanh nghiệp trong ví + chat người quen / nhóm cá nhân (vùng Cá nhân, thẻ cá nhân), chip Tất cả | Nhóm | Kênh;
+/// mỗi hội thoại mở bằng thẻ của đúng nơi chứa nó, dữ liệu không lẫn. Danh bạ: Bạn bè | Nhóm | Danh bạ máy. Cài đặt (như tab "Cá nhân" của
+/// Zalo): ảnh + tên, Lịch, Cuộc gọi, Doanh nghiệp, các mục cài đặt, Đăng xuất.
 class CustomerShell extends StatefulWidget {
-  const CustomerShell({super.key, this.pushTokenProvider, this.pollInterval = const Duration(seconds: 45)});
+  const CustomerShell({super.key, this.pushTokenProvider, this.pollInterval = const Duration(seconds: 45), this.personal});
 
   final Future<String?> Function()? pushTokenProvider;
   final Duration pollInterval;
+
+  /// Vùng Cá nhân (thẻ cá nhân); null = [PersonalSpaceController.instance] (gắn ở `installConnectCustomerIntegration`).
+  final PersonalSpaceController? personal;
 
   /// Số vỏ khách đang dựng (màn bắt đầu dùng để quay về vỏ có sẵn thay vì dựng vỏ mới).
   static int mounted = 0;
@@ -78,23 +99,29 @@ class CustomerShell extends StatefulWidget {
   State<CustomerShell> createState() => _CustomerShellState();
 }
 
-/// Bốn tab của vỏ khách (web `CONNECT_CUSTOMER_TABS`).
-enum CustomerTab { chat, orders, contacts, settings }
+/// Tab của vỏ khách như Zalo: Chat | Danh bạ | Nhật ký | Cài đặt. "Nhật ký" chỉ khi vùng Cá nhân bật (`socialEnabled`); không còn tab Đơn
+/// hàng (thẻ đơn hàng vẫn ở trong chat).
+enum CustomerTab { chat, contacts, feed, settings }
 
-class _CustomerShellState extends State<CustomerShell> {
+class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserver {
   late final CustomerInboxController _inbox;
   late final AuthProvider _auth;
   late final ConnectMediaAutoSave _autoSave;
+  PersonalSpaceController? _personal;
   String _walletKey = '';
   CustomerTab _tab = CustomerTab.chat;
-  int _space = 0;
-  String? _openTenant;
-  String? _openingTenant;
   bool _handlingLink = false;
   bool _opening = false;
   ConnectAccountMe? _account;
   List<ConnectAccountCompany> _accountCompanies = const [];
   bool _termsGateOpen = false;
+  bool _emailGateOpen = false;
+
+  /// Đã bấm "Để sau" ở bước email bắt buộc (chỉ khi máy chủ chưa gửi được thư): không hỏi lại tới lần mở app sau.
+  bool _emailLater = false;
+
+  /// Doanh nghiệp của tài khoản đã thử đổi thẻ để gộp vào danh sách (không thử lại trong phiên này).
+  final Set<String> _exchangeTried = {};
 
   ConnectAccountGateway get _gateway => ConnectAccountGateways.current;
 
@@ -102,12 +129,23 @@ class _CustomerShellState extends State<CustomerShell> {
   void initState() {
     super.initState();
     CustomerShell.mounted++;
+    WidgetsBinding.instance.addObserver(this);
     _auth = context.read<AuthProvider>();
+    _personal = widget.personal ?? PersonalSpaceController.instance;
     final services = ConnectServices.instance..ensureReady();
     _walletKey = _keyOf(_auth.customerWallet);
-    _inbox = CustomerInboxController(wallet: () => _auth.customerWallet, repositoryFor: services.customerChatFor, pollInterval: widget.pollInterval);
+    final personal = _personal;
+    _inbox = CustomerInboxController(
+      wallet: () => _auth.customerWallet,
+      repositoryFor: services.customerChatFor,
+      personal: personal == null
+          ? null
+          : CustomerPersonalSource(ensure: personal.ensureSession, session: () => personal.session, repository: () => personal.personalChatRepository),
+      pollInterval: widget.pollInterval,
+    );
     _inbox.start();
     _inbox.addListener(_onInbox);
+    personal?.addListener(_onPersonal);
     _autoSave = ConnectMediaAutoSave(wallet: () => _auth.customerWallet, repositoryFor: services.customerChatFor)..sync();
     _auth.addListener(_onAuth);
     ConnectBrandThemes.instance.addListener(_onBrand);
@@ -120,7 +158,10 @@ class _CustomerShellState extends State<CustomerShell> {
       if (!mounted) return;
       _ensureActive();
       unawaited(_registerPush());
-      unawaited(_loadAccount());
+      unawaited(_loadAccount(gates: true));
+      // Sinh nhật bạn bè (dải nhắc trong ngày ở Chat, dòng Sinh nhật ở Danh bạ).
+      final p = _personal;
+      if (p != null && !p.isBridge) unawaited(p.loadBirthdays());
       // Gợi ý bật Face ID / vân tay một lần sau khi có tài khoản (mẫu màn 10); tự ẩn khi máy không hỗ trợ / đã bật / đã từ chối.
       unawaited(ConnectBiometricOffer.showIfPending(context));
       _onLink();
@@ -130,17 +171,48 @@ class _CustomerShellState extends State<CustomerShell> {
   @override
   void dispose() {
     CustomerShell.mounted--;
+    WidgetsBinding.instance.removeObserver(this);
     _auth.removeListener(_onAuth);
     ConnectBrandThemes.instance.removeListener(_onBrand);
     ConnectLinkInbox.pending.removeListener(_onLink);
     _inbox.removeListener(_onInbox);
+    _personal?.removeListener(_onPersonal);
     _inbox.dispose();
     _autoSave.dispose();
+    _stopWaitingCall();
     super.dispose();
   }
 
   void _onBrand() {
     if (mounted) setState(() {});
+  }
+
+  /// Vùng Cá nhân đổi (trang chính / phiên mới): tab "Nhật ký" hiện / ẩn theo `socialEnabled`.
+  bool _socialShown = false;
+
+  /// Đã mở tab Nhật ký ít nhất một lần (giữ bảng tin khi chuyển tab).
+  bool _feedOpened = false;
+  void _onPersonal() {
+    final on = _personal?.socialEnabled ?? false;
+    if (on == _socialShown || !mounted) return;
+    setState(() {
+      _socialShown = on;
+      if (!on && _tab == CustomerTab.feed) _tab = CustomerTab.chat;
+    });
+  }
+
+  /// Tab đang hiện theo thứ tự thanh dưới.
+  List<CustomerTab> get _visibleTabs => [
+    CustomerTab.chat,
+    CustomerTab.contacts,
+    if (_personal?.socialEnabled ?? false) CustomerTab.feed,
+    CustomerTab.settings,
+  ];
+
+  /// Quay lại app: đọc lại `account/me` (thoả thuận mới, màn "Cập nhật email").
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) unawaited(_loadAccount(gates: true));
   }
 
   /// Màu của các doanh nghiệp trong ví (ô logo ở danh sách doanh nghiệp; mở doanh nghiệp không phải chờ).
@@ -159,28 +231,29 @@ class _CustomerShellState extends State<CustomerShell> {
     _prefetchBrands();
     _inbox.walletChanged();
     _autoSave.sync();
-    if (_openTenant != null && !_auth.customerWallet.any((s) => s.tenantCode == _openTenant)) _openTenant = null;
     _ensureActive();
     unawaited(_registerPush());
     unawaited(_loadAccount());
   }
 
+  /// Danh sách chat đổi: KHÔNG dựng lại cả vỏ — chỉ phần nghe [_inbox] (tab Chat, Cài đặt), số chưa đọc ([CustomerInboxController.unreadListenable])
+  /// và nhóm cá nhân ([CustomerInboxController.personalGroupsListenable]) tự dựng lại.
   void _onInbox() {
     if (!mounted) return;
-    setState(() {});
     // Số chưa đọc theo doanh nghiệp (thông báo, danh sách doanh nghiệp) lấy luôn từ danh sách, không gọi thêm máy chủ.
     if (!_inbox.loading) unawaited(_auth.updateCustomerWallet(unread: _inbox.unreadByTenant));
   }
 
-  /// Luôn có MỘT doanh nghiệp "đang mở" (thẻ mặc định cho Danh bạ, Cài đặt, push, duyệt thiết bị).
+  /// Luôn có MỘT doanh nghiệp "đang mở" (thẻ mặc định cho Cài đặt, push, duyệt thiết bị).
   void _ensureActive() {
     if (_auth.customerSession == null && _auth.customerWallet.isNotEmpty) {
       unawaited(_auth.setActiveWorkspace(_auth.customerWallet.first.tenantCode));
     }
   }
 
-  /// Phiên tài khoản (nếu có): hồ sơ cho Cài đặt + doanh nghiệp đã nối nhưng chưa mở trên máy này.
-  Future<void> _loadAccount() async {
+  /// Phiên tài khoản (nếu có): hồ sơ cho Cài đặt + doanh nghiệp đã nối nhưng chưa mở trên máy này (đổi thẻ để gộp vào danh sách chat).
+  /// [gates]: lúc MỞ / VÀO LẠI app — mới hiện màn Thoả thuận / "Cập nhật email" (đổi doanh nghiệp, tải lại hồ sơ thì không).
+  Future<void> _loadAccount({bool gates = false}) async {
     if (!_gateway.hasAccount) {
       if (_account != null && mounted) {
         setState(() {
@@ -203,8 +276,28 @@ class _CustomerShellState extends State<CustomerShell> {
         unawaited(context.read<AppI18n>().setLocale(Locale(me.account.language)));
       }
       final terms = me?.terms;
-      if (me != null && me.termsOutdated && terms != null) unawaited(_termsGate(terms));
+      if (gates && me != null && me.termsOutdated && terms != null) {
+        unawaited(_termsGate(terms));
+      } else if (gates && me != null && me.account.needsRecoveryEmail) {
+        unawaited(_emailGate());
+      }
+      unawaited(_syncAccountCompanies(companies));
     } catch (_) {}
+  }
+
+  /// Danh sách chat gộp MỌI doanh nghiệp của tài khoản: doanh nghiệp đã nối nhưng chưa có thẻ trên máy thì đổi thẻ tài khoản lấy thẻ doanh nghiệp
+  /// (`account/companies/:mã/token`) rồi cất vào ví (không đổi doanh nghiệp đang mở). Lỗi (bị khoá…) bỏ qua, không thử lại trong phiên.
+  Future<void> _syncAccountCompanies(List<ConnectAccountCompany> companies) async {
+    for (final c in companies) {
+      // Đã đăng xuất / rời vỏ giữa chừng: không nạp lại thẻ nào.
+      if (!mounted || !_gateway.hasAccount || _auth.customerWallet.isEmpty) return;
+      if (c.status != 'active' || _auth.customerWallet.any((s) => s.tenantCode == c.tenantCode) || !_exchangeTried.add(c.tenantCode)) continue;
+      try {
+        final session = await _gateway.exchange(c.tenantCode);
+        if (!mounted || !_gateway.hasAccount || _auth.customerWallet.isEmpty || session.tenantCode != c.tenantCode) continue;
+        await _auth.addWalletSession(session, activate: false);
+      } catch (_) {}
+    }
   }
 
   /// Thoả thuận đổi phiên bản / chưa từng đồng ý (Luật BVDLCN 2025): chặn bằng màn Thoả thuận; "Không đồng ý" = đăng xuất.
@@ -218,10 +311,73 @@ class _CustomerShellState extends State<CustomerShell> {
         accept: (version) => ConnectSettingsApis.current.acceptTerms(version),
         decline: _logout,
       );
-      if (agreed && mounted) await _loadAccount();
+      if (agreed && mounted) await _loadAccount(gates: true);
     } finally {
       _termsGateOpen = false;
     }
+  }
+
+  /// Tài khoản cũ chưa có email khôi phục đã xác nhận: màn "Cập nhật email" (mã 6 số) khi mở / vào lại app ([ConnectEmailGate]). Không chặn
+  /// tin nhắn / cuộc gọi; đang gọi thì chờ cuộc gọi xong; máy chủ báo chưa gửi được thư thì đóng và thôi nhắc. Xác nhận xong đọc lại hồ sơ.
+  Future<void> _emailGate() async {
+    if (_emailGateOpen || _emailLater || _termsGateOpen || !mounted) return;
+    await ConnectEmailGate.load();
+    final me = _account;
+    if (!mounted || _emailGateOpen || me == null || !ConnectEmailGate.wanted(me.account)) return;
+    if (ConnectEmailGate.callBusy(CallService.instance.controller.value)) {
+      _waitCallThenEmailGate();
+      return;
+    }
+    _emailGateOpen = true;
+    try {
+      final email = await openConnectRecoveryEmail(context, required: true, onMailUnavailable: () => unawaited(ConnectEmailGate.markMailUnavailable()));
+      if (!mounted) return;
+      if (email == null) {
+        _emailLater = true;
+      } else {
+        await _loadAccount();
+      }
+    } finally {
+      _emailGateOpen = false;
+    }
+  }
+
+  /// Chờ cuộc gọi đang có (đổ chuông / đang nói / màn kết thúc) xong rồi mới mở màn "Cập nhật email".
+  bool _emailAfterCall = false;
+  CallController? _watchedCall;
+
+  void _waitCallThenEmailGate() {
+    if (_emailAfterCall) return;
+    _emailAfterCall = true;
+    CallService.instance.controller.addListener(_onCallChanged);
+    _watchCall(CallService.instance.controller.value);
+  }
+
+  void _watchCall(CallController? c) {
+    if (identical(c, _watchedCall)) return;
+    _watchedCall?.removeListener(_onCallChanged);
+    _watchedCall = c;
+    c?.addListener(_onCallChanged);
+  }
+
+  void _onCallChanged() {
+    if (!_emailAfterCall) return;
+    final c = CallService.instance.controller.value;
+    _watchCall(c);
+    if (ConnectEmailGate.callBusy(c)) return;
+    _stopWaitingCall();
+    // Không mở route ngay trong lúc bộ điều khiển cuộc gọi đang báo thay đổi.
+    unawaited(Future<void>.microtask(() {
+      if (mounted) return _emailGate();
+    }));
+  }
+
+  void _stopWaitingCall() {
+    if (!_emailAfterCall && _watchedCall == null) return;
+    _emailAfterCall = false;
+    CallService.instance.controller.removeListener(_onCallChanged);
+    _watchedCall?.removeListener(_onCallChanged);
+    _watchedCall = null;
   }
 
   Future<void> _registerPush() async {
@@ -233,19 +389,23 @@ class _CustomerShellState extends State<CustomerShell> {
     } catch (_) {}
   }
 
-  /// Link do vỏ khách xử lý: QR đăng nhập thiết bị mới, link mời (doanh nghiệp mới -> màn bắt đầu; đã kết nối -> mở chat),
-  /// link hội thoại (push) của doanh nghiệp bất kỳ trong ví.
+  /// Link do vỏ khách xử lý: QR đăng nhập thiết bị mới, link mời (doanh nghiệp mới -> màn bắt đầu; đã kết nối -> mở chat), link của vùng Cá nhân
+  /// (`/ca-nhan/moi|nhom/<mã>`, hội thoại người quen từ thông báo), link hội thoại (push) của doanh nghiệp bất kỳ trong ví.
   Future<void> _onLink() async {
     final link = ConnectLinkInbox.pending.value;
     if (!mounted || link == null || _handlingLink) return;
     _handlingLink = true;
     try {
       ConnectLinkInbox.take();
-      final inWallet = link.tenantCode.isNotEmpty && _auth.customerWallet.any((s) => s.tenantCode == link.tenantCode);
       if (link.isDeviceLogin) {
         await approveDeviceLogin(context, _auth, link.deviceCode!);
         return;
       }
+      if (PersonalSpaceController.isPersonalTenant(link.tenantCode)) {
+        await _onPersonalLink(link);
+        return;
+      }
+      final inWallet = link.tenantCode.isNotEmpty && _auth.customerWallet.any((s) => s.tenantCode == link.tenantCode);
       if (link.isInvite && !inWallet) {
         await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => InviteStartScreen(tenantCode: link.tenantCode, inviteCode: link.inviteCode)));
         return;
@@ -256,10 +416,7 @@ class _CustomerShellState extends State<CustomerShell> {
         await joinConnectCustomerMeeting(context, tenantCode: link.tenantCode, meetingId: link.meetingId!);
         return;
       }
-      setState(() {
-        _tab = CustomerTab.chat;
-        _space = 0;
-      });
+      setState(() => _tab = CustomerTab.chat);
       final id = link.conversationId;
       CustomerThread? t = id == null ? _inbox.latestOf(link.tenantCode) : _findAny(link.tenantCode, id);
       if (t == null) {
@@ -277,6 +434,35 @@ class _CustomerShellState extends State<CustomerShell> {
     }
   }
 
+  /// Link / thông báo của vùng Cá nhân: lời mời → màn nhận lời mời; hội thoại → mở chat người quen trong danh sách gộp.
+  Future<void> _onPersonalLink(ConnectLink link) async {
+    final personal = _personal;
+    if (personal == null) return;
+    if (link.isInvite) {
+      await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PersonalInviteLanding(controller: personal, code: link.inviteCode!)));
+      unawaited(_inbox.reload(silent: true));
+      return;
+    }
+    // Thông báo Nhật ký (`connect.social`): sang tab Nhật ký rồi mở bài (có bình luận thì mở luôn bảng bình luận).
+    if (link.isSocialPost) {
+      if (!await personal.ensureSession() || !mounted) return;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      if (personal.socialEnabled) setState(() => _tab = CustomerTab.feed);
+      await openPersonalSocialPost(context, personal, link.socialPostId!, commentId: link.socialCommentId);
+      return;
+    }
+    final id = link.conversationId;
+    if (id == null) return;
+    setState(() => _tab = CustomerTab.chat);
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    final t = _inbox.find(kPersonalTenantCode, id);
+    if (t != null) {
+      await _open(t);
+    } else {
+      await _openPersonal(id);
+    }
+  }
+
   CustomerThread? _findAny(String tenantCode, String id) {
     if (tenantCode.isNotEmpty) return _inbox.find(tenantCode, id);
     for (final t in _inbox.items) {
@@ -291,58 +477,39 @@ class _CustomerShellState extends State<CustomerShell> {
     ConnectLinkInbox.pending.value = link;
   }
 
-  Future<void> _open(CustomerThread t) async {
+  Future<void> _open(CustomerThread t, {String? messageId}) async {
     if (_opening) return;
     _opening = true;
     try {
+      if (t.isPersonal) {
+        final personal = _personal;
+        if (personal != null) await openPersonalConversation(context, personal, t.conversation.id, fallbackTitle: t.title, initialMessageId: messageId);
+        return;
+      }
       if (_auth.customerSession?.tenantCode != t.tenantCode) await _auth.setActiveWorkspace(t.tenantCode);
-      // Mở từ thông báo / tìm kiếm: danh sách kênh của doanh nghiệp đó hiện khi quay lại.
-      if (_companies.length >= 2 && mounted) setState(() => _openTenant = t.tenantCode);
       if (!mounted) return;
-      await openCustomerThread(context, t);
+      await openCustomerThread(context, t, initialMessageId: messageId);
     } finally {
       _opening = false;
       unawaited(_inbox.reload(silent: true));
     }
   }
 
-  Future<void> _openConversation(String tenantCode, String conversationId) async {
-    var t = _inbox.find(tenantCode, conversationId);
-    if (t == null) {
-      await _inbox.reload(silent: true);
-      t = _inbox.find(tenantCode, conversationId);
-    }
-    if (t != null && mounted) await _open(t);
-  }
-
-  /// Vào một doanh nghiệp ở vùng Công việc: có thẻ trong ví thì mở luôn; chưa có (doanh nghiệp của tài khoản) thì đổi thẻ tài khoản lấy
-  /// thẻ doanh nghiệp (`account/companies/:mã/token`) rồi cất vào ví.
-  Future<void> _openCompany(String tenantCode) async {
-    if (_openingTenant != null) return;
-    final inWallet = _auth.customerWallet.any((s) => s.tenantCode == tenantCode);
-    if (!inWallet) {
-      setState(() => _openingTenant = tenantCode);
-      try {
-        final session = await _gateway.exchange(tenantCode);
-        await _auth.addWalletSession(session, activate: true);
-      } catch (e) {
-        if (mounted) {
-          // Bị doanh nghiệp khoá: "Tài khoản đã bị khoá" (câu máy chủ); lỗi khác: câu chung.
-          final text = connectCompanyBlockedText(e) ?? 'connect.shell.open_company_failed'.tr();
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
-          setState(() => _openingTenant = null);
-        }
-        return;
+  /// Mở hội thoại vùng Cá nhân theo mã (vừa nhắn bằng số, bấm một người trong Danh bạ, thông báo); [startCall]: gọi luôn (nút gọi ở Danh bạ).
+  Future<void> _openPersonal(String conversationId, {String? title, CallMedia? startCall}) async {
+    final personal = _personal;
+    if (personal == null) return;
+    if (startCall == null) {
+      var t = _inbox.find(kPersonalTenantCode, conversationId);
+      if (t == null) {
+        await _inbox.reload(silent: true);
+        t = _inbox.find(kPersonalTenantCode, conversationId);
       }
-    } else if (_auth.customerSession?.tenantCode != tenantCode) {
-      await _auth.setActiveWorkspace(tenantCode);
+      if (!mounted) return;
+      if (t != null) return _open(t);
     }
-    if (mounted) {
-      setState(() {
-        _openingTenant = null;
-        _openTenant = tenantCode;
-      });
-    }
+    await openPersonalConversation(context, personal, conversationId, fallbackTitle: title, startCall: startCall);
+    unawaited(_inbox.reload(silent: true));
   }
 
   Future<void> _confirmLeave(String tenantCode) async {
@@ -373,11 +540,13 @@ class _CustomerShellState extends State<CustomerShell> {
     if (ok == true) await ConnectWorkspaceActions(_auth).leave(s);
   }
 
-  /// Dòng vùng Công việc: ví trên máy (số liệu trực tiếp) + doanh nghiệp của tài khoản chưa mở trên máy (số liệu máy chủ).
+  /// Doanh nghiệp của khách (Cài đặt › Doanh nghiệp, chọn doanh nghiệp cho mục ✎): ví trên máy (số liệu trực tiếp) + doanh nghiệp của tài khoản
+  /// chưa mở trên máy (số liệu máy chủ).
   List<CustomerCompanyRow> get _companies {
     final unread = _inbox.unreadByTenant;
     final latest = <String, CustomerThread>{};
     for (final t in _inbox.items) {
+      if (t.isPersonal) continue;
       final at = t.conversation.lastMessageAt ?? t.conversation.lastMessage?.createdAt;
       final cur = latest[t.tenantCode];
       final curAt = cur?.conversation.lastMessageAt ?? cur?.conversation.lastMessage?.createdAt;
@@ -432,13 +601,6 @@ class _CustomerShellState extends State<CustomerShell> {
     return cached == null || cached.isDefault ? null : cached.accent;
   }
 
-  /// Doanh nghiệp "đang làm việc" cho Danh bạ / Đơn hàng / Cài đặt: đang mở ở tab Chat, hoặc doanh nghiệp duy nhất.
-  String? _currentTenant(List<CustomerCompanyRow> rows) {
-    if (_openTenant != null) return _openTenant;
-    if (rows.length == 1) return rows.single.tenantCode;
-    return null;
-  }
-
   Future<int> _readAll(String? tenant) async {
     if (tenant == null) return 0;
     final n = _inbox.items.where((t) => t.tenantCode == tenant && (t.conversation.unreadCount > 0 || t.conversation.markedUnread)).length;
@@ -457,33 +619,174 @@ class _CustomerShellState extends State<CustomerShell> {
     await _auth.logout();
   }
 
-  Widget _ordersTab(String? tenant) {
-    final slot = CustomerShellSlots.instance.ordersTab;
-    CustomerSession? s;
-    for (final x in _auth.customerWallet) {
-      if (x.tenantCode == tenant) s = x;
-    }
-    final body = slot != null
-        ? slot(context, CustomerSlotContext(session: s, query: '', openConversation: _openConversation))
-        : CxEmpty(key: const Key('cxOrdersPlaceholder'), icon: '📦', text: 'connect.shell.orders_empty'.tr());
-    return Scaffold(
-      backgroundColor: Cx.surface,
-      appBar: CxTopBar(key: const Key('cxOrdersBar'), title: 'connect.shell.tab_orders'.tr(), subtitle: s?.tenantName, showBack: false),
-      body: body,
-    );
+  // ------------------------------------------------------------------ menu ✎ / ⋮
+
+  /// "Nhắn tin mới": nhập số / chọn danh bạ → Nhắn tin (mở chat ngay); không thấy → mời dùng ERP Connect.
+  Future<void> _newChat() async {
+    final personal = _personal;
+    if (personal == null) return;
+    await PersonalNewChatSheet.show(context, personal, onOpen: (id, friend) => _openPersonal(id, title: friend?.displayName));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final rows = _companies;
-    final tenant = _currentTenant(rows);
-    CustomerSession? session = _auth.customerSession;
-    if (tenant != null) {
-      for (final x in _auth.customerWallet) {
-        if (x.tenantCode == tenant) session = x;
+  /// "Tạo nhóm" (vùng Cá nhân) với người trong danh bạ.
+  Future<void> _newGroup() async {
+    final personal = _personal;
+    if (personal == null) return;
+    if (personal.friends == null) await personal.loadFriends();
+    if (!mounted) return;
+    await CreatePersonalGroupSheet.show(context, personal, personal.friends?.friends ?? const [], onCreated: (id) => unawaited(_openPersonal(id)));
+  }
+
+  /// Mục ✎ của doanh nghiệp: nhiều doanh nghiệp thì hỏi doanh nghiệp nào trước.
+  Future<CustomerSession?> _pickCompany() => pickCustomerCompany(context, _auth.customerWallet, rows: {for (final r in _companies) r.tenantCode: r});
+
+  /// "Nhắn nhân viên…": chọn trong những nhân viên đã trao đổi (doanh nghiệp đã chọn) → mở hội thoại có người đó (1-1 trước).
+  Future<void> _pickStaff() async {
+    final session = await _pickCompany();
+    if (session == null || !mounted) return;
+    final staff = customerKnownStaff(_inbox.items.where((t) => t.tenantCode == session.tenantCode));
+    final picked = await showModalBottomSheet<CustomerThread>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Cx.surface,
+      builder: (ctx) => cxThemed(
+        ctx,
+        SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('connect.shell.pick_staff'.tr(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Cx.text)),
+              ),
+              if (staff.isEmpty) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 20), child: CxNote('connect.shell.no_staff'.tr())),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final s in staff)
+                      ListTile(
+                        key: Key('cxStaff_${s.person.id}'),
+                        minTileHeight: 56,
+                        leading: CxAvatar(seed: s.person.id, name: s.person.displayName, size: 40),
+                        title: Text(s.person.displayName, style: const TextStyle(fontWeight: FontWeight.w600, color: Cx.text)),
+                        subtitle: Text(s.thread.session.tenantName, style: const TextStyle(color: Cx.muted)),
+                        onTap: () => Navigator.pop(ctx, s.thread),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) await _open(picked);
+  }
+
+  /// Menu "+" của tab Chat (như Zalo): Thêm bạn, Tạo nhóm, Tin nhắn đã lưu, rồi mục của doanh nghiệp. Quét QR (thêm doanh nghiệp bằng
+  /// link / QR) là nút riêng cạnh "+". Lịch ở Cài đặt; Nhật ký đã bỏ.
+  List<CustomerChatMenuItem> _newMenu() {
+    final personal = _personal;
+    final hasCompany = _auth.customerWallet.isNotEmpty;
+    return [
+      if (personal != null) ...[
+        CustomerChatMenuItem(id: 'new-chat', label: 'Thêm bạn', icon: LucideIcons.userPlus, slot: MobileIconSlots.connectPortalListAddFriend, onSelected: _newChat),
+        CustomerChatMenuItem(id: 'new-group', label: 'Tạo nhóm', icon: LucideIcons.usersRound, slot: MobileIconSlots.connectPortalListNewGroup, onSelected: _newGroup),
+      ],
+      CustomerChatMenuItem(
+        id: 'saved',
+        label: 'Tin nhắn đã lưu',
+        icon: LucideIcons.star,
+        slot: MobileIconSlots.connectToolsSavedMessages,
+        onSelected: () => openCustomerSavedMessages(context, personal: _inbox.personalSession == null ? null : personal),
+      ),
+      if (hasCompany) ...[
+        CustomerChatMenuItem(id: 'staff', label: 'connect.shell.message_staff'.tr(), icon: LucideIcons.headset, slot: MobileIconSlots.connectPortalChatStaff, onSelected: _pickStaff),
+        for (final item in CustomerShellSlots.instance.extraNewMenuItems)
+          CustomerChatMenuItem(
+            id: item.id,
+            label: item.label,
+            icon: item.icon ?? LucideIcons.circlePlus,
+            slot: item.slot,
+            onSelected: () async {
+              final session = await _pickCompany();
+              if (session != null && mounted) await item.onSelected(context, session);
+            },
+          ),
+      ],
+    ];
+  }
+
+  /// Nguồn tìm tin / tệp: mọi doanh nghiệp trong ví + vùng Cá nhân (khi đã có thẻ cá nhân).
+  List<ConnectSearchSource> _searchSources() {
+    final personal = _personal;
+    final session = _inbox.personalSession;
+    return [
+      ...customerSearchSources(customerMessageSources(_auth.customerWallet)),
+      if (personal != null && session != null)
+        if (personal.personalChatRepository case final ConnectMessageActions a) ConnectSearchSource(key: kPersonalTenantCode, actions: a, meId: session.accountId, label: kPersonalTenantName),
+    ];
+  }
+
+  void _onSearchOpen(ConnectSearchSource source, String conversationId, String messageId) {
+    if (PersonalSpaceController.isPersonalTenant(source.key)) {
+      final t = _inbox.find(kPersonalTenantCode, conversationId);
+      final personal = _personal;
+      if (t != null) {
+        unawaited(_open(t, messageId: messageId));
+      } else if (personal != null) {
+        unawaited(openPersonalConversation(context, personal, conversationId, initialMessageId: messageId));
       }
+      return;
     }
-    final settings = CustomerSettingsContext(
+    unawaited(openCustomerConversationAt(context, source.key, conversationId, messageId: messageId));
+  }
+
+  /// Tên gợi nhớ mình đặt cho người quen (theo hội thoại 1-1) — Danh bạ hiện thay tên thật.
+  String? _aliasOf(PersonalFriend f) {
+    final id = f.conversationId;
+    if (id == null) return null;
+    final t = _inbox.find(kPersonalTenantCode, id);
+    final c = t?.conversation;
+    return c != null && c.hasAlias ? c.alias!.trim() : null;
+  }
+
+  /// "Đặt tên gợi nhớ" cho một người bạn (Danh bạ › Bạn bè): tên gợi nhớ nằm trên hội thoại 1-1 (chưa mở thì mở trước).
+  Future<void> _setAlias(PersonalFriend f) async {
+    final personal = _personal;
+    if (personal == null) return;
+    var id = f.conversationId;
+    try {
+      if ((id ?? '').isEmpty) id = await personal.api.friendChat(f.id);
+    } catch (_) {
+      return;
+    }
+    var t = _inbox.find(kPersonalTenantCode, id!);
+    if (t == null) {
+      await _inbox.reload(silent: true);
+      t = _inbox.find(kPersonalTenantCode, id);
+    }
+    if (t == null || !mounted) return;
+    final res = await ConnectConversationActions(_inbox.repositoryOf(t)).editAlias(context, t.conversation, personName: t.realName);
+    if (res.saved) await _inbox.reload(silent: true);
+  }
+
+  void _openCalls() => Navigator.of(context).push<void>(
+    cxRoute<void>((ctx) => Scaffold(backgroundColor: Cx.surface, appBar: CxTopBar(key: const Key('cxCallsBar'), title: 'connect.shell.calls'.tr()), body: const CustomerCallsTab(showHeader: false))),
+  );
+
+  void _openCalendar() {
+    final personal = _personal;
+    if (personal != null) Navigator.of(context).push<void>(cxRoute((_) => PersonalCalendar(controller: personal)));
+  }
+
+  /// Cài đặt theo doanh nghiệp đang mở (thẻ mặc định): dựng lại khi danh sách chat đổi (số chưa đọc, hội thoại của doanh nghiệp).
+  CustomerSettingsContext _settingsContext(CustomerSession? session, List<CustomerCompanyRow> rows) {
+    final personal = _personal;
+    return CustomerSettingsContext(
       account: _account,
       session: session,
       threads: [for (final t in _inbox.items) if (t.tenantCode == session?.tenantCode) t],
@@ -495,71 +798,113 @@ class _CustomerShellState extends State<CustomerShell> {
       onDeleted: _deleted,
       onAddBusiness: _addBusiness,
       onLeave: _confirmLeave,
+      onCalendar: personal == null ? null : _openCalendar,
+      onCalls: _openCalls,
+      // Trang cá nhân của mình (ảnh bìa, giới thiệu, bài của mình) khi Nhật ký bật.
+      onProfile: personal != null && personal.socialEnabled ? () => unawaited(openPersonalProfile(context, personal, 'me')) : null,
     );
-    final tabs = <Widget>[
-      CustomerChatTab(
-        inbox: _inbox,
-        companies: rows,
-        openTenant: _openTenant,
-        openingTenant: _openingTenant,
-        onOpenCompany: _openCompany,
-        onBackToCompanies: () => setState(() => _openTenant = null),
-        onOpenThread: _open,
-        onAddBusiness: _addBusiness,
-        space: _space,
-        onSpace: (i) => setState(() => _space = i),
-        openConversation: _openConversation,
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Một doanh nghiệp thì theo màu doanh nghiệp đó.
+    final single = _auth.customerWallet.length == 1 ? _auth.customerWallet.single.tenantCode : null;
+    final session = _auth.customerSession ?? (_auth.customerWallet.isEmpty ? null : _auth.customerWallet.first);
+    final personal = _personal;
+    final visible = _visibleTabs;
+    _socialShown = visible.contains(CustomerTab.feed);
+    final tab = visible.contains(_tab) ? _tab : CustomerTab.chat;
+    if (tab == CustomerTab.feed) _feedOpened = true;
+    final pages = <CustomerTab, Widget>{
+      CustomerTab.chat: ListenableBuilder(
+        listenable: _inbox,
+        builder: (context, _) => CustomerChatTab(
+          inbox: _inbox,
+          companies: _companies,
+          onOpenThread: _open,
+          onAddBusiness: _addBusiness,
+          onSearchOpen: _onSearchOpen,
+          newMenu: _newMenu(),
+          searchSources: _searchSources(),
+          topBanner: personal == null || personal.isBridge ? null : PersonalBirthdayBanner(controller: personal),
+        ),
       ),
-      _ordersTab(tenant),
-      CustomerContactsTab(inbox: _inbox, companies: rows, tenant: tenant, onPickCompany: _openCompany, onOpenThread: _open, openConversation: _openConversation),
-      CustomerSettingsTab(settings: settings),
-    ];
-    final unread = _inbox.unreadTotal;
-    // Màu theo doanh nghiệp đang hiện: tab Chat đang ở trong một doanh nghiệp (vùng Công việc), hoặc doanh nghiệp đang làm việc của
-    // Đơn hàng / Danh bạ / Cài đặt. Danh sách doanh nghiệp, vùng Cá nhân, chưa chọn doanh nghiệp = mặc định ERP.
-    final brandTenant = _tab == CustomerTab.chat ? (_space == 1 ? null : _chatTenant(rows)) : tenant;
+      CustomerTab.contacts: ValueListenableBuilder<List<CustomerThread>>(
+        valueListenable: _inbox.personalGroupsListenable,
+        builder: (context, groups, _) => CustomerContactsTab(
+          personal: personal,
+          onOpenChat: (id, f) => _openPersonal(id, title: f?.displayName),
+          onCall: (id, name, media) => _openPersonal(id, title: name, startCall: media),
+          aliasOf: _aliasOf,
+          onAlias: _setAlias,
+          groups: groups,
+          onOpenGroup: _open,
+          onCreateGroup: personal == null ? null : _newGroup,
+          onViewDiary: personal != null && personal.socialEnabled
+              ? (f) => unawaited(openPersonalProfile(context, personal, f.id, name: f.displayName, avatarUrl: f.avatarUrl))
+              : null,
+        ),
+      ),
+      // Nhật ký dựng lần đầu khi mở tab (không tải bảng tin lúc mở app).
+      if (personal != null && visible.contains(CustomerTab.feed) && (_feedOpened || tab == CustomerTab.feed))
+        CustomerTab.feed: PersonalSocialFeed(key: const Key('cxFeedTab'), controller: personal),
+      CustomerTab.settings: ListenableBuilder(listenable: _inbox, builder: (context, _) => CustomerSettingsTab(settings: _settingsContext(session, _companies))),
+    };
+    final tabs = [for (final t in visible) pages[t] ?? const SizedBox.shrink()];
     return CxBrand(
-      tenantCode: brandTenant,
+      tenantCode: single,
       child: cxThemed(
         context,
         LayoutBuilder(
           builder: (context, c) {
             final wide = c.maxWidth >= 720;
-            final body = IndexedStack(index: _tab.index, children: tabs);
+            final body = IndexedStack(index: visible.indexOf(tab), children: tabs);
             if (wide) {
               return Scaffold(
                 backgroundColor: Cx.surface,
-                body: Row(children: [_CxRail(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
+                body: Row(
+                  children: [
+                    ValueListenableBuilder<int>(
+                      valueListenable: _inbox.unreadListenable,
+                      builder: (context, unread, _) => _CxRail(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)),
+                    ),
+                    Expanded(child: body),
+                  ],
+                ),
               );
             }
-            return Scaffold(backgroundColor: Cx.surface, body: body, bottomNavigationBar: _CxTabBar(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)));
+            return Scaffold(
+              backgroundColor: Cx.surface,
+              body: body,
+              bottomNavigationBar: ValueListenableBuilder<int>(
+                valueListenable: _inbox.unreadListenable,
+                builder: (context, unread, _) => _CxTabBar(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)),
+              ),
+            );
           },
         ),
       ),
     );
   }
-
-  /// Doanh nghiệp có danh sách kênh đang hiện ở tab Chat (null = danh sách doanh nghiệp).
-  String? _chatTenant(List<CustomerCompanyRow> rows) => _openTenant ?? (rows.length == 1 ? rows.single.tenantCode : null);
 }
 
 /// Vị trí icon web gán được của từng tab (cổng khách, nhóm ERP Connect).
 const Map<CustomerTab, String> _tabSlot = {
   CustomerTab.chat: MobileIconSlots.connectPortalTabChat,
-  CustomerTab.orders: MobileIconSlots.connectPortalTabOrders,
   CustomerTab.contacts: MobileIconSlots.connectPortalTabContacts,
+  CustomerTab.feed: MobileIconSlots.connectPortalTabFeed,
   CustomerTab.settings: MobileIconSlots.connectPortalTabSettings,
 };
 const Map<CustomerTab, IconData> _tabIcon = {
   CustomerTab.chat: LucideIcons.messageCircle,
-  CustomerTab.orders: LucideIcons.package,
   CustomerTab.contacts: LucideIcons.users,
+  CustomerTab.feed: LucideIcons.clock3,
   CustomerTab.settings: LucideIcons.settings,
 };
 const Map<CustomerTab, String> _tabLabel = {
   CustomerTab.chat: 'connect.shell.tab_chat',
-  CustomerTab.orders: 'connect.shell.tab_orders',
   CustomerTab.contacts: 'connect.shell.tab_contacts',
+  CustomerTab.feed: 'connect.shell.tab_feed',
   CustomerTab.settings: 'connect.shell.tab_settings',
 };
 
@@ -619,7 +964,8 @@ class _CxNavButton extends StatelessWidget {
 
 /// Thanh tab dưới kiểu ERP (mẫu `.tabbar`): nền trắng, gạch trên mảnh, tab đang chọn có "viên" màu nhấn của công ty.
 class _CxTabBar extends StatelessWidget {
-  const _CxTabBar({required this.tab, required this.unread, required this.onTab});
+  const _CxTabBar({required this.tabs, required this.tab, required this.unread, required this.onTab});
+  final List<CustomerTab> tabs;
   final CustomerTab tab;
   final int unread;
   final ValueChanged<CustomerTab> onTab;
@@ -634,7 +980,7 @@ class _CxTabBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
         child: Row(
           children: [
-            for (final t in CustomerTab.values) Expanded(child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t))),
+            for (final t in tabs) Expanded(child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t))),
           ],
         ),
       ),
@@ -644,7 +990,8 @@ class _CxTabBar extends StatelessWidget {
 
 /// Máy tính bảng / màn rộng (mẫu `.rail`): cột trắng 72px gạch phải mảnh, nút tab như thanh dưới.
 class _CxRail extends StatelessWidget {
-  const _CxRail({required this.tab, required this.unread, required this.onTab});
+  const _CxRail({required this.tabs, required this.tab, required this.unread, required this.onTab});
+  final List<CustomerTab> tabs;
   final CustomerTab tab;
   final int unread;
   final ValueChanged<CustomerTab> onTab;
@@ -659,7 +1006,7 @@ class _CxRail extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 12),
-          for (final t in CustomerTab.values)
+          for (final t in tabs)
             Tooltip(
               message: _tabLabel[t]!.tr(),
               child: Padding(
@@ -677,8 +1024,14 @@ class _CxRail extends StatelessWidget {
 /// Cùng màn/backend với app khách; khác: [repository] riêng, thẻ ERP qua [cards] (null = không có), menu "⋯" riêng ([menuActions]), nút gọi riêng
 /// ([callActions], gọi qua cầu nối), màu mặc định (không theo màu doanh nghiệp).
 class CustomerThreadSource {
-  const CustomerThreadSource({required this.repository, this.cards, this.menuActions, this.onOpenMessage, this.callActions, this.wrap});
+  const CustomerThreadSource({required this.repository, this.cards, this.menuActions, this.onOpenMessage, this.callActions, this.wrap, this.inlineCard, this.infoExtras});
   final ConnectChatRepository repository;
+
+  /// Thẻ trong bong bóng (vùng Cá nhân qua cầu nối: tin chia sẻ bài Nhật ký).
+  final Widget? Function(BuildContext context, ChatMessage message, {required bool isMe})? inlineCard;
+
+  /// Phần thêm của màn thông tin 1-1 (vùng Cá nhân qua cầu nối: "Trang cá nhân").
+  final ConnectInfoExtrasBuilder? infoExtras;
   final ConnectErpCardRepository? cards;
   final Future<List<ChatThreadMenuAction>> Function()? menuActions;
 
@@ -701,9 +1054,11 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
   final repo = source?.repository ?? (ConnectServices.instance..ensureReady()).customerChatFor(t.tenantCode);
   final staff = t.staff;
   final title = customerChannelName(t);
+  // Chat người quen (vùng Cá nhân): không ghi tên "doanh nghiệp".
+  final company = t.isPersonal ? null : t.session.tenantName;
   final subtitle = c.isGroup
       ? 'connect.chat.members'.tr(args: {'n': c.participants.length})
-      : (staff?.online == true ? 'connect.chat.online'.tr(args: {'tenant': t.session.tenantName}) : t.session.tenantName);
+      : (company == null ? null : (staff?.online == true ? 'connect.chat.online'.tr(args: {'tenant': company}) : company));
   final navigator = Navigator.of(context);
   final backend = ConnectChatThreadBackend(
     repository: repo,
@@ -713,7 +1068,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
     participants: c.participants,
     isGroup: c.isGroup,
     initialConversation: c,
-    // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) + "gõ # để gắn đơn"; "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách.
+    // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) nhân viên gửi: "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách. Phía khách không có "#" gắn đơn.
     // Nguồn khác ví (cầu nối): thẻ đi cùng đường cầu nối; trang đơn hàng của khách không có qua cầu nối nên không mở chi tiết đơn.
     erp: source != null
         ? (source.cards == null ? null : ConnectErpChatBinding(side: 'customer', cards: source.cards!))
@@ -726,6 +1081,9 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             },
           ),
     onLeftGroup: () => navigator.maybePop(),
+    customerLayout: true,
+    inlineCard: source?.inlineCard,
+    infoExtras: source?.infoExtras,
     onDirectInfo: (ctx, b) async {
       final closed = await Navigator.of(ctx).push<bool>(
         cxRoute(
@@ -733,7 +1091,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             repository: repo,
             conversation: b.state ?? c,
             personName: t.realName,
-            subtitle: t.session.tenantName,
+            subtitle: company,
             reload: () async {
               for (final x in await repo.listConversations()) {
                 if (x.id == c.id) return x;
@@ -742,6 +1100,9 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             },
             onConversationChanged: b.applyConversation,
             control: b.threadControl,
+            extras: source?.infoExtras,
+            // Màn "Tuỳ chọn" kiểu Zalo (Gọi / Video ở đầu khung chat, không lặp ở đây).
+            customer: true,
           ),
         ),
       );
@@ -804,14 +1165,21 @@ List<({CustomerSession session, ConnectMessageActions actions})> customerMessage
   ];
 }
 
-/// "Tin nhắn đã lưu" của KHÁCH (menu ⋮ của danh sách tin; điểm vào cho màn Cài đặt): tin đã lưu của mọi doanh nghiệp trong ví,
-/// "Xem trong cuộc trò chuyện" mở đúng hội thoại và cuộn tới tin.
-Future<void> openCustomerSavedMessages(BuildContext context) async {
+/// "Tin nhắn đã lưu" của KHÁCH (menu ⋮ của danh sách tin; điểm vào cho màn Cài đặt): tin đã lưu của mọi doanh nghiệp trong ví (+ vùng Cá nhân khi
+/// có [personal]), "Xem trong cuộc trò chuyện" mở đúng hội thoại và cuộn tới tin.
+Future<void> openCustomerSavedMessages(BuildContext context, {PersonalSpaceController? personal}) async {
   final wallet = context.read<AuthProvider>().customerWallet;
+  final session = personal?.session;
   final sources = [
     for (final x in customerMessageSources(wallet)) ConnectSavedSource(key: x.session.tenantCode, actions: x.actions, meId: x.session.accountId, label: x.session.tenantName),
+    if (personal != null && session != null)
+      if (personal.personalChatRepository case final ConnectMessageActions a) ConnectSavedSource(key: kPersonalTenantCode, actions: a, meId: session.accountId, label: kPersonalTenantName),
   ];
   final pick = await Navigator.of(context).push<ConnectSavedPick>(MaterialPageRoute(builder: (_) => ConnectSavedMessagesScreen(sources: sources)));
   if (pick == null || !context.mounted) return;
+  if (personal != null && PersonalSpaceController.isPersonalTenant(pick.sourceKey)) {
+    await openPersonalConversation(context, personal, pick.conversationId, initialMessageId: pick.messageId);
+    return;
+  }
   await openCustomerConversationAt(context, pick.sourceKey, pick.conversationId, messageId: pick.messageId);
 }

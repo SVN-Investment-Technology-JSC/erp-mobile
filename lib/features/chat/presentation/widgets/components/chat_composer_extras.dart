@@ -208,7 +208,10 @@ class ChatPendingAttachmentsBar extends StatelessWidget {
 class ChatComposerMenuSheet extends StatelessWidget {
   final List<ChatComposerAction> actions;
 
-  const ChatComposerMenuSheet({super.key, required this.actions});
+  /// Vị trí icon thay vị trí chung của từng mục (vỏ khách: `connect.portal.composer.*`).
+  final Map<ChatComposerAction, String> slots;
+
+  const ChatComposerMenuSheet({super.key, required this.actions, this.slots = const {}});
 
   static IconData _iconOf(ChatComposerAction action) => switch (action) {
     ChatComposerAction.camera => LucideIcons.camera,
@@ -259,7 +262,7 @@ class ChatComposerMenuSheet extends StatelessWidget {
                       CircleAvatar(
                         radius: 22,
                         backgroundColor: WebPalette.neutral100Xeff6ff,
-                        child: BrandSlotIcon.lucide(_slotOf(action), _iconOf(action), color: WebPalette.info500, size: 22),
+                        child: BrandSlotIcon.lucide(slots[action] ?? _slotOf(action), _iconOf(action), color: WebPalette.info500, size: 22),
                       ),
                       const SizedBox(height: 6),
                       Text(

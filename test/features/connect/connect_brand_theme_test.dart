@@ -41,10 +41,6 @@ int _argb(Color c) => c.toARGB32();
 Color _pill(WidgetTester tester, String tab) =>
     (tester.widget<Container>(find.byKey(Key('customerTabPill_$tab'))).decoration as BoxDecoration).color!;
 
-Color _tile(WidgetTester tester, String tenant) {
-  final box = find.descendant(of: find.byKey(Key('companyTile_$tenant')), matching: find.byType(Container)).first;
-  return (tester.widget<Container>(box).decoration as BoxDecoration).color!;
-}
 
 void main() {
   connectTestSetUpAll();
@@ -115,16 +111,10 @@ void main() {
       expect(_argb(scheme.onPrimary), 0xFF18181B, reason: 'chữ tối trên màu nhấn');
       Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
       await settle(tester, frames: 8);
-
-      await tester.tap(find.byKey(const Key('cxSegment_1')));
-      await settle(tester);
-      expect(_argb(_pill(tester, 'chat')), 0xFFFFC90A, reason: 'vùng Cá nhân: mặc định ERP');
-      await tester.tap(find.byKey(const Key('cxSegment_0')));
-      await settle(tester);
-      expect(_argb(_pill(tester, 'chat')), 0xFF8ECEFF);
+      expect(_argb(_pill(tester, 'chat')), 0xFF8ECEFF, reason: 'một doanh nghiệp: vỏ theo màu doanh nghiệp đó');
     });
 
-    testWidgets('nhiều doanh nghiệp: danh sách = mặc định ERP, ô logo mỗi doanh nghiệp một màu; vào doanh nghiệp đổi màu, ra lại mặc định', (tester) async {
+    testWidgets('nhiều doanh nghiệp: danh sách gộp = mặc định ERP; khung chat mỗi doanh nghiệp theo màu doanh nghiệp đó', (tester) async {
       final backend = await setUpConnectEnv();
       backend.brandThemes['demo'] = kSavinaVars;
       await setScreen(tester, width: 390, height: 844);
@@ -134,21 +124,19 @@ void main() {
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
 
-      expect(find.byKey(const Key('cxCompanies')), findsOneWidget);
-      expect(_argb(_pill(tester, 'chat')), 0xFFFFC90A, reason: 'chưa vào doanh nghiệp nào: mặc định ERP');
-      expect(_argb(_tile(tester, 'demo')), 0xFFEDF7FF, reason: 'ô logo SAVINA: primary-100 của SAVINA');
-      expect(_argb(_tile(tester, 'abc')), 0xFFFFF6D8, reason: 'doanh nghiệp chưa chỉnh: ô logo mặc định ERP');
+      expect(find.byKey(const Key('cxCompanies')), findsNothing, reason: 'không còn danh sách doanh nghiệp');
+      expect(_argb(_pill(tester, 'chat')), 0xFFFFC90A, reason: 'danh sách gộp nhiều doanh nghiệp: mặc định ERP');
 
-      await tester.tap(find.byKey(const Key('company_demo')));
+      await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')).first);
       await settle(tester, frames: 10);
-      expect(_argb(_pill(tester, 'chat')), 0xFF8ECEFF);
-      await tester.tap(find.byKey(const Key('cxBack')));
-      await settle(tester, frames: 8);
+      expect(_argb(Theme.of(tester.element(find.byType(ChatThreadScreen))).colorScheme.primary), 0xFF8ECEFF, reason: 'khung chat Demo: màu SAVINA');
+      Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
+      await settle(tester, frames: 16);
       expect(_argb(_pill(tester, 'chat')), 0xFFFFC90A);
 
-      await tester.tap(find.byKey(const Key('company_abc')));
+      await tester.tap(find.text('Lê Văn Kho'));
       await settle(tester, frames: 10);
-      expect(_argb(_pill(tester, 'chat')), 0xFFFFC90A, reason: 'ABC chưa chỉnh giao diện: mặc định ERP');
+      expect(_argb(Theme.of(tester.element(find.byType(ChatThreadScreen))).colorScheme.primary), 0xFFFFC90A, reason: 'ABC chưa chỉnh giao diện: mặc định ERP');
     });
 
     testWidgets('máy chủ cũ không có theme → mặc định; không hỏi được → giữ bản đã lưu (mở lại không nháy màu)', (tester) async {

@@ -411,9 +411,9 @@ void main() {
       Navigator.of(tester.element(find.byType(ChatThreadScreen))).pop();
       await settle(tester, frames: 12);
 
-      await tester.tap(find.byKey(const Key('customerListMore')));
+      await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('customerSavedMessages')));
+      await tester.tap(find.byKey(const Key('cxNewMenu_saved')));
       await settle(tester);
       expect(find.text('Chưa có tin nhắn đã lưu.'), findsOneWidget);
     });

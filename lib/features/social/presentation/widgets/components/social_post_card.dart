@@ -1,3 +1,4 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/shared/widgets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import '../../../../../shared/widgets/in_app_file_viewer_screen.dart';
@@ -5,6 +6,8 @@ import '../../../../../shared/widgets/zoomable_image.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../data/services/social_service.dart';
+import '../../social_scope.dart';
+import '../sheets/social_create_post_sheet.dart';
 import '../sheets/social_report_dialog.dart';
 import 'social_user_avatar.dart';
 import 'social_video_player.dart';
@@ -211,7 +214,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
       );
     });
 
-    final success = await SocialService().setReaction(_post.id, newReaction);
+    final success = await SocialScope.read(context).setReaction(_post.id, newReaction);
     if (!success && mounted) {
       // Revert if failed
       setState(() => _post = widget.post);
@@ -231,7 +234,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
       _post = _post.copyWith(bookmarked: newBookmarked);
     });
 
-    final success = await SocialService().setBookmark(_post.id, newBookmarked);
+    final success = await SocialScope.read(context).setBookmark(_post.id, newBookmarked);
     if (!success && mounted) {
       setState(() => _post = _post.copyWith(bookmarked: !newBookmarked));
     } else {
@@ -247,10 +250,14 @@ class _SocialPostCardState extends State<SocialPostCard> {
         widget.onCommentTap?.call();
         break;
 
+      case 'share':
+        SocialScope.shareOf(context)?.call(context, _post);
+        break;
+
       case 'pin':
         final nextPinned = !_post.pinned;
         setState(() => _post = _post.copyWith(pinned: nextPinned));
-        final success = await SocialService().pinPost(_post.id, nextPinned);
+        final success = await SocialScope.read(context).pinPost(_post.id, nextPinned);
         if (!success && mounted) {
           setState(() => _post = _post.copyWith(pinned: !nextPinned));
           ScaffoldMessenger.of(context).showSnackBar(
@@ -267,7 +274,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
       case 'toggle_comments':
         final nextDisabled = !_post.commentsDisabled;
         setState(() => _post = _post.copyWith(commentsDisabled: nextDisabled));
-        final success = await SocialService().updatePost(_post.id, {'commentsDisabled': nextDisabled});
+        final success = await SocialScope.read(context).updatePost(_post.id, {'commentsDisabled': nextDisabled});
         if (!success && mounted) {
           setState(() => _post = _post.copyWith(commentsDisabled: !nextDisabled));
           ScaffoldMessenger.of(context).showSnackBar(
@@ -282,12 +289,32 @@ class _SocialPostCardState extends State<SocialPostCard> {
         break;
 
       case 'edit':
-        await _showEditDialog();
+        // Nhật ký của khách: ô soạn Nhật ký (đổi chữ và người xem Bạn bè / Chỉ mình tôi).
+        if (SocialScope.read(context).personal) {
+          await showAppModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => SocialScope.wrap(
+              context,
+              SocialCreatePostSheet(
+                topics: const [],
+                editing: _post,
+                onSaved: (saved) {
+                  if (mounted) setState(() => _post = saved);
+                  widget.onPostUpdated?.call();
+                },
+              ),
+            ),
+          );
+        } else {
+          await _showEditDialog();
+        }
         break;
 
       case 'publish_now':
         try {
-          final published = await SocialService().publishPostNow(_post.id);
+          final published = await SocialScope.read(context).publishPostNow(_post.id);
           if (!mounted) return;
           setState(() => _post = published);
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã đăng bài viết.')));
@@ -319,8 +346,8 @@ class _SocialPostCardState extends State<SocialPostCard> {
             ],
           ),
         );
-        if (confirm == true) {
-          final deleted = await SocialService().deletePost(_post.id);
+        if (confirm == true && mounted) {
+          final deleted = await SocialScope.read(context).deletePost(_post.id);
           if (deleted && mounted) {
             widget.onPostDeleted?.call();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -387,8 +414,8 @@ class _SocialPostCardState extends State<SocialPostCard> {
       },
     );
 
-    if (updatedText != null && updatedText.isNotEmpty && updatedText != _stripHtml(_post.bodyHtml)) {
-      final success = await SocialService().updatePost(_post.id, {'bodyHtml': updatedText});
+    if (mounted && updatedText != null && updatedText.isNotEmpty && updatedText != _stripHtml(_post.bodyHtml)) {
+      final success = await SocialScope.read(context).updatePost(_post.id, {'bodyHtml': updatedText});
       if (success && mounted) {
         setState(() => _post = _post.copyWith(bodyHtml: updatedText));
         widget.onPostUpdated?.call();
@@ -404,15 +431,18 @@ class _SocialPostCardState extends State<SocialPostCard> {
     required IconData icon,
     required String title,
     bool isDanger = false,
+    String? slot,
   }) {
     return PopupMenuItem<String>(
+      key: Key('socialPostMenu_$value'),
       value: value,
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          BrandSlotIcon.lucide(
+            slot,
             icon,
             size: 18,
             color: isDanger ? WebPalette.danger500 : WebPalette.neutral600,
@@ -496,14 +526,15 @@ class _SocialPostCardState extends State<SocialPostCard> {
     });
 
     Widget badgeIcon;
+    final accent = SocialScope.accentOf(context);
     if (topReaction == 'like') {
       badgeIcon = Container(
         padding: const EdgeInsets.all(3),
-        decoration: const BoxDecoration(
-          color: WebPalette.info500,
+        decoration: BoxDecoration(
+          color: accent.fill,
           shape: BoxShape.circle,
         ),
-        child: const Icon(LucideIcons.thumbsUp, size: 9, color: Colors.white),
+        child: Icon(LucideIcons.thumbsUp, size: 9, color: accent.onFill),
       );
     } else if (topReaction == 'love') {
       badgeIcon = Container(
@@ -545,20 +576,14 @@ class _SocialPostCardState extends State<SocialPostCard> {
     Color textColor = WebPalette.neutral500;
     FontWeight fontWeight = FontWeight.w500;
 
+    final likeSlot = SocialScope.slotOf(context, SocialSlot.like);
     if (myReaction == null) {
-      iconWidget = const Icon(
-        LucideIcons.thumbsUp,
-        size: 17,
-        color: WebPalette.neutral500,
-      );
+      iconWidget = BrandSlotIcon.lucide(likeSlot, LucideIcons.thumbsUp, size: 17, color: WebPalette.neutral500);
     } else if (myReaction == 'like') {
-      iconWidget = const Icon(
-        LucideIcons.thumbsUp,
-        size: 17,
-        color: WebPalette.info500,
-      );
+      final accent = SocialScope.accentOf(context).text;
+      iconWidget = BrandSlotIcon.lucide(likeSlot, LucideIcons.thumbsUp, size: 17, color: accent);
       label = 'Thích';
-      textColor = WebPalette.info500;
+      textColor = accent;
       fontWeight = FontWeight.w600;
     } else {
       final (emoji, l, color) = switch (myReaction) {
@@ -567,7 +592,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
         'wow' => ('😮', 'Wow', WebPalette.warning500),
         'sad' => ('😢', 'Buồn', WebPalette.warning500),
         'angry' => ('😡', 'Phẫn nộ', WebPalette.warning500Xea580c),
-        _ => ('👍', 'Thích', WebPalette.info500),
+        _ => ('👍', 'Thích', SocialScope.accentOf(context).text),
       };
       iconWidget = Text(emoji, style: const TextStyle(fontSize: 16));
       label = l;
@@ -587,12 +612,16 @@ class _SocialPostCardState extends State<SocialPostCard> {
             children: [
               iconWidget,
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: fontWeight,
-                  color: textColor,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: fontWeight,
+                    color: textColor,
+                  ),
                 ),
               ),
             ],
@@ -603,7 +632,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
   }
 
   Widget _buildActivityAvatarPreview(SocialUserRef author) {
-    final avatarUrl = SocialUserAvatar.resolveAvatarUrl(author);
+    final avatarUrl = SocialUserAvatar.resolveAvatarUrl(author, service: SocialScope.of(context));
     if (avatarUrl.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -624,7 +653,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
               avatarUrl,
               width: double.infinity,
               fit: BoxFit.cover,
-              headers: SocialUserAvatar.authHeaders(),
+              headers: SocialUserAvatar.authHeaders(service: SocialScope.of(context)),
               errorBuilder: (_, _, _) => Container(
                 color: WebPalette.neutral100,
                 alignment: Alignment.center,
@@ -652,7 +681,11 @@ class _SocialPostCardState extends State<SocialPostCard> {
   @override
   Widget build(BuildContext context) {
     final author = _post.author;
-    final topic = _post.topic ?? (_post.topics.isNotEmpty ? _post.topics.first : null);
+    // Nhật ký của khách (vùng Cá nhân): không ghim, báo cáo, hẹn giờ, chuyên mục; dòng phụ ghi quyền xem "Bạn bè" / "Chỉ mình tôi".
+    final personal = SocialScope.of(context).personal;
+    final authorTap = SocialScope.authorTapOf(context);
+    final share = SocialScope.shareOf(context);
+    final topic = personal ? null : (_post.topic ?? (_post.topics.isNotEmpty ? _post.topics.first : null));
     final cleanText = _stripHtml(_post.bodyHtml);
     final isLongText = cleanText.length > 250;
     final displayText = (!isLongText || _isExpanded)
@@ -683,9 +716,13 @@ class _SocialPostCardState extends State<SocialPostCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                SocialUserAvatar(
-                  user: author,
-                  radius: 20,
+                GestureDetector(
+                  key: Key('socialAuthorAvatar_${_post.id}'),
+                  onTap: authorTap == null ? null : () => authorTap(context, author),
+                  child: SocialUserAvatar(
+                    user: author,
+                    radius: 20,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -695,12 +732,16 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(
-                              author.name,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: WebPalette.neutral900,
+                            child: GestureDetector(
+                              key: Key('socialAuthorName_${_post.id}'),
+                              onTap: authorTap == null ? null : () => authorTap(context, author),
+                              child: Text(
+                                author.name,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: WebPalette.neutral900,
+                                ),
                               ),
                             ),
                           ),
@@ -737,6 +778,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                           if (author.position != null && author.position!.isNotEmpty) author.position!,
                           if (author.unitName != null && author.unitName!.isNotEmpty) author.unitName!,
                           _formatTime(_post.publishedAt),
+                          if (personal && _post.visibility != null) socialPersonalVisibilityLabel(_post.visibility!),
                         ].join(' · '),
                         style: const TextStyle(
                           fontSize: 11.5,
@@ -749,7 +791,8 @@ class _SocialPostCardState extends State<SocialPostCard> {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(LucideIcons.ellipsis, color: WebPalette.neutral400, size: 20),
+                  key: Key('socialPostMenuButton_${_post.id}'),
+                  icon: BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.more), LucideIcons.ellipsis, color: WebPalette.neutral400, size: 20),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -771,8 +814,18 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       title: 'Xem chi tiết',
                     ));
 
+                    // 1b. Chia sẻ vào chat (Nhật ký của vùng Cá nhân).
+                    if (share != null && _post.status != 'scheduled' && _post.status != 'pending') {
+                      items.add(_buildMenuItem(
+                        value: 'share',
+                        icon: LucideIcons.forward,
+                        slot: SocialScope.slotOf(context, SocialSlot.share),
+                        title: 'Chia sẻ',
+                      ));
+                    }
+
                     // 2. Ghim bài viết (khi canPin)
-                    if (_post.canPin) {
+                    if (_post.canPin && !personal) {
                       items.add(_buildMenuItem(
                         value: 'pin',
                         icon: LucideIcons.pin,
@@ -801,7 +854,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     }
 
                     // 4b. Đăng ngay bài hẹn giờ (canPublishNow, tác giả)
-                    if (_post.canPublishNow && _post.status == 'scheduled') {
+                    if (_post.canPublishNow && _post.status == 'scheduled' && !personal) {
                       items.add(_buildMenuItem(
                         value: 'publish_now',
                         icon: LucideIcons.send,
@@ -810,7 +863,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                     }
 
                     // 5. Báo cáo vi phạm (khi canReport: xem được bài, không phải tác giả)
-                    if (_post.canReport) {
+                    if (_post.canReport && !personal) {
                       items.add(_buildMenuItem(
                         value: 'report',
                         icon: LucideIcons.flag,
@@ -931,10 +984,10 @@ class _SocialPostCardState extends State<SocialPostCard> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           _isExpanded ? 'Thu gọn' : 'Xem thêm',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: WebPalette.info500,
+                            color: SocialScope.accentOf(context).text,
                           ),
                         ),
                       ),
@@ -986,18 +1039,19 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            LucideIcons.messageCircle,
-                            size: 17,
-                            color: WebPalette.neutral500,
-                          ),
+                          BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.comment), LucideIcons.messageCircle, size: 17, color: WebPalette.neutral500),
                           const SizedBox(width: 6),
-                          const Text(
-                            'Bình luận',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: WebPalette.neutral500,
+                          // Màn hẹp / chữ to: nhãn cắt "…" thay vì tràn.
+                          const Flexible(
+                            child: Text(
+                              'Bình luận',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: WebPalette.neutral500,
+                              ),
                             ),
                           ),
                         ],
@@ -1014,18 +1068,23 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            _post.bookmarked ? LucideIcons.bookmark : LucideIcons.bookmark,
+                          BrandSlotIcon.lucide(
+                            SocialScope.slotOf(context, SocialSlot.bookmark),
+                            LucideIcons.bookmark,
                             size: 18,
                             color: _post.bookmarked ? WebPalette.warning500 : WebPalette.neutral500,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            _post.bookmarked ? 'Đã lưu' : 'Lưu bài',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: _post.bookmarked ? FontWeight.w600 : FontWeight.w500,
-                              color: _post.bookmarked ? WebPalette.warning500 : WebPalette.neutral500,
+                          Flexible(
+                            child: Text(
+                              _post.bookmarked ? 'Đã lưu' : 'Lưu bài',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: _post.bookmarked ? FontWeight.w600 : FontWeight.w500,
+                                color: _post.bookmarked ? WebPalette.warning500 : WebPalette.neutral500,
+                              ),
                             ),
                           ),
                         ],
@@ -1331,3 +1390,6 @@ class _SocialImageGalleryScreenState extends State<_SocialImageGalleryScreen> {
     );
   }
 }
+
+/// Nhãn quyền xem ở vùng Cá nhân ERP Connect: `company` = "Bạn bè", `private` = "Chỉ mình tôi" (không có "Công ty").
+String socialPersonalVisibilityLabel(String visibility) => visibility == 'private' ? 'Chỉ mình tôi' : 'Bạn bè';

@@ -31,4 +31,29 @@ void main() {
       expect(e.value.toString().toLowerCase(), isNot(contains('email')), reason: e.key);
     }
   });
+
+  test('chữ người dùng thấy không nhắc tên nền tảng khác (bản dịch + chuỗi trong lib/features/connect, lib/features/social)', () {
+    final other = RegExp(r'\bzalo\b|messenger|facebook|viber|telegram|whatsapp|microsoft teams', caseSensitive: false);
+    for (final name in ['vi', 'en']) {
+      final m = json.decode(File('assets/translations/$name.json').readAsStringSync()) as Map<String, dynamic>;
+      expect([for (final e in m.entries) if (other.hasMatch(e.value.toString())) e.key], isEmpty, reason: name);
+    }
+    // Chuỗi trong code (bỏ dòng chú thích): nhãn, câu báo lỗi, gợi ý.
+    final literals = [RegExp(r"'(?:[^'\\]|\\.)*'"), RegExp(r'"(?:[^"\\]|\\.)*"')];
+    final bad = <String>[];
+    for (final dir in ['lib/features/connect', 'lib/features/social']) {
+      for (final f in Directory(dir).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        final lines = f.readAsLinesSync();
+        for (var i = 0; i < lines.length; i++) {
+          if (lines[i].trimLeft().startsWith('//')) continue;
+          for (final re in literals) {
+            for (final l in re.allMatches(lines[i])) {
+              if (other.hasMatch(l.group(0)!)) bad.add('${f.path}:${i + 1}');
+            }
+          }
+        }
+      }
+    }
+    expect(bad, isEmpty);
+  });
 }

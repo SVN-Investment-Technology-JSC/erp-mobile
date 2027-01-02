@@ -19,7 +19,7 @@ import 'package:power_quality_analysis/features/connect/presentation/crm/connect
 import 'package:power_quality_analysis/features/connect/presentation/crm/connect_erp_profile_section.dart';
 import 'package:power_quality_analysis/features/connect/presentation/crm/connect_promotion_composer_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/crm/customer_crm_widgets.dart';
-import 'package:power_quality_analysis/features/connect/presentation/crm/customer_orders_tab.dart';
+import 'package:power_quality_analysis/features/connect/presentation/crm/customer_order_detail.dart';
 import 'package:power_quality_analysis/features/connect/presentation/inbox/connect_invite_sheet.dart';
 
 import 'connect_test_support.dart';
@@ -133,24 +133,16 @@ void main() {
       return be;
     }
 
-    testWidgets('khách: gợi ý chung "Nhập tin nhắn tới …", gõ # mở bảng chọn, chọn đơn là gửi thẻ và xoá #', (tester) async {
-      await openThread(tester, staff: false);
+    testWidgets('khách (02/01/2027: bỏ "#" gắn đơn): không nút #, gõ # không mở bảng chọn, tin giữ nguyên chữ', (tester) async {
+      final be = await openThread(tester, staff: false);
       expect(find.textContaining('Nhập tin nhắn tới '), findsOneWidget);
+      expect(be.supportsHashRefs, isFalse);
+      expect(find.byKey(const Key('chatHashRefButton')), findsNothing);
       await tester.enterText(find.byType(TextField).last, '#');
       await tester.pumpAndSettle();
-      expect(find.text('Gắn đơn hàng'), findsOneWidget);
-      expect(find.byKey(const Key('erpRef_crm.order_o-1042')), findsOneWidget);
-      expect(find.byKey(const Key('erpRef_crm.payment_term_t-o-1042-2')), findsNothing, reason: 'khách chỉ đơn/hợp đồng');
-      await tester.tap(find.byKey(const Key('erpRef_crm.order_o-1042')));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      final last = backend.tenant('demo').messages['conv-direct']!.last;
-      expect(last.erpCard?['code'], 'SO-1042');
-      expect(last.body, '[Đơn hàng] SO-1042 · Linh kiện thay thế (12 mục)');
-      expect(find.byKey(const Key('erpCard_crm.order_o-1042')), findsOneWidget);
-      final field = tester.widget<TextField>(find.byType(TextField).last);
-      expect(field.controller!.text, isEmpty);
+      expect(find.text('Gắn đơn hàng'), findsNothing);
+      expect(find.byKey(const Key('erpRef_crm.order_o-1042')), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField).last).controller!.text, '#');
     });
 
     testWidgets('nhân viên: nút # gửi thẻ hoá đơn; khách bấm [Xác nhận] trên thẻ → thẻ chốt, hết nút', (tester) async {
@@ -181,47 +173,22 @@ void main() {
     });
   });
 
-  group('tab Đơn hàng của khách (màn 25–27)', () {
-    Future<List<(String, String)>> pumpTab(WidgetTester tester) async {
+  group('chi tiết đơn của khách (màn 26–27, mở từ thẻ đơn trong chat)', () {
+    Future<List<(String, String)>> pumpDetail(WidgetTester tester) async {
       await setScreen(tester, width: 420, height: 1400);
       final opened = <(String, String)>[];
-      await tester.pumpWidget(_app(CustomerOrdersTab(sessions: const [kTestSession], onOpenConversation: (_, t, id) async => opened.add((t, id)))));
+      await tester.pumpWidget(_app(CustomerOrderDetailScreen(tenantCode: 'demo', orderId: 'o-1045', repository: crm.customer('demo'), onOpenConversation: (_, t, id) async => opened.add((t, id)))));
       await tester.pumpAndSettle();
       return opened;
     }
 
-    testWidgets('4 ô số liệu, thẻ đơn có nhãn/tiến độ/hợp đồng/"N tin", lọc Trễ hạn, tìm', (tester) async {
-      await pumpTab(tester);
-      expect(find.text('Đơn hàng của tôi'), findsOneWidget);
-      for (final t in ['Tổng đơn', 'Đang thực hiện', 'Trễ hạn', 'Cần bạn xử lý']) {
-        expect(find.text(t), findsWidgets, reason: t);
-      }
-      expect(find.text('Đang thực hiện · TRỄ 2 ngày'), findsOneWidget);
-      expect(find.text('HĐ-26/055 ⏳ Chờ ký'), findsOneWidget);
-      expect(find.text('3 tin'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('ordersKpi_late')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('order_o-1045')), findsOneWidget);
-      expect(find.byKey(const Key('order_o-1042')), findsNothing);
-      await tester.tap(find.byKey(const Key('ordersKpi_late')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('ordersSearchToggle')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('ordersSearch')), 'dây chuyền');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('order_o-1051')), findsOneWidget);
-      expect(find.byKey(const Key('order_o-1045')), findsNothing);
-    });
-
     testWidgets('chi tiết: hộp trễ hạn, Tiến độ + [Hỏi nhà máy], Hợp đồng [Xem PDF], Thanh toán [Xác nhận]', (tester) async {
-      final opened = await pumpTab(tester);
+      final opened = await pumpDetail(tester);
       final urls = <String>[];
       connectCrmOpenUrl = (u) async {
         urls.add(u);
         return true;
       };
-      await tester.tap(find.byKey(const Key('order_o-1045')));
-      await tester.pumpAndSettle();
       expect(find.textContaining('⚠ Trễ 2 ngày so với kế hoạch'), findsOneWidget);
       expect(find.textContaining('Lý do: chờ phôi thép nhập về. Phụ trách: Lan'), findsOneWidget);
       expect(find.text('SO-1045 · Khuôn mẫu M-77'), findsOneWidget);
@@ -249,16 +216,9 @@ void main() {
       expect(find.byKey(const Key('termAction_confirm')), findsNothing);
     });
 
-    testWidgets('chưa gắn CRM: câu hướng dẫn; không quyền phê duyệt: ẩn nút xác nhận', (tester) async {
-      crm.orderState = 'not_linked';
-      await pumpTab(tester);
-      expect(find.textContaining('Doanh nghiệp chưa gắn tài khoản của bạn'), findsOneWidget);
-
-      crm
-        ..orderState = 'ok'
-        ..canApprove = false;
-      await tester.pumpWidget(_app(CustomerOrderDetailScreen(tenantCode: 'demo', orderId: 'o-1045', repository: crm.customer('demo'))));
-      await tester.pumpAndSettle();
+    testWidgets('không quyền phê duyệt: ẩn nút xác nhận', (tester) async {
+      crm.canApprove = false;
+      await pumpDetail(tester);
       await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Thanh toán')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('termAction_confirm')), findsNothing);

@@ -88,11 +88,12 @@ void main() {
         expect(find.text('connect.inbox.info.title'.tr()), findsWidgets, reason: '⋯ › Thông tin khách');
       });
 
-      testWidgets('khách ${w.toInt()}px chữ ${scale}x: tên nhân viên + tên công ty đủ, Họp online trong ⋯, không tràn', (tester) async {
+      testWidgets('khách ${w.toInt()}px chữ ${scale}x: tên nhân viên + tên công ty đủ, nút Tuỳ chọn (kiểu Zalo, không ⋯), không tràn', (tester) async {
         final b = await setUpConnectEnv();
         final t = b.tenant('demo');
         final d = t.conversations['conv-direct']!;
-        t.conversations['conv-direct'] = d.copyWith(participants: [
+        // Máy chủ đặt sẵn `title` = tên người phụ trách (docs/connect-chat-nhu-zalo.md mục 2).
+        t.conversations['conv-direct'] = d.copyWith(title: 'Hồ Thọ', participants: [
           for (final p in d.participants) p.id == MockConnectBackend.staffId ? ConnectParticipant(id: p.id, displayName: 'Hồ Thọ', isStaff: true, role: p.role) : p,
         ]);
         attachFakeCalls(me: 'cust-1');
@@ -107,7 +108,8 @@ void main() {
         await settle(tester, frames: 12);
         expect(tester.takeException(), isNull);
         expect(find.byKey(const Key('connectCallAudio')), findsOneWidget);
-        expect(find.byKey(const Key('chatToolsMenu')), findsOneWidget);
+        expect(find.byKey(const Key('chatThreadOptions')), findsOneWidget, reason: 'nút danh sách mở màn Tuỳ chọn');
+        expect(find.byKey(const Key('chatToolsMenu')), findsNothing, reason: 'kiểu Zalo: không menu ⋯ ở thanh đầu');
         expect(find.byKey(const Key('connectMeetingHeader')), findsNothing, reason: 'Họp online không còn trên thanh đầu');
         if (w >= 360 && scale <= 1.3) {
           expect(_para(tester, 'chatThreadTitle').didExceedMaxLines, isFalse, reason: 'tên nhân viên hiện đủ');

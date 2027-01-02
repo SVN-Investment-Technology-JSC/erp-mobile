@@ -113,8 +113,22 @@ void main() {
       expect(buildAppTheme().textTheme.bodyMedium?.fontFamily, 'BeVietnamPro');
     });
 
-    test('tiêu đề thanh trên không ép màu chữ: thanh tối (foregroundColor trắng) vẫn đọc được', () {
-      expect(buildAppTheme().appBarTheme.titleTextStyle?.color, isNull);
+    test('tiêu đề thanh trên không đặt titleTextStyle ở theme (để AppBar áp foregroundColor từng thanh); cỡ / đậm theo vai page-title', () {
+      final t = buildAppTheme();
+      final role = WebThemeData.defaults.role('page-title');
+      expect(t.appBarTheme.titleTextStyle, isNull);
+      expect(t.textTheme.titleLarge?.fontWeight, role.weight);
+      expect(t.textTheme.titleLarge?.fontFamily, 'BeVietnamPro');
+    });
+
+    testWidgets('tiêu đề thanh trên có màu theo thanh: nền sáng chữ tối, nền tối (foregroundColor trắng) chữ trắng — không bao giờ màu mặc định', (tester) async {
+      Color? titleColor() => tester.widget<RichText>(find.descendant(of: find.byType(AppBar), matching: find.byType(RichText)).first).text.style?.color;
+      await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: Scaffold(appBar: AppBar(backgroundColor: Colors.white, title: const Text('Sáng')))));
+      expect(titleColor(), buildAppTheme().colorScheme.onSurface);
+      await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: Scaffold(appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: const Text('Tối')))));
+      expect(titleColor(), Colors.white);
+      await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: Scaffold(appBar: AppBar(backgroundColor: Colors.white, foregroundColor: Colors.black87, title: const Text('Có cỡ', style: TextStyle(fontSize: 16))))));
+      expect(titleColor(), Colors.black87, reason: 'Text có style riêng không màu vẫn nhận màu của thanh');
     });
 
     test('nền trang, nền thẻ, đường kẻ theo token web', () {

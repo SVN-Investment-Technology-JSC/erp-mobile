@@ -134,7 +134,7 @@ class _ConnectAccessLogScreenState extends State<ConnectAccessLogScreen> {
   Widget build(BuildContext context) {
     final entries = _entries;
     return Scaffold(
-      appBar: AppBar(title: Text('connect.inbox.moderate.access_log'.tr()), bottom: PreferredSize(preferredSize: const Size.fromHeight(20), child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(widget.customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500))))),
+      appBar: AppBar(title: Text('connect.inbox.moderate.access_log'.tr(), style: const TextStyle(color: WebPalette.neutral900)), bottom: PreferredSize(preferredSize: const Size.fromHeight(20), child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(widget.customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: WebPalette.neutral500))))),
       body: _failed
           ? Center(child: TextButton(key: const Key('accessLogRetry'), onPressed: _load, child: Text('connect.inbox.error'.tr())))
           : entries == null

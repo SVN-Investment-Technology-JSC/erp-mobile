@@ -14,6 +14,11 @@ import '../../data/api/connect_w3_api.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_partner.dart';
+import '../../personal/presentation/personal_profile.dart' show openPersonalProfile, personalProfileQuickAction;
+import '../../personal/presentation/personal_share_post.dart' show PersonalSharedPostCard;
+import '../../personal/presentation/personal_social.dart' show PersonalFeedLook;
+import '../../personal/presentation/staff_feed.dart' show StaffFeedAccess, StaffFeedSpace;
+import '../chat/connect_conversation_info_parts.dart' show ConnectInfoExtras;
 import '../chat/connect_conversation_menu.dart';
 import '../shell/customer_inbox_controller.dart';
 import '../shell/customer_shell.dart';
@@ -87,6 +92,15 @@ List<ChatThreadMenuAction> connectPartnerMenuActions(
   ];
 }
 
+/// Màn thông tin chat 1-1 người quen của nhân viên: "Trang cá nhân" (và bấm ảnh) khi công ty bật Nhật ký (`capabilities.staffFeed`).
+ConnectInfoExtras _staffProfileExtras(BuildContext context, ConnectConversation c) {
+  final auth = AuthProvider.instance;
+  final peer = c.isGroup ? null : c.peerId;
+  if (auth == null || peer == null || peer.isEmpty || StaffFeedAccess.cached(auth) != true) return ConnectInfoExtras.none;
+  void open() => unawaited(openPersonalProfile(context, StaffFeedSpace.of(auth), peer, name: c.displayTitle, look: PersonalFeedLook.staffErp));
+  return ConnectInfoExtras(onAvatarTap: open, quickActions: [personalProfileQuickAction(open)]);
+}
+
 /// Mở khung phía khách của [p]. Đóng khung (hoặc có thay đổi trong đó) thì gọi [onChanged] để danh sách tải lại.
 Future<void> openConnectPartnerThread(
   BuildContext context,
@@ -109,6 +123,35 @@ Future<void> openConnectPartnerThread(
     }));
   }
 
+  // Vùng Cá nhân (chat người quen, nhóm cá nhân): không thẻ ERP / đơn hàng, không mục của doanh nghiệp (tạo nhóm, mời đồng nghiệp, họp);
+  // gọi thoại/video qua `connect-partner/ca-nhan/calls` như cầu nối cũ.
+  if (p.isPersonal) {
+    await openCustomerThread(
+      context,
+      CustomerThread(session: p.tenant.asThreadSession(displayName: _meName(p)), conversation: p.conversation.copyWith(title: p.realTitle)),
+      initialMessageId: initialMessageId,
+      source: CustomerThreadSource(
+        repository: chat,
+        callActions: (_) => [
+          ConnectCallButtons(
+            conversationId: p.conversation.id,
+            title: p.realTitle,
+            staffSide: false,
+            group: p.conversation.isGroup,
+            sourceId: partnerCallSourceId(p.tenantCode),
+          ),
+        ],
+        wrap: (child) => CallSourceScope(sourceId: partnerCallSourceId(p.tenantCode), tenantCode: p.tenantCode, child: child),
+        onOpenMessage: (ctx, conversationId, messageId) =>
+            openConnectPartnerThreadById(ctx, p.tenantCode, conversationId, messageId: messageId, onChanged: onChanged, repository: repository),
+        // Nhật ký của nhân viên: thẻ bài được chia sẻ (bấm mở bài) + "Trang cá nhân" ở màn thông tin 1-1.
+        inlineCard: (ctx, m, {required isMe}) => PersonalSharedPostCard.maybe(ctx, StaffFeedSpace.of(AuthProvider.instance), m, isMe: isMe, look: PersonalFeedLook.staffErp),
+        infoExtras: _staffProfileExtras,
+      ),
+    );
+    onChanged?.call();
+    return;
+  }
   await openCustomerThread(
     context,
     CustomerThread(session: p.tenant.asThreadSession(displayName: _meName(p)), conversation: p.conversation.copyWith(title: p.realTitle)),

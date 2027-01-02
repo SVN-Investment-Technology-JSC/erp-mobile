@@ -138,7 +138,7 @@ class _ConnectGroupInviteLinkScreenState extends State<ConnectGroupInviteLinkScr
             key: const Key('groupLinkShare'),
             side: _side,
             outline: true,
-            label: '📤 Chia sẻ Zalo / Messenger / SMS',
+            label: 'Chia sẻ',
             onPressed: _url.isEmpty || _busy ? null : () => (widget.share ?? connectW3DefaultShare)('${created!.shareText}\n$_url'.trim(), 'Mời vào nhóm ${widget.groupTitle}'),
           ),
           W3Card(

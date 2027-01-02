@@ -6,6 +6,7 @@
 /// Quy ước an toàn (khớp hợp đồng web W7): DTO cá nhân KHÔNG lộ số điện thoại của người khác, không trường nội bộ.
 library;
 
+import '../../../../core/utils/vn_phone.dart';
 import '../../data/api/connect_http.dart';
 import '../../domain/connect_models.dart';
 
@@ -44,11 +45,43 @@ class PersonalErrorCode {
   static const disabled = 'personal_disabled';
   static const friendLimit = 'friend_limit';
   static const relayExpired = 'relay_expired';
+  static const notFound = 'personal_not_found';
+  static const blockedByMe = 'blocked_by_me';
+}
+
+/// Kết quả "Nhắn tin" bằng số (`POST personal/contacts/open`).
+enum PersonalOpenStatus { opened, notFound, blockedByMe, invalid, rateLimited }
+
+/// `ConnectPersonalOpenResponse { friend, conversationId }` hoặc lỗi đã biết (xem [PersonalApi.openContact]).
+class PersonalOpenResult {
+  const PersonalOpenResult({required this.status, this.conversationId, this.friend, this.message});
+  final PersonalOpenStatus status;
+  final String? conversationId;
+  final PersonalFriend? friend;
+
+  /// Câu máy chủ (400 / 409) nếu có.
+  final String? message;
+
+  bool get opened => status == PersonalOpenStatus.opened && (conversationId ?? '').isNotEmpty;
+
+  static PersonalOpenResult? tryParse(Object? raw) {
+    final j = asMap(raw);
+    final friend = PersonalFriend.tryParse(j['friend']);
+    final id = str(j['conversationId']) ?? friend?.conversationId;
+    if (id == null) return null;
+    return PersonalOpenResult(status: PersonalOpenStatus.opened, conversationId: id, friend: friend);
+  }
 }
 
 /// Cài đặt vùng cá nhân do máy chủ trả trong `settings` của `POST personal/session` (Super admin cấu hình được theo tenant).
 class ConnectPersonalSettings {
-  const ConnectPersonalSettings({this.callsEnabled = false, this.callMax = 0});
+  const ConnectPersonalSettings({
+    this.callsEnabled = false,
+    this.callMax = 0,
+    this.filesAutoDelete = true,
+    this.socialEnabled = false,
+    this.socialStorageMb = 0,
+  });
 
   /// Bật gọi cá nhân/nhóm trong vùng Cá nhân (ẩn nút gọi nếu tắt).
   final bool callsEnabled;
@@ -56,11 +89,25 @@ class ConnectPersonalSettings {
   /// Trần số người một cuộc gọi nhóm cá nhân (0 = không giới hạn/không nói).
   final int callMax;
 
+  /// Ảnh/tệp có tự xoá khỏi máy chủ sau vài ngày không (01/01/2027: mặc định KHÔNG, lưu vĩnh viễn; Super admin bật được). Vắng = máy chủ cũ
+  /// (có tự xoá): chỉ khi đó mới hiện dải "Tệp và ảnh chỉ lưu trên điện thoại…".
+  final bool filesAutoDelete;
+
+  /// Tab "Nhật ký" kiểu Zalo trên nền Mạng nội bộ (`personal/social/*`, docs/connect-mang-xa-hoi.md). Vắng = máy chủ cũ: ẩn.
+  final bool socialEnabled;
+
+  /// Dung lượng tệp Nhật ký mỗi người (MB); 0 = máy chủ không nói.
+  final int socialStorageMb;
+
   static ConnectPersonalSettings parse(Object? raw) {
     final j = asMap(raw);
+    final files = j['filesAutoDelete'];
     return ConnectPersonalSettings(
       callsEnabled: j['callsEnabled'] == true,
       callMax: (j['callMax'] as num?)?.toInt() ?? 0,
+      filesAutoDelete: files is bool ? files : true,
+      socialEnabled: j['socialEnabled'] == true,
+      socialStorageMb: (j['socialStorageMb'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -100,11 +147,15 @@ class ConnectPersonalSessionResponse {
 
 /// Một người bạn (chat 1-1 đã kết bạn).
 class PersonalFriend {
-  const PersonalFriend({required this.id, required this.displayName, this.conversationId, this.lastText, this.lastAt, this.unreadCount = 0, this.online = false});
+  const PersonalFriend({required this.id, required this.displayName, this.conversationId, this.lastText, this.lastAt, this.unreadCount = 0, this.online = false, this.avatarUrl, this.phone});
 
   /// Mã bạn bè (dùng cho `friends/:id/chat`, `DELETE friends/:id`, chặn).
   final String id;
   final String displayName;
+  final String? avatarUrl;
+
+  /// Số của người đó nếu máy chủ trả (dạng `0366820736`); thường không có (DTO cá nhân không lộ số người khác).
+  final String? phone;
 
   /// Hội thoại 1-1 với bạn (có thể chưa mở — gọi `friends/:id/chat` để lấy).
   final String? conversationId;
@@ -123,8 +174,10 @@ class PersonalFriend {
       conversationId: str(j['conversationId']),
       lastText: str(j['lastText']) ?? str(j['preview']),
       lastAt: date(j['lastAt']) ?? date(j['lastMessageAt']),
-      unreadCount: (j['unreadCount'] as num?)?.toInt() ?? 0,
+      unreadCount: (j['unreadCount'] as num?)?.toInt() ?? (j['unread'] as num?)?.toInt() ?? 0,
       online: j['online'] == true,
+      avatarUrl: str(j['avatarUrl']),
+      phone: str(j['phone']) == null ? null : vnPhoneLabel(str(j['phone'])!),
     );
   }
 }
@@ -141,9 +194,10 @@ class PersonalFriendRequest {
     final j = asMap(raw);
     final id = str(j['id']) ?? str(j['requestId']);
     if (id == null) return null;
+    final person = asMap(j['person']);
     return PersonalFriendRequest(
       id: id,
-      displayName: str(j['displayName']) ?? str(j['name']) ?? '',
+      displayName: str(j['displayName']) ?? str(j['name']) ?? str(person['displayName']) ?? '',
       message: str(j['message']),
       createdAt: date(j['createdAt']),
     );
@@ -173,9 +227,12 @@ class ConnectPersonalFriends {
 enum AddFriendStatus { sent, accepted, alreadyFriends, notFound, blockedByMe }
 
 class AddFriendResponse {
-  const AddFriendResponse({required this.status, this.friend});
+  const AddFriendResponse({required this.status, this.friend, this.requestId});
   final AddFriendStatus status;
   final PersonalFriend? friend;
+
+  /// Mã lời mời vừa gửi (`sent`): huỷ được ngay ở dải "Đã gửi lời mời".
+  final String? requestId;
 
   static AddFriendResponse parse(Object? raw) {
     final j = asMap(raw);
@@ -185,7 +242,7 @@ class AddFriendResponse {
       'already_friends' => AddFriendStatus.alreadyFriends,
       _ => AddFriendStatus.sent,
     };
-    return AddFriendResponse(status: s, friend: PersonalFriend.tryParse(j['friend']));
+    return AddFriendResponse(status: s, friend: PersonalFriend.tryParse(j['friend']), requestId: str(j['requestId']));
   }
 }
 
@@ -235,10 +292,23 @@ class PersonalHomeItem {
 
 /// `GET personal/home` → nội dung màn 19 + lời mời kết bạn đang chờ (POLL vì không có đẩy).
 class ConnectPersonalHome {
-  const ConnectPersonalHome({this.items = const [], this.incomingRequests = const [], this.friendCount = 0, this.privacyNote});
+  const ConnectPersonalHome({
+    this.items = const [],
+    this.incomingRequests = const [],
+    this.friendCount = 0,
+    this.privacyNote,
+    this.filesAutoDelete,
+    this.socialEnabled,
+  });
   final List<PersonalHomeItem> items;
   final List<PersonalFriendRequest> incomingRequests;
   final int friendCount;
+
+  /// `filesAutoDelete` của trang chính (null = máy chủ không nói, dùng cài đặt của phiên).
+  final bool? filesAutoDelete;
+
+  /// `socialEnabled` (Nhật ký) của trang chính; null = máy chủ không nói, dùng cài đặt của phiên.
+  final bool? socialEnabled;
 
   /// Câu cam kết (nếu máy chủ trả; mặc định app dùng chữ mẫu).
   final String? privacyNote;
@@ -250,19 +320,24 @@ class ConnectPersonalHome {
       incomingRequests: [for (final x in asList(j['incomingRequests'])) ?PersonalFriendRequest.tryParse(x)],
       friendCount: (j['friendCount'] as num?)?.toInt() ?? 0,
       privacyNote: str(j['privacyNote']),
+      filesAutoDelete: j['filesAutoDelete'] is bool ? j['filesAutoDelete'] as bool : null,
+      socialEnabled: j['socialEnabled'] is bool ? j['socialEnabled'] as bool : null,
     );
   }
 }
 
 /// Link/QR kết bạn (`POST personal/friends/invite-link`), path `/ca-nhan/moi/<mã>`.
 class ConnectFriendInviteLink {
-  const ConnectFriendInviteLink({required this.code, required this.path, this.shortCode, this.expiresAt, this.maxUses, this.inviterName});
+  const ConnectFriendInviteLink({required this.code, required this.path, this.shortCode, this.expiresAt, this.maxUses, this.inviterName, this.shareText});
   final String code;
   final String? shortCode;
   final String path;
   final DateTime? expiresAt;
   final int? maxUses;
   final String? inviterName;
+
+  /// Câu mời máy chủ soạn sẵn (`shareText`), đặt trước link khi gửi SMS / chia sẻ.
+  final String? shareText;
 
   static ConnectFriendInviteLink? tryParse(Object? raw) {
     final j = asMap(raw);
@@ -275,6 +350,7 @@ class ConnectFriendInviteLink {
       expiresAt: date(j['expiresAt']),
       maxUses: (j['maxUses'] as num?)?.toInt(),
       inviterName: str(j['inviterName']),
+      shareText: str(j['shareText']),
     );
   }
 }
@@ -384,142 +460,139 @@ class PersonalEventItem {
   }
 }
 
-/// Phạm vi hiển thị bài nhật ký.
-enum DiaryVisibility {
-  /// 🔒 Riêng tư.
-  private,
-
-  /// 👥 Cộng đồng (bạn bè thấy).
-  community,
-
-  /// Theo cài đặt riêng tư (dùng `diaryDefaultVisibility` của tài khoản).
-  byPrivacy,
-}
-
-String diaryVisibilityWire(DiaryVisibility v) => switch (v) {
-  DiaryVisibility.private => 'private',
-  DiaryVisibility.community => 'community',
-  DiaryVisibility.byPrivacy => 'default',
-};
-
-DiaryVisibility diaryVisibilityFrom(String? wire) => switch (wire) {
-  'private' => DiaryVisibility.private,
-  'community' => DiaryVisibility.community,
-  _ => DiaryVisibility.community,
-};
-
-/// Ảnh của bài nhật ký.
-class DiaryMedia {
-  const DiaryMedia({required this.id, this.url, this.width, this.height});
+/// Một người bạn có sinh nhật (`GET personal/birthdays`, docs connect-chat-nhu-zalo.md mục 13): tên (tên gợi nhớ nếu có), ngày / tháng (năm chỉ khi
+/// bạn chia sẻ đủ), lần tới [date] `YYYY-MM-DD`, chat 1-1 ([conversationId] null thì mở bằng [id]).
+class PersonalBirthday {
+  const PersonalBirthday({required this.id, required this.displayName, required this.day, required this.month, required this.date, this.year, this.avatarUrl, this.conversationId});
   final String id;
-  final String? url;
-  final int? width;
-  final int? height;
+  final String displayName;
+  final int day;
+  final int month;
+  final int? year;
+  final String date;
+  final String? avatarUrl;
+  final String? conversationId;
 
-  static DiaryMedia? tryParse(Object? raw) {
+  /// `12/03` (kèm năm khi bạn chia sẻ đủ).
+  String get label => '${day.toString().padLeft(2, '0')}/${month.toString().padLeft(2, '0')}${year == null ? '' : '/$year'}';
+
+  static PersonalBirthday? tryParse(Object? raw) {
     final j = asMap(raw);
     final id = str(j['id']);
-    if (id == null) return null;
-    return DiaryMedia(id: id, url: str(j['url']), width: (j['width'] as num?)?.toInt(), height: (j['height'] as num?)?.toInt());
-  }
-}
-
-/// Một bình luận của bài nhật ký.
-class DiaryComment {
-  const DiaryComment({required this.id, required this.authorName, required this.body, this.createdAt, this.mine = false});
-  final String id;
-  final String authorName;
-  final String body;
-  final DateTime? createdAt;
-  final bool mine;
-
-  static DiaryComment? tryParse(Object? raw) {
-    final j = asMap(raw);
-    final id = str(j['id']);
-    if (id == null) return null;
-    return DiaryComment(
+    final day = (j['day'] as num?)?.toInt();
+    final month = (j['month'] as num?)?.toInt();
+    if (id == null || day == null || month == null) return null;
+    return PersonalBirthday(
       id: id,
-      authorName: str(j['authorName']) ?? str(j['author']) ?? '',
-      body: str(j['body']) ?? '',
-      createdAt: date(j['createdAt']),
-      mine: j['mine'] == true,
+      displayName: str(j['displayName']) ?? '',
+      day: day,
+      month: month,
+      year: (j['year'] as num?)?.toInt(),
+      date: str(j['date']) ?? '',
+      avatarUrl: str(j['avatarUrl']),
+      conversationId: str(j['conversationId']),
     );
   }
 }
 
-/// Một bài nhật ký cá nhân.
-class ConnectDiaryPost {
-  const ConnectDiaryPost({
+/// `GET personal/birthdays`: hôm nay + 30 ngày tới (không gồm hôm nay), sớm trước; chỉ bạn bè đang chia sẻ.
+class PersonalBirthdays {
+  const PersonalBirthdays({this.today = const [], this.upcoming = const []});
+  final List<PersonalBirthday> today;
+  final List<PersonalBirthday> upcoming;
+
+  static PersonalBirthdays parse(Object? raw) {
+    final j = asMap(raw);
+    return PersonalBirthdays(
+      today: [for (final x in asList(j['today'])) ?PersonalBirthday.tryParse(x)],
+      upcoming: [for (final x in asList(j['upcoming'])) ?PersonalBirthday.tryParse(x)],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Trang cá nhân (docs/connect-mang-xa-hoi.md mục 14)
+
+/// Giới thiệu ngắn tối đa (`CONNECT_PERSONAL_BIO_MAX`).
+const int kPersonalBioMax = 100;
+
+/// Ảnh bìa tối đa (`CONNECT_PERSONAL_COVER_MAX_BYTES`): JPG / PNG / WebP.
+const int kPersonalCoverMaxBytes = 8 * 1024 * 1024;
+
+/// Quan hệ của người xem với chủ trang (`relation`): [self] trang của mình; còn lại như `friendship` của chat 1-1.
+enum PersonalProfileRelation { self, friend, none, outgoing, incoming }
+
+PersonalProfileRelation _relationOf(Object? raw) => switch (raw?.toString()) {
+  'self' => PersonalProfileRelation.self,
+  'friend' => PersonalProfileRelation.friend,
+  'outgoing' => PersonalProfileRelation.outgoing,
+  'incoming' => PersonalProfileRelation.incoming,
+  _ => PersonalProfileRelation.none,
+};
+
+/// `GET personal/profiles/:id|me` (`ConnectPersonalProfileView`): người lạ chỉ thấy tên + ảnh ([bio], [coverUrl] null); bạn bè / chính chủ thấy thêm.
+class PersonalProfile {
+  const PersonalProfile({
     required this.id,
-    required this.authorId,
-    required this.authorName,
-    required this.body,
-    required this.visibility,
-    this.media = const [],
-    this.createdAt,
-    this.likeCount = 0,
-    this.liked = false,
-    this.commentCount = 0,
-    this.mine = false,
+    required this.displayName,
+    this.avatarUrl,
+    this.relation = PersonalProfileRelation.none,
+    this.friendRequestId,
+    this.conversationId,
+    this.bio,
+    this.coverUrl,
+    this.coverVersion = 0,
   });
 
   final String id;
-  final String authorId;
-  final String authorName;
-  final String body;
-  final DiaryVisibility visibility;
-  final List<DiaryMedia> media;
-  final DateTime? createdAt;
-  final int likeCount;
-  final bool liked;
-  final int commentCount;
-  final bool mine;
+  final String displayName;
+  final String? avatarUrl;
+  final PersonalProfileRelation relation;
+  final String? friendRequestId;
 
-  ConnectDiaryPost copyWith({int? likeCount, bool? liked, int? commentCount, String? body}) => ConnectDiaryPost(
-    id: id,
-    authorId: authorId,
-    authorName: authorName,
-    body: body ?? this.body,
-    visibility: visibility,
-    media: media,
-    createdAt: createdAt,
-    likeCount: likeCount ?? this.likeCount,
-    liked: liked ?? this.liked,
-    commentCount: commentCount ?? this.commentCount,
-    mine: mine,
-  );
+  /// Chat 1-1 đã có (nút Nhắn tin mở thẳng).
+  final String? conversationId;
+  final String? bio;
+  final String? coverUrl;
 
-  static ConnectDiaryPost? tryParse(Object? raw) {
+  /// Tăng mỗi lần đổi ảnh bìa (gắn `?v=`).
+  final int coverVersion;
+
+  bool get isSelf => relation == PersonalProfileRelation.self;
+
+  /// Ảnh bìa kèm `v=` để không dùng ảnh cũ trong bộ nhớ đệm; null = ảnh bìa mặc định.
+  String? get coverSrc {
+    final u = coverUrl;
+    if (u == null || u.isEmpty) return null;
+    if (coverVersion <= 0) return u;
+    return '$u${u.contains('?') ? '&' : '?'}v=$coverVersion';
+  }
+
+  static PersonalProfile? tryParse(Object? raw) {
     final j = asMap(raw);
     final id = str(j['id']);
     if (id == null) return null;
-    return ConnectDiaryPost(
+    return PersonalProfile(
       id: id,
-      authorId: str(j['authorId']) ?? '',
-      authorName: str(j['authorName']) ?? str(j['author']) ?? '',
-      body: str(j['body']) ?? '',
-      visibility: diaryVisibilityFrom(str(j['visibility'])),
-      media: [for (final x in asList(j['media'])) ?DiaryMedia.tryParse(x)],
-      createdAt: date(j['createdAt']),
-      likeCount: (j['likeCount'] as num?)?.toInt() ?? 0,
-      liked: j['liked'] == true,
-      commentCount: (j['commentCount'] as num?)?.toInt() ?? 0,
-      mine: j['mine'] == true,
+      displayName: str(j['displayName']) ?? '',
+      avatarUrl: str(j['avatarUrl']),
+      relation: _relationOf(j['relation']),
+      friendRequestId: str(j['friendRequestId']),
+      conversationId: str(j['conversationId']),
+      bio: str(j['bio']),
+      coverUrl: str(j['coverUrl']),
+      coverVersion: (j['coverVersion'] as num?)?.toInt() ?? 0,
     );
   }
-}
 
-/// Một trang nhật ký (phân trang bằng `before`).
-class ConnectDiaryPage {
-  const ConnectDiaryPage({this.items = const [], this.nextBefore});
-  final List<ConnectDiaryPost> items;
-  final String? nextBefore;
-
-  static ConnectDiaryPage parse(Object? raw) {
-    final j = asMap(raw);
-    return ConnectDiaryPage(
-      items: [for (final x in asList(j['items'])) ?ConnectDiaryPost.tryParse(x)],
-      nextBefore: str(j['nextBefore']),
-    );
-  }
+  PersonalProfile copyWith({PersonalProfileRelation? relation, String? friendRequestId, bool clearFriendRequest = false, String? conversationId}) => PersonalProfile(
+    id: id,
+    displayName: displayName,
+    avatarUrl: avatarUrl,
+    relation: relation ?? this.relation,
+    friendRequestId: clearFriendRequest ? null : (friendRequestId ?? this.friendRequestId),
+    conversationId: conversationId ?? this.conversationId,
+    bio: bio,
+    coverUrl: coverUrl,
+    coverVersion: coverVersion,
+  );
 }

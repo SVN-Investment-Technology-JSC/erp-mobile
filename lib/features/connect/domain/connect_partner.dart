@@ -12,6 +12,9 @@ import 'connect_repositories.dart';
 /// Gốc cầu nối (sau `/api/platform/v1/connect`).
 const String kConnectPartnerRoot = 'partner';
 
+/// Mã vùng Cá nhân (tenant hệ thống `ca-nhan`) khi đi qua cầu nối: chat với người ngoài ERP bằng số điện thoại (docs/connect-chat-nhu-zalo.md mục 4).
+const String kConnectPersonalTenant = 'ca-nhan';
+
 /// Loại đường dẫn mời ở cổng khách: link cá nhân/đồng nghiệp (`moi`), link/QR chung (`chung`), link nhóm (`nhom`).
 const List<String> kConnectInviteKinds = ['moi', 'chung', 'nhom'];
 
@@ -32,11 +35,24 @@ final List<RegExp> kConnectPartnerRoutes = [
   RegExp(r'^me/call-prefs$'),
 ];
 
-/// Đường (sau `partner/<mã-dn>/`, không có `?`) có dùng được qua cầu nối không (`partnerRouteAllowed`).
-bool connectPartnerRouteAllowed(String path) {
+/// Route thêm của vùng Cá nhân (`partner/ca-nhan/personal/...`): danh bạ, nhắn bằng số, chặn, nhóm, sự kiện, sinh nhật, Nhật ký của nhân viên
+/// (`personal/social/*`, trang cá nhân, chia sẻ bài; docs/connect-mang-xa-hoi.md mục 13–14; công ty tắt → 404 `feature_disabled`).
+final List<RegExp> kConnectPartnerPersonalRoutes = [
+  RegExp(r'^personal/(home|friends|contacts/open|contacts/match|groups|events|birthdays)$'),
+  RegExp(r'^personal/friends/[A-Za-z0-9._~%-]+(/[A-Za-z0-9._~%-]+)*$'),
+  RegExp(r'^personal/blocks/[A-Za-z0-9._~%-]+$'),
+  RegExp(r'^personal/social(/[A-Za-z0-9._~%-]+)*$'),
+  // Trang cá nhân (ảnh bìa, giới thiệu) + chia sẻ bài vào chat (mục 14).
+  RegExp(r'^personal/(profile|profile/cover|share-post)$'),
+  RegExp(r'^personal/profiles/[A-Za-z0-9._~%-]+$'),
+];
+
+/// Đường (sau `partner/<mã-dn>/`, không có `?`) có dùng được qua cầu nối không (`partnerRouteAllowed`). Route `personal/*` chỉ của [kConnectPersonalTenant].
+bool connectPartnerRouteAllowed(String path, {String? tenantCode}) {
   final clean = path.split('?').first.replaceAll(RegExp(r'^/+|/+$'), '');
   if (clean.isEmpty || clean.contains('..') || clean.contains('//')) return false;
-  return kConnectPartnerRoutes.any((p) => p.hasMatch(clean));
+  if (kConnectPartnerRoutes.any((p) => p.hasMatch(clean))) return true;
+  return tenantCode?.toLowerCase() == kConnectPersonalTenant && kConnectPartnerPersonalRoutes.any((p) => p.hasMatch(clean));
 }
 
 final RegExp _tenantPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$');
@@ -180,6 +196,9 @@ class ConnectPartnerTenant {
   /// Mã tài khoản khách của mình ở doanh nghiệp đó (cùng không gian với `senderId`/`people.id` trong DTO chat).
   final String customerId;
 
+  /// Vùng Cá nhân (`{tenantCode:'ca-nhan', personal:true}`): chat với người ngoài ERP, không có thẻ ERP / đơn hàng / họp doanh nghiệp.
+  bool get isPersonal => tenantCode == kConnectPersonalTenant;
+
   /// Phiên mang thông tin doanh nghiệp cho khung chat phía khách. KHÔNG có thẻ (`accessToken` rỗng): mọi lời gọi đi cầu nối bằng phiên ERP.
   CustomerSession asThreadSession({String displayName = ''}) =>
       CustomerSession(accountId: customerId, displayName: displayName, tenantCode: tenantCode, tenantName: tenantName, accessToken: '', logoUrl: logoUrl, verified: true);
@@ -197,11 +216,13 @@ class ConnectPartnerConversation {
   /// Mã dòng trong danh sách chat (không trùng hội thoại khách của công ty mình).
   String get itemId => connectPartnerItemId(tenant.tenantCode, conversation.id);
 
-  /// Tên thật (`partnerConversationTitle` trừ tên gợi nhớ): kênh chính mang tên doanh nghiệp; nhóm theo tên nhóm; 1-1 khác theo tên nhân viên.
+  /// Vùng Cá nhân (`ca-nhan`): chat người quen / nhóm cá nhân, không phải doanh nghiệp.
+  bool get isPersonal => tenant.isPersonal;
+
+  /// Tên thật (trừ tên gợi nhớ): máy chủ đặt sẵn `title` = TÊN NGƯỜI (1-1 doanh nghiệp: người phụ trách → nhân viên nhắn gần nhất → tên doanh nghiệp;
+  /// chat người quen: tên người kia), nhóm theo tên nhóm. Không còn "Kênh chính" mang tên doanh nghiệp.
   String get realTitle {
-    final c = conversation;
-    if (!c.isGroup && c.isMainChannel) return tenant.tenantName;
-    final t = c.title.trim();
+    final t = conversation.title.trim();
     return t.isEmpty ? tenant.tenantName : t;
   }
 
@@ -282,6 +303,23 @@ class ConnectPartnerGroupInviteResult {
   final DateTime? expiresAt;
 }
 
+/// `GET partner/personal-profile`: số của mình cho người ngoài tìm (số di động trong Hồ sơ cá nhân), công tắc "Cho người khác tìm tôi bằng số",
+/// [conflict] = số đó đã là tài khoản ERP Connect khác (gợi ý "Gộp tài khoản").
+class ConnectPartnerPersonalProfile {
+  const ConnectPartnerPersonalProfile({this.phone, this.phoneSource, this.discoverableByPhone = true, this.conflict = false});
+
+  /// Dạng `0366820736`; null = chưa có số.
+  final String? phone;
+
+  /// `profile` | `account` | null.
+  final String? phoneSource;
+  final bool discoverableByPhone;
+  final bool conflict;
+
+  ConnectPartnerPersonalProfile copyWith({bool? discoverableByPhone}) =>
+      ConnectPartnerPersonalProfile(phone: phone, phoneSource: phoneSource, discoverableByPhone: discoverableByPhone ?? this.discoverableByPhone, conflict: conflict);
+}
+
 abstract class ConnectPartnerRepository {
   Future<ConnectPartnerPreview> preview(String tenantCode, String invitationCode);
 
@@ -310,6 +348,12 @@ abstract class ConnectPartnerRepository {
 
   /// Mời đồng nghiệp vào nhóm (`partner/group-invite`): máy chủ tạo link nhóm và báo chuông từng người ở ERP của mình.
   Future<ConnectPartnerGroupInviteResult> groupInvite(String tenantCode, String conversationId, List<String> userIds);
+
+  /// Số của mình ở vùng Cá nhân + công tắc cho tìm bằng số (`GET partner/personal-profile`).
+  Future<ConnectPartnerPersonalProfile> personalProfile();
+
+  /// `PATCH partner/personal-profile { discoverableByPhone }`.
+  Future<ConnectPartnerPersonalProfile> setPersonalDiscoverable(bool value);
 
   /// Đăng ký / gỡ FCM với từng doanh nghiệp (`partner/<mã-dn>/devices`, `devices/remove`).
   Future<void> registerDevice(String tenantCode, {required String token, required String platform});

@@ -56,16 +56,18 @@ const _token = {'url': 'wss://lk.example', 'token': 'tkn', 'roomName': 'r', 'ide
 class _FakeSocket implements ConnectCallSocket {
   final Map<String, void Function(Map<String, dynamic>)> handlers = {};
   VoidCallback? connected;
+  void Function(String? reason)? disconnected;
   bool disposed = false;
+  int connects = 0;
 
   @override
   void on(String event, void Function(Map<String, dynamic> data) handler) => handlers[event] = handler;
   @override
   void onConnect(VoidCallback handler) => connected = handler;
   @override
-  void onDisconnect(VoidCallback handler) {}
+  void onDisconnect(void Function(String? reason) handler) => disconnected = handler;
   @override
-  void connect() {}
+  void connect() => connects++;
   @override
   void reconnect() {}
   @override
@@ -242,6 +244,55 @@ void main() {
       expect(sockets.values.every((s) => s.disposed), isTrue);
     });
 
+    test('máy chủ ngắt socket vì thẻ hết hạn (io server disconnect): làm mới thẻ, mở socket mới, nhặt lại chuông', () async {
+      final sockets = <String, _FakeSocket>{};
+      final refreshed = <String>[];
+      var reconnected = 0;
+      final b = ConnectCallBinding(
+        session: kTestSession,
+        wallet: const [kTestSession, kTestSessionAbc],
+        connectApi: ConnectCustomerCallApi(tenantCode: 'demo', tenants: () => ['demo', 'abc'], send: (t, m, p, {data}) async => {'items': []}),
+        switchTenant: (_) async {},
+        socketFactory: (token) => sockets[token] = _FakeSocket(),
+        refreshToken: (tenant, expired) async {
+          refreshed.add('$tenant:$expired');
+          return tenant == 'demo' ? 'tok-2' : null;
+        },
+        recoveryDelay: (_) => Duration.zero,
+      );
+      final got = <Map<String, dynamic>>[];
+      b.listen(kCallIncomingEvent, got.add, onReconnected: () => reconnected++);
+      final old = sockets['tok']!;
+      old.connected!();
+      expect(b.connection.value, isTrue);
+
+      // Rớt mạng thường: socket.io tự nối lại, không làm mới thẻ.
+      old.disconnected!('transport close');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(refreshed, isEmpty);
+      expect(b.connection.value, isFalse);
+
+      old.disconnected!('io server disconnect');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(refreshed, ['demo:tok']);
+      expect(old.disposed, isTrue);
+      final fresh = sockets['tok-2']!;
+      expect(fresh.connects, 1, reason: 'socket mới mang thẻ mới tự nối');
+      fresh.connected!();
+      expect(b.connection.value, isTrue);
+      expect(reconnected, 1, reason: 'coi như nối lại: nhặt lại chuông/trạng thái');
+      fresh.handlers[kCallIncomingEvent]!({'call': _call(), 'ringTimeoutMs': 40000});
+      expect(got, hasLength(1), reason: 'người nghe cũ vẫn nhận qua socket mới');
+
+      // Doanh nghiệp khác: làm mới không được (thẻ bị bỏ) thì thôi, không mở lại.
+      sockets['tok-abc']!.disconnected!('io server disconnect');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(refreshed.last, 'abc:tok-abc');
+      expect(sockets.keys.toSet(), {'tok', 'tok-abc', 'tok-2'});
+      b.dispose();
+      expect(fresh.disposed, isTrue);
+    });
+
     test('cuộc gọi kết thúc thì ghi nhật ký tab Cuộc gọi', () async {
       final sockets = <String, _FakeSocket>{};
       final b = ConnectCallBinding(
@@ -260,7 +311,7 @@ void main() {
     });
   });
 
-  testWidgets('nhật ký cuộc gọi (nút 📞 của tab Danh bạ): nhỡ / thời lượng; bấm một dòng mở lại hội thoại', (tester) async {
+  testWidgets('nhật ký cuộc gọi (Cài đặt › Cuộc gọi): nhỡ / thời lượng; bấm một dòng mở lại hội thoại', (tester) async {
     await setScreen(tester, width: 360, height: 800);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
@@ -268,9 +319,7 @@ void main() {
     await ConnectCallLog.instance.add(ConnectCallLogEntry(callId: 'c2', tenantCode: 'demo', conversationId: 'conv-direct', name: 'Nguyễn Văn An', businessName: 'Công ty Demo', video: true, outgoing: true, answered: true, at: DateTime.now(), durationSeconds: 75));
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('customerTab_contacts')));
-    await settle(tester);
-    await tester.tap(find.byKey(const Key('cxCallLog')));
+    await openCustomerCalls(tester);
     await settle(tester);
     expect(find.text('Thoại · Nhỡ'), findsOneWidget);
     expect(find.text('Video · 01:15'), findsOneWidget);
@@ -313,10 +362,8 @@ void main() {
       await auth.addWalletSession(kTestSession);
       await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
-      // Menu "＋" của thanh "Tin nhắn ＋" › Thêm doanh nghiệp (quét QR / nhập link).
-      await tester.tap(find.byKey(const Key('cxNewMenu')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('cxNewMenu_scan')));
+      // Nút quét QR cạnh "+" (như Zalo) › Thêm doanh nghiệp (quét QR / nhập link).
+      await tester.tap(find.byKey(const Key('cxScan')));
       await settle(tester);
       expect(find.byKey(const Key('fakeCamera')), findsOneWidget);
       fakeCameraScan!('https://connect.svndts.com/abc/moi/ABC-1');
@@ -369,7 +416,7 @@ void main() {
   });
 
   group('nút gọi ở đầu khung chat Connect', () {
-    testWidgets('khách, chat 1-1: máy chủ bật gọi -> luôn có Gọi thoại + Gọi video trên đầu; Tìm / Nhắc hẹn nằm trong menu ⋯', (tester) async {
+    testWidgets('khách, chat 1-1: máy chủ bật gọi -> luôn có Gọi thoại + Gọi video trên đầu; Tìm / Nhắc hẹn ở màn Tuỳ chọn (kiểu Zalo)', (tester) async {
       await setScreen(tester, width: 320, height: 760);
       attachFakeCalls(me: 'cust-1');
       final auth = TestAuth();
@@ -380,13 +427,14 @@ void main() {
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsOneWidget);
       expect(find.byKey(const Key('connectCallVideo')), findsOneWidget);
-      expect(find.byIcon(LucideIcons.search), findsNothing, reason: 'Tìm đã vào menu');
-      expect(find.byIcon(LucideIcons.alarmClock), findsNothing, reason: 'Nhắc hẹn đã vào menu');
+      expect(find.byIcon(LucideIcons.search), findsNothing, reason: 'Tìm ở màn Tuỳ chọn');
+      expect(find.byIcon(LucideIcons.alarmClock), findsNothing, reason: 'Nhắc hẹn ở màn Tuỳ chọn');
       expect(find.text('Nguyễn Văn An'), findsWidgets, reason: 'tên nhân viên vẫn đủ chỗ ở 320px');
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const Key('chatToolsMenu')));
-      await settle(tester);
-      expect(find.byKey(const Key('chatToolsSearch')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('chatThreadOptions')));
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('quickSearch')), findsOneWidget);
+      expect(find.byKey(const Key('infoCallAudio')), findsNothing, reason: 'Gọi / Video chỉ ở đầu khung chat');
     });
 
     testWidgets('máy chủ tắt gọi (calls/config.enabled = false) thì ẩn nút gọi; nhóm khách không có gọi thật', (tester) async {
@@ -399,7 +447,7 @@ void main() {
       await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsNothing);
-      Navigator.of(tester.element(find.byKey(const Key('chatToolsMenu')))).pop();
+      Navigator.of(tester.element(find.byKey(const Key('chatThreadOptions')))).pop();
       await settle(tester);
       CallService.instance.controller.value!.setConfig(const CallConfig(enabled: true, maxParticipants: 2));
       await tester.tap(find.text('Nhóm dự án ABC'));

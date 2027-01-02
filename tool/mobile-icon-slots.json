@@ -978,6 +978,14 @@
       "kind": "shared"
     },
     {
+      "id": "connect.group.event-celebrate",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.group.event-gift",
+      "kind": "shared"
+    },
+    {
       "id": "connect.group.event-meetup",
       "kind": "shared"
     },
@@ -1138,7 +1146,179 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.add",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.back",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.birthday",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.block",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.calendar.date",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.calendar.empty",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.calendar.group",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.calendar.place",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.calendar.time",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.call",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.accept",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.accept-video",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.add",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.camera",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.camera-off",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.decline",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.devices",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.end",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.group",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.mic",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.mic-off",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.speaker",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.speaker-off",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.call.weak",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.calls.empty",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.chat.empty",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.chat.staff",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.common.chevron",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.common.close",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.common.offline",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.emoji",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.file",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.image",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.keyboard",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.location",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.send",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.tools",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.voice",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.device",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.diary",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.empty",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.message",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.more",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.unfriend",
       "kind": "shared"
     },
     {
@@ -1150,7 +1330,179 @@
       "kind": "shared"
     },
     {
-      "id": "connect.portal.new",
+      "id": "connect.portal.feed.audience-friends",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.audience-private",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.bookmark",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.comment",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.compose",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.image",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.like",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.more",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.remove-media",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.saved",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.send",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.share",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.feed.video",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.accept",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.add",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.decline",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.incoming",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.friend.pending",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.add-member",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.calendar",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.clear",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.delete",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.dissolve",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.hide",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.leave",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.manage",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.media",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.meetings",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.mute",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.pin",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.reminders",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.saved",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.unmute",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.unpin",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.invite.sms",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.add-friend",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.company-group",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.invite-colleagues",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.new",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.new-group",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.qr",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.message.forward",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.message.reply",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.newchat.phone",
       "kind": "shared"
     },
     {
@@ -1238,6 +1590,50 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.pin.pinned",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.pin.unpin",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.cover",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.edit",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.message",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.open",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.remove-cover",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.rename",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.search",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.avatar-camera",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.calendar",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.settings.calls",
       "kind": "shared"
     },
@@ -1251,6 +1647,10 @@
     },
     {
       "id": "connect.portal.settings.delete",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.settings.email",
       "kind": "shared"
     },
     {
@@ -1274,6 +1674,10 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.settings.recent-calls",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.settings.security",
       "kind": "shared"
     },
@@ -1283,6 +1687,26 @@
     },
     {
       "id": "connect.portal.settings.terms",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.code",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.email",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.entry",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.phone",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.signup.start",
       "kind": "shared"
     },
     {
@@ -1302,11 +1726,23 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.tab.feed",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.tab.orders",
       "kind": "shared"
     },
     {
       "id": "connect.portal.tab.settings",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.thread.info",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.thread.jump-latest",
       "kind": "shared"
     },
     {
@@ -1819,6 +2255,10 @@
     },
     {
       "id": "module.crm",
+      "kind": "shared"
+    },
+    {
+      "id": "module.feed",
       "kind": "shared"
     },
     {

@@ -70,7 +70,7 @@ class ConnectBiometricOffer {
               const SizedBox(height: 8),
               Text('connect.account.bio.offer_body'.tr(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: ConnectCustomerTheme.muted, height: 1.4)),
               const SizedBox(height: 18),
-              FilledButton(key: const Key('biometricOfferYes'), style: ConnectCustomerTheme.primaryButton(height: 50), onPressed: () => Navigator.pop(ctx, true), child: Text('connect.account.bio.enable'.tr())),
+              FilledButton(key: const Key('biometricOfferYes'), style: ConnectCustomerTheme.primaryButton(), onPressed: () => Navigator.pop(ctx, true), child: Text('connect.account.bio.enable'.tr())),
               const SizedBox(height: 4),
               TextButton(
                 key: const Key('biometricOfferLater'),

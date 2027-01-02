@@ -101,7 +101,7 @@ void main() {
 
   testWidgets('điện thoại che sẵn, Hiện số rồi Sao chép; Cấp lại link vào mở QR + link dùng 1 lần, gửi tới số của khách đổi link', (tester) async {
     await openDetail(tester, 'conv-direct');
-    expect(find.text('0901 ••• 567'), findsOneWidget);
+    expect(find.text('0901***567'), findsOneWidget);
     expect(find.text('0901234567'), findsNothing);
     await tapKey(tester, 'phoneReveal');
     expect(find.text('0901234567'), findsOneWidget);
@@ -118,10 +118,7 @@ void main() {
     expect(find.byKey(const Key('inviteQrDownload')), findsOneWidget);
     await tapKey(tester, 'inviteCopy');
     expect(copied.last, first);
-    await tapKey(tester, 'inviteSendZaloOa');
-    expect(backend.zaloSent, contains('cust-1'));
-    expect(tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data, isNot(first), reason: 'gửi Zalo OA cấp link mới');
-    expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0901 234 567');
+    expect(find.byKey(const Key('inviteSendZaloOa')), findsNothing, reason: 'không còn gửi qua kênh nhắn ngoài');
   });
 
   testWidgets('Cùng xem: Giao trao đổi thêm người, bớt người bằng dấu x; Tạo nhóm với khách này + đồng nghiệp rồi mở nhóm', (tester) async {

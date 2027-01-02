@@ -92,7 +92,11 @@ ThemeData buildAppTheme({AppFont font = AppFont.system, WebThemeData? web}) {
     fontFamily: family,
     scaffoldBackgroundColor: bg,
     dividerTheme: DividerThemeData(color: border, space: 1, thickness: 1),
-    appBarTheme: AppBarTheme(titleTextStyle: role('page-title')),
+    // Tiêu đề thanh trên: cỡ / đậm / font theo vai `page-title` đặt vào `textTheme.titleLarge` (kiểu mặc định của tiêu đề AppBar), KHÔNG
+    // đặt `appBarTheme.titleTextStyle`: AppBar chỉ áp `foregroundColor` của từng thanh lên kiểu mặc định
+    // (`defaults.titleTextStyle?.copyWith(color: foregroundColor)`); `titleTextStyle` của theme không có màu thì chữ rơi về màu mặc định
+    // của engine (trắng) → trắng trên nền sáng (hồi quy 20/12). Nay thanh sáng chữ tối, thanh tối (foregroundColor trắng) chữ trắng.
+    textTheme: TextTheme(titleLarge: role('page-title')),
     // Tab đang chọn: chữ màu chữ chính, gạch chân màu chủ đạo.
     tabBarTheme: TabBarThemeData(
       labelStyle: role('tab'),

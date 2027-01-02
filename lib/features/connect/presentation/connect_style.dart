@@ -8,6 +8,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
+/// Cỡ giải mã ảnh mạng (px) cho ô [logical] điểm ảnh trên màn này: ảnh đại diện / ảnh nhỏ không giải mã cả ảnh gốc vào bộ nhớ.
+int connectCachePx(BuildContext context, double logical, {int max = 1024}) => (logical * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, max);
+
 /// Màu và kích thước dùng chung của giao diện kênh khách (gọn, tối thiểu, vùng chạm >= 44).
 class ConnectStyle {
   ConnectStyle._();
@@ -63,7 +66,11 @@ class ConnectPalette {
     required this.warn,
     required this.field,
     this.family,
+    this.customerSide = false,
   });
+
+  /// Vỏ khách (trong [CxScope]): nút kiểu Zalo, cùng chiều cao 46 / bo 10 với `CxButton`; nút phụ nền xám nhạt không viền.
+  final bool customerSide;
 
   /// Font của giao diện (cá nhân hoá). Kiểu chữ của nút không thừa kế font của theme nên phải gắn tường minh.
   final String? family;
@@ -130,6 +137,7 @@ class ConnectPalette {
     ok: ConnectCustomerPalette.success,
     warn: ConnectCustomerPalette.warningBorder,
     field: ConnectCustomerPalette.n100,
+    customerSide: true,
   );
 
   static ConnectPalette of(BuildContext context) {
@@ -154,6 +162,7 @@ class ConnectPalette {
     warn: warn,
     field: field,
     family: f,
+    customerSide: customerSide,
   );
 
   ButtonStyle primary({double height = ConnectStyle.touch}) => FilledButton.styleFrom(
@@ -161,19 +170,22 @@ class ConnectPalette {
     foregroundColor: onBrand,
     disabledBackgroundColor: brand.withValues(alpha: 0.4),
     disabledForegroundColor: onBrand.withValues(alpha: 0.8),
-    minimumSize: Size.fromHeight(height),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    textStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: family),
+    minimumSize: Size.fromHeight(customerSide ? _cxButtonHeight : height),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(customerSide ? _cxButtonRadius : 14)),
+    textStyle: TextStyle(fontSize: customerSide ? 15 : 16, fontWeight: customerSide ? FontWeight.w600 : FontWeight.w700, fontFamily: family),
   );
 
   ButtonStyle secondary({double height = ConnectStyle.touch}) => OutlinedButton.styleFrom(
     foregroundColor: ink,
-    side: BorderSide(color: line, width: 1.2),
-    backgroundColor: card,
-    minimumSize: Size.fromHeight(height),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    side: customerSide ? BorderSide.none : BorderSide(color: line, width: 1.2),
+    backgroundColor: customerSide ? field : card,
+    minimumSize: Size.fromHeight(customerSide ? _cxButtonHeight : height),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(customerSide ? _cxButtonRadius : 14)),
     textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: family),
   );
+
+  static const double _cxButtonHeight = 46;
+  static const double _cxButtonRadius = 10;
 
   InputDecoration input(String label, {String? hint, Widget? prefix, Widget? suffix, String? errorText}) => InputDecoration(
     labelText: label,
@@ -241,7 +253,8 @@ class ConnectTenantLogo extends StatelessWidget {
     if (!url.startsWith('https://')) return fallback;
     return ClipRRect(
       borderRadius: radius,
-      child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+      // Logo có thể không vuông: chỉ giới hạn bề ngang (giữ tỉ lệ).
+      child: Image.network(url, width: size, height: size, cacheWidth: connectCachePx(context, size, max: 256), fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
     );
   }
 }

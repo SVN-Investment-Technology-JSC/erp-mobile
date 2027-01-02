@@ -10,6 +10,7 @@ import '../../../connect/data/connect_link_router.dart';
 import '../../../connect/domain/connect_links.dart';
 import '../../../connect/domain/connect_partner.dart' show ConnectPartnerLinkInbox, ConnectPartnerTarget, parsePartnerAcceptLink;
 import '../../../connect/presentation/inbox/connect_inbox_entry.dart';
+import '../../../connect/personal/presentation/staff_feed.dart';
 import '../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectStaffView;
 import '../../../chat/data/models/chat_group_models.dart' show chatInviteTokenFromLink;
 import '../../../chat/data/models/chat_models.dart';
@@ -263,6 +264,9 @@ class NotificationRouter {
         push(SocialPendingScreen(initialTab: target.view, reportId: target.reportId));
       case NotificationTargetKind.socialFeed:
         push(socialFeed(const SocialFeedView()));
+      case NotificationTargetKind.staffFeed:
+        final post = target.id;
+        unawaited(post == null ? openStaffFeed(context) : openStaffFeedPost(context, post, commentId: target.commentId));
       case NotificationTargetKind.sharedNas:
         final nas = NasLinkService.instance.parse(target.link ?? '');
         push(nas == null ? const SharedNasScreen() : SharedNasScreen(initialLink: nas));

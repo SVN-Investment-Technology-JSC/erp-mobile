@@ -508,7 +508,7 @@ class _LocationTrailScreenState extends State<LocationTrailScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text(_location.label == null ? 'Hành trình' : 'Hành trình: ${_location.label}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        title: Text(_location.label == null ? 'Hành trình' : 'Hành trình: ${_location.label}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0.5,

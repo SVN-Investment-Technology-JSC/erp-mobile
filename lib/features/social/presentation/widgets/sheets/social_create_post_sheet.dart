@@ -1,7 +1,14 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../data/models/social_extra_models.dart';
 import '../../../data/models/social_models.dart';
 import '../../../data/services/social_service.dart';
+import '../../../data/services/social_upload.dart';
+import '../../social_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -30,8 +37,31 @@ class SocialCreatePostSheet extends StatefulWidget {
     this.onSaved,
   });
 
+  /// Chọn ảnh (nhiều) / một video từ máy cho Nhật ký của khách; thay được trong test.
+  static Future<List<XFile>> Function({required bool video}) pickMedia = _pickFromGallery;
+
+  static Future<List<XFile>> _pickFromGallery({required bool video}) async {
+    final picker = ImagePicker();
+    if (video) {
+      final v = await picker.pickVideo(source: ImageSource.gallery);
+      return v == null ? const [] : [v];
+    }
+    return picker.pickMultiImage(imageQuality: 88, limit: 10);
+  }
+
   @override
   State<SocialCreatePostSheet> createState() => _SocialCreatePostSheetState();
+}
+
+/// Ảnh / video đã chọn ở ô soạn Nhật ký: đang tải ([progress]), xong ([attachment]) hoặc lỗi ([error]).
+class _PickedMedia {
+  _PickedMedia(this.file, {required this.video});
+  final XFile file;
+  final bool video;
+  double progress = 0;
+  SocialAttachment? attachment;
+  String? error;
+  bool get busy => attachment == null && error == null;
 }
 
 class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
@@ -54,6 +84,13 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
   /// Bài gốc có định dạng (liên kết, in đậm, danh sách, ảnh nhúng...) mà ô chữ thuần không giữ được.
   bool _hasRichFormatting = false;
 
+  /// Nhật ký của khách (vùng Cá nhân): không loại bài / chuyên mục / tiêu đề; chọn người xem "Bạn bè" / "Chỉ mình tôi"; kèm ảnh, video.
+  late final bool _personal = SocialScope.read(context).personal;
+  String _visibility = 'company';
+  String _originalVisibility = 'company';
+  final List<_PickedMedia> _media = [];
+  bool get _mediaBusy => _media.any((m) => m.busy);
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +103,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
       _contentController.text = _originalText;
       _selectedKind = post.kind == 'announcement' ? 'announcement' : 'post';
       _selectedTopicId = _originalTopicId;
+      _visibility = _originalVisibility = post.visibility == 'private' ? 'private' : 'company';
       _hasRichFormatting = RegExp(r'<(a|strong|b|em|i|u|ul|ol|li|img|h[1-6]|blockquote|span)\b', caseSensitive: false)
           .hasMatch(post.bodyHtml);
     } else {
@@ -76,9 +114,52 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
 
   @override
   void dispose() {
+    // Đóng ô soạn khi chưa đăng: bỏ tệp đã tải mà chưa gắn bài (máy chủ cũng tự dọn sau 24 giờ).
+    if (!_posted) {
+      final service = _service;
+      for (final m in _media) {
+        final id = m.attachment?.id;
+        if (id != null && service != null) unawaited(service.discardAttachment(id));
+      }
+    }
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
+  }
+
+  bool _posted = false;
+  SocialService? _service;
+
+  Future<void> _pickMedia({required bool video}) async {
+    final service = _service ??= SocialScope.read(context);
+    final files = await SocialCreatePostSheet.pickMedia(video: video);
+    if (!mounted || files.isEmpty) return;
+    final picked = [for (final f in files.take(10 - _media.length)) _PickedMedia(f, video: video)];
+    setState(() => _media.addAll(picked));
+    for (final m in picked) {
+      unawaited(() async {
+        try {
+          final a = await uploadSocialFile(
+            service,
+            path: m.file.path,
+            fileName: m.file.name,
+            mimeType: m.file.mimeType,
+            onProgress: (v) {
+              if (mounted) setState(() => m.progress = v);
+            },
+          );
+          if (mounted) setState(() => m.attachment = a);
+        } catch (e) {
+          if (mounted) setState(() => m.error = e is StateError ? e.message : SocialService.errorText(e, 'Không tải được tệp.'));
+        }
+      }());
+    }
+  }
+
+  void _removeMedia(_PickedMedia m) {
+    final id = m.attachment?.id;
+    setState(() => _media.remove(m));
+    if (id != null) unawaited((_service ?? SocialScope.read(context)).discardAttachment(id));
   }
 
   /// Sửa bài / gửi lại bài bị từ chối: chỉ gửi trường đã đổi (nội dung gốc có định dạng được giữ nếu không sửa chữ).
@@ -96,12 +177,13 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
     if (!_inGroup && _topicTouched && _selectedTopicId != _originalTopicId) {
       patch['topicIds'] = _selectedTopicId == null ? <String>[] : [_selectedTopicId];
     }
+    if (_personal && _visibility != _originalVisibility) patch['visibility'] = _visibility;
     setState(() {
       _isSubmitting = true;
       _error = null;
     });
     try {
-      final saved = await SocialService().patchPost(post.id, patch);
+      final saved = await SocialScope.read(context).patchPost(post.id, patch);
       if (!mounted) return;
       final message = _isResubmit
           ? (saved.status == 'pending' ? 'Đã gửi lại, bài đang chờ duyệt.' : 'Đã gửi lại, bài đã được đăng.')
@@ -125,7 +207,9 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
       return;
     }
     final content = _contentController.text.trim();
-    if (content.isEmpty || _isSubmitting) {
+    final readyMedia = [for (final m in _media) ?m.attachment?.id];
+    if (_isSubmitting || _mediaBusy) return;
+    if (content.isEmpty && (!_personal || readyMedia.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Vui lòng nhập nội dung bài viết.')),
       );
@@ -138,13 +222,21 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
     });
     final title = _titleController.text.trim();
     try {
-      final newPost = await SocialService().createPostOrThrow(
-        bodyHtml: socialPlainToHtml(content),
-        title: title.isNotEmpty ? title : null,
-        topicId: _selectedTopicId,
-        kind: _selectedKind,
-        groupId: widget.groupId,
-      );
+      final newPost = _personal
+          ? await SocialScope.read(context).createPostOrThrow(
+              bodyHtml: content.isEmpty ? '' : socialPlainToHtml(content),
+              kind: 'post',
+              visibility: _visibility,
+              attachmentIds: readyMedia,
+            )
+          : await SocialScope.read(context).createPostOrThrow(
+              bodyHtml: socialPlainToHtml(content),
+              title: title.isNotEmpty ? title : null,
+              topicId: _selectedTopicId,
+              kind: _selectedKind,
+              groupId: widget.groupId,
+            );
+      _posted = true;
       if (!mounted) return;
       final message = switch (newPost.status) {
         'pending' => 'Bài viết đã gửi, đang chờ duyệt.',
@@ -166,6 +258,7 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (_personal) return _buildPersonal(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
@@ -424,5 +517,211 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
       ),
     );
   }
-}
 
+
+  /// Ô soạn Nhật ký (vùng Cá nhân, như Zalo): chọn người xem, ô "Bạn đang nghĩ gì?", ảnh/video đã chọn, nút Ảnh · Video, nút Đăng.
+  Widget _buildPersonal(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    // Màu nhấn của vỏ khách / doanh nghiệp (không phải xanh của Mạng nội bộ).
+    final accent = SocialScope.accentOf(context);
+    // Nhật ký của nhân viên: "Nhật ký cá nhân · Bạn bè" để khỏi nhầm với Mạng nội bộ của công ty (web `personalTitle`).
+    final personalTitle = SocialScope.personalTitleOf(context);
+    Widget audience(String value, String slotKey, IconData icon, String label) {
+      final on = _visibility == value;
+      return ChoiceChip(
+        key: Key('socialAudience_$value'),
+        avatar: BrandSlotIcon.lucide(SocialScope.slotOf(context, slotKey), icon, size: 15, color: on ? accent.onSoft : WebPalette.neutral600),
+        label: Text(label),
+        selected: on,
+        showCheckmark: false,
+        onSelected: (_) => setState(() => _visibility = value),
+        selectedColor: accent.soft,
+        backgroundColor: Colors.white,
+        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? accent.onSoft : WebPalette.neutral700),
+        side: BorderSide(color: on ? accent.soft : WebPalette.neutral200),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      );
+    }
+
+    // Màn hẹp / chữ to: nút co lại, nhãn cắt "…" (nút Đăng luôn đủ chỗ).
+    Widget tool(String key, String slotKey, IconData icon, String label, VoidCallback? onTap) => Flexible(
+      child: TextButton.icon(
+        key: Key(key),
+        onPressed: onTap,
+        icon: BrandSlotIcon.lucide(SocialScope.slotOf(context, slotKey), icon, size: 20),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        style: TextButton.styleFrom(foregroundColor: WebPalette.neutral700, minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
+      ),
+    );
+
+    final canAdd = !_isEdit && _media.length < 10 && !_isSubmitting;
+    final hasVideo = _media.any((m) => m.video);
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.85,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      child: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 10),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(color: WebPalette.neutral300, borderRadius: BorderRadius.circular(2)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    personalTitle != null ? '$personalTitle · ${_visibility == 'private' ? 'Chỉ mình tôi' : 'Bạn bè'}' : (_isEdit ? 'Sửa bài viết' : 'Tạo bài viết'),
+                    key: const Key('socialComposeTitle'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('socialComposeClose'),
+                  icon: const Icon(LucideIcons.x, size: 20, color: WebPalette.neutral500),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  audience('company', SocialSlot.audienceFriends, LucideIcons.users, 'Bạn bè'),
+                  audience('private', SocialSlot.audiencePrivate, LucideIcons.lock, 'Chỉ mình tôi'),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 17, color: WebPalette.neutral100),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              children: [
+                TextField(
+                  key: const Key('socialComposeBody'),
+                  controller: _contentController,
+                  autofocus: !_isEdit,
+                  minLines: 4,
+                  maxLines: null,
+                  decoration: const InputDecoration(
+                    hintText: 'Bạn đang nghĩ gì?',
+                    hintStyle: TextStyle(fontSize: 17, color: WebPalette.neutral400),
+                    border: InputBorder.none,
+                  ),
+                  style: const TextStyle(fontSize: 17, height: 1.4, color: WebPalette.neutral900),
+                ),
+                if (_media.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  GridView.count(
+                    key: const Key('socialComposeMedia'),
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 6,
+                    crossAxisSpacing: 6,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [for (final m in _media) _mediaTile(m)],
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_error!, style: const TextStyle(fontSize: 12.5, color: WebPalette.danger500)),
+                ],
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 6, 16, 12),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: WebPalette.neutral100))),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  // Hai nút chia nhau phần còn lại (không chia thêm cho khoảng trống): 320 vẫn đủ chữ "Ảnh", "Video".
+                  Expanded(
+                    child: Row(
+                      children: [
+                        if (!_isEdit) ...[
+                          tool('socialComposeImage', SocialSlot.image, LucideIcons.image, 'Ảnh', canAdd && !hasVideo ? () => unawaited(_pickMedia(video: false)) : null),
+                          tool('socialComposeVideo', SocialSlot.video, LucideIcons.video, 'Video', canAdd && _media.isEmpty ? () => unawaited(_pickMedia(video: true)) : null),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    key: const Key('socialComposeSubmit'),
+                    onPressed: _isSubmitting || _mediaBusy ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent.fill,
+                      foregroundColor: accent.onFill,
+                      disabledBackgroundColor: accent.fill.withValues(alpha: 0.45),
+                      disabledForegroundColor: accent.onFill.withValues(alpha: 0.7),
+                      minimumSize: const Size(84, 44),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: _isSubmitting
+                        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: accent.onFill))
+                        : Text(_isEdit ? 'Lưu' : 'Đăng', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mediaTile(_PickedMedia m) {
+    final thumb = m.video
+        ? Container(color: WebPalette.neutral800, alignment: Alignment.center, child: const Icon(LucideIcons.play, color: Colors.white, size: 26))
+        : Image.file(File(m.file.path), fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: WebPalette.neutral100));
+    return ClipRRect(
+      key: Key('socialComposeMedia_${m.file.name}'),
+      borderRadius: BorderRadius.circular(10),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          thumb,
+          if (m.busy)
+            Container(
+              color: Colors.black38,
+              alignment: Alignment.center,
+              child: SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white, value: m.progress > 0 && m.progress < 1 ? m.progress : null)),
+            ),
+          if (m.error != null)
+            Container(
+              color: Colors.black54,
+              padding: const EdgeInsets.all(6),
+              alignment: Alignment.center,
+              child: Text(m.error!, maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11)),
+            ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: InkWell(
+              key: Key('socialComposeRemove_${m.file.name}'),
+              onTap: () => _removeMedia(m),
+              customBorder: const CircleBorder(),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                child: BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.remove), LucideIcons.x, size: 14, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

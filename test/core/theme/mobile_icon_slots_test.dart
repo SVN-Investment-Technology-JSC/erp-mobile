@@ -213,7 +213,8 @@ void main() {
     expect(connectNamedSlot('thumbs-up'), MobileIconSlots.connectGroupRsvpYes);
     expect(connectNamedSlot('help-circle'), MobileIconSlots.connectGroupRsvpMaybe);
     expect(connectNamedSlot('thumbs-down'), MobileIconSlots.connectGroupRsvpNo);
-    expect(connectNamedSlot('party-popper'), isNull);
+    expect(connectNamedSlot('party-popper'), MobileIconSlots.connectGroupEventCelebrate, reason: 'icon chúc mừng (web đăng ký 02/01/2027)');
+    expect(connectNamedSlot('rocket'), isNull);
     expect(connectNamedSlot(null), isNull);
   });
 
@@ -283,9 +284,10 @@ void main() {
       final chips = {
         'mine': LucideIcons.user,
         'waiting': LucideIcons.inbox,
-        'all': LucideIcons.users,
         'done': LucideIcons.circleCheck,
       };
+      // Chat với khách là riêng tư (01/01/2027): không còn bộ lọc "Tất cả".
+      expect(find.byKey(const Key('customerScope_all')), findsNothing);
       for (final e in chips.entries) {
         final chip = find.byKey(Key('customerScope_${e.key}'));
         expect(iconIn(chip, e.value), findsOneWidget, reason: e.key);

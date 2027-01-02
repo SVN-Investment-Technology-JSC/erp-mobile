@@ -53,8 +53,9 @@ void main() {
     });
   }
 
-  testWidgets('(5) nhân viên không được chat với khách: chỉ Nội bộ | Công việc, không hỏi máy chủ về khách', (tester) async {
+  testWidgets('(5) nhân viên không được chat với khách, công ty chưa bật Connect: chỉ Nội bộ | Công việc, không hỏi máy chủ về khách', (tester) async {
     await setScreen(tester, width: 320, height: 800);
+    backend.featureEnabled = false;
     await tester.pumpWidget(_hub(TestAuth(staff: true, grants: const {})));
     await settle(tester);
     expect(find.text('Nội bộ'), findsOneWidget);
@@ -102,17 +103,17 @@ void main() {
     expect(find.text('Trần Minh'), findsOneWidget);
     expect(find.text('Nhóm dự án ABC'), findsNothing);
     expect(find.text('Nguyễn Văn An'), findsNothing);
-    await tester.ensureVisible(find.byKey(const Key('customerScope_all')));
-    await tester.tap(find.byKey(const Key('customerScope_all')));
+    // Chat với khách là riêng tư: không còn "Tất cả".
+    expect(find.byKey(const Key('customerScope_all')), findsNothing);
+    await tester.tap(find.byKey(const Key('customerScope_mine')));
     await settle(tester);
-    expect(find.text('Nhóm dự án ABC'), findsOneWidget);
 
     // Mở hội thoại 1-1 -> bảng thông tin.
     await tester.tap(find.text('Nguyễn Văn An').first);
     await tester.pumpAndSettle();
     await tapChatTool(tester, 'chatTools-info');
     // Số điện thoại che sẵn như web; bấm "Hiện số" mới thấy đủ.
-    expect(find.text('0901 ••• 567'), findsOneWidget);
+    expect(find.text('0901***567'), findsOneWidget);
     await tester.tap(find.byKey(const Key('phoneReveal')));
     await tester.pumpAndSettle();
     expect(find.text('0901234567'), findsOneWidget, reason: 'nhân viên thấy số điện thoại khách');
@@ -183,8 +184,7 @@ void main() {
       return saved;
     }
 
-    testWidgets('SĐT sai hoặc trống cả hai thì báo; máy chủ tự gửi thì màn QR báo "Đã gửi lời mời tới …"; "Mở trò chuyện" mở đúng khách vừa mời', (tester) async {
-      backend.zaloAutoAvailable = true;
+    testWidgets('SĐT sai hoặc trống cả hai thì báo; màn QR không nhắc kênh nhắn ngoài; "Mở trò chuyện" mở đúng khách vừa mời', (tester) async {
       await pumpHost(tester);
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester);
@@ -199,8 +199,9 @@ void main() {
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
-      expect(find.text('Mời 0912 345 678'), findsOneWidget, reason: 'mời chỉ bằng SĐT: tên tạm là số');
-      expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0912 345 678');
+      expect(find.text('Mời 0912345678'), findsOneWidget, reason: 'mời chỉ bằng SĐT: tên tạm là số');
+      expect(find.byKey(const Key('inviteZaloStatus')), findsNothing);
+      expect(find.textContaining('Zalo'), findsNothing);
       final created = backend.tenant('demo').inbox.values.last;
       expect(created.assigneeId, 'staff-1', reason: 'người mời là người phụ trách');
       await tester.ensureVisible(find.byKey(const Key('inviteOpenChat')));
@@ -211,12 +212,10 @@ void main() {
     });
 
     testWidgets('SĐT của khách ĐÃ vào: không cần link, mở luôn trò chuyện; SĐT chưa vào: link mới', (tester) async {
-      backend.zaloAutoAvailable = false;
       await pumpHost(tester);
       await tester.enterText(find.byKey(const Key('invitePhone')), '0987000111');
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester, frames: 10);
-      expect(find.byKey(const Key('inviteZaloStatus')), findsNothing, reason: 'OA chưa cấu hình: không báo gì, nhân viên tự gửi link');
       final first = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
       await tester.tap(find.byKey(const Key('inviteQrClose')));
       await settle(tester);

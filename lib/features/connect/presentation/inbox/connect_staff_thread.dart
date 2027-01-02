@@ -13,6 +13,7 @@ import '../../../chat/presentation/thread/chat_composer_trigger.dart';
 import '../../call/connect_call_buttons.dart';
 import '../../data/connect_chat_mapper.dart';
 import '../../data/connect_crm_services.dart';
+import '../../data/connect_extensions.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
 import '../../domain/connect_crm_models.dart';
@@ -128,6 +129,9 @@ Future<void> openConnectStaffThread(
     erp: ConnectErpChatBinding(
       side: 'staff',
       cards: ConnectCrmServices.instance.staffCards,
+      // Phần Bán hàng / Nghiệp vụ tắt (capabilities.sales / work): thẻ tĩnh, không "#".
+      allowsSource: (source) => ConnectExtensions.known.allowsCard(source),
+      hashRefs: () => ConnectExtensions.known.sales,
       onOpenPath: (ctx, path) {
         final crm = parseStaffCrmPath(path);
         if (crm != null) unawaited(openCrmDashboard(ctx, crmCustomerId: crm.crmCustomerId, initialOrderId: crm.orderId, onOpenConversation: open));

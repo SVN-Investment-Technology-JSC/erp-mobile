@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../chat/data/models/chat_models.dart';
@@ -10,6 +11,7 @@ import '../../data/connect_chat_mapper.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_group_avatar.dart';
+import '../connect_style.dart' show connectCachePx;
 
 /// Mở màn "Ảnh/Video, File, Link" của chat nội bộ cho hội thoại kênh khách: nạp trang mục chia sẻ và URL tệp qua API Connect, ảnh mở
 /// bằng màn xem ảnh của chat nội bộ (vừa khung, chụm/chạm đúp để phóng). [tab]: 0 Ảnh/Video, 1 Tệp, 2 Liên kết.
@@ -116,6 +118,108 @@ class ConnectSharedMediaCard extends StatelessWidget {
         ChatInfoTile(key: const Key('infoMedia'), slot: MobileIconSlots.connectConversationMedia, icon: LucideIcons.images, title: 'connect.chat.shared_media'.tr(), onTap: () => open(0)),
         ChatInfoTile(key: const Key('infoFiles'), slot: MobileIconSlots.connectConversationFiles, icon: LucideIcons.file, title: 'connect.chat.shared_files'.tr(), onTap: () => open(1)),
         ChatInfoTile(key: const Key('infoLinks'), slot: MobileIconSlots.connectConversationLinks, icon: LucideIcons.link2, title: 'connect.chat.shared_links'.tr(), onTap: () => open(2)),
+      ],
+    );
+  }
+}
+
+/// Kiểu Zalo (màn Tuỳ chọn của khách): MỘT dòng "Ảnh, file, link" + dải ảnh nhỏ (tối đa 4 ảnh mới nhất); bấm mở màn Ảnh/Video - Tệp - Liên kết.
+class ConnectSharedMediaStrip extends StatefulWidget {
+  const ConnectSharedMediaStrip({
+    super.key,
+    required this.repository,
+    required this.conversationId,
+    this.isGroup = false,
+    this.people = const [],
+    this.canSetGroupAvatar = false,
+    this.selfId,
+    this.onAvatarChanged,
+  });
+
+  final ConnectChatRepository repository;
+  final String conversationId;
+  final bool isGroup;
+  final List<ConnectParticipant> people;
+  final bool canSetGroupAvatar;
+  final String? selfId;
+  final VoidCallback? onAvatarChanged;
+
+  @override
+  State<ConnectSharedMediaStrip> createState() => _ConnectSharedMediaStripState();
+}
+
+class _ConnectSharedMediaStripState extends State<ConnectSharedMediaStrip> {
+  List<String> _urls = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final page = await widget.repository.listShared(widget.conversationId, ConnectSharedKind.media, limit: 4);
+      final urls = <String>[];
+      for (final it in page.items.take(4)) {
+        final a = it.attachment;
+        final url = a == null ? it.url : await widget.repository.attachmentUrl(a.id);
+        if ((url ?? '').isNotEmpty) urls.add(url!);
+      }
+      if (mounted) setState(() => _urls = urls);
+    } catch (_) {}
+  }
+
+  void _open() => openConnectSharedMedia(
+    context,
+    repository: widget.repository,
+    conversationId: widget.conversationId,
+    tab: 0,
+    isGroup: widget.isGroup,
+    people: widget.people,
+    canSetGroupAvatar: widget.canSetGroupAvatar,
+    selfId: widget.selfId,
+    onAvatarChanged: widget.onAvatarChanged,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return ChatInfoCard(
+      children: [
+        ChatInfoTile(key: const Key('infoMedia'), slot: MobileIconSlots.connectPortalInfoMedia, icon: LucideIcons.images, title: 'Ảnh, file, link', onTap: _open),
+        if (_urls.isNotEmpty)
+          Padding(
+            key: const Key('infoMediaStrip'),
+            padding: const EdgeInsets.fromLTRB(50, 0, 14, 12),
+            child: Row(
+              children: [
+                for (final (i, u) in _urls.indexed) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: InkWell(
+                        onTap: _open,
+                        borderRadius: BorderRadius.circular(8),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LayoutBuilder(
+                            builder: (context, c) => Image.network(
+                              u,
+                              fit: BoxFit.cover,
+                              cacheWidth: connectCachePx(context, c.maxWidth.isFinite ? c.maxWidth : 120, max: 512),
+                              errorBuilder: (_, _, _) => const ColoredBox(color: WebPalette.neutral100),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                for (var i = _urls.length; i < 4; i++) ...[const SizedBox(width: 6), const Expanded(child: SizedBox())],
+              ],
+            ),
+          ),
       ],
     );
   }

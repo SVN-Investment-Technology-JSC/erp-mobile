@@ -15,6 +15,10 @@ class ProfilePersonalTabContent extends StatelessWidget {
   final TextEditingController emergencyNameCtrl;
   final TextEditingController emergencyRelationCtrl;
   final TextEditingController emergencyPhoneCtrl;
+
+  /// Lỗi ô "Số di động" (số không phải di động Việt Nam): "Số điện thoại không hợp lệ".
+  final String? phoneError;
+  final ValueChanged<String>? onPhoneChanged;
   final bool isSavingContact;
   final Map<String, dynamic> uploadedDocs;
   final VoidCallback onSaveContact;
@@ -34,6 +38,8 @@ class ProfilePersonalTabContent extends StatelessWidget {
     required this.emergencyNameCtrl,
     required this.emergencyRelationCtrl,
     required this.emergencyPhoneCtrl,
+    this.phoneError,
+    this.onPhoneChanged,
     required this.isSavingContact,
     required this.uploadedDocs,
     required this.onSaveContact,
@@ -197,6 +203,8 @@ class ProfilePersonalTabContent extends StatelessWidget {
                       hintText: 'profile.personal.mobile_phone_hint'.tr(),
                       prefixIcon: LucideIcons.phone,
                       keyboardType: TextInputType.phone,
+                      errorText: phoneError,
+                      onChanged: onPhoneChanged,
                     ),
                     const SizedBox(height: 12),
                     buildProfileInputField(

@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -13,7 +14,6 @@ import '../../data/connect_services.dart';
 import '../../domain/connect_account.dart';
 import '../../domain/connect_crm_models.dart';
 import '../../domain/connect_models.dart';
-import '../../domain/connect_phone.dart';
 import '../../domain/connect_repositories.dart';
 import '../connect_style.dart';
 import '../crm/connect_erp_profile_section.dart';
@@ -73,8 +73,6 @@ Future<void> showConnectInviteSheet(
         shared: quick == null,
         relinked: quick?.outcome == ConnectQuickInviteOutcome.relinked,
         reentry: quick?.outcome == ConnectQuickInviteOutcome.reentry,
-        zalo: quick?.zalo ?? ConnectZaloSend.off,
-        phone: quick?.phone,
         crmLabel: result.crmLabel,
         tenantName: connectTenantLabel(tenantName),
         saveQr: saveQr,
@@ -171,7 +169,7 @@ class _ConnectInviteSheetState extends State<ConnectInviteSheet> {
       setState(() => _error = 'connect.invite.sheet.need_phone_or_name'.tr());
       return;
     }
-    if (phone.isNotEmpty && connectPhoneE164(phone) == null) {
+    if (phone.isNotEmpty && normalizeVnPhone(phone) == null) {
       setState(() => _error = 'connect.invite.sheet.bad_phone'.tr());
       return;
     }
@@ -308,7 +306,7 @@ String? connectInviteCodeOf(String link) {
 }
 
 /// Màn QR lớn để khách quét tại chỗ: tiêu đề + hạn dùng ngắn, QR, "Sao chép link" (nút chính), "Tải mã QR" (lưu ảnh vào máy), link và mã
-/// mời (sao chép được). Máy chủ tự gửi lời mời tới số của khách thì báo một dòng.
+/// mời (sao chép được).
 class ConnectInviteQrScreen extends StatefulWidget {
   const ConnectInviteQrScreen({
     super.key,
@@ -320,10 +318,7 @@ class ConnectInviteQrScreen extends StatefulWidget {
     this.tenantName = '',
     this.relinked = false,
     this.reentry = false,
-    this.zalo = ConnectZaloSend.off,
-    this.phone,
     this.onOpenChat,
-    this.onSendZalo,
     this.crmLabel,
     this.inviteCode,
     this.onRotate,
@@ -357,15 +352,8 @@ class ConnectInviteQrScreen extends StatefulWidget {
   /// Khách cũ mất phiên/link: link vào lại đúng tài khoản cũ (giữ lịch sử chat).
   final bool reentry;
 
-  /// Máy chủ đã tự gửi lời mời tới số của khách chưa (báo một dòng trên QR).
-  final ConnectZaloSend zalo;
-  final String? phone;
-
   /// "Mở trò chuyện" với khách vừa mời (vắng = ẩn nút).
   final VoidCallback? onOpenChat;
-
-  /// "Gửi link tới số của khách" (Cấp lại link vào; công ty đã cấu hình kênh gửi và biết số): máy chủ cấp link MỚI rồi gửi, màn đổi sang link đó.
-  final Future<({String link, ConnectZaloSend zalo})> Function()? onSendZalo;
 
   @override
   State<ConnectInviteQrScreen> createState() => _ConnectInviteQrScreenState();
@@ -374,8 +362,6 @@ class ConnectInviteQrScreen extends StatefulWidget {
 class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
   bool _copied = false;
   late String _link = widget.link;
-  late ConnectZaloSend _zalo = widget.zalo;
-  bool _sending = false;
   bool _saving = false;
   bool _rotating = false;
   late String? _code = widget.inviteCode ?? connectInviteCodeOf(widget.link);
@@ -409,25 +395,6 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
       if (mounted) _snack('connect.invite.qr.rotate_failed'.tr());
     } finally {
       if (mounted) setState(() => _rotating = false);
-    }
-  }
-
-  Future<void> _sendZalo() async {
-    final send = widget.onSendZalo;
-    if (send == null || _sending) return;
-    setState(() => _sending = true);
-    try {
-      final r = await send();
-      if (!mounted) return;
-      setState(() {
-        if (r.link.isNotEmpty) _link = r.link;
-        _zalo = r.zalo == ConnectZaloSend.sent ? ConnectZaloSend.sent : ConnectZaloSend.failed;
-        _copied = false;
-      });
-    } catch (_) {
-      if (mounted) setState(() => _zalo = ConnectZaloSend.failed);
-    } finally {
-      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -476,11 +443,6 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
     final expiry = widget.shared ? null : _expiryText;
     final lead = widget.reentry ? 'connect.invite.qr.reentry'.tr() : widget.relinked ? 'connect.invite.qr.relinked'.tr() : null;
     final String? sub = lead == null ? expiry : (expiry == null ? lead : '$lead · ${expiry.substring(0, 1).toLowerCase()}${expiry.substring(1)}');
-    final sentText = switch (_zalo) {
-      ConnectZaloSend.sent => 'connect.invite.qr.zalo_sent'.tr(args: {'phone': connectPhoneLabel(widget.phone ?? '')}),
-      ConnectZaloSend.failed => 'connect.invite.qr.zalo_failed'.tr(),
-      ConnectZaloSend.off => null,
-    };
     final code = _code;
     final subStyle = TextStyle(fontSize: 13.5, color: p.muted);
     return Scaffold(
@@ -511,15 +473,6 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                     if (sub != null) ...[
                       const SizedBox(height: 4),
                       Text(sub, key: const Key('inviteQrSub'), textAlign: TextAlign.center, style: subStyle),
-                    ],
-                    if (sentText != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        sentText,
-                        key: const Key('inviteZaloStatus'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: _zalo == ConnectZaloSend.sent ? p.ok : p.danger),
-                      ),
                     ],
                     if ((widget.crmLabel ?? '').isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -588,16 +541,6 @@ class _ConnectInviteQrScreenState extends State<ConnectInviteQrScreen> {
                         icon: _rotating ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.danger)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionRotateQr, LucideIcons.refreshCw, size: 18),
                         label: Text('connect.invite.qr.rotate'.tr()),
                         onPressed: _rotating ? null : _rotate,
-                      ),
-                    ],
-                    if (widget.onSendZalo != null) ...[
-                      const SizedBox(height: 4),
-                      TextButton.icon(
-                        key: const Key('inviteSendZaloOa'),
-                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: p.brand),
-                        icon: _sending ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand)) : BrandSlotIcon.lucide(MobileIconSlots.connectActionSendZalo, LucideIcons.send),
-                        label: Text('connect.actions.send_zalo_oa'.tr(), textAlign: TextAlign.center),
-                        onPressed: _sending ? null : _sendZalo,
                       ),
                     ],
                     if (widget.onOpenChat != null) ...[

@@ -19,10 +19,16 @@ String breakableEmail(String email) => email.replaceFirst('@', '@\u200B');
 /// Dòng "Email cá nhân" trong hồ sơ: nhập email → Gửi mã → nhập 6 số → Xác nhận → "Đã xác nhận"; gửi lại sau đếm ngược; đổi / xoá.
 /// Dùng để nhận mã và mật khẩu mới khi quên mật khẩu. Máy chủ chưa có chức năng (404) thì không hiện gì.
 class RecoveryEmailSection extends StatefulWidget {
-  const RecoveryEmailSection({super.key, this.api});
+  const RecoveryEmailSection({super.key, this.api, this.onStatus, this.onUnavailable});
 
   /// Mặc định [PasswordRecoveryApi.instance].
   final PasswordRecoveryApi? api;
+
+  /// Trạng thái vừa đọc / vừa xác nhận (hộp "Cập nhật thông tin" đóng khi đã xác nhận).
+  final ValueChanged<RecoveryEmailStatus>? onStatus;
+
+  /// Máy chủ chưa có chức năng (404) hoặc chưa cấu hình gửi thư: không chặn người dùng.
+  final VoidCallback? onUnavailable;
 
   @override
   State<RecoveryEmailSection> createState() => _RecoveryEmailSectionState();
@@ -86,9 +92,11 @@ class _RecoveryEmailSectionState extends State<RecoveryEmailSection> {
         _load = _Load.ready;
         _editing = status.isEmpty;
       });
+      widget.onStatus?.call(status);
     } on RecoveryApiException catch (e) {
       if (!mounted) return;
       setState(() => _load = e.kind == RecoveryErrorKind.unsupported ? _Load.hidden : _Load.error);
+      if (e.kind == RecoveryErrorKind.unsupported) widget.onUnavailable?.call();
     } catch (_) {
       if (mounted) setState(() => _load = _Load.error);
     }
@@ -97,6 +105,7 @@ class _RecoveryEmailSectionState extends State<RecoveryEmailSection> {
   void _setError(Object e) {
     final error = e is RecoveryApiException ? e : RecoveryApiException.generic();
     _notConfigured = error.kind == RecoveryErrorKind.notConfigured;
+    if (_notConfigured) WidgetsBinding.instance.addPostFrameCallback((_) => widget.onUnavailable?.call());
     _error = error.kind == RecoveryErrorKind.unsupported ? 'auth.recovery.error.generic'.tr() : error.message;
   }
 
@@ -188,6 +197,7 @@ class _RecoveryEmailSectionState extends State<RecoveryEmailSection> {
         _ticketEmail = null;
         _editing = false;
       });
+      widget.onStatus?.call(_status);
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -90,7 +90,7 @@ class _PersonalInviteLandingState extends State<PersonalInviteLanding> {
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
-        title: Text(isGroup ? 'Lời mời tham gia nhóm' : 'Lời mời kết bạn'),
+        title: Text(isGroup ? 'Lời mời tham gia nhóm' : 'Lời mời kết bạn', style: TextStyle(color: p.ink)),
         backgroundColor: p.card,
         foregroundColor: p.ink,
         elevation: 0,

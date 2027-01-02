@@ -186,7 +186,7 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
                           key: Key('cxExport_${t.conversation.id}'),
                           minTileHeight: 52,
                           title: Text(customerChannelName(t), style: const TextStyle(fontWeight: FontWeight.w600, color: Cx.text)),
-                          trailing: const Text('PDF ⬇', style: TextStyle(color: Cx.muted)),
+                          trailing: const Text('PDF', style: TextStyle(color: Cx.muted)),
                           onTap: () => Navigator.pop(ctx, t),
                         ),
                     ],
@@ -278,7 +278,6 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
         CxRow(
           key: const Key('cxPriv_autoSave'),
           label: 'connect.account.privacy.auto_save'.tr(),
-          hint: 'connect.account.privacy.auto_save_hint'.tr(),
           trailing: CxSwitch(
             key: const Key('cxPrivSwitch_autoSave'),
             value: p.autoSaveMedia,
@@ -306,7 +305,6 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
           onTap: _pickAutoDelete,
         ),
         CxRow(key: const Key('cxPriv_clearAll'), label: 'connect.account.privacy.clear_all'.tr(), danger: true, enabled: hasTenant, onTap: _clearAll),
-        CxNote('connect.account.privacy.policy'.tr()),
         CxSectionTitle('connect.account.privacy.other'.tr()),
         _switch('discoverable', 'connect.account.privacy.discoverable'.tr(), p.discoverableByPhone, (v) => {'discoverableByPhone': v}),
         CxRow(
@@ -322,20 +320,26 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
                   if (v != null && v != p.friendRequestsEveryone) await _update({'friendRequests': v ? 'everyone' : 'nobody'});
                 },
         ),
-        CxRow(
-          key: const Key('cxPriv_diary'),
-          label: 'connect.account.privacy.diary'.tr(),
-          value: '${(p.diaryCommunity ? 'connect.account.privacy.diary_community' : 'connect.account.privacy.diary_private').tr()} ▾',
-          enabled: _ready,
-          onTap: () async {
-                  final v = await cxPick<bool>(context, title: 'connect.account.privacy.diary'.tr(), selected: p.diaryCommunity, options: [
-                    (false, 'connect.account.privacy.diary_private'.tr()),
-                    (true, 'connect.account.privacy.diary_community'.tr()),
-                  ]);
-                  if (v != null && v != p.diaryCommunity) await _update({'diaryDefaultVisibility': v ? 'community' : 'private'});
-                },
-        ),
         _switch('online', 'connect.account.privacy.online'.tr(), p.showOnlineStatus, (v) => {'showOnlineStatus': v}),
+        // Vùng Cá nhân như Zalo (tài khoản): người lạ nhắn / gọi, bạn bè thấy ngày sinh tới đâu.
+        if (s.account != null) ...[
+          CxSectionTitle('Người lạ và bạn bè'),
+          _switch('strangerMessages', 'Cho người lạ nhắn tin', p.allowStrangerMessages, (v) => {'allowStrangerMessages': v}),
+          _switch('strangerCalls', 'Cho người lạ gọi', p.allowStrangerCalls, (v) => {'allowStrangerCalls': v}),
+          CxRow(
+            key: const Key('cxPriv_birthday'),
+            label: 'Ngày sinh',
+            hint: 'Chỉ bạn bè thấy',
+            value: '${p.birthdayVisibility.label} ▾',
+            enabled: _ready,
+            onTap: () async {
+              final v = await cxPick<ConnectBirthdayVisibility>(context, title: 'Ngày sinh', selected: p.birthdayVisibility, options: [
+                for (final b in ConnectBirthdayVisibility.values) (b, b.label),
+              ]);
+              if (v != null && v != p.birthdayVisibility) await _update({'birthdayVisibility': v.wire});
+            },
+          ),
+        ],
       ],
     );
   }

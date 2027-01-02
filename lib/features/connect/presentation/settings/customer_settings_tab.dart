@@ -1,3 +1,5 @@
+import '../../../../core/utils/vn_phone.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +7,7 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../domain/connect_account_models.dart';
 import '../../domain/connect_models.dart';
 import '../customer/cx_theme.dart';
+import '../auth/connect_recovery_email.dart' show openConnectRecoveryEmail;
 import '../shell/customer_chat_tab.dart';
 import '../shell/customer_inbox_controller.dart';
 import '../shell/customer_shell_slots.dart';
@@ -29,6 +32,9 @@ class CustomerSettingsContext {
     required this.onDeleted,
     required this.onAddBusiness,
     required this.onLeave,
+    this.onCalendar,
+    this.onCalls,
+    this.onProfile,
   });
 
   /// Phiên tài khoản (null: khách vãng lai chỉ có phiên doanh nghiệp).
@@ -51,6 +57,15 @@ class CustomerSettingsContext {
   final Future<void> Function() onDeleted;
   final VoidCallback onAddBusiness;
   final Future<void> Function(String tenantCode) onLeave;
+
+  /// Lịch cá nhân (null = chưa có vùng Cá nhân: ẩn dòng).
+  final VoidCallback? onCalendar;
+
+  /// Nhật ký cuộc gọi.
+  final VoidCallback? onCalls;
+
+  /// Trang cá nhân của mình (Nhật ký bật); null = ẩn dòng.
+  final VoidCallback? onProfile;
 
   bool get hasAccount => account != null;
   String get displayName => account?.account.displayName ?? session?.displayName ?? '';
@@ -113,8 +128,9 @@ class _LiveScope extends StatelessWidget {
   );
 }
 
-/// Tab ⚙ Cài đặt (mẫu màn 8 + danh sách "Cài đặt người dùng" của sơ đồ). Có tài khoản: dùng chung mọi doanh nghiệp (`account/*`). Khách
-/// vãng lai: tên trong doanh nghiệp, quyền riêng tư `me/privacy`, thông báo, thiết bị, lối "Tạo tài khoản" (phần M0).
+/// Tab ⚙ Cài đặt (mẫu màn 8 + danh sách "Cài đặt người dùng" của sơ đồ; 02/01/2027 như tab "Cá nhân" của Zalo): ảnh + tên (đổi ảnh), Lịch,
+/// Cuộc gọi, Doanh nghiệp, rồi các mục cài đặt, Đăng xuất. Có tài khoản: dùng chung mọi doanh nghiệp (`account/*`). Khách vãng lai: tên trong
+/// doanh nghiệp, quyền riêng tư `me/privacy`, thông báo, thiết bị, lối "Tạo tài khoản" (phần M0).
 class CustomerSettingsTab extends StatefulWidget {
   const CustomerSettingsTab({super.key, required this.settings});
   final CustomerSettingsContext settings;
@@ -144,6 +160,27 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
   // context của tab nằm TRÊN _HolderScope nó dựng: đưa thẳng holder cho route mới.
   void _open(Widget page) => Navigator.of(context).push<void>(cxRoute<void>((ctx) => _LiveScope(holder: _holder, child: page)));
 
+  bool _avatarBusy = false;
+
+  /// Bấm ảnh ở đầu Cài đặt: Chụp ảnh · Chọn từ thư viện · Xoá ảnh (cắt tròn, tải lên), xong đọc lại hồ sơ.
+  Future<void> _changeAvatar(ConnectAccountMe account) async {
+    final r = await changeCustomerAvatar(context, hasAvatar: (account.account.avatarUrl ?? '').isNotEmpty, onBusy: (v) {
+      if (mounted) setState(() => _avatarBusy = v);
+    });
+    if (!mounted || r == null) return;
+    if (r.error != null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(r.error!)));
+      return;
+    }
+    await widget.settings.onAccountChanged();
+  }
+
+  /// "Email khôi phục": thêm / đổi email (mã 6 số gửi tới email), xong đọc lại hồ sơ.
+  Future<void> _recoveryEmail(ConnectAccountMe account) async {
+    final email = await openConnectRecoveryEmail(context, currentEmail: account.account.hasRecoveryEmail ? account.account.email : null);
+    if (email != null && mounted) await widget.settings.onAccountChanged();
+  }
+
   Future<void> _logout() async {
     final ok = await cxConfirmLogout(context);
     if (ok) await widget.settings.onLogout();
@@ -158,7 +195,7 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
     final langName = AppI18n.instance.isVietnamese ? 'Tiếng Việt' : 'English';
     final subtitle = [
       s.accountCompany?.myCompanyName ?? (account == null ? s.session?.tenantName : null),
-      if (account?.account.phone != null) connectDisplayPhone(account!.account.phone),
+      if (account?.account.phone != null) vnPhoneLabel(account!.account.phone!),
     ].whereType<String>().where((x) => x.isNotEmpty).join(' · ');
     final claim = CustomerShellSlots.instance.claimAccount;
     return _HolderScope(
@@ -181,7 +218,37 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                   decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Cx.border))),
                   child: Row(
                     children: [
-                      CxAvatar(key: const Key('cxSettingsAvatar'), seed: account?.account.id ?? s.session?.accountId ?? name, name: name, imageUrl: account?.account.avatarUrl, size: 54),
+                      // Bấm ảnh để đổi (có tài khoản): huy hiệu máy ảnh cho dễ thấy.
+                      Semantics(
+                        button: account != null,
+                        label: account != null ? 'connect.account.profile.change_photo'.tr() : null,
+                        child: InkWell(
+                          key: const Key('cxSettingsAvatarEdit'),
+                          customBorder: const CircleBorder(),
+                          onTap: account == null || _avatarBusy ? null : () => _changeAvatar(account),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              CxAvatar(key: const Key('cxSettingsAvatar'), seed: account?.account.id ?? s.session?.accountId ?? name, name: name, imageUrl: account?.account.avatarUrl, size: 58),
+                              if (account != null)
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    key: const Key('cxSettingsAvatarBadge'),
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(color: Cx.surface, shape: BoxShape.circle, border: Border.all(color: Cx.borderStrong)),
+                                    alignment: Alignment.center,
+                                    child: _avatarBusy
+                                        ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6))
+                                        : BrandSlotIcon.lucide(MobileIconSlots.connectPortalSettingsAvatarCamera, LucideIcons.camera, size: 14, color: Cx.n600),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -206,7 +273,26 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                     ],
                   ),
                 ),
+                if (s.onCalendar != null)
+                  CxRow(key: const Key('cxSet_calendar'), iconData: LucideIcons.calendar, slot: MobileIconSlots.connectPortalSettingsCalendar, label: 'Lịch', onTap: s.onCalendar),
+                if (s.onCalls != null)
+                  CxRow(key: const Key('cxSet_callLog'), iconData: LucideIcons.history, slot: MobileIconSlots.connectPortalSettingsRecentCalls, label: 'connect.shell.calls'.tr(), onTap: s.onCalls),
+                CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
+                if (s.onProfile != null)
+                  CxRow(key: const Key('cxSet_myProfile'), iconData: LucideIcons.circleUser, slot: MobileIconSlots.connectPortalProfileOpen, label: 'Trang cá nhân', onTap: s.onProfile),
                 CxRow(key: const Key('cxSet_profile'), iconData: LucideIcons.userRound, slot: MobileIconSlots.connectPortalSettingsProfile, label: 'connect.account.settings.profile'.tr(), onTap: () => _open(const CustomerProfilePage())),
+                if (account != null)
+                  CxRow(
+                    key: const Key('cxSet_email'),
+                    iconData: LucideIcons.mail,
+                    slot: MobileIconSlots.connectPortalSettingsEmail,
+                    label: 'Email khôi phục',
+                    hint: account.account.hasRecoveryEmail ? account.account.email!.trim() : null,
+                    trailing: account.account.hasRecoveryEmail
+                        ? null
+                        : const Text('Thêm email', key: Key('cxSet_emailAdd'), style: TextStyle(color: Cx.link, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                    onTap: () => _recoveryEmail(account),
+                  ),
                 CxRow(key: const Key('cxSet_security'), iconData: LucideIcons.lock, slot: MobileIconSlots.connectPortalSettingsSecurity, label: 'connect.account.settings.security'.tr(), onTap: () => _open(const CustomerSecurityPage())),
                 CxRow(key: const Key('cxSet_privacy'), iconData: LucideIcons.shieldCheck, slot: MobileIconSlots.connectPortalSettingsPrivacy, label: 'connect.account.settings.privacy'.tr(), onTap: () => _open(const CustomerPrivacyPage())),
                 CxRow(key: const Key('cxSet_calls'), iconData: LucideIcons.phone, slot: MobileIconSlots.connectPortalSettingsCalls, label: 'connect.account.settings.calls'.tr(), onTap: () => _open(const CustomerCallPrefsPage())),
@@ -230,7 +316,6 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                     label: 'connect.account.settings.create_account'.tr(),
                     onTap: () => claim(context, s.session!),
                   ),
-                CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
                 const SizedBox(height: 14),
                 CxButton('connect.account.settings.logout'.tr(), key: const Key('logoutButton'), danger: true, onPressed: _logout),
               ],

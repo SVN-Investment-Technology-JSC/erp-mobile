@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/app_i18n.dart';
 import '../../data/models/social_models.dart';
-import '../../data/services/social_service.dart';
+import '../social_scope.dart';
 import '../widgets/sheets/social_comments_sheet.dart';
 import '../widgets/components/social_post_card.dart';
 
@@ -32,7 +32,7 @@ class _SocialPostScreenState extends State<SocialPostScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final post = await SocialService().getPost(widget.postId);
+    final post = await SocialScope.read(context).getPost(widget.postId);
     if (!mounted) return;
     setState(() {
       _post = post;
@@ -49,7 +49,7 @@ class _SocialPostScreenState extends State<SocialPostScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => SocialCommentsSheet(post: post, onCommentCountChanged: _load),
+      builder: (_) => SocialScope.wrap(context, SocialCommentsSheet(post: post, onCommentCountChanged: _load)),
     );
   }
 
@@ -57,14 +57,20 @@ class _SocialPostScreenState extends State<SocialPostScreen> {
   Widget build(BuildContext context) {
     final post = _post;
     return Scaffold(
-      appBar: AppBar(title: Text('home_shell.nav.social'.tr())),
+      // Nhật ký của khách (vùng Cá nhân): tiêu đề "Nhật ký".
+      appBar: AppBar(title: Text(SocialScope.of(context).personal ? 'Nhật ký' : 'home_shell.nav.social'.tr())),
       body: _loading && post == null
           ? const Center(child: CircularProgressIndicator())
           : post == null
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text('social.post_unavailable'.tr(), textAlign: TextAlign.center),
+                    // Nhật ký (vùng Cá nhân): bài đã xoá / không còn quyền xem (kể cả bài được chia sẻ vào chat).
+                    child: Text(
+                      SocialScope.of(context).personal ? 'Bài viết không còn xem được' : 'social.post_unavailable'.tr(),
+                      key: const Key('socialPostGone'),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 )
               : RefreshIndicator(

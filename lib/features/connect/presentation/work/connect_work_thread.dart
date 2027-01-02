@@ -8,7 +8,6 @@ import '../../../chat/presentation/thread/chat_thread_backend.dart';
 import '../../../chat/presentation/thread/chat_thread_message_hooks.dart';
 import '../../../maintenance/presentation/screens/maintenance_occurrence_detail_screen.dart';
 import '../../../notifications/data/services/notification_router.dart';
-import '../../data/connect_chat_mapper.dart';
 import '../../data/api/connect_http.dart' show ConnectApiException;
 import '../../data/connect_work_api.dart';
 import '../../domain/connect_models.dart';
@@ -21,6 +20,7 @@ import 'connect_work_flow.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'connect_work_style.dart';
+import '../../data/connect_extensions.dart';
 
 /// Mở một bản ghi tạo từ chat (chip dưới tin, mục Hồ sơ ERP): có chat phiếu khác hội thoại đang mở → mở chat phiếu; sự cố → chi tiết phiếu
 /// Bảo trì; loại khác → đường dẫn ERP của bản ghi (`/modules/...`, cùng bộ định tuyến với thông báo).
@@ -41,7 +41,7 @@ Future<void> openConnectWorkLink(
 
 /// Khung chat với khách phía NHÂN VIÊN + "⚡ Biến thành…" (web `useThreadWork`, mẫu màn 15): mục "Biến thành…" trong menu của tin (chỉ loại được
 /// phép theo `work/capabilities`), viền vàng + chip "⚡ Biến thành 🛠 Maint.?" ở tin chữ của KHÁCH có từ khoá, chip bản ghi đã tạo dưới tin gốc.
-/// Không có quyền `connect.work.create` → không thêm gì (như khung chat cũ). Mở từ Hub: [loadAround] tải lùi tới đúng tin gốc.
+/// Không có quyền `connect.work.create` → không thêm gì (như khung chat cũ). Mở từ Hub: [loadAround] (của khung chat khách) tải lùi tới đúng tin gốc.
 class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatThreadMessageHooks {
   ConnectStaffWorkThreadBackend({
     required super.repository,
@@ -83,14 +83,13 @@ class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatTh
 
   ConnectWorkCapabilities? get workCapabilities => _caps;
 
-  /// Số tầng tải lùi tối đa khi nhảy tới tin cũ chưa tải (như web).
-  static const int maxJumpPages = 12;
-
   Future<void> _init() async {
     final dir = directory;
     if (dir != null) {
       unawaited(dir.refreshCaps().then((_) => _bump()).catchError((Object _) {}));
     }
+    // Cờ Bán hàng / Nghiệp vụ của công ty (thẻ tĩnh, "#"): biết xong thì vẽ lại.
+    await ConnectExtensions.flags();
     final caps = await ConnectWork.capabilities();
     if (_disposed) return;
     _caps = caps;
@@ -132,28 +131,6 @@ class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatTh
       if (!first) _reloadLinks();
     }
     return page;
-  }
-
-  /// Nhảy tới tin chưa tải (mở từ Hub): tải lùi từng trang tới khi gặp tin đó, trả luồng "từ tin đó tới mới nhất".
-  @override
-  Future<ChatMessagePageData?> loadAround(String messageId) async {
-    try {
-      var page = await repository.loadMessages(conversationId);
-      final all = <ConnectMessage>[...page.messages];
-      var pages = 0;
-      while (!all.any((m) => m.id == messageId) && page.hasMore && all.isNotEmpty && pages < maxJumpPages) {
-        page = await repository.loadMessages(conversationId, beforeId: all.first.id);
-        all.insertAll(0, page.messages);
-        pages++;
-      }
-      if (!all.any((m) => m.id == messageId)) return null;
-      return connectPageToChat(
-        ConnectMessagePage(messages: all, participants: page.participants, readMarkers: page.readMarkers, hasMore: page.hasMore, conversation: page.conversation),
-        conversation,
-      );
-    } catch (_) {
-      return null;
-    }
   }
 
   bool _fromCustomer(ChatMessage m) {

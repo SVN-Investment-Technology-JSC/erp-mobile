@@ -1,3 +1,5 @@
+import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_signup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +25,7 @@ import '../widgets/login_theme_widgets.dart';
 import 'forgot_password_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import '../../../connect/presentation/auth/connect_recovery_email.dart' show openConnectForgotPassword;
 
 /// Màn đăng nhập DUY NHẤT của app, giao diện giống trang `/login` của web và theo cùng cấu hình giao diện đăng nhập của nền tảng
 /// (Super admin chỉnh ở `/platform/login-theme`). Một ô "Email hoặc số điện thoại": email -> nhân viên như cũ; số điện thoại -> khách
@@ -82,11 +85,19 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
     });
   }
 
-  /// Khách (số điện thoại): bật/tắt ghi chú như cũ. Nhân viên: màn quên mật khẩu (mã gửi tới email cá nhân đã xác nhận);
-  /// xong thì điền sẵn email vừa dùng.
+  /// Khách (số điện thoại): quên mật khẩu bằng Số điện thoại + Email đã xác nhận (máy chủ cũ: lời nhắc xin link vào lại ngay trong màn đó);
+  /// xong thì điền sẵn số. Nhân viên: màn quên mật khẩu (mã gửi tới email cá nhân đã xác nhận); xong thì điền sẵn email vừa dùng.
   Future<void> _openForgot() async {
     if (_identifierIsPhone) {
-      setState(() => _showForgot = !_showForgot);
+      final phone = await openConnectForgotPassword(context, phone: _emailController.text.trim());
+      if (!mounted) return;
+      setState(() {
+        _showForgot = false;
+        if (phone != null && phone.isNotEmpty) {
+          _emailController.text = phone;
+          _passwordController.clear();
+        }
+      });
       return;
     }
     final typed = _emailController.text.trim();
@@ -383,6 +394,18 @@ class _LoginScreenState extends State<LoginScreen> with ConnectPendingLinkOpener
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
+                ),
+              ),
+              // Tự đăng ký tài khoản ERP Connect bằng số điện thoại (không cần lời mời): vào thẳng Chat.
+              Center(
+                child: TextButton.icon(
+                  key: const Key('loginSignup'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.label),
+                  onPressed: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(builder: (_) => ConnectSignupScreen(initialPhone: _identifierIsPhone ? _emailController.text.trim() : null)),
+                  ),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalSignupEntry, LucideIcons.userPlus, size: 18),
+                  label: const Text('Chưa có tài khoản? Đăng ký', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
               ),
             ],

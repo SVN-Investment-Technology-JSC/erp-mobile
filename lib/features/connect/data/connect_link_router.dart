@@ -62,7 +62,7 @@ class ConnectLinkRouter {
       return;
     }
     // Chưa có phiên: link mời (vào chat ngay) hoặc QR đăng nhập thiết bị; link hội thoại / phòng họp cần phiên, bỏ.
-    if (link.isMeeting) return;
+    if (link.isMeeting || link.isSocialPost) return;
     if (link.isInvite || link.isDeviceLogin || link.conversationId == null) ConnectLinkInbox.pending.value = link;
   }
 }

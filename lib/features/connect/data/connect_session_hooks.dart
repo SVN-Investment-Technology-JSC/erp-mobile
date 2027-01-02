@@ -12,8 +12,20 @@ import 'connect_services.dart';
 class ConnectSessionHooks {
   ConnectSessionHooks._();
 
+  /// Vùng Cá nhân: gỡ thiết bị nhận push bằng thẻ cá nhân và bỏ thẻ cá nhân trên máy (tài khoản khác đăng nhập sau không thấy dữ liệu cũ).
+  /// Gắn ở `installConnectCustomerIntegration`.
+  static Future<void> Function(String? pushToken)? personalLogout;
+
   static Future<void> onCustomerLogout(List<CustomerSession> wallet, CustomerIdentity? identity, {ConnectAccountSession? account}) async {
     final services = ConnectServices.instance..ensureReady();
+    final personal = personalLogout;
+    if (personal != null) {
+      try {
+        await personal(ConnectPushRegistrar.instance.lastToken);
+      } catch (e) {
+        debugPrint('[Connect] personal logout failed: $e');
+      }
+    }
     try {
       await ConnectPushRegistrar.instance.unregister();
     } catch (e) {

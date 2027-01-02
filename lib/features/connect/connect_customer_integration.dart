@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../auth/presentation/providers/auth_provider.dart';
 import 'data/account/biometric_unlock_service.dart';
@@ -8,21 +9,18 @@ import 'data/api/connect_http.dart';
 import 'data/api/connect_w3_api.dart';
 import 'data/connect_account_service.dart';
 import 'data/connect_biometric.dart';
+import 'data/connect_push_registrar.dart';
+import 'data/connect_session_hooks.dart';
 import 'domain/connect_account_models.dart';
 import 'domain/connect_models.dart';
 import 'personal/data/personal_space_controller.dart';
-import 'personal/presentation/friends_section.dart';
-import 'personal/presentation/personal_space.dart';
-import 'personal/presentation/personal_thread.dart';
 import 'presentation/auth/connect_claim.dart';
 import 'presentation/crm/customer_crm_widgets.dart';
-import 'presentation/crm/customer_orders_tab.dart';
 import 'presentation/shell/customer_shell_slots.dart';
-import 'presentation/w3/connect_colleagues_section.dart';
 import 'presentation/w3/connect_customer_plus_menu.dart';
 import 'presentation/w3/connect_invite_colleagues_screen.dart';
 
-/// GỘP MOBILE (đợt 23/12): nối các "ô cắm" mà slice M1 dựng trong vỏ khách (`CustomerShellSlots`) với phần nội dung do các slice khác dựng,
+/// GỘP MOBILE (đợt 23/12; 01/01/2027 bỏ tab Đơn hàng, vùng Cá nhân riêng, mục Đồng nghiệp — chat gộp một danh sách): nối các "ô cắm" mà slice M1 dựng trong vỏ khách (`CustomerShellSlots`) với phần nội dung do các slice khác dựng,
 /// và gắn bản thật của M0 vào các cửa hẹp tài khoản / sinh trắc học mà M1 định nghĩa. Gọi MỘT lần lúc khởi động (`main`), sau khi `AuthProvider`
 /// đã có. Test không gọi hàm này (dùng bản giả / mặc định).
 void installConnectCustomerIntegration() {
@@ -32,38 +30,19 @@ void installConnectCustomerIntegration() {
   BiometricUnlockServices.current = AccountBiometricUnlockService();
   // M7: vùng Cá nhân đọc thẻ TÀI KHOẢN thật của M0 (không phải thẻ danh tính OTP cũ).
   PersonalSpaceController.instance = PersonalSpaceController(accountTokenProvider: _accountToken);
+  // Vùng Cá nhân nhận push cùng token FCM của kênh khách (token đổi / có muộn hơn thẻ cá nhân); đăng xuất thì gỡ + bỏ thẻ cá nhân.
+  ConnectPushRegistrar.afterRegister = (token) async => PersonalSpaceController.instance?.registerPushToken(token);
+  ConnectSessionHooks.personalLogout = (token) async => PersonalSpaceController.instance?.signOut(pushToken: token);
 
   CustomerShellSlots.instance = CustomerShellSlots(
-    // M7: tab Chat › "Cá nhân" và mục "Bạn bè" ở Danh bạ.
-    personalSpace: (context, slot) {
-      final c = PersonalSpaceController.instance;
-      return c == null ? const SizedBox.shrink() : PersonalSpace(controller: c, query: slot.query);
-    },
-    friendsSection: (context, slot) {
-      final c = PersonalSpaceController.instance;
-      // Bấm một người bạn → mở khung chat 1-1 cá nhân (hội thoại do `_openChat` của FriendsSection lấy qua `friends/:id/chat`).
-      return c == null
-          ? const SizedBox.shrink()
-          : FriendsSection(controller: c, embedded: true, onOpenChat: (conversationId) => openPersonalConversation(context, c, conversationId));
-    },
-    // M4: tab "📦 Đơn hàng" của doanh nghiệp đang mở.
-    ordersTab: (context, slot) {
-      final tenant = slot.session?.tenantCode;
-      if (tenant == null || tenant.isEmpty) return const SizedBox.shrink();
-      return CustomerOrdersTab(tenantCode: tenant, onOpenConversation: (ctx, tc, conv) => slot.openConversation(tc, conv), showTopBar: false);
-    },
-    // M3: mục "Đồng nghiệp" ở Danh bạ (người cùng công ty khách trong doanh nghiệp đang mở).
-    colleaguesSection: (context, slot) {
-      final tenant = slot.session?.tenantCode;
-      if (tenant == null || tenant.isEmpty) return const SizedBox.shrink();
-      return ConnectColleaguesSection(api: ConnectCustomerW3Api.forTenant(tenant), onOpen: (c) => slot.openConversation(tenant, c.id));
-    },
-    // M3: menu "＋" của danh sách tin — "Tạo nhóm" (gắn đơn hàng của M4) và "Mời đồng nghiệp".
+    // M3: mục của doanh nghiệp trong menu ✎ — "Tạo nhóm với doanh nghiệp" (gắn đơn hàng của M4) và "Mời đồng nghiệp". Vỏ hỏi doanh nghiệp
+    // nào trước khi ví có nhiều doanh nghiệp.
     extraNewMenuItems: [
       CustomerNewMenuItem(
         id: 'create-group',
-        emoji: '👥',
-        label: 'Tạo nhóm',
+        icon: LucideIcons.users,
+        slot: MobileIconSlots.connectPortalListCompanyGroup,
+        label: 'Nhóm với doanh nghiệp',
         onSelected: (context, session) async {
           final tenant = session?.tenantCode;
           if (tenant == null || tenant.isEmpty) return;
@@ -78,7 +57,8 @@ void installConnectCustomerIntegration() {
       ),
       CustomerNewMenuItem(
         id: 'invite-colleagues',
-        emoji: '➕',
+        icon: LucideIcons.userPlus,
+        slot: MobileIconSlots.connectPortalListInviteColleagues,
         label: 'Mời đồng nghiệp',
         onSelected: (context, session) async {
           final tenant = session?.tenantCode;
@@ -87,7 +67,7 @@ void installConnectCustomerIntegration() {
         },
       ),
     ],
-    // M0: "🆕 Tạo tài khoản" cho khách vãng lai trong Cài đặt.
+    // M0: "Tạo tài khoản" cho khách vãng lai trong Cài đặt.
     claimAccount: (context, session) async {
       await showConnectClaimSheet(context, session);
     },

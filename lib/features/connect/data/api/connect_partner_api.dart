@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/realtime/realtime_service.dart';
+import '../../../../core/utils/vn_phone.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_partner.dart';
 import '../../domain/connect_repositories.dart';
@@ -28,6 +29,18 @@ ConnectPartnerTenant parsePartnerTenant(Object? raw) {
     logoUrl: str(j['logoUrl']),
     unread: j['unread'] is num ? (j['unread'] as num).toInt() : 0,
     customerId: str(j['customerId']) ?? '',
+  );
+}
+
+ConnectPartnerPersonalProfile parsePartnerPersonalProfile(Object? raw) {
+  final j = asMap(raw);
+  final source = str(j['phoneSource']);
+  final phone = str(j['phone']);
+  return ConnectPartnerPersonalProfile(
+    phone: phone == null ? null : vnPhoneLabel(phone),
+    phoneSource: source == 'profile' || source == 'account' ? source : null,
+    discoverableByPhone: j['discoverableByPhone'] != false,
+    conflict: j['conflict'] == true,
   );
 }
 
@@ -163,7 +176,7 @@ class ApiConnectPartnerRepository implements ConnectPartnerRepository {
   Future<dynamic> call(String tenantCode, String method, String path, {Object? data, Map<String, dynamic>? query}) {
     final clean = path.replaceAll(RegExp(r'^/+'), '');
     // Đường ngoài danh sách cầu nối (đơn hàng, gọi/họp, vùng Cá nhân…): máy chủ trả 404; chặn trước, không ra mạng.
-    if (!connectPartnerRouteAllowed(clean)) return Future.error(const ConnectApiException(status: 404, code: 'partner_route', message: 'Chức năng này chưa dùng được ở đây.'));
+    if (!connectPartnerRouteAllowed(clean, tenantCode: tenantCode)) return Future.error(const ConnectApiException(status: 404, code: 'partner_route', message: 'Chức năng này chưa dùng được ở đây.'));
     return _root(method, '${Uri.encodeComponent(tenantCode.toLowerCase())}/$clean', data: data, query: query);
   }
 
@@ -274,6 +287,13 @@ class ApiConnectPartnerRepository implements ConnectPartnerRepository {
     );
     return controller.stream;
   }
+
+  @override
+  Future<ConnectPartnerPersonalProfile> personalProfile() async => parsePartnerPersonalProfile(await _root('GET', 'personal-profile'));
+
+  @override
+  Future<ConnectPartnerPersonalProfile> setPersonalDiscoverable(bool value) async =>
+      parsePartnerPersonalProfile(await _root('PATCH', 'personal-profile', data: {'discoverableByPhone': value}));
 
   /// Như thiết bị của khách thường, nhưng KHÔNG gửi token VoIP: cuộc gọi phía khách chưa có trong ERP (không đổ chuông cuộc gọi không nghe được).
   @override

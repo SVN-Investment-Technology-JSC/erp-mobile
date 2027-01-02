@@ -25,6 +25,12 @@ class MockConnectPartnerRepository implements ConnectPartnerRepository {
   final List<({String tenantCode, String token})> unregistered = [];
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
+  /// Vùng Cá nhân qua cầu nối (`partner/ca-nhan/personal/...`): test gán để trả lời (null = như doanh nghiệp thường).
+  Future<dynamic> Function(String method, String path, {Object? data, Map<String, dynamic>? query})? personalHandler;
+
+  /// `partner/personal-profile`.
+  ConnectPartnerPersonalProfile personalProfileValue = const ConnectPartnerPersonalProfile();
+
   void emitChange() => _changes.add(null);
 
   ConnectPartnerTenant? _tenant(String code) {
@@ -107,7 +113,9 @@ class MockConnectPartnerRepository implements ConnectPartnerRepository {
   @override
   Future<dynamic> call(String tenantCode, String method, String path, {Object? data, Map<String, dynamic>? query}) async {
     calls.add('call $tenantCode $method $path');
-    if (!connectPartnerRouteAllowed(path)) throw const ConnectApiException(status: 404);
+    if (!connectPartnerRouteAllowed(path, tenantCode: tenantCode)) throw const ConnectApiException(status: 404);
+    final personal = personalHandler;
+    if (personal != null && tenantCode.toLowerCase() == kConnectPersonalTenant) return personal(method, path, data: data, query: query);
     final b = backend;
     if (b == null) throw const ConnectApiException(status: 404);
     return MockConnectW3Server.of(b).handle(method, path, data: data, query: query, staff: false);
@@ -115,6 +123,18 @@ class MockConnectPartnerRepository implements ConnectPartnerRepository {
 
   @override
   Stream<void> changes() => _changes.stream;
+
+  @override
+  Future<ConnectPartnerPersonalProfile> personalProfile() async {
+    calls.add('personal-profile');
+    return personalProfileValue;
+  }
+
+  @override
+  Future<ConnectPartnerPersonalProfile> setPersonalDiscoverable(bool value) async {
+    calls.add('personal-profile discoverable=$value');
+    return personalProfileValue = personalProfileValue.copyWith(discoverableByPhone: value);
+  }
 
   @override
   Future<void> registerDevice(String tenantCode, {required String token, required String platform}) async => registered.add((tenantCode: tenantCode, token: token));

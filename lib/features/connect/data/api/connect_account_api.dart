@@ -1,8 +1,9 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'dart:io' show Platform;
 
 import '../../domain/connect_account.dart';
+import '../../domain/connect_account_models.dart' show ConnectEmailVerificationHint;
 import '../../domain/connect_models.dart';
-import '../../domain/connect_phone.dart';
 import '../connect_services.dart';
 import '../mock/mock_connect_backend.dart';
 import 'connect_api_client.dart';
@@ -34,9 +35,6 @@ String _platformName() {
     return 'android';
   }
 }
-
-/// Số gửi máy chủ: dạng chuẩn +84… khi hợp lệ, không thì giữ chữ khách gõ (máy chủ tự chuẩn hoá / trả lỗi chung).
-String connectAccountPhone(String raw) => connectPhoneE164(raw) ?? raw.trim();
 
 const String _base = '/api/connect/v1';
 
@@ -110,6 +108,8 @@ ConnectAccountAuthResult parseAccountSessionResponse(Object? raw) {
   final j = asMap(raw);
   final token = str(j['accessToken']) ?? '';
   if (token.isEmpty) throw const ConnectAccountException(ConnectAccountError.unavailable);
+  // Nhắc xác thực email (nếu phản hồi phiên có cờ): dùng khi `account/me` không mang trường này.
+  ConnectEmailVerificationHint.readSession(j);
   final profile = parseAccountProfile(j['account']);
   final identity = asMap(j['identity']);
   final id = profile.id.isNotEmpty ? profile.id : (str(identity['id']) ?? '');
@@ -156,6 +156,10 @@ ConnectAccountException mapAccountError(ConnectApiException e, {bool login = fal
       return ConnectAccountException(ConnectAccountError.resetNotAllowed, message: message);
     case 'password_required':
       return ConnectAccountException(ConnectAccountError.passwordRequired, message: message);
+    case 'signup_closed':
+      return ConnectAccountException(ConnectAccountError.signupClosed, message: message);
+    case 'signup_limit':
+      return ConnectAccountException(ConnectAccountError.signupLimit, message: message);
   }
   if (status == 429) return const ConnectAccountException(ConnectAccountError.rateLimited);
   if (status >= 500) return const ConnectAccountException(ConnectAccountError.unavailable);
@@ -195,7 +199,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
   @override
   Future<ConnectAccountAuthResult> login({required String phone, required String password}) => _guard(
     () async => parseAccountSessionResponse(
-      await _anon.publicCall('POST', '$_base/account/login', data: {'phone': connectAccountPhone(phone), 'password': password, 'platform': _platformName()}),
+      await _anon.publicCall('POST', '$_base/account/login', data: {'phone': vnPhoneKeyOrRaw(phone), 'password': password, 'platform': _platformName()}),
     ),
     login: true,
   );
@@ -217,7 +221,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
         'tenantCode': tenantCode,
         'invitationCode': invitationCode,
         'displayName': displayName.trim(),
-        if (phone != null) 'phone': connectAccountPhone(phone),
+        if (phone != null) 'phone': vnPhoneKeyOrRaw(phone),
         'password': password,
         'acceptTermsVersion': acceptTermsVersion,
         'via': via,
@@ -233,7 +237,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
     final j = asMap(await _anon.publicCall('POST', '$_base/account/invite/phone', data: {
       'tenantCode': tenantCode,
       'invitationCode': invitationCode,
-      if (phone != null) 'phone': connectAccountPhone(phone),
+      if (phone != null) 'phone': vnPhoneKeyOrRaw(phone),
     }));
     return ConnectInvitePhoneCheck(
       phoneMasked: str(j['phoneMasked']) ?? '',
@@ -241,6 +245,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
       hasAccount: j['hasAccount'] == true,
       otpRequired: j['otpRequired'] == true,
       canReset: j['canReset'] == true,
+      signupBlocked: j['hasAccount'] == true ? null : str(j['signupBlocked']),
     );
   });
 
@@ -250,7 +255,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
       await _anon.publicCall('POST', '$_base/account/invite/login', data: {
         'tenantCode': tenantCode,
         'invitationCode': invitationCode,
-        if (phone != null) 'phone': connectAccountPhone(phone),
+        if (phone != null) 'phone': vnPhoneKeyOrRaw(phone),
         'password': password,
         'via': via,
         'platform': _platformName(),
@@ -276,7 +281,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
     final j = asMap(await _anon.publicCall('POST', '$_base/auth/otp/request', data: {
       'tenantCode': tenantCode,
       'invitationCode': invitationCode,
-      if (phone != null) 'phone': connectAccountPhone(phone),
+      if (phone != null) 'phone': vnPhoneKeyOrRaw(phone),
     }));
     final id = str(j['requestId']);
     if (id == null) throw const ConnectAccountException(ConnectAccountError.unavailable);
@@ -327,7 +332,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
   }) => _guard(
     () async => parseAccountSessionResponse(
       await _company(company).call('POST', '$_base/account/claim', session: company, data: {
-        'phone': connectAccountPhone(phone),
+        'phone': vnPhoneKeyOrRaw(phone),
         'password': password,
         if ((displayName ?? '').trim().isNotEmpty) 'displayName': displayName!.trim(),
         'acceptTermsVersion': acceptTermsVersion,
@@ -452,6 +457,9 @@ class MockConnectAccountApi implements ConnectAccountApi {
 
   /// Bật OTP giả (nền tảng bật Zalo OA): đăng ký phải kèm mã [otpCodeForTest].
   bool otpRequired = false;
+
+  /// Chặn tạo tài khoản mới giả (`signup_closed` / `signup_limit`): `invite/phone` báo, `register` trả 403.
+  String? signupBlocked;
   static const String otpCodeForTest = '123456';
 
   /// Mã ngắn → đường dẫn cổng.
@@ -466,7 +474,7 @@ class MockConnectAccountApi implements ConnectAccountApi {
   int _n = 0;
 
   MockAccount createAccount({required String phone, required String password, String displayName = 'Khách'}) {
-    final p = connectPhoneE164(phone) ?? phone;
+    final p = normalizeVnPhone(phone) ?? phone;
     return accounts[p] = MockAccount(id: 'acct-${++_n}', phone: p, password: password, displayName: displayName);
   }
 
@@ -513,7 +521,7 @@ class MockConnectAccountApi implements ConnectAccountApi {
   });
 
   MockAccount _check(String phone, String password) {
-    final a = accounts[connectPhoneE164(phone) ?? phone];
+    final a = accounts[normalizeVnPhone(phone) ?? phone];
     if (a == null || a.password != password) throw const ConnectAccountException(ConnectAccountError.invalidCredentials);
     return a;
   }
@@ -535,11 +543,15 @@ class MockConnectAccountApi implements ConnectAccountApi {
   }) async {
     calls.add('register');
     final fixed = invitePhones[invitationCode];
-    final typed = phone == null ? null : connectPhoneE164(phone);
+    final typed = phone == null ? null : normalizeVnPhone(phone);
     if (fixed != null && typed != null && typed != fixed) throw const ConnectAccountException(ConnectAccountError.invitePhoneMismatch);
     final p = fixed ?? typed;
     if (p == null || password.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
     if (accounts.containsKey(p)) throw const ConnectAccountException(ConnectAccountError.phoneTaken);
+    final blocked = signupBlocked;
+    if (blocked != null) {
+      throw ConnectAccountException(blocked == 'signup_limit' ? ConnectAccountError.signupLimit : ConnectAccountError.signupClosed, message: connectSignupBlockedText(blocked));
+    }
     if (acceptTermsVersion != termsVersion) throw const ConnectAccountException(ConnectAccountError.termsOutdated);
     if (otpRequired && (otpRequestId == null || otpCode?.trim() != otpCodeForTest)) throw const ConnectAccountException(ConnectAccountError.otpRequired);
     CustomerSession joined;
@@ -563,7 +575,7 @@ class MockConnectAccountApi implements ConnectAccountApi {
 
   String _phoneFor(String invitationCode, String? phone) {
     final fixed = invitePhones[invitationCode];
-    final typed = phone == null ? null : connectPhoneE164(phone);
+    final typed = phone == null ? null : normalizeVnPhone(phone);
     if (fixed != null) {
       if (typed != null && typed != fixed) throw const ConnectAccountException(ConnectAccountError.invitePhoneMismatch);
       return fixed;
@@ -578,11 +590,12 @@ class MockConnectAccountApi implements ConnectAccountApi {
     final p = _phoneFor(invitationCode, phone);
     final a = accounts[p];
     return ConnectInvitePhoneCheck(
-      phoneMasked: connectMaskPhone(p),
+      phoneMasked: maskVnPhone(p),
       fixed: invitePhones.containsKey(invitationCode),
       hasAccount: a != null,
       otpRequired: a == null && otpRequired,
       canReset: a != null && resetInvites[invitationCode] == a.id,
+      signupBlocked: a == null ? signupBlocked : null,
     );
   });
 
@@ -667,7 +680,7 @@ class MockConnectAccountApi implements ConnectAccountApi {
       a = _check(phone, password);
       if (a.companies.contains(company.tenantCode)) throw const ConnectAccountException(ConnectAccountError.companyAlreadyLinked);
     } else {
-      final p = connectPhoneE164(phone);
+      final p = normalizeVnPhone(phone);
       if (p == null || password.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
       if (accounts.containsKey(p)) throw const ConnectAccountException(ConnectAccountError.phoneTaken);
       if (acceptTermsVersion != termsVersion) throw const ConnectAccountException(ConnectAccountError.termsOutdated);

@@ -1,3 +1,6 @@
+import '../../../../core/utils/vn_phone.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -10,13 +13,14 @@ import '../../data/connect_biometric.dart';
 import '../../domain/connect_account.dart';
 import '../../domain/connect_links.dart';
 import '../../domain/connect_models.dart';
-import '../../domain/connect_phone.dart';
 import '../connect_customer_theme.dart';
 import '../connect_style.dart';
 import '../shell/customer_shell.dart';
+import '../../data/account/connect_recovery_api.dart' show connectLooksLikeEmail;
 import 'connect_biometric_offer.dart';
+import 'connect_recovery_email.dart';
 
-enum _Step { invite, phone, login, create, reset }
+enum _Step { invite, phone, login, create, reset, email }
 
 /// Mở link / quét QR / nhập mã mời (mọi loại lời mời doanh nghiệp: link cá nhân, link chung/QR, nhóm, mời đồng nghiệp, mã gõ tay), màu xanh của phía khách.
 ///
@@ -24,7 +28,8 @@ enum _Step { invite, phone, login, create, reset }
 /// 2. Máy ĐÃ đăng nhập tài khoản (phiên lưu an toàn; khoá vân tay/Face ID thì mở khoá trước): áp lời mời (`account/link`) và vào thẳng chat.
 /// 3. Chưa đăng nhập: "Xác nhận số điện thoại" (lời mời gắn sẵn số: điền sẵn dạng che, không đổi được) → `account/invite/phone`:
 ///    - số đã có tài khoản: nhập mật khẩu (`account/invite/login`, áp lời mời luôn); "Quên mật khẩu" đặt lại khi link do doanh nghiệp cấp cho đúng tài khoản;
-///    - số chưa có: đặt mật khẩu 2 lần + tên (điền sẵn) + đồng ý Thoả thuận (+ mã OTP khi nền tảng bật) → `account/register`.
+///    - số chưa có: đặt mật khẩu 2 lần + tên (điền sẵn) + EMAIL + đồng ý Thoả thuận (+ mã OTP khi nền tảng bật) → `account/register`, rồi
+///      xác nhận email bằng mã 6 số (`account/email/start|verify`, email khôi phục khi quên mật khẩu) mới vào chat.
 ///    Xong mới vào chat. Không còn đường "vào nhanh không cần tài khoản".
 class InviteStartScreen extends StatefulWidget {
   const InviteStartScreen({super.key, required this.tenantCode, this.inviteCode, this.via});
@@ -45,6 +50,10 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
   final _passwordCtl = TextEditingController();
   final _confirmCtl = TextEditingController();
   final _otpCtl = TextEditingController();
+  final _emailCtl = TextEditingController();
+
+  /// Vừa tạo tài khoản: chờ xác nhận email khôi phục rồi mới vào chat.
+  CustomerSession? _registered;
   ConnectInvitePreview? _preview;
   ConnectAccountTerms? _terms;
   ConnectInvitePhoneCheck? _checked;
@@ -54,7 +63,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
   bool _invalid = false;
   bool _busy = false;
   bool _agree = false;
-  bool _forgot = false;
   bool _autoTried = false;
   String? _error;
   String? _notice;
@@ -79,6 +87,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     _passwordCtl.dispose();
     _confirmCtl.dispose();
     _otpCtl.dispose();
+    _emailCtl.dispose();
     super.dispose();
   }
 
@@ -95,7 +104,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           if (name.isNotEmpty) _nameCtl.text = name;
         }
         final phone = (p.phone ?? '').trim();
-        if (_phoneCtl.text.isEmpty && phone.isNotEmpty && (p.phoneMasked ?? '').isEmpty) _phoneCtl.text = connectPhoneLabel(phone);
+        if (_phoneCtl.text.isEmpty && phone.isNotEmpty && (p.phoneMasked ?? '').isEmpty) _phoneCtl.text = vnPhoneLabel(phone);
       });
       _autoLink();
     } catch (_) {
@@ -125,7 +134,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     setState(() {
       _step = step;
       _error = null;
-      _forgot = false;
       _passwordCtl.clear();
       _confirmCtl.clear();
     });
@@ -180,6 +188,12 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     _run(() async {
       final checked = await service.invitePhone(tenantCode: widget.tenantCode, invitationCode: _code, phone: _phoneParam);
       if (!mounted) return;
+      // Số chưa có tài khoản mà hệ thống đang chặn đăng ký mới: báo ngay ở bước nhập số, không sang bước đặt mật khẩu.
+      final blocked = checked.hasAccount ? null : checked.signupBlocked;
+      if (blocked != null) {
+        setState(() => _error = connectSignupBlockedText(blocked));
+        return;
+      }
       setState(() {
         _checked = checked;
         _otpRequestId = null;
@@ -210,6 +224,11 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       setState(() => _error = 'connect.account.auth.otp_needed'.tr());
       return;
     }
+    // Email khôi phục bắt buộc với tài khoản mới (quên mật khẩu bằng email).
+    if (!connectLooksLikeEmail(_emailCtl.text)) {
+      setState(() => _error = 'Email không hợp lệ');
+      return;
+    }
     final service = _service();
     _run(() async {
       try {
@@ -223,7 +242,11 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           otpRequestId: _otpRequestId,
           otpCode: _otpRequestId == null ? null : _otpCtl.text,
         );
-        if (mounted) await _entered(session, offerBiometric: true);
+        // Tài khoản mới: xác nhận email khôi phục (mã 6 số) rồi mới vào chat.
+        if (mounted) {
+          setState(() => _registered = session);
+          _go(_Step.email);
+        }
       } on ConnectAccountException catch (e) {
         if (e.error == ConnectAccountError.phoneTaken) {
           // Số vừa có tài khoản (máy khác vừa tạo): sang bước nhập mật khẩu.
@@ -274,6 +297,17 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     });
   }
 
+  /// Quên mật khẩu bằng Số điện thoại + Email đã xác nhận (máy chủ cũ: lời nhắc xin link vào lại ngay trong màn đó).
+  Future<void> _forgotByEmail() async {
+    final done = await openConnectForgotPassword(context, phone: _fixedPhone ? null : _phoneCtl.text);
+    if (done != null && mounted) {
+      setState(() {
+        _passwordCtl.clear();
+        _error = null;
+      });
+    }
+  }
+
   void _link() {
     final auth = context.read<AuthProvider>();
     final service = _service();
@@ -319,7 +353,8 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     return PopScope(
       canPop: _step == _Step.invite,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
+        // Bước xác nhận email (tài khoản vừa tạo) là bắt buộc: không quay lại.
+        if (didPop || _step == _Step.email) return;
         _go(switch (_step) { _Step.reset => _Step.login, _Step.phone => _Step.invite, _ => _Step.phone });
       },
       child: switch (_step) {
@@ -328,6 +363,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
         _Step.login => _loginView(preview),
         _Step.create => _createView(preview),
         _Step.reset => _resetView(preview),
+        _Step.email => _emailView(),
       },
     );
   }
@@ -341,8 +377,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
       children: [
         const SizedBox(height: 40),
         Text('connect.invite.invalid'.tr(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ConnectCustomerTheme.text)),
-        const SizedBox(height: 8),
-        Text('connect.invite.invalid_hint'.tr(), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
       ],
     ),
   );
@@ -401,13 +435,10 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
             const SizedBox(height: 6),
             Text('connect.invite.invited_by'.tr(args: {'name': inviter}), key: const Key('inviteInviter'), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
           ],
-          const SizedBox(height: 10),
-          Text(
-            expiry.isEmpty ? 'connect.invite.open_hint'.tr() : 'connect.invite.open_hint_expiry'.tr(args: {'expiry': expiry}),
-            key: const Key('inviteExpiry'),
-            textAlign: TextAlign.center,
-            style: ConnectCustomerTheme.mutedStyle,
-          ),
+          if (expiry.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(expiry, key: const Key('inviteExpiry'), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
+          ],
           const SizedBox(height: 16),
           FilledButton(key: const Key('inviteContinue'), style: ConnectCustomerTheme.primaryButton(), onPressed: () => _go(_Step.phone), child: Text('connect.common.continue'.tr())),
           if (shortCode != null) ...[
@@ -459,7 +490,7 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     final account = context.watch<AuthProvider>().customerAccount;
     if (account != null) {
       // Đã đăng nhập (đang áp lời mời tự động, hoặc tài khoản khoá sinh trắc học / áp lời mời lỗi): "Vào kênh" thử lại, "Dùng tài khoản khác".
-      final who = (account.phone ?? '').isNotEmpty ? connectPhoneLabel(account.phone!) : account.displayName;
+      final who = (account.phone ?? '').isNotEmpty ? vnPhoneLabel(account.phone!) : account.displayName;
       return ConnectAccountScaffold(
         title: _welcome(p),
         onBack: () => _go(_Step.invite),
@@ -495,8 +526,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
                 style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 15),
                 decoration: ConnectCustomerTheme.input('connect.account.auth.phone'.tr()),
               ),
-              const SizedBox(height: 6),
-              Text('connect.account.auth.phone_fixed_hint'.tr(), style: ConnectCustomerTheme.mutedStyle),
             ] else
               connectPhoneField(_phoneCtl, key: const Key('invitePhone'), onChanged: (_) => _error == null ? null : setState(() => _error = null)),
             _errorText(),
@@ -507,7 +536,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
               onPressed: _busy ? null : _confirmPhone,
               child: _busyChild((masked.isNotEmpty ? 'connect.account.auth.phone_confirm_fixed' : 'connect.common.continue').tr()),
             ),
-            const ConnectAccountTicks(),
           ],
         ),
       ),
@@ -532,12 +560,30 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           TextButton(
             key: const Key('inviteForgot'),
             style: ConnectCustomerTheme.linkButton(),
-            onPressed: () => _checked?.canReset == true ? _go(_Step.reset) : setState(() => _forgot = !_forgot),
+            // Link do doanh nghiệp cấp cho đúng tài khoản: đặt lại ngay; còn lại: quên mật khẩu bằng email đã xác nhận.
+            onPressed: () => _checked?.canReset == true ? _go(_Step.reset) : _forgotByEmail(),
             child: Text('connect.account.auth.forgot'.tr()),
           ),
-          if (_forgot) Text('connect.login.forgot_password'.tr(), key: const Key('inviteForgotHint'), style: ConnectCustomerTheme.mutedStyle),
         ],
       ),
+    ),
+  );
+
+  /// Xác nhận email khôi phục ngay sau khi tạo tài khoản (gửi mã tới email vừa nhập).
+  Widget _emailView() => ConnectAccountScaffold(
+    title: 'Email khôi phục',
+    child: ConnectEmailCodeForm(
+      key: const Key('inviteEmailStep'),
+      initialEmail: _emailCtl.text.trim(),
+      autoStart: true,
+      onLater: () {
+        final session = _registered;
+        if (session != null) unawaited(_entered(session, offerBiometric: true));
+      },
+      onVerified: (_) {
+        final session = _registered;
+        if (session != null) unawaited(_entered(session, offerBiometric: true));
+      },
     ),
   );
 
@@ -549,8 +595,6 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
         key: const Key('inviteReset'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text.rich(TextSpan(children: connectBoldArgs('connect.account.auth.reset_intro'.tr(), {'tenant': p.tenant.name}))),
-          const SizedBox(height: 8),
           _phoneLine(),
           ConnectPasswordField(key: const Key('resetPassword'), controller: _passwordCtl, hint: 'connect.account.auth.password_new'.tr(args: {'n': kConnectPasswordMinLength}), newPassword: true),
           const SizedBox(height: 10),
@@ -573,10 +617,18 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
           key: const Key('inviteVerify'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('connect.account.auth.create_intro'.tr()),
-            const SizedBox(height: 8),
             _phoneLine(),
             if (needName) ...[connectNameField(_nameCtl, key: const Key('regName')), const SizedBox(height: 10)],
+            TextField(
+              key: const Key('regEmail'),
+              controller: _emailCtl,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              textInputAction: TextInputAction.next,
+              style: const TextStyle(color: ConnectCustomerTheme.text, fontSize: 15),
+              decoration: ConnectCustomerTheme.input('Email'),
+            ),
+            const SizedBox(height: 10),
             ConnectPasswordField(key: const Key('regPassword'), controller: _passwordCtl, hint: 'connect.account.auth.password_new'.tr(args: {'n': kConnectPasswordMinLength}), newPassword: true),
             const SizedBox(height: 10),
             ConnectPasswordField(

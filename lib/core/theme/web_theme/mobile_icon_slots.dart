@@ -143,6 +143,118 @@ abstract final class MobileIconSlots {
   static const connectPortalSettingsDelete = 'connect.portal.settings.delete';
   static const connectPortalSettingsClaim = 'connect.portal.settings.claim';
   static const connectPortalSettingsCompanies = 'connect.portal.settings.companies';
+  static const connectPortalSettingsCalendar = 'connect.portal.settings.calendar';
+  static const connectPortalSettingsRecentCalls = 'connect.portal.settings.recent-calls';
+  // Vỏ khách kiểu Zalo (02/01/2027): mã do web đăng ký (nhóm ERP Connect, `connect.portal.<khu>.<tên>`), mobile dùng đúng mã này.
+  static const connectPortalBirthday = 'connect.portal.birthday';
+  static const connectPortalFriendAccept = 'connect.portal.friend.accept';
+  static const connectPortalFriendAdd = 'connect.portal.friend.add';
+  static const connectPortalFriendDecline = 'connect.portal.friend.decline';
+  static const connectPortalFriendIncoming = 'connect.portal.friend.incoming';
+  static const connectPortalFriendPending = 'connect.portal.friend.pending';
+  static const connectPortalSignupCode = 'connect.portal.signup.code';
+  static const connectPortalSignupEmail = 'connect.portal.signup.email';
+  static const connectPortalSignupEntry = 'connect.portal.signup.entry';
+  static const connectPortalSignupPhone = 'connect.portal.signup.phone';
+  static const connectPortalSignupStart = 'connect.portal.signup.start';
+  static const connectGroupEventCelebrate = 'connect.group.event-celebrate';
+  static const connectGroupEventGift = 'connect.group.event-gift';
+  static const connectPortalCalendarDate = 'connect.portal.calendar.date';
+  static const connectPortalCalendarEmpty = 'connect.portal.calendar.empty';
+  static const connectPortalCalendarGroup = 'connect.portal.calendar.group';
+  static const connectPortalCalendarPlace = 'connect.portal.calendar.place';
+  static const connectPortalCalendarTime = 'connect.portal.calendar.time';
+  static const connectPortalCallAccept = 'connect.portal.call.accept';
+  static const connectPortalCallAcceptVideo = 'connect.portal.call.accept-video';
+  static const connectPortalCallAdd = 'connect.portal.call.add';
+  static const connectPortalCallCamera = 'connect.portal.call.camera';
+  static const connectPortalCallCameraOff = 'connect.portal.call.camera-off';
+  static const connectPortalCallDecline = 'connect.portal.call.decline';
+  static const connectPortalCallDevices = 'connect.portal.call.devices';
+  static const connectPortalCallEnd = 'connect.portal.call.end';
+  static const connectPortalCallGroup = 'connect.portal.call.group';
+  static const connectPortalCallMic = 'connect.portal.call.mic';
+  static const connectPortalCallMicOff = 'connect.portal.call.mic-off';
+  static const connectPortalCallSpeaker = 'connect.portal.call.speaker';
+  static const connectPortalCallSpeakerOff = 'connect.portal.call.speaker-off';
+  static const connectPortalCallWeak = 'connect.portal.call.weak';
+  static const connectPortalCallsEmpty = 'connect.portal.calls.empty';
+  static const connectPortalChatEmpty = 'connect.portal.chat.empty';
+  static const connectPortalChatStaff = 'connect.portal.chat.staff';
+  static const connectPortalCommonChevron = 'connect.portal.common.chevron';
+  static const connectPortalCommonClose = 'connect.portal.common.close';
+  static const connectPortalCommonOffline = 'connect.portal.common.offline';
+  static const connectPortalComposerKeyboard = 'connect.portal.composer.keyboard';
+  static const connectPortalContactsDiary = 'connect.portal.contacts.diary';
+  static const connectPortalContactsEmpty = 'connect.portal.contacts.empty';
+  static const connectPortalFeedAudienceFriends = 'connect.portal.feed.audience-friends';
+  static const connectPortalFeedAudiencePrivate = 'connect.portal.feed.audience-private';
+  static const connectPortalFeedBookmark = 'connect.portal.feed.bookmark';
+  static const connectPortalFeedComment = 'connect.portal.feed.comment';
+  static const connectPortalFeedCompose = 'connect.portal.feed.compose';
+  static const connectPortalFeedImage = 'connect.portal.feed.image';
+  static const connectPortalFeedLike = 'connect.portal.feed.like';
+  static const connectPortalFeedMore = 'connect.portal.feed.more';
+  static const connectPortalFeedRemoveMedia = 'connect.portal.feed.remove-media';
+  static const connectPortalFeedSaved = 'connect.portal.feed.saved';
+  static const connectPortalFeedSend = 'connect.portal.feed.send';
+  static const connectPortalFeedVideo = 'connect.portal.feed.video';
+  static const connectPortalInfoHide = 'connect.portal.info.hide';
+  static const connectPortalInfoManage = 'connect.portal.info.manage';
+  static const connectPortalInfoMedia = 'connect.portal.info.media';
+  static const connectPortalInviteSms = 'connect.portal.invite.sms';
+  static const connectPortalListCompanyGroup = 'connect.portal.list.company-group';
+  static const connectPortalListInviteColleagues = 'connect.portal.list.invite-colleagues';
+  static const connectPortalNewchatPhone = 'connect.portal.newchat.phone';
+  static const connectPortalPinPinned = 'connect.portal.pin.pinned';
+  static const connectPortalPinUnpin = 'connect.portal.pin.unpin';
+  static const connectPortalSettingsAvatarCamera = 'connect.portal.settings.avatar-camera';
+  static const connectPortalSettingsEmail = 'connect.portal.settings.email';
+  static const connectPortalTabFeed = 'connect.portal.tab.feed';
+  static const connectPortalThreadJumpLatest = 'connect.portal.thread.jump-latest';
+  // Trang cá nhân + chia sẻ bài Nhật ký (02/01/2027).
+  static const connectPortalFeedShare = 'connect.portal.feed.share';
+  static const connectPortalProfileOpen = 'connect.portal.profile.open';
+  static const connectPortalProfileCover = 'connect.portal.profile.cover';
+  static const connectPortalProfileRemoveCover = 'connect.portal.profile.remove-cover';
+  static const connectPortalProfileEdit = 'connect.portal.profile.edit';
+  static const connectPortalProfileMessage = 'connect.portal.profile.message';
+  static const connectPortalAdd = 'connect.portal.add';
+  static const connectPortalBack = 'connect.portal.back';
+  static const connectPortalBlock = 'connect.portal.block';
+  static const connectPortalComposerFile = 'connect.portal.composer.file';
+  static const connectPortalComposerLocation = 'connect.portal.composer.location';
+  static const connectPortalComposerTools = 'connect.portal.composer.tools';
+  static const connectPortalComposerVoice = 'connect.portal.composer.voice';
+  static const connectPortalContactsDevice = 'connect.portal.contacts.device';
+  static const connectPortalContactsMessage = 'connect.portal.contacts.message';
+  static const connectPortalContactsMore = 'connect.portal.contacts.more';
+  static const connectPortalContactsUnfriend = 'connect.portal.contacts.unfriend';
+  static const connectPortalInfoMeetings = 'connect.portal.info.meetings';
+  static const connectPortalInfoSaved = 'connect.portal.info.saved';
+  static const connectPortalInfoUnmute = 'connect.portal.info.unmute';
+  static const connectPortalInfoUnpin = 'connect.portal.info.unpin';
+  static const connectPortalListAddFriend = 'connect.portal.list.add-friend';
+  static const connectPortalListNew = 'connect.portal.list.new';
+  static const connectPortalListNewGroup = 'connect.portal.list.new-group';
+  static const connectPortalListQr = 'connect.portal.list.qr';
+  static const connectPortalMessageForward = 'connect.portal.message.forward';
+  static const connectPortalMessageReply = 'connect.portal.message.reply';
+  static const connectPortalRename = 'connect.portal.rename';
+  static const connectPortalSearch = 'connect.portal.search';
+  static const connectPortalThreadInfo = 'connect.portal.thread.info';
+  static const connectPortalComposerEmoji = 'connect.portal.composer.emoji';
+  static const connectPortalComposerImage = 'connect.portal.composer.image';
+  static const connectPortalComposerSend = 'connect.portal.composer.send';
+  static const connectPortalInfoMute = 'connect.portal.info.mute';
+  static const connectPortalInfoPin = 'connect.portal.info.pin';
+  static const connectPortalInfoAddMember = 'connect.portal.info.add-member';
+  static const connectPortalInfoReminders = 'connect.portal.info.reminders';
+  static const connectPortalInfoCalendar = 'connect.portal.info.calendar';
+  static const connectPortalInfoClear = 'connect.portal.info.clear';
+  static const connectPortalInfoDelete = 'connect.portal.info.delete';
+  static const connectPortalInfoLeave = 'connect.portal.info.leave';
+  static const connectPortalInfoDissolve = 'connect.portal.info.dissolve';
   static const connectModerateRemove = 'connect.moderate.remove';
   static const connectModerateLock = 'connect.moderate.lock';
   static const connectModerateUnlock = 'connect.moderate.unlock';
@@ -173,6 +285,7 @@ abstract final class MobileIconSlots {
   static const moduleChat = 'module.chat';
   static const moduleCorrespondence = 'module.correspondence';
   static const moduleCrm = 'module.crm';
+  static const moduleFeed = 'module.feed';
   static const moduleFinance = 'module.finance';
   static const moduleHrm = 'module.hrm';
   static const moduleInventory = 'module.inventory';
@@ -513,7 +626,6 @@ abstract final class MobileIconSlots {
   static const connectMemberTransferOwner = 'connect.member.transfer-owner';
   static const connectPortalEntryInviteCode = 'connect.portal.entry.invite-code';
   static const connectPortalEntryPhone = 'connect.portal.entry.phone';
-  static const connectPortalNew = 'connect.portal.new';
   static const connectPortalNotifyPrompt = 'connect.portal.notify-prompt';
   static const connectPortalPersonalAcceptRequest = 'connect.portal.personal.accept-request';
   static const connectPortalPersonalAddFriend = 'connect.portal.personal.add-friend';
@@ -709,6 +821,116 @@ abstract final class MobileIconSlots {
     connectPortalSettingsDelete,
     connectPortalSettingsClaim,
     connectPortalSettingsCompanies,
+    connectPortalSettingsCalendar,
+    connectPortalSettingsRecentCalls,
+    connectPortalBirthday,
+    connectPortalFriendAccept,
+    connectPortalFriendAdd,
+    connectPortalFriendDecline,
+    connectPortalFriendIncoming,
+    connectPortalFriendPending,
+    connectPortalSignupCode,
+    connectPortalSignupEmail,
+    connectPortalSignupEntry,
+    connectPortalSignupPhone,
+    connectPortalSignupStart,
+    connectGroupEventCelebrate,
+    connectGroupEventGift,
+    connectPortalCalendarDate,
+    connectPortalCalendarEmpty,
+    connectPortalCalendarGroup,
+    connectPortalCalendarPlace,
+    connectPortalCalendarTime,
+    connectPortalCallAccept,
+    connectPortalCallAcceptVideo,
+    connectPortalCallAdd,
+    connectPortalCallCamera,
+    connectPortalCallCameraOff,
+    connectPortalCallDecline,
+    connectPortalCallDevices,
+    connectPortalCallEnd,
+    connectPortalCallGroup,
+    connectPortalCallMic,
+    connectPortalCallMicOff,
+    connectPortalCallSpeaker,
+    connectPortalCallSpeakerOff,
+    connectPortalCallWeak,
+    connectPortalCallsEmpty,
+    connectPortalChatEmpty,
+    connectPortalChatStaff,
+    connectPortalCommonChevron,
+    connectPortalCommonClose,
+    connectPortalCommonOffline,
+    connectPortalComposerKeyboard,
+    connectPortalContactsDiary,
+    connectPortalContactsEmpty,
+    connectPortalFeedAudienceFriends,
+    connectPortalFeedAudiencePrivate,
+    connectPortalFeedBookmark,
+    connectPortalFeedComment,
+    connectPortalFeedCompose,
+    connectPortalFeedImage,
+    connectPortalFeedLike,
+    connectPortalFeedMore,
+    connectPortalFeedRemoveMedia,
+    connectPortalFeedSaved,
+    connectPortalFeedSend,
+    connectPortalFeedVideo,
+    connectPortalInfoHide,
+    connectPortalInfoManage,
+    connectPortalInfoMedia,
+    connectPortalInviteSms,
+    connectPortalListCompanyGroup,
+    connectPortalListInviteColleagues,
+    connectPortalNewchatPhone,
+    connectPortalPinPinned,
+    connectPortalPinUnpin,
+    connectPortalSettingsAvatarCamera,
+    connectPortalSettingsEmail,
+    connectPortalTabFeed,
+    connectPortalThreadJumpLatest,
+    connectPortalFeedShare,
+    connectPortalProfileOpen,
+    connectPortalProfileCover,
+    connectPortalProfileRemoveCover,
+    connectPortalProfileEdit,
+    connectPortalProfileMessage,
+    connectPortalAdd,
+    connectPortalBack,
+    connectPortalBlock,
+    connectPortalComposerFile,
+    connectPortalComposerLocation,
+    connectPortalComposerTools,
+    connectPortalComposerVoice,
+    connectPortalContactsDevice,
+    connectPortalContactsMessage,
+    connectPortalContactsMore,
+    connectPortalContactsUnfriend,
+    connectPortalInfoMeetings,
+    connectPortalInfoSaved,
+    connectPortalInfoUnmute,
+    connectPortalInfoUnpin,
+    connectPortalListAddFriend,
+    connectPortalListNew,
+    connectPortalListNewGroup,
+    connectPortalListQr,
+    connectPortalMessageForward,
+    connectPortalMessageReply,
+    connectPortalRename,
+    connectPortalSearch,
+    connectPortalThreadInfo,
+    connectPortalComposerEmoji,
+    connectPortalComposerImage,
+    connectPortalComposerSend,
+    connectPortalInfoMute,
+    connectPortalInfoPin,
+    connectPortalInfoAddMember,
+    connectPortalInfoReminders,
+    connectPortalInfoCalendar,
+    connectPortalInfoClear,
+    connectPortalInfoDelete,
+    connectPortalInfoLeave,
+    connectPortalInfoDissolve,
     connectModerateRemove,
     connectModerateLock,
     connectModerateUnlock,
@@ -756,6 +978,7 @@ abstract final class MobileIconSlots {
     moduleChat,
     moduleCorrespondence,
     moduleCrm,
+    moduleFeed,
     moduleFinance,
     moduleHrm,
     moduleInventory,
@@ -1085,7 +1308,6 @@ abstract final class MobileIconSlots {
     connectMemberTransferOwner,
     connectPortalEntryInviteCode,
     connectPortalEntryPhone,
-    connectPortalNew,
     connectPortalNotifyPrompt,
     connectPortalPersonalAcceptRequest,
     connectPortalPersonalAddFriend,
@@ -1165,7 +1387,33 @@ abstract final class MobileIconSlots {
   static const Set<String> all = {...mobileOnly, ...shared};
 
   /// Mã còn khai (cấu hình cũ có thể đã lưu) nhưng app không vẽ nữa.
-  static const Set<String> retired = {connectInvite};
+  /// Đợt 01/01/2027 (docs/connect-chat-nhu-zalo.md): vỏ khách bỏ tab Đơn hàng và "Công việc | Cá nhân" — còn khai (cấu hình cũ của web) nhưng
+  /// không chỗ nào vẽ.
+  static const Set<String> retired = {
+    connectInvite,
+    connectPortalTabOrders,
+    connectPortalSpaceWork,
+    connectPortalSpacePersonal,
+    connectPortalMore,
+    // Kênh nhắn ngoài cũ đã bỏ (02/01/2027): không còn nút gửi / chip trạng thái.
+    connectActionSendZalo,
+    connectProfileReachZalo,
+    // Màn "Cá nhân" cũ (bạn bè, nhật ký cũ, nhóm cá nhân) đã gỡ (02/01/2027): vỏ khách dùng Danh bạ / Nhật ký mới.
+    connectPortalPersonalAcceptRequest,
+    connectPortalPersonalCalendar,
+    connectPortalPersonalCommentSend,
+    connectPortalPersonalCreate,
+    connectPortalPersonalCreateGroup,
+    connectPortalPersonalDeclineRequest,
+    connectPortalPersonalDiary,
+    connectPortalPersonalDiaryComment,
+    connectPortalPersonalDiaryCompose,
+    connectPortalPersonalDiaryLike,
+    connectPortalPersonalFriends,
+    connectPortalPersonalUnfriend,
+    connectPortalPersonalVisibilityFriends,
+    connectPortalPersonalVisibilityPrivate,
+  };
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.
   static String? forModuleKey(String key) => _moduleSlots[key.toLowerCase().replaceAll('_', '-').trim()];

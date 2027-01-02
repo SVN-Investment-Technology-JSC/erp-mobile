@@ -62,7 +62,6 @@ void main() {
       expect(s.defaultShareLevel, ConnectShareLevel.unit);
       expect(s.ownersMayChangeShare, isFalse);
       expect(s.customerPushPreview, isFalse);
-      expect(s.zaloNoticeDailyMax, 200);
       erp.on('PUT /api/platform/v1/connect/settings', (r) => FakeReply(200, {'defaultShareLevel': 'company', ...(r.body as Map)}));
       final saved = await inbox.saveCompanySettings({'defaultShareLevel': 'company'});
       expect(erp.requests.last.body, {'defaultShareLevel': 'company'});

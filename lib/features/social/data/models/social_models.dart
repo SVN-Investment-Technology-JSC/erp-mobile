@@ -52,6 +52,12 @@ class SocialAttachment {
   final int? height;
   final int? durationMs;
 
+  /// Chỉ video: `pending` | `processing` | `ready` | `failed` (chuyển mã). Chỉ `ready` mới gắn được vào bài; null = không phải video / video cũ.
+  final String? processingStatus;
+  final String? processingError;
+
+  bool get isReady => processingStatus == null || processingStatus == 'ready';
+
   const SocialAttachment({
     required this.id,
     required this.fileName,
@@ -64,6 +70,8 @@ class SocialAttachment {
     this.width,
     this.height,
     this.durationMs,
+    this.processingStatus,
+    this.processingError,
   });
 
   factory SocialAttachment.fromJson(Map<String, dynamic> json) {
@@ -89,6 +97,8 @@ class SocialAttachment {
       durationMs: json['durationMs'] is num
           ? (json['durationMs'] as num).toInt()
           : (json['duration_ms'] is num ? (json['duration_ms'] as num).toInt() : null),
+      processingStatus: json['processingStatus']?.toString(),
+      processingError: json['processingError']?.toString(),
     );
   }
 }
@@ -195,6 +205,9 @@ class SocialPost {
   /// Giờ hẹn đăng của bài `scheduled`.
   final DateTime? scheduledAt;
 
+  /// Quyền xem (`company`, `private`…). Vùng Cá nhân ERP Connect: `company` = "Bạn bè", `private` = "Chỉ mình tôi".
+  final String? visibility;
+
   const SocialPost({
     required this.id,
     required this.author,
@@ -227,6 +240,7 @@ class SocialPost {
     this.canPublishNow = false,
     this.groupId,
     this.scheduledAt,
+    this.visibility,
   });
 
   factory SocialPost.fromJson(Map<String, dynamic> json) {
@@ -311,6 +325,7 @@ class SocialPost {
       canPublishNow: caps['canPublishNow'] == true,
       groupId: (groupId == null || groupId.isEmpty) ? null : groupId,
       scheduledAt: DateTime.tryParse(json['scheduledAt']?.toString() ?? '')?.toLocal(),
+      visibility: json['visibility']?.toString(),
     );
   }
 
@@ -358,6 +373,7 @@ class SocialPost {
       canPublishNow: canPublishNow,
       groupId: groupId,
       scheduledAt: scheduledAt,
+      visibility: visibility,
     );
   }
 }

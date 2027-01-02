@@ -111,7 +111,7 @@ class _ConnectGroupManageScreenState extends State<ConnectGroupManageScreen> {
         foregroundColor: WebPalette.neutral900,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: Text('connect.group.manage'.tr(), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+        title: Text('connect.group.manage'.tr(), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
       ),
       body: ListView(
         key: const Key('connectGroupManage'),

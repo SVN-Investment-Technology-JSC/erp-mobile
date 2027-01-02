@@ -14,7 +14,20 @@ class ChatPinnedMessagesBar extends StatelessWidget {
   final ValueChanged<String> onTapMessage;
   final Future<void> Function(String messageId) onUnpin;
 
-  const ChatPinnedMessagesBar({super.key, required this.pins, required this.onTapMessage, required this.onUnpin});
+  const ChatPinnedMessagesBar({
+    super.key,
+    required this.pins,
+    required this.onTapMessage,
+    required this.onUnpin,
+    this.pinSlot = MobileIconSlots.chatPinPinnedMessage,
+    this.unpinSlot,
+  });
+
+  /// Vị trí icon ghim đầu dòng (vỏ khách: `connect.portal.pin.pinned`).
+  final String? pinSlot;
+
+  /// Có thì nút "Bỏ ghim" kèm icon theo vị trí này (vỏ khách: `connect.portal.pin.unpin`); null = chỉ chữ như cũ.
+  final String? unpinSlot;
 
   void _openAllPinsSheet(BuildContext context) {
     showAppModalBottomSheet<void>(
@@ -42,7 +55,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
                 child: Row(
                   children: [
-                    BrandSlotIcon.lucide(MobileIconSlots.chatPinPinnedMessage, LucideIcons.pin, size: 17, color: WebPalette.info500),
+                    BrandSlotIcon.lucide(pinSlot, LucideIcons.pin, size: 17, color: WebPalette.info500),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -119,9 +132,12 @@ class ChatPinnedMessagesBar extends StatelessWidget {
                                 foregroundColor: WebPalette.danger500,
                                 visualDensity: VisualDensity.compact,
                               ),
-                              child: const Text(
-                                'Bỏ ghim',
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (unpinSlot != null) ...[BrandSlotIcon.lucide(unpinSlot, LucideIcons.pinOff, size: 14, color: WebPalette.danger500), const SizedBox(width: 4)],
+                                  const Text('Bỏ ghim', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                ],
                               ),
                             ),
                           ],
@@ -156,7 +172,7 @@ class ChatPinnedMessagesBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              BrandSlotIcon.lucide(MobileIconSlots.chatPinPinnedMessage, LucideIcons.pin, size: 15, color: WebPalette.info500),
+              BrandSlotIcon.lucide(pinSlot, LucideIcons.pin, size: 15, color: WebPalette.info500),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(

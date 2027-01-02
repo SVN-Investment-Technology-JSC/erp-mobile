@@ -58,9 +58,18 @@ class ConnectAccountPrivacy {
     this.autoSaveMedia = false,
     this.discoverableByPhone = true,
     this.friendRequestsEveryone = true,
-    this.diaryCommunity = false,
     this.showOnlineStatus = true,
+    this.allowStrangerMessages = true,
+    this.allowStrangerCalls = true,
+    this.birthdayVisibility = ConnectBirthdayVisibility.dayMonth,
   });
+
+  /// Vùng Cá nhân (như Zalo): người lạ nhắn tin / gọi được cho mình (mặc định bật; tắt → máy chủ 403 `stranger_messages_off`, gọi `stranger_calls_off`).
+  final bool allowStrangerMessages;
+  final bool allowStrangerCalls;
+
+  /// Bạn bè thấy ngày sinh của mình tới đâu (`hidden` / `day_month` mặc định / `full`); người lạ không bao giờ thấy.
+  final ConnectBirthdayVisibility birthdayVisibility;
 
   final bool readReceipts;
   final bool typingIndicator;
@@ -74,8 +83,6 @@ class ConnectAccountPrivacy {
   /// `friendRequests`: 'everyone' | 'nobody'.
   final bool friendRequestsEveryone;
 
-  /// `diaryDefaultVisibility`: 'community' | 'private'.
-  final bool diaryCommunity;
   final bool showOnlineStatus;
 
   /// Như web `normalizeAccountPrivacy`: thiếu khoá / sai kiểu thì về mặc định.
@@ -90,8 +97,10 @@ class ConnectAccountPrivacy {
       autoSaveMedia: _bool(j['autoSaveMedia'], d.autoSaveMedia),
       discoverableByPhone: _bool(j['discoverableByPhone'], d.discoverableByPhone),
       friendRequestsEveryone: j['friendRequests'] == 'nobody' ? false : true,
-      diaryCommunity: j['diaryDefaultVisibility'] == 'community',
       showOnlineStatus: _bool(j['showOnlineStatus'], d.showOnlineStatus),
+      allowStrangerMessages: _bool(j['allowStrangerMessages'], d.allowStrangerMessages),
+      allowStrangerCalls: _bool(j['allowStrangerCalls'], d.allowStrangerCalls),
+      birthdayVisibility: ConnectBirthdayVisibility.parse(j['birthdayVisibility']),
     );
   }
 
@@ -103,12 +112,31 @@ class ConnectAccountPrivacy {
     'autoSaveMedia': autoSaveMedia,
     'discoverableByPhone': discoverableByPhone,
     'friendRequests': friendRequestsEveryone ? 'everyone' : 'nobody',
-    'diaryDefaultVisibility': diaryCommunity ? 'community' : 'private',
     'showOnlineStatus': showOnlineStatus,
+    'allowStrangerMessages': allowStrangerMessages,
+    'allowStrangerCalls': allowStrangerCalls,
+    'birthdayVisibility': birthdayVisibility.wire,
   };
 
   /// Áp một bản sửa một phần (cùng khoá với máy chủ) — để giao diện đổi ngay trước khi máy chủ trả lời.
   ConnectAccountPrivacy apply(Map<String, Object> patch) => ConnectAccountPrivacy.fromJson({...toJson(), ...patch});
+}
+
+/// Mức chia sẻ ngày sinh với bạn bè (`ConnectBirthdayVisibility` của web, nhãn `CONNECT_BIRTHDAY_LABELS`).
+enum ConnectBirthdayVisibility {
+  hidden('hidden', 'Không chia sẻ'),
+  dayMonth('day_month', 'Ngày và tháng'),
+  full('full', 'Ngày, tháng và năm');
+
+  const ConnectBirthdayVisibility(this.wire, this.label);
+  final String wire;
+  final String label;
+
+  static ConnectBirthdayVisibility parse(Object? raw) => switch (raw) {
+    'hidden' => ConnectBirthdayVisibility.hidden,
+    'full' => ConnectBirthdayVisibility.full,
+    _ => ConnectBirthdayVisibility.dayMonth,
+  };
 }
 
 /// GET/PUT `me/privacy` (thẻ doanh nghiệp): quyền riêng tư + công ty có cho tự xoá / xuất PDF không.
@@ -133,6 +161,26 @@ class ConnectPrivacyState {
 }
 
 /// `ConnectAccountProfile` (chính chủ xem). [phone] dạng +84….
+/// Cờ `emailVerificationRequired` đầu tiên có trong [maps] (theo thứ tự); null = không có (máy chủ cũ).
+bool? emailVerificationFlagOf(List<Map<String, dynamic>> maps) {
+  for (final m in maps) {
+    final v = m['emailVerificationRequired'];
+    if (v is bool) return v;
+  }
+  return null;
+}
+
+/// Cờ nhắc xác thực email đọc từ phản hồi PHIÊN tài khoản (đăng nhập / đăng ký / làm mới), dùng khi `account/me` không có trường này.
+abstract final class ConnectEmailVerificationHint {
+  static bool? session;
+
+  /// Đọc từ thân phản hồi phiên (gốc hoặc `account`); không có thì giữ giá trị cũ.
+  static void readSession(Map<String, dynamic> body) {
+    final v = emailVerificationFlagOf([body, asMap(body['account'])]);
+    if (v != null) session = v;
+  }
+}
+
 class ConnectAccountProfile {
   const ConnectAccountProfile({
     required this.id,
@@ -143,16 +191,43 @@ class ConnectAccountProfile {
     this.phoneVerified = false,
     this.language = 'vi',
     this.hasPassword = true,
+    this.email,
+    this.emailVerified = false,
+    this.emailSupported = false,
+    this.emailVerificationRequired,
+    this.fullName,
+    this.dateOfBirth,
   });
 
   final String id;
   final String displayName;
+
+  /// Họ tên đầy đủ và ngày sinh `YYYY-MM-DD` (chỉ chính chủ xem, sửa bằng `PATCH account/me`); tài khoản cũ có thể null.
+  final String? fullName;
+  final String? dateOfBirth;
   final String? avatarUrl;
   final String? jobTitle;
   final String? phone;
   final bool phoneVerified;
   final String language;
   final bool hasPassword;
+
+  /// Email khôi phục (quên mật khẩu bằng email, docs/connect-chat-nhu-zalo.md mục 6); null = chưa có.
+  final String? email;
+  final bool emailVerified;
+
+  /// Máy chủ đã có email khôi phục (trả `email` / `emailVerified` trong `account/me`); máy chủ cũ thì không hỏi email.
+  final bool emailSupported;
+
+  /// Máy chủ muốn NHẮC xác thực email (Super admin bật + có thư hệ thống; `emailVerificationRequired` trong hồ sơ). null = hồ sơ không có trường
+  /// (máy chủ cũ: không nhắc; có thể lấy cờ từ phản hồi phiên, [ConnectEmailVerificationHint]). Chỉ để nhắc: không chặn tin nhắn, cuộc gọi, thông báo.
+  final bool? emailVerificationRequired;
+
+  /// Có email khôi phục đã xác nhận.
+  bool get hasRecoveryEmail => (email ?? '').trim().isNotEmpty && emailVerified;
+
+  /// Cần màn "Cập nhật email" (tài khoản cũ chưa có email đã xác nhận, máy chủ bật nhắc).
+  bool get needsRecoveryEmail => emailSupported && (emailVerificationRequired ?? ConnectEmailVerificationHint.session ?? false) && !hasRecoveryEmail;
 
   factory ConnectAccountProfile.fromJson(Object? raw) {
     // Máy chủ có thể bọc `{ account }` hoặc trả thẳng (như web `unwrap`).
@@ -167,10 +242,27 @@ class ConnectAccountProfile {
       phoneVerified: j['phoneVerified'] == true,
       language: j['language'] == 'en' ? 'en' : 'vi',
       hasPassword: j['hasPassword'] != false,
+      email: str(j['email']) ?? str(asMap(outer['profile'])['email']),
+      emailVerified: j['emailVerified'] == true || asMap(outer['profile'])['emailVerified'] == true,
+      emailSupported: j['emailSupported'] == true || j.containsKey('emailVerified') || asMap(outer['profile']).containsKey('emailVerified'),
+      emailVerificationRequired: emailVerificationFlagOf([j, asMap(outer['profile'])]),
+      fullName: str(j['fullName']),
+      dateOfBirth: str(j['dateOfBirth']),
     );
   }
 
-  ConnectAccountProfile copyWith({String? displayName, String? avatarUrl, bool clearAvatar = false, String? jobTitle, String? phone, String? language}) => ConnectAccountProfile(
+  ConnectAccountProfile copyWith({
+    String? displayName,
+    String? avatarUrl,
+    bool clearAvatar = false,
+    String? jobTitle,
+    String? phone,
+    String? language,
+    String? email,
+    bool? emailVerified,
+    String? fullName,
+    String? dateOfBirth,
+  }) => ConnectAccountProfile(
     id: id,
     displayName: displayName ?? this.displayName,
     avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
@@ -179,6 +271,12 @@ class ConnectAccountProfile {
     phoneVerified: phoneVerified,
     language: language ?? this.language,
     hasPassword: hasPassword,
+    email: email ?? this.email,
+    emailVerified: emailVerified ?? this.emailVerified,
+    emailSupported: emailSupported,
+    emailVerificationRequired: emailVerificationRequired,
+    fullName: fullName ?? this.fullName,
+    dateOfBirth: dateOfBirth ?? this.dateOfBirth,
   );
 }
 
@@ -280,8 +378,22 @@ class ConnectAccountMe {
 
   factory ConnectAccountMe.fromJson(Object? raw) {
     final j = asMap(raw);
+    // Email khôi phục: trong `account`, `profile` hoặc ngay gốc (máy chủ mới, platform 0045).
+    final profile = asMap(j['profile']);
+    final acc = asMap(j['account']);
+    final email = str(acc['email']) ?? str(profile['email']) ?? str(j['email']);
+    final emailVerified = acc['emailVerified'] == true || profile['emailVerified'] == true || j['emailVerified'] == true;
+    final emailSupported = acc.containsKey('emailVerified') || profile.containsKey('emailVerified') || j.containsKey('emailVerified');
+    // Nhắc xác thực email: cờ ở hồ sơ tài khoản (hoặc `profile` / gốc); vắng = máy chủ cũ (không nhắc).
+    final verificationRequired = emailVerificationFlagOf([acc, profile, j]);
     return ConnectAccountMe(
-      account: ConnectAccountProfile.fromJson(j['account']),
+      account: ConnectAccountProfile.fromJson({
+        ...acc,
+        'email': ?email,
+        'emailVerified': emailVerified,
+        'emailSupported': emailSupported,
+        'emailVerificationRequired': ?verificationRequired,
+      }),
       companies: ConnectAccountCompany.listFrom(j['companies']),
       privacy: ConnectAccountPrivacy.fromJson(j['privacy']),
       terms: j['terms'] is Map ? ConnectAccountTerms.fromJson(j['terms']) : null,
@@ -442,13 +554,6 @@ class ConnectCallDevicePrefs {
 
 /// "XOÁ" (hoặc "XÓA", "XOA", không phân biệt hoa thường) — xác nhận xoá tài khoản, như web `isAccountDeleteConfirm`.
 bool isConnectAccountDeleteConfirm(String value) => const ['XOÁ', 'XÓA', 'XOA'].contains(value.trim().toUpperCase());
-
-/// Số đăng nhập +84… hiện kiểu "0903 123 456" (web `displayPhone`).
-String connectDisplayPhone(String? phone) {
-  if (phone == null || phone.isEmpty) return '';
-  final local = phone.startsWith('+84') ? '0${phone.substring(3)}' : phone;
-  return local.length == 10 ? '${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}' : local;
-}
 
 /// Dung lượng dễ đọc (web `formatSize`).
 String connectFormatSize(int bytes) {

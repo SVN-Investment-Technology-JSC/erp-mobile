@@ -173,7 +173,8 @@ class _IncomingCallCard extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
                                 _RoundAction(
-                                  slot: MobileIconSlots.callIncomingDecline,
+                                  // Khách ERP Connect: vị trí icon của cổng khách.
+                                  slot: cx ? MobileIconSlots.connectPortalCallDecline : MobileIconSlots.callIncomingDecline,
                                   icon: LucideIcons.phoneOff,
                                   label: 'Từ chối',
                                   color: WebPalette.danger400Xef4444,
@@ -181,7 +182,7 @@ class _IncomingCallCard extends StatelessWidget {
                                 ),
                                 _RoundAction(
                                   key: const Key('incomingAccept'),
-                                  slot: MobileIconSlots.callIncomingAccept,
+                                  slot: cx ? (video ? MobileIconSlots.connectPortalCallAcceptVideo : MobileIconSlots.connectPortalCallAccept) : MobileIconSlots.callIncomingAccept,
                                   icon: video ? LucideIcons.video : LucideIcons.phone,
                                   label: 'Nghe',
                                   color: accent,

@@ -153,6 +153,8 @@ void main() {
       expect(find.byKey(const Key('addMembersButton')), findsOneWidget);
       // Mỗi thành viên một nút "⋯" gom các thao tác (không còn 3 nút chữ cạnh tên).
       expect(find.byKey(const Key('transfer_cust-1')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('memberMenu_cust-1')));
+      await settle(tester);
       await tester.tap(find.byKey(const Key('memberMenu_cust-1')));
       await settle(tester, frames: 8);
       expect(find.byKey(const Key('role_cust-1')), findsOneWidget);

@@ -1,3 +1,4 @@
+import '../../../../core/utils/vn_phone.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -8,8 +9,8 @@ import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_account_service.dart';
 import '../../data/connect_biometric.dart';
-import '../../domain/connect_phone.dart';
 import '../connect_customer_theme.dart';
+import 'connect_recovery_email.dart' show openConnectForgotPassword;
 
 /// Mở app khi tài khoản khách đã bật Face ID / vân tay (`AuthProvider.customerAccountLocked`): hỏi sinh trắc học thay vì mật khẩu. Không mở
 /// được thì "Đăng nhập bằng mật khẩu" (số điền sẵn) hoặc "Đăng xuất". Mở khoá xong gốc app tự chuyển sang vỏ khách.
@@ -104,12 +105,12 @@ class _ConnectAccountUnlockScreenState extends State<ConnectAccountUnlockScreen>
           ),
           const SizedBox(height: 12),
           Text.rich(TextSpan(children: connectBoldArgs('connect.account.bio.hello'.tr(), {'name': name})), textAlign: TextAlign.center),
-          if (phone.isNotEmpty) Text(connectPhoneLabel(phone), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
+          if (phone.isNotEmpty) Text(vnPhoneLabel(phone), textAlign: TextAlign.center, style: ConnectCustomerTheme.mutedStyle),
           const SizedBox(height: 20),
           if (!_passwordMode) ...[
             FilledButton.icon(
               key: const Key('unlockBiometric'),
-              style: ConnectCustomerTheme.primaryButton(height: 50),
+              style: ConnectCustomerTheme.primaryButton(),
               onPressed: _busy ? null : _unlock,
               icon: BrandSlotIcon.lucide(MobileIconSlots.connectBiometric, LucideIcons.scanFace, size: 20),
               label: Text('connect.account.bio.unlock'.tr()),
@@ -138,8 +139,12 @@ class _ConnectAccountUnlockScreenState extends State<ConnectAccountUnlockScreen>
               onPressed: _busy || phone.isEmpty ? null : () => _passwordLogin(phone),
               child: Text('connect.account.auth.login'.tr()),
             ),
-            const SizedBox(height: 6),
-            Text('connect.login.forgot_password'.tr(), style: ConnectCustomerTheme.mutedStyle),
+            TextButton(
+              key: const Key('unlockForgot'),
+              style: ConnectCustomerTheme.linkButton(),
+              onPressed: _busy ? null : () => openConnectForgotPassword(context, phone: phone),
+              child: Text('connect.account.auth.forgot'.tr()),
+            ),
           ],
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, key: const Key('unlockError'), textAlign: TextAlign.center, style: ConnectCustomerTheme.error)),
           const SizedBox(height: 24),

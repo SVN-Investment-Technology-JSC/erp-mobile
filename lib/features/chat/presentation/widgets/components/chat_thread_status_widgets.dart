@@ -131,14 +131,17 @@ class ChatInlineErrorLine extends StatelessWidget {
 
 /// Nút "xuống tin mới nhất" khi đang đọc tin cũ: có tin mới tới thì thành nút dài "↓ Tin mới" (như web), không thì nút tròn.
 class ChatJumpLatestButton extends StatelessWidget {
-  const ChatJumpLatestButton({super.key, required this.hasNew, required this.onTap});
+  const ChatJumpLatestButton({super.key, required this.hasNew, required this.onTap, this.slot = MobileIconSlots.chatThreadJumpLatest});
 
   final bool hasNew;
+
+  /// Vị trí icon (vỏ khách: `connect.portal.thread.jump-latest`).
+  final String? slot;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final icon = BrandSlotIcon.lucide(MobileIconSlots.chatThreadJumpLatest, LucideIcons.arrowDown, size: hasNew ? 16 : 20, color: hasNew ? Colors.white : WebPalette.info500);
+    final icon = BrandSlotIcon.lucide(slot, LucideIcons.arrowDown, size: hasNew ? 16 : 20, color: hasNew ? Colors.white : WebPalette.info500);
     return Semantics(
       button: true,
       label: hasNew ? 'Tin mới' : 'Xuống tin mới nhất',

@@ -14,9 +14,6 @@ import 'connect_staff_signal.dart';
 
 // ---------------------------------------------------------------- Đăng nhập khách
 
-/// Kênh xác minh số điện thoại: chỉ Zalo (OA chung của SVN). KHÔNG có kênh email.
-enum ConnectOtpChannel { zalo }
-
 class ConnectTenant {
   const ConnectTenant({required this.code, required this.name, this.logoUrl});
 
@@ -71,10 +68,10 @@ class ConnectInvitePreview {
   final String? phoneMasked;
 }
 
-/// Kênh nhận thông báo của khách: app (push) hoặc Zalo (cần đã xác minh số). Không có email.
-enum ConnectNotifyChannel { app, zalo }
+/// Kênh nhận thông báo của khách: thông báo trên app (push). Kênh nhắn ngoài cũ đã bỏ (máy chủ vẫn lưu trường cũ, app không đổi).
+enum ConnectNotifyChannel { app }
 
-/// Hồ sơ khách (cấp danh tính): số điện thoại đã xác minh qua Zalo (tuỳ chọn) và kênh nhận thông báo.
+/// Hồ sơ khách (cấp danh tính): số điện thoại đã xác minh (tuỳ chọn) và kênh nhận thông báo.
 class ConnectProfile {
   const ConnectProfile({required this.displayName, this.verifiedPhones = const [], this.channels = const {ConnectNotifyChannel.app}, this.hidePreview = false});
   final String displayName;
@@ -131,21 +128,19 @@ class ConnectDeviceLoginPreview {
 class ConnectLoginOptions {
   const ConnectLoginOptions({this.phoneVerificationAvailable = false});
 
-  /// OA Zalo của SVN đã cấu hình: cho phép xác minh số điện thoại bằng OTP Zalo (tuỳ chọn). Chưa cấu hình thì ẩn mục này.
+  /// Máy chủ có kênh gửi mã xác minh số điện thoại (tuỳ chọn). Không có thì ẩn mục này.
   final bool phoneVerificationAvailable;
 }
 
 class ConnectOtpChallenge {
   const ConnectOtpChallenge({
     required this.id,
-    required this.channel,
     required this.maskedTarget,
     this.resendAfter = const Duration(seconds: 45),
     this.expiresIn = const Duration(minutes: 5),
   });
 
   final String id;
-  final ConnectOtpChannel channel;
 
   /// Đích đã che (ví dụ `09******21`), hiển thị cho khách xác nhận.
   final String maskedTarget;
@@ -180,7 +175,7 @@ class ConnectWorkspace {
   }
 }
 
-/// Thẻ DANH TÍNH (CHỈ khi khách đã xác minh số điện thoại bằng OTP Zalo — tuỳ chọn). Không dùng được cho API chat; chỉ liệt kê/tham gia/mở doanh nghiệp.
+/// Thẻ DANH TÍNH (CHỈ khi khách đã xác minh số điện thoại bằng mã OTP — tuỳ chọn). Không dùng được cho API chat; chỉ liệt kê/tham gia/mở doanh nghiệp.
 class CustomerIdentity {
   const CustomerIdentity({
     required this.identityId,
@@ -259,7 +254,7 @@ class CustomerSession {
   final String? refreshToken;
   final DateTime? expiresAt;
 
-  /// Đã xác minh số điện thoại (OTP Zalo). `false` = khách vãng lai (vào bằng link/QR, không OTP); app KHÔNG hiện nhãn "chưa xác minh".
+  /// Đã xác minh số điện thoại (mã OTP). `false` = khách vãng lai (vào bằng link/QR, không OTP); app KHÔNG hiện nhãn "chưa xác minh".
   final bool verified;
   final String? logoUrl;
 
@@ -452,7 +447,11 @@ class ConnectMessage {
     this.senderName,
     this.systemEvent,
     this.erpCard,
+    this.socialPost,
   });
+
+  /// Thẻ "chia sẻ bài Nhật ký" (tin `kind: social_post`, `ConnectMessageView.socialPost`): JSON thô, đọc bằng [ConnectSocialPostCard.tryParse].
+  final Map<String, dynamic>? socialPost;
 
   /// Hạn tự xoá của tin (khách bật "Tự xoá tin nhắn sau…" lúc gửi); null = không tự xoá.
   final DateTime? expiresAt;
@@ -532,7 +531,58 @@ class ConnectMessage {
     senderName: senderName,
     systemEvent: systemEvent,
     erpCard: erpCard,
+    socialPost: socialPost,
   );
+}
+
+/// Chữ khi bài được chia sẻ không còn xem được (`CONNECT_SOCIAL_POST_GONE_TEXT`).
+const String kSocialPostGoneText = 'Bài viết không còn xem được';
+
+/// Tiêu đề thẻ / chữ dự phòng của tin chia sẻ bài (`socialPostCardTitle`).
+String socialPostCardTitle(String authorName) => 'Bài viết của ${authorName.trim().isEmpty ? 'một người bạn' : authorName.trim()}';
+
+/// Ảnh chụp bài Nhật ký trong tin chia sẻ (`ConnectSocialPostCard`, docs/connect-mang-xa-hoi.md mục 14): [restricted] = chỉ ghi `Bài viết của <tên>`.
+class ConnectSocialPostCard {
+  const ConnectSocialPostCard({
+    required this.postId,
+    required this.authorId,
+    required this.authorName,
+    this.authorAvatarUrl,
+    this.excerpt,
+    this.restricted = false,
+    this.hasMedia = false,
+    this.createdAt,
+  });
+
+  final String postId;
+  final String authorId;
+  final String authorName;
+  final String? authorAvatarUrl;
+  final String? excerpt;
+  final bool restricted;
+  final bool hasMedia;
+  final DateTime? createdAt;
+
+  /// Dòng chính của thẻ: đoạn trích (không bị giới hạn) hoặc `Bài viết của <tên>`.
+  String get title => socialPostCardTitle(authorName);
+
+  static ConnectSocialPostCard? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    String? s(Object? v) => v == null || v.toString().isEmpty ? null : v.toString();
+    final postId = s(raw['postId']);
+    if (postId == null) return null;
+    final restricted = raw['restricted'] == true;
+    return ConnectSocialPostCard(
+      postId: postId,
+      authorId: s(raw['authorId']) ?? '',
+      authorName: s(raw['authorName']) ?? '',
+      authorAvatarUrl: s(raw['authorAvatarUrl']),
+      excerpt: restricted ? null : s(raw['excerpt'])?.trim(),
+      restricted: restricted,
+      hasMedia: raw['hasMedia'] == true,
+      createdAt: raw['createdAt'] == null ? null : DateTime.tryParse(raw['createdAt'].toString()),
+    );
+  }
 }
 
 /// Mốc đã đọc / đã nhận của một thành viên (để vẽ "Đã nhận / Đã xem").
@@ -652,9 +702,22 @@ class ConnectConversation {
     this.avatarVersion,
     this.groupSettings = const ConnectGroupSettings(),
     this.isMainChannel = false,
+    this.personalDirect = false,
+    this.peerId,
+    this.friendship,
+    this.friendRequestId,
   });
 
   final String id;
+
+  /// Chat 1-1 cá nhân: quan hệ với người kia như Zalo (`friend` | `none` người lạ | `outgoing` mình đã mời | `incoming` họ mời mình); null = máy
+  /// chủ cũ / không phải chat cá nhân (không hiện dải Kết bạn). Docs connect-chat-nhu-zalo.md mục 11.
+  final ConnectFriendship? friendship;
+
+  /// Mã lời mời kết bạn (khi [friendship] là `outgoing` / `incoming`): huỷ / đồng ý / từ chối.
+  final String? friendRequestId;
+
+  /// Loại hội thoại MÁY CHỦ trả (`kind`). Giao diện dùng [isGroup]: chat người quen ([personalDirect]) máy chủ lưu là nhóm nhưng hiện như 1-1.
   final ConnectConversationKind kind;
   final String title;
   final List<ConnectParticipant> participants;
@@ -691,10 +754,18 @@ class ConnectConversation {
   final int? avatarVersion;
   final ConnectGroupSettings groupSettings;
 
-  /// Hội thoại 1-1 CHÍNH của khách với doanh nghiệp (`ConnectConversationView.isMainChannel`, mẫu màn 3 "Kênh chính"): mang tên doanh nghiệp.
+  /// Hội thoại 1-1 CHÍNH của khách với doanh nghiệp (`ConnectConversationView.isMainChannel`). Giao diện không còn nhãn "Kênh chính".
   final bool isMainChannel;
 
-  bool get isGroup => kind == ConnectConversationKind.group;
+  /// Chat 1-1 với NGƯỜI QUEN ở vùng Cá nhân (`personalDirect: true` hoặc `groupSettings.personalDirect`): máy chủ lưu là nhóm 2 người, giao
+  /// diện coi như 1-1 (ảnh người kia, không "n thành viên", không menu nhóm, đặt được tên gợi nhớ).
+  final bool personalDirect;
+
+  /// Chat người quen: mã tài khoản cá nhân của người kia.
+  final String? peerId;
+
+  /// Hiện như NHÓM (ảnh nhóm, số thành viên, menu nhóm). Chat người quen ([personalDirect]) là 1-1.
+  bool get isGroup => kind == ConnectConversationKind.group && !personalDirect;
   bool get isDissolved => dissolvedAt != null;
   bool get hasAlias => (alias ?? '').trim().isNotEmpty;
 
@@ -725,6 +796,9 @@ class ConnectConversation {
     bool clearAvatar = false,
     ConnectGroupSettings? groupSettings,
     ConnectRole? myRole,
+    ConnectFriendship? friendship,
+    String? friendRequestId,
+    bool clearFriendRequest = false,
   }) => ConnectConversation(
     id: id,
     kind: kind,
@@ -747,7 +821,27 @@ class ConnectConversation {
     avatarVersion: clearAvatar ? null : (avatarVersion ?? this.avatarVersion),
     groupSettings: groupSettings ?? this.groupSettings,
     isMainChannel: isMainChannel,
+    personalDirect: personalDirect,
+    peerId: peerId,
+    friendship: friendship ?? this.friendship,
+    friendRequestId: clearFriendRequest ? null : (friendRequestId ?? this.friendRequestId),
   );
+}
+
+/// Quan hệ trong chat 1-1 cá nhân (`friendship` của máy chủ).
+enum ConnectFriendship {
+  friend,
+  none,
+  outgoing,
+  incoming;
+
+  static ConnectFriendship? parse(Object? raw) => switch (raw) {
+    'friend' => ConnectFriendship.friend,
+    'none' => ConnectFriendship.none,
+    'outgoing' => ConnectFriendship.outgoing,
+    'incoming' => ConnectFriendship.incoming,
+    _ => null,
+  };
 }
 
 /// Xếp hội thoại như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo hoạt động mới nhất ([activityOf]); cùng mốc giữ thứ tự cũ.
@@ -968,12 +1062,9 @@ class ConnectCustomerAccess {
 
 /// Link "Cấp lại link vào" (`POST customers/:id/reentry-link`): khách ĐÃ vào mất phiên/đổi máy, link dùng 1 lần, 7 ngày, vào lại đúng tài khoản cũ.
 class ConnectReentryLink {
-  const ConnectReentryLink({required this.link, this.expiresAt, this.zalo = ConnectZaloSend.off});
+  const ConnectReentryLink({required this.link, this.expiresAt});
   final String link;
   final DateTime? expiresAt;
-
-  /// Kết quả gửi qua Zalo OA (chỉ khi yêu cầu gửi).
-  final ConnectZaloSend zalo;
 }
 
 class ConnectCustomerInfo {
@@ -1087,11 +1178,8 @@ class ConnectInvite {
 /// `reentry`: SĐT của khách ĐÃ vào: máy chủ cấp link vào lại (dùng 1 lần, 7 ngày) đúng tài khoản cũ.
 enum ConnectQuickInviteOutcome { created, relinked, existing, reentry }
 
-/// Zalo OA tự gửi lời mời chưa: `sent` đã gửi, `off` chưa bật (OA chưa cấu hình mẫu, hoặc không có SĐT), `failed` gửi lỗi (vẫn còn link).
-enum ConnectZaloSend { sent, off, failed }
-
 class ConnectQuickInvite {
-  const ConnectQuickInvite({required this.outcome, required this.conversationId, required this.title, this.item, this.link, this.zalo = ConnectZaloSend.off, this.phone, this.expiresAt, this.shortCode});
+  const ConnectQuickInvite({required this.outcome, required this.conversationId, required this.title, this.item, this.link, this.phone, this.expiresAt, this.shortCode});
 
   /// Hạn của link (máy chủ theo cài đặt công ty); null = không hết hạn / máy chủ không trả.
   final DateTime? expiresAt;
@@ -1109,7 +1197,6 @@ class ConnectQuickInvite {
 
   /// Link cá nhân dùng 1 lần; null khi khách đã vào ([ConnectQuickInviteOutcome.existing]).
   final String? link;
-  final ConnectZaloSend zalo;
   final String? phone;
 }
 
@@ -1186,7 +1273,6 @@ class ConnectCompanySettings {
     this.allowGroupDm = false,
     this.notifyOwnerOnDm = true,
     this.customerPushPreview = true,
-    this.zaloNoticeDailyMax = 0,
     this.inviteExpirySupported = false,
     this.inviteExpiryHours,
   });
@@ -1209,9 +1295,6 @@ class ConnectCompanySettings {
   final bool notifyOwnerOnDm;
   final bool customerPushPreview;
 
-  /// Hạn mức tin Zalo "có tin mới" mỗi ngày (chỉ đọc ở mobile; chỉnh ở web/Super admin).
-  final int zaloNoticeDailyMax;
-
   factory ConnectCompanySettings.fromJson(Map<String, dynamic> j) => ConnectCompanySettings(
     defaultShareLevel: switch (j['defaultShareLevel']) {
       'unit' => ConnectShareLevel.unit,
@@ -1222,7 +1305,6 @@ class ConnectCompanySettings {
     allowGroupDm: j['allowGroupDm'] == true,
     notifyOwnerOnDm: j['notifyOwnerOnDm'] != false,
     customerPushPreview: j['customerPushPreview'] != false,
-    zaloNoticeDailyMax: j['zaloNoticeDailyMax'] is num ? (j['zaloNoticeDailyMax'] as num).toInt() : 0,
     inviteExpirySupported: j.containsKey(inviteExpiryField),
     inviteExpiryHours: j[inviteExpiryField] is num && (j[inviteExpiryField] as num) > 0 ? (j[inviteExpiryField] as num).toInt() : null,
   );
@@ -1233,7 +1315,6 @@ class ConnectCompanySettings {
     allowGroupDm: allowGroupDm ?? this.allowGroupDm,
     notifyOwnerOnDm: notifyOwnerOnDm ?? this.notifyOwnerOnDm,
     customerPushPreview: customerPushPreview ?? this.customerPushPreview,
-    zaloNoticeDailyMax: zaloNoticeDailyMax,
     inviteExpirySupported: inviteExpirySupported,
     inviteExpiryHours: inviteExpiryHours,
   );
@@ -1241,17 +1322,16 @@ class ConnectCompanySettings {
 
 /// Khả năng liên lạc: tin có tới được khách khi khách không mở app/trang hay không.
 class ConnectReach {
-  const ConnectReach({this.app = false, this.browser = false, this.zalo = false, this.joined = false, this.lastSeenAt});
+  const ConnectReach({this.app = false, this.browser = false, this.joined = false, this.lastSeenAt});
   final bool app;
   final bool browser;
-  final bool zalo;
 
   /// Khách đã mở link ít nhất một lần.
   final bool joined;
   final DateTime? lastSeenAt;
 
   /// Có ít nhất một kênh báo tin mới.
-  bool get canNotify => app || browser || zalo;
+  bool get canNotify => app || browser;
 }
 
 /// Khách trong danh bạ của nhân viên.

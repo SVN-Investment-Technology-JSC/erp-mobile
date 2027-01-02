@@ -114,7 +114,7 @@ void main() {
     expect(savedQr.single, 'QR-Anh-Hùng');
   });
 
-  testWidgets('tạo khách có số: "Gửi tới số của khách" gửi link mới; ẩn khi chưa cấu hình kênh gửi', (tester) async {
+  testWidgets('tạo khách có số: link + QR, không có nút gửi qua kênh nhắn ngoài', (tester) async {
     await pumpCustomers(tester);
     await tester.tap(find.byKey(const Key('addCustomer')));
     await settle(tester);
@@ -122,10 +122,9 @@ void main() {
     await tester.enterText(find.byKey(const Key('newPhone')), '0988777666');
     await tester.tap(find.byKey(const Key('newCreate')));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('newZalo')));
-    await settle(tester);
-    expect(backend.zaloSent, isNotEmpty);
-    expect(find.byKey(const Key('newZaloResult')), findsOneWidget);
+    expect(find.byKey(const Key('newLink')), findsOneWidget);
+    expect(find.byKey(const Key('newZalo')), findsNothing);
+    expect(find.textContaining('Zalo'), findsNothing);
   });
 
   testWidgets('tạo nhóm từ danh bạ: chọn khách -> đặt tên -> mở nhóm', (tester) async {
@@ -223,7 +222,7 @@ void main() {
     await auth.addWalletSession(kTestSession);
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    for (final tab in ['chat', 'orders', 'contacts', 'settings']) {
+    for (final tab in ['chat', 'contacts', 'settings']) {
       await tester.tap(find.byKey(Key('customerTab_$tab')));
       await settle(tester);
       expect(find.textContaining('Phụ trách'), findsNothing, reason: tab);
@@ -271,7 +270,7 @@ void main() {
     });
   });
 
-  testWidgets('tab Khách hàng (thay màn Khách hàng riêng): bộ lọc Của tôi / Chờ nhận (số) / Tất cả / Đã xong; Mời khách + "⋯" mở danh bạ', (tester) async {
+  testWidgets('tab Khách hàng (thay màn Khách hàng riêng): bộ lọc Của tôi / Chờ nhận (số) / Đã xong (không còn Tất cả); Mời khách + "⋯" mở danh bạ', (tester) async {
     await setScreen(tester, width: 400, height: 1000);
     final auth = TestAuth(staff: true, grants: {'connect.inbox.view', 'connect.inbox.manage', 'connect.invite.manage'});
     addWaitingDirect(backend);
@@ -289,13 +288,10 @@ void main() {
     expect(find.byKey(customerRow('conv-group')), findsNothing, reason: 'nhóm không bao giờ Chờ nhận');
     expect(find.byKey(customerRow('conv-direct')), findsNothing);
 
-    await tester.ensureVisible(find.byKey(const Key('customerScope_all')));
-    await tester.tap(find.byKey(const Key('customerScope_all')));
+    // Chat với khách là RIÊNG TƯ (01/01/2027): không còn bộ lọc "Tất cả" khách của công ty.
+    expect(find.byKey(const Key('customerScope_all')), findsNothing);
+    await tester.tap(find.byKey(const Key('customerScope_mine')));
     await settle(tester);
-    expect(find.byKey(customerRow('conv-group')), findsOneWidget);
-    expect(find.byKey(customerRow('conv-direct')), findsOneWidget);
-    expect(find.byKey(const Key('connectChatCase_conv-wait')), findsOneWidget, reason: '"Tất cả": nhãn Chờ nhận cạnh tên');
-    expect(find.byKey(const Key('connectChatCase_conv-group')), findsNothing, reason: 'nhóm không có nhãn Chờ nhận');
 
     // Ô tìm lọc trong bộ lọc đang chọn (màn kết quả kiểu Zalo, hàng bộ lọc vẫn ở trên).
     await tester.enterText(find.descendant(of: find.byKey(const Key('chatInternalSearchBar')), matching: find.byType(TextField)), 'Văn An');

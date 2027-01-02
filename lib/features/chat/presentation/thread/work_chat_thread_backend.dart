@@ -216,8 +216,13 @@ class WorkChatThreadBackend extends ChatThreadBackend {
   @override
   Future<ChatMessagePageData?> loadOlder(String beforeId) => _load(before: beforeId);
 
+  /// Máy chủ trả một lượt "từ tin đó tới mới nhất" (`until`, tối đa 300 tin); xa hơn (`focusFound: false`) thì tải lùi từng trang như web.
   @override
-  Future<ChatMessagePageData?> loadAround(String messageId) => _load(until: messageId);
+  Future<ChatMessagePageData?> loadAround(String messageId, {String? oldestLoadedId}) async {
+    final jump = await _load(until: messageId);
+    if (jump != null) return jump;
+    return chatPageBackTo(messageId, oldestLoadedId: oldestLoadedId, fetch: (before) => _load(before: before));
+  }
 
   /// Máy chủ trao đổi công việc chưa nhận ảnh được trả lời: [replyToAttachmentId] bị bỏ qua (trả lời cả tin).
   @override

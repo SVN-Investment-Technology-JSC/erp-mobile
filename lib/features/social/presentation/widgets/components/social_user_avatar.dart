@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../data/models/social_models.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
+import '../../../data/services/social_service.dart';
+import '../../social_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 class SocialUserAvatar extends StatelessWidget {
@@ -13,8 +15,10 @@ class SocialUserAvatar extends StatelessWidget {
     this.radius = 20,
   });
 
-  static String resolveAvatarUrl(SocialUserRef user) {
-    final base = AuthProvider.authBaseUrl;
+  /// [service] của vùng Cá nhân ([SocialService.personal]): đường tương đối ghép với gốc API khách, không có ảnh thì chữ cái đầu (không
+  /// đoán đường ảnh của ERP).
+  static String resolveAvatarUrl(SocialUserRef user, {SocialService? service}) {
+    final base = service?.origin ?? AuthProvider.authBaseUrl;
     if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
       if (user.avatarUrl!.startsWith('http://') || user.avatarUrl!.startsWith('https://')) {
         return user.avatarUrl!;
@@ -22,13 +26,16 @@ class SocialUserAvatar extends StatelessWidget {
       final clean = user.avatarUrl!.startsWith('/') ? user.avatarUrl! : '/${user.avatarUrl!}';
       return '$base$clean';
     }
+    if (service?.personal == true) return '';
     if (user.id.isNotEmpty) {
       return '$base/api/platform/v1/users/${Uri.encodeComponent(user.id)}/avatar';
     }
     return '';
   }
 
-  static Map<String, String> authHeaders() {
+  /// Cookie ERP cho ảnh của máy chủ ERP; vùng Cá nhân: liên kết tự ký, không kèm gì.
+  static Map<String, String> authHeaders({SocialService? service}) {
+    if (service?.personal == true) return const {};
     final cookies = AuthProvider.instance?.cookies;
     if (cookies != null && cookies.isNotEmpty) {
       return {'cookie': cookies};
@@ -36,9 +43,6 @@ class SocialUserAvatar extends StatelessWidget {
     return const {};
   }
 
-  String _resolveAvatarUrl() => resolveAvatarUrl(user);
-
-  Map<String, String> _getHeaders() => authHeaders();
 
   Color _getBgColor(String name) {
     if (name.isEmpty) return WebPalette.warning500;
@@ -66,7 +70,8 @@ class SocialUserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatarUrl = _resolveAvatarUrl();
+    final service = SocialScope.of(context);
+    final avatarUrl = resolveAvatarUrl(user, service: service);
     final initials = _getInitials(user.name);
     final bgColor = _getBgColor(user.name);
 
@@ -90,8 +95,11 @@ class SocialUserAvatar extends StatelessWidget {
         avatarUrl,
         width: radius * 2,
         height: radius * 2,
+        // Ảnh đại diện (vuông): giải mã đúng cỡ hiện, không cả ảnh gốc.
+        cacheWidth: (radius * 2 * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, 384),
+        cacheHeight: (radius * 2 * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, 384),
         fit: BoxFit.cover,
-        headers: _getHeaders(),
+        headers: authHeaders(service: service),
         errorBuilder: (context, error, stackTrace) {
           return Container(
             width: radius * 2,

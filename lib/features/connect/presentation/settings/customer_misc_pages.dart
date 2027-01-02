@@ -45,9 +45,8 @@ class _CustomerCallPrefsPageState extends State<CustomerCallPrefsPage> {
   @override
   Widget build(BuildContext context) {
     final p = _prefs;
-    Widget row(String key, String icon, String label, bool value, ConnectCallDevicePrefs Function(bool v) next) => CxRow(
+    Widget row(String key, String label, bool value, ConnectCallDevicePrefs Function(bool v) next) => CxRow(
       key: Key('cxCall_$key'),
-      icon: icon,
       label: label,
       trailing: CxSwitch(key: Key('cxCallSwitch_$key'), value: value, onChanged: p == null ? null : (v) => _set(next(v)), onLabel: _on(), offLabel: _off(), semanticLabel: label),
     );
@@ -56,10 +55,9 @@ class _CustomerCallPrefsPageState extends State<CustomerCallPrefsPage> {
       title: 'connect.account.calls.title'.tr(),
       listKey: const Key('cxCallPrefs'),
       children: [
-        row('mic', '🎤', 'connect.account.calls.mic'.tr(), v.micOnJoin, (x) => v.copyWith(micOnJoin: x)),
-        row('camera', '📹', 'connect.account.calls.camera'.tr(), v.cameraOnJoin, (x) => v.copyWith(cameraOnJoin: x)),
-        row('ringtone', '🔔', 'connect.account.calls.ringtone'.tr(), v.ringtone, (x) => v.copyWith(ringtone: x)),
-        CxNote('connect.account.calls.note'.tr()),
+        row('mic', 'connect.account.calls.mic'.tr(), v.micOnJoin, (x) => v.copyWith(micOnJoin: x)),
+        row('camera', 'connect.account.calls.camera'.tr(), v.cameraOnJoin, (x) => v.copyWith(cameraOnJoin: x)),
+        row('ringtone', 'connect.account.calls.ringtone'.tr(), v.ringtone, (x) => v.copyWith(ringtone: x)),
       ],
     );
   }
@@ -116,7 +114,6 @@ class _CustomerNotifyPageState extends State<CustomerNotifyPage> {
     if (p == null) return;
     final next = {...p.channels};
     on ? next.add(ch) : next.remove(ch);
-    if (next.isEmpty) return;
     await _apply((s) => ConnectServices.instance.auth.setNotificationChannels(s, next));
   }
 
@@ -135,17 +132,6 @@ class _CustomerNotifyPageState extends State<CustomerNotifyPage> {
           CxRow(
             label: 'connect.account.notify_app'.tr(),
             trailing: CxSwitch(key: const Key('notifyApp'), value: p.channels.contains(ConnectNotifyChannel.app), onChanged: (v) => _channel(ConnectNotifyChannel.app, v), onLabel: _on(), offLabel: _off()),
-          ),
-          CxRow(
-            label: 'connect.account.notify_zalo'.tr(),
-            hint: p.verified ? null : 'connect.account.notify_zalo_need'.tr(),
-            trailing: CxSwitch(
-              key: const Key('notifyZalo'),
-              value: p.channels.contains(ConnectNotifyChannel.zalo),
-              onChanged: p.verified ? (v) => _channel(ConnectNotifyChannel.zalo, v) : null,
-              onLabel: _on(),
-              offLabel: _off(),
-            ),
           ),
           CxRow(
             label: 'connect.account.hide_preview'.tr(),
@@ -235,7 +221,7 @@ class _CustomerStoragePageState extends State<CustomerStoragePage> {
       listKey: const Key('cxStorage'),
       children: [
         CxSectionTitle('connect.account.storage.device'.tr()),
-        CxRow(key: const Key('cxStorageCache'), icon: '📱', label: 'connect.account.storage.device_cache'.tr(), value: _cache == null ? '…' : connectFormatSize(_cache!)),
+        CxRow(key: const Key('cxStorageCache'), label: 'connect.account.storage.device_cache'.tr(), value: _cache == null ? '…' : connectFormatSize(_cache!)),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: CxButton('connect.account.storage.clear_cache'.tr(), key: const Key('cxClearCache'), outline: true, busy: _clearing, onPressed: (_cache ?? 0) > 0 ? _clear : null),
@@ -244,21 +230,18 @@ class _CustomerStoragePageState extends State<CustomerStoragePage> {
         if (s.session != null) CxSectionTitle(s.session!.tenantName),
         if (s.session != null && sum == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         if (sum != null) ...[
-          CxRow(key: const Key('cxStorageSent'), icon: '⬆', label: 'connect.account.storage.sent'.tr(), value: files(sum.sentCount, sum.sentBytes)),
-          CxRow(key: const Key('cxStorageReceived'), icon: '⬇', label: 'connect.account.storage.received'.tr(), value: files(sum.receivedCount, sum.receivedBytes)),
+          CxRow(key: const Key('cxStorageSent'), label: 'connect.account.storage.sent'.tr(), value: files(sum.sentCount, sum.sentBytes)),
+          CxRow(key: const Key('cxStorageReceived'), label: 'connect.account.storage.received'.tr(), value: files(sum.receivedCount, sum.receivedBytes)),
           if (sum.items.isEmpty) CxNote('connect.account.storage.empty'.tr()),
           for (final i in sum.items)
             CxRow(
               key: Key('cxStorageItem_${i.attachmentId}'),
-              icon: i.isImage ? '🖼' : '📎',
               label: i.fileName,
               hint: '${(i.sent ? 'connect.account.storage.sent' : 'connect.account.storage.received').tr()} · ${i.conversationTitle} · ${day(i.createdAt)}',
               value: connectFormatSize(i.sizeBytes),
             ),
-          if (sum.truncated) CxNote('connect.account.storage.more'.tr()),
         ],
         CxStatus(error: _error, ok: _ok),
-        CxNote('connect.account.storage.server_note'.tr()),
       ],
     );
   }
@@ -370,7 +353,7 @@ class _CustomerTermsPageState extends State<CustomerTermsPage> {
   }
 }
 
-/// "🏢 Doanh nghiệp khác": doanh nghiệp đã kết nối (bấm để rời), thêm doanh nghiệp bằng QR / link mời.
+/// "Doanh nghiệp" (Cài đặt): doanh nghiệp đã kết nối (bấm để rời), thêm doanh nghiệp bằng QR / link mời.
 class CustomerCompaniesPage extends StatelessWidget {
   const CustomerCompaniesPage({super.key});
 
@@ -397,7 +380,7 @@ class CustomerCompaniesPage extends StatelessWidget {
                 : null,
           ),
         const SizedBox(height: 12),
-        CxButton('connect.workspaces.add'.tr(), key: const Key('workspaceAdd'), icon: '📷', outline: true, onPressed: () {
+        CxButton('connect.workspaces.add'.tr(), key: const Key('workspaceAdd'), outline: true, onPressed: () {
           Navigator.of(context).popUntil((r) => r.isFirst);
           s.onAddBusiness();
         }),

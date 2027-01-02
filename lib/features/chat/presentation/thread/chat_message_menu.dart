@@ -64,7 +64,11 @@ class ChatMessageMenuItems {
     this.recallable = true,
     this.recallNote,
     this.onHide,
+    this.slots = const {},
   });
+
+  /// Vị trí icon thay vị trí chung theo mã mục (`reply`, `forward`; vỏ khách: `connect.portal.message.*`).
+  final Map<String, String> slots;
 
   /// Thả cảm xúc (`love`, `haha`...); bấm lại cảm xúc đang chọn là bỏ.
   final void Function(String reaction)? onReact;
@@ -138,9 +142,9 @@ class ChatMessageMenuRow {
 ({List<ChatMessageMenuRow> main, List<ChatMessageMenuRow> danger}) chatMessageMenuRows(ChatMessageMenuItems items) {
   final main = <ChatMessageMenuRow>[
     if (items.onReply != null)
-      ChatMessageMenuRow(id: 'reply', label: items.replyLabel, icon: LucideIcons.reply, slot: MobileIconSlots.chatMessageReply, onTap: items.onReply),
+      ChatMessageMenuRow(id: 'reply', label: items.replyLabel, icon: LucideIcons.reply, slot: items.slots['reply'] ?? MobileIconSlots.chatMessageReply, onTap: items.onReply),
     if (items.onForward != null)
-      ChatMessageMenuRow(id: 'forward', label: 'Chuyển tiếp', icon: LucideIcons.forward, slot: MobileIconSlots.chatMessageForward, onTap: items.onForward),
+      ChatMessageMenuRow(id: 'forward', label: 'Chuyển tiếp', icon: LucideIcons.forward, slot: items.slots['forward'] ?? MobileIconSlots.chatMessageForward, onTap: items.onForward),
     if (items.onCopy != null) ChatMessageMenuRow(id: 'copy', label: 'Sao chép', icon: LucideIcons.copy, slot: MobileIconSlots.chatMessageCopy, onTap: items.onCopy),
     if (items.onDownload != null)
       ChatMessageMenuRow(id: 'download', label: items.downloadLabel, icon: LucideIcons.download, slot: MobileIconSlots.chatMessageDownload, onTap: items.onDownload),

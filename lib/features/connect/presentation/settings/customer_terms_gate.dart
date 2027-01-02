@@ -60,7 +60,7 @@ class _ConnectTermsGateScreenState extends State<ConnectTermsGateScreen> {
       child: Scaffold(
         key: const Key('termsGate'),
         backgroundColor: Cx.surface,
-        appBar: AppBar(automaticallyImplyLeading: false, title: Text('connect.account.terms.title'.tr())),
+        appBar: AppBar(automaticallyImplyLeading: false, title: Text('connect.account.terms.title'.tr(), style: const TextStyle(color: Cx.text))),
         body: SafeArea(
           child: Column(
             children: [

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_i18n.dart';
+import '../../../core/theme/personalization.dart';
 import '../../../core/theme/web_theme/connect_customer_palette.dart';
+import '../../../core/theme/web_theme/web_theme_controller.dart';
 import '../data/api/connect_http.dart' show ConnectApiException;
 import '../domain/connect_account.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -42,30 +44,41 @@ class ConnectCustomerTheme {
 
   static const double radius = 8;
 
-  static ButtonStyle primaryButton({double height = 48}) => FilledButton.styleFrom(
+  /// Font của app (Cá nhân hoá của người dùng, không thì font công ty trên web). Kiểu chữ của nút không thừa kế font của theme nên phải gắn rõ.
+  static String? get fontFamily => PersonalizationController.instance.settings.font.family ?? WebThemeController.instance.data.mobileFontFamily;
+
+  /// Nút của vỏ khách (kiểu Zalo), cùng chiều cao 46 / bo 10 / font app với `CxButton`: chính = nền màu chủ đạo.
+  static const double buttonHeight = 46;
+  static const double buttonRadius = 10;
+
+  static ButtonStyle primaryButton({double height = buttonHeight}) => FilledButton.styleFrom(
     backgroundColor: primary,
     foregroundColor: primaryText,
     disabledBackgroundColor: primary.withValues(alpha: 0.45),
     disabledForegroundColor: primaryText.withValues(alpha: 0.7),
     minimumSize: Size.fromHeight(height),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
+    textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
 
-  /// Nút phụ kiểu ERP (`.btn`): viền `neutral-200`, chữ tối.
-  static ButtonStyle outlineButton({double height = 48}) => OutlinedButton.styleFrom(
-    backgroundColor: surface,
+  /// Nút phụ: nền xám nhạt, chữ tối, không viền.
+  static ButtonStyle outlineButton({double height = buttonHeight}) => OutlinedButton.styleFrom(
+    backgroundColor: inputBg,
     foregroundColor: text,
+    disabledBackgroundColor: inputBg,
     minimumSize: Size.fromHeight(height),
-    side: const BorderSide(color: inputBorder),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    side: BorderSide.none,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
+    textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
+
+  /// Nút nguy hiểm: nền xám nhạt, chữ đỏ, không viền.
+  static ButtonStyle dangerButton({double height = buttonHeight}) => outlineButton(height: height).copyWith(foregroundColor: const WidgetStatePropertyAll(danger));
 
   static ButtonStyle linkButton() => TextButton.styleFrom(
     foregroundColor: link,
     minimumSize: const Size(48, 48),
-    textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+    textStyle: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
 
   static InputDecoration input(String hint, {Widget? suffix, Widget? prefix}) {
@@ -157,7 +170,9 @@ class ConnectAccountScaffold extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: (c.maxHeight - 40).clamp(0, double.infinity)),
-                  child: Center(
+                  // Màn 1 (chào mừng) căn giữa; các bước nhập (số điện thoại, mật khẩu…) nằm trên cùng, không chừa khoảng trống lớn phía trên.
+                  child: Align(
+                    alignment: center ? Alignment.center : Alignment.topCenter,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: DefaultTextStyle.merge(
@@ -389,6 +404,8 @@ String connectAccountErrorText(Object error) {
     ConnectAccountError.otpRequired => 'connect.account.auth.otp_needed'.tr(),
     ConnectAccountError.resetNotAllowed => 'connect.account.auth.reset_not_allowed'.tr(),
     ConnectAccountError.passwordRequired => 'connect.account.claim.password_hint'.tr(),
+    ConnectAccountError.signupClosed => connectSignupBlockedText('signup_closed'),
+    ConnectAccountError.signupLimit => connectSignupBlockedText('signup_limit'),
   };
 }
 

@@ -86,12 +86,28 @@ class ConnectApiClient {
         _failedToken = s.accessToken;
         rethrow;
       }
-      return withToken(method, path, fresh.accessToken, data: data, query: query);
+      // Thân multipart chỉ gửi được một lần: gửi lại bằng bản sao.
+      return withToken(method, path, fresh.accessToken, data: data is FormData ? data.clone() : data, query: query);
     }
   }
 
   Future<CustomerSession?> _refresh(CustomerSession expired) {
     return _refreshing ??= access.refresh(expired).whenComplete(() => _refreshing = null);
+  }
+
+  /// Thẻ dùng được sau khi [expiredToken] bị từ chối ngoài HTTP (socket realtime bị máy chủ ngắt): thẻ đang mở đã khác (vừa làm mới ở nơi khác)
+  /// thì trả luôn, không thì làm mới chung một lần với [call]. null = không làm mới được (thẻ đã bị bỏ); mất mạng thì ném lỗi để bên gọi thử lại.
+  Future<String?> refreshAfterReject(String expiredToken) async {
+    final s = access.active;
+    if (s == null) return null;
+    if (s.accessToken != expiredToken) return s.accessToken.isEmpty ? null : s.accessToken;
+    if (_failedToken == expiredToken) return null;
+    final fresh = await _refresh(s);
+    if (fresh == null) {
+      _failedToken = expiredToken;
+      return null;
+    }
+    return fresh.accessToken;
   }
 
   /// Gửi nội dung lên URL ký sẵn của kho tệp (không kèm thẻ khách).

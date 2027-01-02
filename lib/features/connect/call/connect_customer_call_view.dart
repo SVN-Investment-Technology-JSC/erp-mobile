@@ -221,7 +221,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                                   alignment: Alignment.center,
                                   decoration: const BoxDecoration(color: ConnectCallColors.avatarBg, shape: BoxShape.circle),
                                   child: info?.group == true
-                                      ? const Icon(LucideIcons.users, size: 40, color: ConnectCallColors.avatarText)
+                                      ? BrandSlotIcon.lucide(MobileIconSlots.connectPortalCallGroup, LucideIcons.users, size: 40, color: ConnectCallColors.avatarText)
                                       : Text(connectCallInitials(avatarName), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: ConnectCallColors.avatarText)),
                                 ),
                               ),
@@ -257,7 +257,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (weak) ...[const Icon(LucideIcons.wifiOff, size: 13, color: ConnectCallColors.softBlue), const SizedBox(width: 4)],
+                      if (weak) ...[BrandSlotIcon.lucide(MobileIconSlots.connectPortalCallWeak, LucideIcons.wifiOff, size: 13, color: ConnectCallColors.softBlue), const SizedBox(width: 4)],
                       Flexible(child: Text(quality, key: const Key('connectCallQuality'), style: const TextStyle(color: ConnectCallColors.softBlue, fontSize: 12.5))),
                     ],
                   ),
@@ -271,7 +271,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
               children: [
                 _Control(
                   key: const Key('connectCallMute'),
-                  slot: MobileIconSlots.callControlMic,
+                  slot: c.micOn ? MobileIconSlots.connectPortalCallMic : MobileIconSlots.connectPortalCallMicOff,
                   icon: c.micOn ? LucideIcons.mic : LucideIcons.micOff,
                   label: c.micOn ? 'Tắt tiếng' : 'Bật tiếng',
                   on: !c.micOn,
@@ -285,7 +285,10 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                     final viaHeadset = headset != CallHeadsetKind.none;
                     return _Control(
                       key: const Key('connectCallSpeaker'),
-                      slot: MobileIconSlots.callControlSpeaker,
+                      // Có tai nghe / Bluetooth: nút chọn thiết bị âm thanh; không thì loa ngoài bật / tắt.
+                      slot: viaHeadset
+                          ? MobileIconSlots.connectPortalCallDevices
+                          : (c.prefs.speakerOn ? MobileIconSlots.connectPortalCallSpeaker : MobileIconSlots.connectPortalCallSpeakerOff),
                       icon: viaHeadset ? callAudioRouteIcon(route) : (c.prefs.speakerOn ? LucideIcons.volume2 : LucideIcons.volume1),
                       label: viaHeadset ? _routeShortLabel(route) : 'Loa ngoài',
                       on: viaHeadset ? route != CallAudioRoute.earpiece : c.prefs.speakerOn,
@@ -297,7 +300,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                 ),
                 _Control(
                   key: const Key('connectCallVideo'),
-                  slot: MobileIconSlots.callControlCamera,
+                  slot: c.cameraOn ? MobileIconSlots.connectPortalCallCamera : MobileIconSlots.connectPortalCallCameraOff,
                   icon: c.cameraOn ? LucideIcons.video : LucideIcons.videoOff,
                   label: 'Video',
                   on: c.cameraOn,
@@ -325,7 +328,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                 if (_canAdd && inCall && call != null)
                   _Control(
                     key: const Key('connectCallAddPeople'),
-                    slot: MobileIconSlots.callControlAddPeople,
+                    slot: MobileIconSlots.connectPortalCallAdd,
                     icon: LucideIcons.userPlus,
                     label: 'Thêm người',
                     onTap: () => unawaited(showConnectAddPeopleSheet(context, c, customerSide: true)),
@@ -343,7 +346,7 @@ class _ConnectCustomerCallViewState extends State<ConnectCustomerCallView> {
                   key: const Key('connectCallEnd'),
                   customBorder: const CircleBorder(),
                   onTap: () => unawaited(c.hangup()),
-                  child: SizedBox(width: 64, height: 64, child: BrandSlotIcon.lucide(MobileIconSlots.callControlEnd, LucideIcons.phoneOff, color: Colors.white, size: 28)),
+                  child: SizedBox(width: 64, height: 64, child: BrandSlotIcon.lucide(MobileIconSlots.connectPortalCallEnd, LucideIcons.phoneOff, color: Colors.white, size: 28)),
                 ),
               ),
             ),

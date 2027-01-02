@@ -64,6 +64,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/web_theme/brand_slot_icons.dart';
 import '../../../../core/theme/web_theme/mobile_icon_slots.dart';
 import '../../../audit/presentation/screens/audit_log_screen.dart';
+import '../../../account/presentation/widgets/staff_contact_gate.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -125,7 +126,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadAllPlatformData();
     // Tệp chia sẻ từ app khác: chỉ mở màn chọn người nhận khi Trang chủ đã dựng xong (đăng nhập xong màn đăng nhập thay cả
     // ngăn xếp bằng Trang chủ, mở sớm hơn là bị xoá mất).
-    WidgetsBinding.instance.addPostFrameCallback((_) => IncomingShareService.instance.homeReady());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      IncomingShareService.instance.homeReady();
+      // Nhân viên bắt buộc có số di động (Hồ sơ cá nhân) + email cá nhân đã xác nhận; kiểm lại mỗi lần mở app tới khi đủ.
+      if (mounted) unawaited(StaffContactGate.check(context));
+    });
   }
 
   /// Nạp nhanh dữ liệu đã cache trên máy để Trang chủ hiện ngay lập tức (0ms) trước khi đồng bộ mạng.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/config/app_environment.dart';
+import '../../../core/lifecycle/polling_controller.dart';
 import '../data/calendar_service.dart';
 import '../domain/calendar_models.dart';
 import 'calendar_sync_mapping.dart';
@@ -46,7 +47,8 @@ class ApiCalendarSyncSource implements CalendarSyncSource {
   }
 }
 
-enum CalendarSyncStatus { off, idle, syncing, needsPermission, noCalendar, error }
+/// [noAccess]: tài khoản không có quyền xem Lịch biểu (`core.calendar.read`…) — trước đây bật vẫn im lặng không ghi gì.
+enum CalendarSyncStatus { off, idle, syncing, needsPermission, noCalendar, noAccess, error }
 
 /// Đồng bộ MỘT CHIỀU Lịch biểu ERP → lịch của điện thoại (lịch mặc định của máy hoặc lịch người dùng chọn).
 ///
@@ -62,6 +64,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
     String Function()? webBaseUrl,
     DateTime Function()? clock,
     Duration debounce = const Duration(seconds: 3),
+    this.autoInterval,
   })  : _port = port ?? DevicePhoneCalendarPort(),
         _store = store ?? CalendarSyncStore(),
         _sourceOverride = source,
@@ -70,11 +73,24 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
         _debounce = debounce;
 
   static CalendarSyncService? _instance;
-  static CalendarSyncService get instance => _instance ??= CalendarSyncService();
+  static CalendarSyncService get instance => _instance ??= CalendarSyncService(autoInterval: const Duration(minutes: 30));
   @visibleForTesting
   static set debugInstance(CalendarSyncService? value) => _instance = value;
 
   static const Duration _autoGap = Duration(minutes: 2);
+
+  /// Đồng bộ định kỳ khi app đang mở (lịch sửa ở web hiện lên máy mà không cần mở lại app); null = tắt (test).
+  final Duration? autoInterval;
+  PollingController? _auto;
+
+  /// Người dùng đã bật nhưng chưa cấp quyền Lịch (mở Cài đặt): quay lại app có quyền thì bật tiếp, không phải bấm lại.
+  bool _pendingEnable = false;
+
+  /// Lần đồng bộ gần nhất: số sự kiện ghi lỗi và lỗi cuối (hiện ở màn cài đặt thay vì nuốt mất).
+  int _failedCount = 0;
+  int get failedCount => _failedCount;
+  String? _lastError;
+  String? get lastError => _lastError;
   static const int _saveEvery = 25;
 
   final PhoneCalendarPort _port;
@@ -128,6 +144,8 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
       _settings = const CalendarSyncSettings();
       _lastSyncAt = null;
       _target = null;
+      _pendingEnable = false;
+      _restartAuto();
       _status = CalendarSyncStatus.off;
       notifyListeners();
       await sync(force: true);
@@ -138,9 +156,11 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
       if (_session?.owner != session.owner) return;
       _lastSyncAt = null;
       _target = null;
+      _pendingEnable = false;
       _status = _settings.enabled ? CalendarSyncStatus.idle : CalendarSyncStatus.off;
       notifyListeners();
     }
+    _restartAuto();
     await sync(force: true);
   }
 
@@ -148,16 +168,32 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
   Future<PhoneCalendarAccess> enable() async {
     final session = _session;
     if (session == null) return PhoneCalendarAccess.denied;
+    if (!session.canView) {
+      _setStatus(CalendarSyncStatus.noAccess);
+      return PhoneCalendarAccess.denied;
+    }
     var access = await _port.access();
     if (access != PhoneCalendarAccess.granted) access = await _port.requestAccess();
     if (access != PhoneCalendarAccess.granted) {
+      _pendingEnable = true;
       _setStatus(CalendarSyncStatus.needsPermission);
       return access;
     }
+    _pendingEnable = false;
     await _saveSettings(_settings.copyWith(enabled: true));
     _setStatus(CalendarSyncStatus.idle);
+    _restartAuto();
     await sync(force: true);
     return access;
+  }
+
+  void _restartAuto() {
+    _auto?.dispose();
+    _auto = null;
+    final every = autoInterval;
+    if (every == null || _session == null || !_settings.enabled) return;
+    // PollingController: tự dừng khi app ở nền, chạy bù khi quay lại nếu đã quá chu kỳ.
+    _auto = PollingController(name: 'calendar.sync', interval: every, onTick: () => sync(force: true))..start();
   }
 
   /// Tắt: gỡ mọi sự kiện app đã tạo cho tài khoản này.
@@ -165,6 +201,8 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
     if (_session == null) return;
     await _saveSettings(_settings.copyWith(enabled: false));
     _lastSyncAt = null;
+    _pendingEnable = false;
+    _restartAuto();
     _setStatus(CalendarSyncStatus.off);
     await sync(force: true);
   }
@@ -210,7 +248,19 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(sync());
+    // Bộ tự đồng bộ định kỳ tự nghe vòng đời; chuyển tiếp để chắc chắn dừng / chạy lại cùng lúc.
+    _auto?.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_resumePendingEnable().then((done) => done ? null : sync()));
+    }
+  }
+
+  /// Vừa cấp quyền Lịch trong Cài đặt rồi quay lại app: bật nốt (đã bấm bật trước đó). Trả `true` khi đã bật + đồng bộ.
+  Future<bool> _resumePendingEnable() async {
+    if (!_pendingEnable || _session == null || _settings.enabled) return false;
+    if (await _port.access() != PhoneCalendarAccess.granted) return false;
+    await enable();
+    return true;
   }
 
   /// Đồng bộ ngay ([force]) hoặc chỉ khi đã lâu chưa chạy. Một lượt một lúc; gọi chồng thì chạy thêm một lượt sau.
@@ -231,6 +281,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
           await _syncOnce();
         } catch (e) {
           debugPrint('[CalendarSync] $e');
+          _lastError = '$e';
           if (_session != null && _settings.enabled) _setStatus(CalendarSyncStatus.error);
         }
       } while (_again);
@@ -264,7 +315,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
       // Không có quyền: giữ sổ ghi, lần sau có quyền thì gỡ tiếp.
     }
     if (session == null || keepOwner == null) {
-      if (session != null && _settings.enabled && !session.canView) _setStatus(CalendarSyncStatus.off);
+      if (session != null && _settings.enabled && !session.canView) _setStatus(CalendarSyncStatus.noAccess);
       return;
     }
 
@@ -304,6 +355,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
     final plan = planCalendarSync(ledger.events, desired);
     var ops = 0;
     var failed = 0;
+    String? firstError;
     Future<void> checkpoint() async {
       if (++ops % _saveEvery == 0) await _store.saveLedgers(ledgers);
     }
@@ -315,6 +367,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
           ledger.events.remove(d.key);
         } catch (e) {
           failed++;
+          firstError ??= '$e';
           debugPrint('[CalendarSync] delete ${d.key}: $e');
         }
         await checkpoint();
@@ -326,6 +379,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
           ledger.events[u.draft.key] = SyncedPhoneEvent(id, u.draft.signature);
         } catch (e) {
           failed++;
+          firstError ??= '$e';
           debugPrint('[CalendarSync] update ${u.draft.key}: $e');
         }
         await checkpoint();
@@ -336,6 +390,7 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
           ledger.events[c.key] = SyncedPhoneEvent(id, c.signature);
         } catch (e) {
           failed++;
+          firstError ??= '$e';
           debugPrint('[CalendarSync] create ${c.key}: $e');
         }
         await checkpoint();
@@ -343,6 +398,8 @@ class CalendarSyncService extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       await _store.saveLedgers(ledgers);
     }
+    _failedCount = failed;
+    _lastError = firstError;
     if (failed > 0) {
       _setStatus(CalendarSyncStatus.error);
       return;

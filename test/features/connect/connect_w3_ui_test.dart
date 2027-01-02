@@ -51,7 +51,7 @@ void main() {
     expect(find.text('Mời đồng nghiệp'), findsOneWidget);
     expect(find.textContaining('Minh Phát'), findsWidgets);
     expect(find.text('🔗 Sao chép link'), findsOneWidget);
-    expect(find.text('📤 Chia sẻ Zalo / Email'), findsOneWidget);
+    expect(find.text('Chia sẻ'), findsOneWidget);
     expect(find.textContaining('connect.test/${backend.activeTenant()}/moi/'), findsOneWidget);
     expect(server.calls.where((c) => c.method == 'POST' && c.path == 'colleague-invites').length, 1);
     // Khách không có quyền phê duyệt: ô bị khoá kèm ghi chú.
@@ -173,7 +173,7 @@ void main() {
     await tester.pumpWidget(_app(ConnectGroupInviteLinkScreen(api: groupCustomer, conversationId: 'g1', groupTitle: 'Lớp 12A', meName: 'Nguyễn Hùng', share: (_, _) async {})));
     await tester.pumpAndSettle();
     expect(find.text('Mời vào “Lớp 12A”'), findsOneWidget);
-    expect(find.text('📤 Chia sẻ Zalo / Messenger / SMS'), findsOneWidget);
+    expect(find.text('Chia sẻ'), findsOneWidget);
     expect(find.text('🔎 Truy vết người mời'), findsOneWidget);
     expect(find.textContaining('“Mời bởi '), findsOneWidget);
     expect(find.text('7 ngày ▾'), findsOneWidget);
@@ -257,9 +257,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Gặp mặt lớp 12A', findRichText: true), findsOneWidget);
     expect(find.byIcon(LucideIcons.handshake), findsOneWidget);
-    expect(find.text('📅 24/02 · 🕗 Buổi sáng (8:30)', findRichText: true), findsOneWidget);
-    expect(find.text('📍 Nhà hàng Hương Sen, Q.1'), findsOneWidget);
-    expect(find.text('Tạo bởi Hùng · ⏰ Nhắc trước 1 ngày'), findsOneWidget);
+    expect(find.text('24/02 · Buổi sáng (8:30)', findRichText: true), findsOneWidget);
+    expect(find.text('Nhà hàng Hương Sen, Q.1'), findsOneWidget);
+    expect(find.text('Tạo bởi Hùng · Nhắc trước 1 ngày'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.calendar), findsWidgets, reason: 'icon Lucide thay emoji');
+    expect(find.byIcon(LucideIcons.mapPin), findsWidgets);
+    expect(find.textContaining('[', findRichText: true), findsNothing, reason: 'nút gọn, không dấu ngoặc');
+    expect(find.descendant(of: find.byKey(const Key('eventRsvp_evt-meet_yes')), matching: find.text('Tham gia')), findsOneWidget);
     expect(find.textContaining('Tham gia 18', findRichText: true), findsOneWidget);
     expect(find.byIcon(LucideIcons.thumbsUp), findsWidgets);
     expect(find.byIcon(LucideIcons.circleHelp), findsWidgets);
@@ -276,19 +280,20 @@ void main() {
     expect(find.textContaining('Sinh nhật Lan · 15/03', findRichText: true), findsOneWidget);
     expect(find.byIcon(LucideIcons.cake), findsOneWidget);
     expect(find.text('Lặp hàng năm · nhắc trước 3 ngày'), findsOneWidget);
-    expect(find.text('🎁 Gom quà: 12/32 đã góp'), findsOneWidget);
-    final pink = tester.widget<W3Card>(find.ancestor(of: find.text('🎁 Gom quà: 12/32 đã góp'), matching: find.byType(W3Card)));
+    expect(find.text('Gom quà: 12/32 đã góp'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.gift), findsOneWidget);
+    final pink = tester.widget<W3Card>(find.ancestor(of: find.text('Gom quà: 12/32 đã góp'), matching: find.byType(W3Card)));
     expect(pink.pink, isTrue);
-    await tester.tap(find.text('[Tôi đã góp]'));
+    await tester.tap(find.text('Tôi đã góp'));
     await tester.pumpAndSettle();
-    expect(find.text('🎁 Gom quà: 13/32 đã góp'), findsOneWidget);
-    expect(find.text('[Bỏ đánh dấu]'), findsOneWidget);
+    expect(find.text('Gom quà: 13/32 đã góp'), findsOneWidget);
+    expect(find.text('Bỏ đánh dấu'), findsOneWidget);
   });
 
   testWidgets('màn 23 "Sự kiện mới": loại, tên, ngày, giờ, địa điểm, lặp, RSVP, nhắc, gom quỹ → Đăng; lịch nhóm hiện sự kiện mới', (tester) async {
     await tester.pumpWidget(_app(ConnectGroupCalendarScreen(api: groupStaff, conversationId: 'g2', groupTitle: 'Lớp 12A – K2005', canCreate: false)));
     await tester.pumpAndSettle();
-    expect(find.text('📅 Lớp 12A – K2005'), findsOneWidget);
+    expect(find.text('Lớp 12A – K2005'), findsOneWidget);
     // Nhân viên quản lý nhóm (group-meta.canManage) tạo được dù canCreate = false.
     await scrollTo(tester, find.byKey(const Key('calendarCreate')));
     expect(find.text('＋ Tạo sự kiện mới'), findsOneWidget);
@@ -334,7 +339,7 @@ void main() {
     expect(find.text('Huỷ sự kiện'), findsWidgets);
   });
 
-  testWidgets('khung chat: tin hệ thống group.event vẽ thẻ sự kiện; nhóm có nút 📅', (tester) async {
+  testWidgets('khung chat: tin hệ thống group.event vẽ thẻ sự kiện; phía khách lịch nhóm ở màn thông tin (không ở "⋯")', (tester) async {
     final repo = ConnectServices.instance.customerChat;
     final backendChat = ConnectChatThreadBackend(repository: repo, conversationId: 'g1', title: 'Lớp 12A', selfId: 'me', isGroup: true, w3Api: groupCustomer);
     late BuildContext ctx;
@@ -346,8 +351,8 @@ void main() {
     expect(backendChat.systemCard(ctx, msg), isA<ConnectGroupEventCard>());
     final plain = ChatMessage(id: 'm2', conversationId: 'g1', senderId: '', kind: 'system', body: 'x', systemEvent: const {'type': 'group.dissolved'}, createdAt: '2026-12-20T00:00:00Z', updatedAt: '2026-12-20T00:00:00Z');
     expect(backendChat.systemCard(ctx, plain), isNull);
-    // 📅 Lịch nhóm nằm trong "⋯" của thanh đầu (thanh đầu chỉ còn tên + Gọi + Video + ⋯).
-    expect(backendChat.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isTrue);
+    // 02/01/2027: phía khách lịch, sự kiện nằm trong màn thông tin nhóm (khối "Lịch"), không ở "⋯" của thanh đầu.
+    expect(backendChat.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isFalse);
     expect(backendChat.headerActions(ctx), isEmpty);
     final direct = ConnectChatThreadBackend(repository: repo, conversationId: 'd1', title: 'Lan', selfId: 'me', w3Api: groupCustomer);
     expect(direct.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isFalse);

@@ -110,7 +110,7 @@ class _ConnectNotifyBannerState extends State<ConnectNotifyBanner> {
           const SizedBox(width: 10),
           Expanded(child: Text('connect.notify.prompt'.tr(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: ConnectStyle.ink))),
           TextButton(key: const Key('notifyEnable'), style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: ConnectStyle.brandDark), onPressed: _enable, child: Text('connect.notify.enable'.tr())),
-          IconButton(key: const Key('notifyDismiss'), tooltip: 'connect.common.cancel'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: const Icon(LucideIcons.x, size: 18), onPressed: _dismiss),
+          IconButton(key: const Key('notifyDismiss'), tooltip: 'connect.common.cancel'.tr(), constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalCommonClose, LucideIcons.x, size: 18), onPressed: _dismiss),
         ],
       ),
     );

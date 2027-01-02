@@ -3,6 +3,7 @@ import '../../domain/connect_crm_repository.dart';
 import 'connect_api_client.dart';
 import 'connect_http.dart';
 import 'staff_connect_api.dart';
+import '../connect_extensions.dart';
 
 String _id(String v) => Uri.encodeComponent(v);
 
@@ -83,7 +84,11 @@ class ApiConnectStaffCrmRepository implements ConnectStaffCrmRepository {
   final ConnectCrmCall _call;
 
   @override
-  Future<ConnectCrmCapabilities> capabilities() async => ConnectCrmCapabilities.fromJson(await _call('GET', 'crm/capabilities'));
+  Future<ConnectCrmCapabilities> capabilities() async {
+    // Công ty tắt phần Bán hàng (`capabilities.sales` không phải true): ẩn hồ sơ CRM, bảng đơn, khuyến mãi, gắn CRM khi mời.
+    if (!(await ConnectExtensions.flags()).sales) return const ConnectCrmCapabilities();
+    return ConnectCrmCapabilities.fromJson(await _call('GET', 'crm/capabilities'));
+  }
 
   @override
   Future<ConnectCrmLinkView> link(String customerId) async => ConnectCrmLinkView.fromJson(await _call('GET', 'customers/${_id(customerId)}/crm-link'));

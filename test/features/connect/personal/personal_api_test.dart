@@ -121,27 +121,6 @@ void main() {
     });
   });
 
-  group('nhật ký', () {
-    test('tải feed + thích', () async {
-      server.reply('POST /api/connect/v1/personal/session', _sessionJson());
-      server.reply('GET /api/connect/v1/personal/diary', {
-        'items': [
-          {'id': 'p1', 'authorName': 'Lan', 'body': 'Xin chào', 'visibility': 'community', 'likeCount': 2, 'liked': false},
-        ],
-      });
-      final c = _controller(server);
-      await c.ensureSession();
-      final page = await c.api.diary(scope: 'feed');
-      expect(page.items.single.visibility, DiaryVisibility.community);
-
-      server.reply('PUT /api/connect/v1/personal/diary/p1/like', {'id': 'p1', 'authorName': 'Lan', 'body': 'Xin chào', 'visibility': 'community', 'likeCount': 3, 'liked': true});
-      final liked = await c.api.likeDiary('p1', true);
-      expect(liked.liked, true);
-      expect(liked.likeCount, 3);
-      c.dispose();
-    });
-  });
-
   group('lời mời (màn 21)', () {
     test('xem trước null khi 404; nhận lời mời nhóm chờ duyệt', () async {
       final c = _controller(server);

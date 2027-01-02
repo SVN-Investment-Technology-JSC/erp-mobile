@@ -56,7 +56,14 @@ void main() {
     await tester.tap(find.byKey(const Key('accountTerms')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('regSubmit')));
-    await settle(tester, frames: 14);
+    await settle(tester);
+    expect(find.byKey(const Key('inviteError')), findsOneWidget, reason: 'tài khoản mới phải có email khôi phục');
+    await tester.enterText(find.descendant(of: find.byKey(const Key('regEmail')), matching: find.byType(TextField), matchRoot: true), 'khach@example.com');
+    await tester.tap(find.byKey(const Key('regSubmit')));
+    await settle(tester, frames: 10);
+    expect(find.byKey(const Key('inviteEmailStep')), findsOneWidget, reason: 'tạo tài khoản xong: xác nhận email bằng mã');
+    expect(find.byType(CustomerShell, skipOffstage: false), findsNothing, reason: 'chưa xác nhận email thì chưa vào chat');
+    await completeRecoveryEmail(tester);
     expect(find.byType(CustomerShell, skipOffstage: false), findsOneWidget);
     expect(find.byType(ChatThreadScreen), findsOneWidget, reason: 'xong hết mới vào thẳng cuộc trò chuyện');
     expect(find.text('Nguyễn Văn An'), findsWidgets, reason: 'đầu khung chat là tên nhân viên');
@@ -102,7 +109,9 @@ void main() {
     expect(auth.isCustomerSession, isFalse);
     await tester.tap(find.byKey(const Key('inviteForgot')));
     await settle(tester);
-    expect(find.byKey(const Key('inviteForgotHint')), findsOneWidget, reason: 'link chung: không đặt lại được, hướng dẫn xin link vào lại');
+    expect(find.byKey(const Key('customerForgot')), findsOneWidget, reason: 'link chung: quên mật khẩu bằng số + email đã xác nhận');
+    Navigator.of(tester.element(find.byKey(const Key('customerForgot')))).pop();
+    await settle(tester, frames: 12);
     await tester.enterText(find.descendant(of: find.byKey(const Key('linkPassword')), matching: find.byType(TextField), matchRoot: true), 'matkhau123');
     await tester.tap(find.byKey(const Key('linkSubmit')));
     await settle(tester, frames: 14);
@@ -134,7 +143,7 @@ void main() {
     expect(find.byKey(const Key('invitePhone')), findsNothing, reason: 'không cho gõ số khác');
     final fixed = tester.widget<TextField>(find.byKey(const Key('invitePhoneFixed')));
     expect(fixed.readOnly, isTrue);
-    expect(fixed.controller!.text, '090••••567');
+    expect(fixed.controller!.text, '0901***567');
     await tester.tap(find.byKey(const Key('invitePhoneSubmit')));
     await settle(tester);
     expect(find.byKey(const Key('inviteChangePhone')), findsNothing);
@@ -286,7 +295,7 @@ void main() {
     await tester.tap(find.byKey(const Key('phoneNext')));
     await settle(tester);
     expect(find.byKey(const Key('otpField')), findsOneWidget);
-    expect(find.textContaining('09******67'), findsOneWidget, reason: 'số được che');
+    expect(find.textContaining('0901***567'), findsOneWidget, reason: 'số được che');
     expect(clipboardReads, 0, reason: 'không đọc clipboard tự động');
 
     await tester.enterText(find.byKey(const Key('otpField')), '000000');
@@ -304,9 +313,9 @@ void main() {
     expect(clipboardReads, 1, reason: 'chỉ đọc khi khách bấm Dán mã');
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
-    // Hai doanh nghiệp: vùng Công việc là danh sách doanh nghiệp (mẫu sơ đồ POSO / SAVINA).
-    expect(find.byKey(const Key('company_demo')), findsOneWidget);
-    expect(find.byKey(const Key('company_abc')), findsOneWidget);
+    // Hai doanh nghiệp: MỘT danh sách chat gộp (01/01/2027, không bước chọn doanh nghiệp).
+    expect(find.byKey(const Key('thread_demo/conv-direct')), findsOneWidget);
+    expect(find.byKey(const Key('thread_abc/conv-abc-1')), findsOneWidget);
     expect(backend.calls, contains('auth.confirmLogin'));
   });
 
@@ -323,8 +332,8 @@ void main() {
     await tester.tap(find.byKey(const Key('cxSet_security')));
     await settle(tester);
     expect(find.byKey(const Key('verifyPhoneButton')), findsNothing);
-    expect(find.text('Cần Zalo OA'), findsOneWidget);
-    expect(tester.widget<CxSwitch>(find.descendant(of: find.byKey(const Key('cxOtpRow')), matching: find.byType(CxSwitch))).onChanged, isNull, reason: 'OTP chưa có (chưa mua Zalo OA)');
+    expect(find.textContaining('Zalo'), findsNothing, reason: 'không nhắc kênh nhắn ngoài');
+    expect(tester.widget<CxSwitch>(find.descendant(of: find.byKey(const Key('cxOtpRow')), matching: find.byType(CxSwitch))).onChanged, isNull, reason: 'OTP chưa có kênh gửi mã');
     await tester.tap(find.byKey(const Key('cxDevicesRow')));
     await settle(tester);
     expect(find.text('Máy này (máy này)'), findsOneWidget);
@@ -338,7 +347,9 @@ void main() {
     await settle(tester, frames: 12);
     await tester.tap(find.byKey(const Key('cxSet_notify')));
     await settle(tester);
-    expect(tester.widget<CxSwitch>(find.byKey(const Key('notifyZalo'))).onChanged, isNull, reason: 'chưa xác minh số thì không bật Zalo');
+    expect(find.byKey(const Key('notifyZalo')), findsNothing, reason: 'kênh nhắn ngoài đã bỏ');
+    expect(find.byKey(const Key('notifyApp')), findsOneWidget);
+    expect(find.textContaining('Zalo'), findsNothing);
   });
 }
 

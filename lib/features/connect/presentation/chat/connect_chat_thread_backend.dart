@@ -27,9 +27,11 @@ import '../../domain/connect_repositories.dart';
 import '../crm/connect_erp_chat_binding.dart';
 import 'connect_chat_sheets.dart';
 import 'connect_composer_triggers.dart';
+import 'connect_conversation_info_parts.dart' show ConnectInfoExtrasBuilder;
 import 'connect_quick_replies.dart';
 import 'connect_saved_messages.dart';
 import 'connect_group_avatar.dart';
+import '../customer/cx_theme.dart' show cxRoute;
 import 'connect_group_info_screen.dart';
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
@@ -120,6 +122,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     this.erp,
     this.onOpenMemberDirect,
     this.subtitleOf,
+    this.infoExtras,
+    this.customerLayout = false,
+    this.inlineCard,
   }) : _picker = picker ?? _defaultPicker,
        _w3Api = w3Api,
        _participants = List.of(participants),
@@ -168,12 +173,26 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   /// Dòng phụ ở đầu khung theo trạng thái hội thoại mới nhất (phía nhân viên: "Nhóm khách · 5 thành viên", "Chưa xác minh SĐT"...).
   final String? Function(ConnectConversation conversation)? subtitleOf;
 
+  /// Phần thêm của màn thông tin (nhóm: truyền vào [ConnectGroupInfoScreen]; 1-1: nơi mở tự truyền vào màn của [onDirectInfo]).
+  final ConnectInfoExtrasBuilder? infoExtras;
+
+  /// Vỏ khách kiểu Zalo (khung dùng `kCxThreadLook`): màn thông tin nhóm là màn "Tuỳ chọn" (nút tròn, dòng có icon, vùng đỏ), mở trong theme khách.
+  final bool customerLayout;
+
   @override
   Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) =>
       erp?.buildCard(context, conversationId, message, isMe: isMe, refresh: refresh);
 
+  /// Thẻ trong bong bóng (vùng Cá nhân: tin chia sẻ bài Nhật ký `kind: social_post`); null = vẽ chữ dự phòng.
+  final Widget? Function(BuildContext context, ChatMessage message, {required bool isMe})? inlineCard;
+
   @override
-  bool get supportsHashRefs => erp != null && composerLockedReason == null;
+  Widget? buildInlineCard(BuildContext context, ChatMessage message, {required bool isMe}) => inlineCard?.call(context, message, isMe: isMe);
+
+  /// "#" gắn đơn / chứng từ: chỉ phía nhân viên ERP. Phía khách (02/01/2027, user: "bỏ chức năng dấu # đơn hàng") không có nút / gõ "#";
+  /// thẻ đơn nhân viên đã gửi vẫn vẽ và mở được ([buildMessageCard]).
+  @override
+  bool get supportsHashRefs => erp != null && erp!.hashRefsEnabled && composerLockedReason == null;
 
   @override
   Future<bool> openHashPicker(BuildContext context, {String query = ''}) async => erp == null ? false : erp!.openPicker(context, conversationId, query: query);
@@ -200,11 +219,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Cập nhật trạng thái hội thoại (màn thông tin đổi tên gợi nhớ, nhóm giải tán...): đầu khung và ô soạn vẽ lại.
   void applyConversation(ConnectConversation c) {
-    final before = (composerLockedReason, _liveTitle, liveSubtitle, _state?.avatarVersion);
+    final before = (composerLockedReason, _liveTitle, liveSubtitle, _state?.avatarVersion, _state?.friendship, _state?.friendRequestId);
     _state = c;
     // 1-1: tên gợi nhớ nếu có, không thì giữ tên lúc mở (khách: tên nhân viên phụ trách). Nhóm: tên nhóm mới nhất.
     _liveTitle = c.isGroup ? c.title : (c.hasAlias ? c.alias!.trim() : _baseTitle);
-    if (!_uiDisposed && before != (composerLockedReason, _liveTitle, liveSubtitle, c.avatarVersion)) _ui.value++;
+    // Dải "Kết bạn" của chat người lạ (vùng Cá nhân) vẽ lại theo quan hệ mới nhất.
+    if (!_uiDisposed && before != (composerLockedReason, _liveTitle, liveSubtitle, c.avatarVersion, c.friendship, c.friendRequestId)) _ui.value++;
   }
 
   /// Báo đầu khung vẽ lại khi trạng thái ngoài hội thoại đổi (vd. khách vừa bị khoá: dòng phụ đổi).
@@ -248,6 +268,8 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   String? get composerLockedReason {
     final c = _state;
     if (c == null) return null;
+    // Chat 1-1 cá nhân bị khoá vì chặn nhau (máy chủ `dissolvedAt`): không phải "nhóm giải tán".
+    if (c.isDissolved && c.personalDirect) return 'Không nhắn được trong cuộc trò chuyện này.';
     if (c.isDissolved) return 'connect.group.dissolved_notice'.tr();
     if (c.isGroup && !connectMayPost(c.myRole, c.groupSettings)) return 'connect.group.post_locked'.tr();
     return null;
@@ -258,6 +280,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   final ChatConversation conversation;
+
+  @override
+  bool get isGroupThread => isGroup;
 
   // Chat kênh khách để lại dòng "Tin nhắn đã được thu hồi" như chat nội bộ.
   @override
@@ -324,17 +349,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   Future<void> Function(BuildContext context)? get onHeaderTap => isGroup
       ? (context) async {
-          final left = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(
-              builder: (_) => ConnectGroupInfoScreen(
-                repository: repository,
-                conversationId: conversationId,
-                selfId: selfId,
-                onConversationChanged: applyConversation,
-                control: threadControl,
-              ),
-            ),
+          Widget info(BuildContext _) => ConnectGroupInfoScreen(
+            repository: repository,
+            conversationId: conversationId,
+            selfId: selfId,
+            onConversationChanged: applyConversation,
+            control: threadControl,
+            extras: infoExtras,
+            customer: customerLayout,
           );
+          final left = await Navigator.of(context).push<bool>(customerLayout ? cxRoute(info) : MaterialPageRoute(builder: info));
           if (left == true) onLeftGroup?.call();
         }
       : (onDirectInfo == null ? null : (context) => onDirectInfo!(context, this));
@@ -395,6 +419,10 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   Future<ChatSendResult> _send(Future<ConnectMessage> Function() call) async {
     try {
       return ChatSendResult(message: connectMessageToChat(await call()));
+    } on ConnectApiException catch (e) {
+      // Người lạ tắt "nhận tin nhắn từ người lạ" (403 `stranger_messages_off`) và các lỗi có câu của máy chủ: báo đúng câu đó.
+      if (e.status == 403 && (e.message ?? '').trim().isNotEmpty) return ChatSendResult(errorMessage: e.message!.trim());
+      return const ChatSendResult(errorMessage: 'Không gửi được tin nhắn. Vui lòng thử lại.');
     } catch (_) {
       return const ChatSendResult(errorMessage: 'Không gửi được tin nhắn. Vui lòng thử lại.');
     }
@@ -729,8 +757,8 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     return ConnectGroupEventCard(key: ValueKey('groupEvent_$eventId'), api: api, conversationId: conversationId, eventId: eventId, fallback: message.body);
   }
 
-  /// 📅 Lịch nhóm ở đầu khung chat nhóm (hai phía, mẫu màn 22).
-  /// 📅 "Lịch nhóm & sự kiện" (nhóm, hai phía): mục trong menu "⋯" của thanh đầu.
+  /// 📅 "Lịch nhóm & sự kiện" (nhóm, phía NHÂN VIÊN): mục trong menu "⋯" của thanh đầu. Phía khách (02/01/2027): lịch, sự kiện nằm trong màn
+  /// thông tin nhóm (khối "Lịch"), không ở thanh đầu.
   ChatThreadMenuAction _calendarAction(ConnectGroupW3Api api) => ChatThreadMenuAction(
     id: 'calendar',
     label: 'Lịch nhóm & sự kiện',
@@ -1006,7 +1034,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   List<ChatThreadMenuAction> threadMenuActions(BuildContext context) {
-    final calendar = isGroup && w3Api != null ? _calendarAction(w3Api!) : null;
+    final calendar = isGroup && staffSide && w3Api != null ? _calendarAction(w3Api!) : null;
     final a = messageActions;
     if (a == null) return [?calendar];
     return [
@@ -1048,28 +1076,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     ];
   }
 
-  /// Nhảy tới tin chưa tải: luồng "từ tin đó tới mới nhất" (tải lùi theo trang tới khi thấy, tối đa 10 trang).
+  /// Nhảy tới tin chưa tải (tin ghim, trích dẫn, kết quả tìm, mở từ Hub): tải lùi từng trang tới khi thấy như web (tối đa
+  /// [kChatJumpMaxPages] trang, tiếp từ [oldestLoadedId] nếu khung đã có nhiều trang).
   @override
-  Future<ChatMessagePageData?> loadAround(String messageId) async {
+  Future<ChatMessagePageData?> loadAround(String messageId, {String? oldestLoadedId}) async {
     try {
-      final pages = <ConnectMessagePage>[await repository.loadMessages(conversationId)];
-      for (var i = 0; i < 10; i++) {
-        if (pages.any((p) => p.messages.any((m) => m.id == messageId))) break;
-        final oldest = pages.last.messages.isEmpty ? null : pages.last.messages.first.id;
-        if (oldest == null || !pages.last.hasMore) return null;
-        pages.add(await repository.loadMessages(conversationId, beforeId: oldest));
-      }
-      if (!pages.any((p) => p.messages.any((m) => m.id == messageId))) return null;
-      final latest = pages.first;
-      final merged = ConnectMessagePage(
-        messages: [for (final p in pages.reversed) ...p.messages],
-        participants: latest.participants,
-        readMarkers: latest.readMarkers,
-        pins: latest.pins,
-        hasMore: pages.last.hasMore,
-        conversation: latest.conversation,
+      return await chatPageBackTo(
+        messageId,
+        oldestLoadedId: oldestLoadedId,
+        fetch: (before) async => _map(await repository.loadMessages(conversationId, beforeId: before)),
       );
-      return _map(merged);
     } catch (_) {
       return null;
     }

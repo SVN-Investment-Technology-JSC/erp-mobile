@@ -8,7 +8,30 @@ import '../../../core/config/app_environment.dart';
 /// - `https://<connectHost>/<mã-dn>/moi/<mã>` (host lấy từ `AppEnvironment.connectBaseUrl`, mặc định connect.svndts.com)
 /// - `savinaerp://connect/<mã-dn>/moi/<mã>` và `savinaerp://connect/<mã-dn>/chat/<id>` (không phụ thuộc tên miền)
 class ConnectLink {
-  const ConnectLink({required this.tenantCode, this.inviteCode, this.conversationId, this.deviceCode, this.isShared = false, this.isGroupLink = false, this.via, this.meetingId});
+  const ConnectLink({
+    required this.tenantCode,
+    this.inviteCode,
+    this.conversationId,
+    this.deviceCode,
+    this.isShared = false,
+    this.isGroupLink = false,
+    this.via,
+    this.meetingId,
+    this.socialPostId,
+    this.socialCommentId,
+  });
+
+  /// Bài Nhật ký của vùng Cá nhân (`/ca-nhan/nhat-ky/<bài>[/binh-luan/<bình luận>]`, push `connect.social`).
+  final String? socialPostId;
+  final String? socialCommentId;
+  bool get isSocialPost => (socialPostId ?? '').isNotEmpty;
+
+  /// Đường Nhật ký của vùng Cá nhân (`connectPersonalSocialPath` của máy chủ).
+  static const String socialSegment = 'nhat-ky';
+  static const String socialCommentSegment = 'binh-luan';
+
+  /// Push Nhật ký của vùng Cá nhân (bình luận, trả lời, cảm xúc, nhắc tên).
+  static const String socialPushType = 'connect.social';
 
   /// Phòng họp online của khách (`/<mã-dn>/hop/<id>`, mẫu màn 14): cần phiên khách của doanh nghiệp đó.
   final String? meetingId;
@@ -85,6 +108,8 @@ class ConnectLink {
       conversation = segments[2];
     } else if (segments.length == 3 && segments[1] == meetingSegment) {
       return ConnectLink(tenantCode: tenant, meetingId: segments[2]);
+    } else if ((segments.length == 3 || (segments.length == 5 && segments[3] == socialCommentSegment)) && segments[1] == socialSegment) {
+      return ConnectLink(tenantCode: tenant, socialPostId: segments[2], socialCommentId: segments.length == 5 ? segments[4] : null);
     } else if (segments.length != 1) {
       return null;
     }
@@ -115,6 +140,13 @@ class ConnectLink {
     final type = (data['type'] ?? data['eventType'] ?? '').toString();
     // `connect.call.*` là chuông cuộc gọi (phân hệ call xử lý), không phải thông báo tin.
     if (!type.startsWith('connect.') || type.startsWith(staffInboxPrefix) || type.startsWith('connect.call.')) return null;
+    if (type == socialPushType) {
+      final post = (data['postId'] ?? data['targetId'])?.toString().trim() ?? '';
+      if (post.isEmpty) return null;
+      final comment = data['commentId']?.toString().trim();
+      final tenant = (data['tenantCode'] ?? '').toString().trim().toLowerCase();
+      return ConnectLink(tenantCode: tenant.isEmpty ? 'ca-nhan' : tenant, socialPostId: post, socialCommentId: (comment == null || comment.isEmpty) ? null : comment);
+    }
     final conv = (data['conversationId'] ?? data['conversation_id'])?.toString().trim();
     final tenant = (data['tenantCode'] ?? data['tenant_code'] ?? '').toString().trim().toLowerCase();
     return ConnectLink(tenantCode: tenant, conversationId: (conv == null || conv.isEmpty) ? null : conv);
@@ -136,6 +168,7 @@ class ConnectLink {
     if (isDeviceLogin) return '$base/$deviceSegment/$deviceCode';
     if (isInvite) return '$base/$tenantCode/${isGroupLink ? groupSegment : isShared ? sharedSegment : inviteSegment}/$inviteCode';
     if (isMeeting) return '$base/$tenantCode/$meetingSegment/$meetingId';
+    if (isSocialPost) return '$base/$tenantCode/$socialSegment/$socialPostId${socialCommentId == null ? '' : '/$socialCommentSegment/$socialCommentId'}';
     if (conversationId != null) return '$base/$tenantCode/$chatSegment/$conversationId';
     return '$base/$tenantCode';
   }

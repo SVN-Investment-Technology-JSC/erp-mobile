@@ -18,7 +18,7 @@ const ConnectW3Side _side = ConnectW3Side.customer;
 Future<void> showConnectInviteColleagues(BuildContext context, {required ConnectCustomerW3Api api, ConnectW3Share? share}) =>
     pushW3Screen<void>(context, ConnectInviteColleaguesScreen(api: api, share: share));
 
-/// Màn 5 "Mời đồng nghiệp" (KHÁCH): QR + link mời người cùng công ty vào kênh, "🔗 Sao chép link", "📤 Chia sẻ Zalo / Email", quyền người được mời
+/// Màn 5 "Mời đồng nghiệp" (KHÁCH): QR + link mời người cùng công ty vào kênh, "🔗 Sao chép link", "Chia sẻ", quyền người được mời
 /// (chỉ tích được quyền mình có), "Hết hạn: 24 giờ ▾", "Duyệt trước khi vào: Bật", danh sách "Chờ duyệt" [Duyệt] [Từ chối]. Đổi tuỳ chọn → "Tạo mã mới" (mã cũ thu hồi).
 /// Mã gốc chỉ có lúc tạo (máy chủ chỉ giữ băm) nên mỗi lần mở màn tạo mã mới.
 class ConnectInviteColleaguesScreen extends StatefulWidget {
@@ -158,7 +158,7 @@ class _ConnectInviteColleaguesScreenState extends State<ConnectInviteColleaguesS
             key: const Key('colleagueShare'),
             side: _side,
             outline: true,
-            label: '📤 Chia sẻ Zalo / Email',
+            label: 'Chia sẻ',
             onPressed: _url.isEmpty || _busy ? null : () => (widget.share ?? connectW3DefaultShare)('${invite!.shareText}\n$_url'.trim(), 'Mời vào kênh ${o.tenantName}'),
           ),
           const SizedBox(height: 8),

@@ -129,6 +129,10 @@ enum NotificationTargetKind {
   /// Nhật ký hoạt động của mọi người (`/audit[?actorId=]`, chỉ quản trị doanh nghiệp): id = actorId cần lọc.
   auditLog,
 
+  /// Nhật ký cá nhân của nhân viên (`/dashboard#nhat-ky/<bài>[/binh-luan/<id>]`, `connect.staff.notice` kind `personal_social`): id = bài (null =
+  /// bảng tin), [NotificationTarget.commentId].
+  staffFeed,
+
   /// Không xác định: trung tâm thông báo.
   notificationCenter,
 }
@@ -319,6 +323,8 @@ class NotificationTargetResolver {
     }
   }
 
+  static final RegExp _staffFeedLink = RegExp(r'#nhat-ky(?:/([^/?#&]+)(?:/binh-luan/([^/?#&]+))?)?/?(?=$|[?&])');
+
   static String? _nonEmpty(String? value) => (value == null || value.trim().isEmpty) ? null : value.trim();
 
   static NotificationTarget resolve(Map<String, dynamic> data) {
@@ -339,6 +345,19 @@ class NotificationTargetResolver {
     String targetId = (data['targetId'] ?? data['target_id'] ?? data['sourceId'] ?? data['source_id'] ?? '').toString().trim();
     final paramId = webQuery['request'] ?? webQuery['id'] ?? webQuery['code'];
     if (paramId != null && paramId.isNotEmpty) targetId = paramId;
+
+    // 1a. Nhật ký cá nhân của nhân viên (docs/connect-mang-xa-hoi.md mục 13): `/dashboard#nhat-ky/<bài>[/binh-luan/<id>]`. Xét TRƯỚC chat: thông báo
+    // mang `module=chat`, `category=customer-chat` và `conversationId` = mã BÀI.
+    for (final candidate in [rawDeepLink, webLink]) {
+      final feed = _staffFeedLink.firstMatch(candidate);
+      if (feed != null) {
+        return NotificationTarget(NotificationTargetKind.staffFeed, id: _nonEmpty(_decode(feed.group(1))), commentId: _nonEmpty(_decode(feed.group(2))));
+      }
+    }
+    if ((data['kind'] ?? '').toString() == 'personal_social') {
+      final post = _nonEmpty((data['conversationId'] ?? data['conversation_id'])?.toString());
+      return NotificationTarget(NotificationTargetKind.staffFeed, id: post);
+    }
 
     // 1b. Nhật ký hoạt động (docs/nhat-ky-hoat-dong.md): cảnh báo bảo mật và liên kết `/account/activity`, `/audit[?actorId=]`.
     for (final candidate in [rawDeepLink, webLink]) {

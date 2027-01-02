@@ -83,6 +83,9 @@ class _ConnectConversationAvatarState extends State<ConnectConversationAvatar> {
             key: Key('groupAvatarImage_${widget.conversationId}'),
             width: widget.size,
             height: widget.size,
+            // Ảnh nhóm đã cắt vuông khi tải lên.
+            cacheWidth: connectCachePx(context, widget.size, max: 256),
+            cacheHeight: connectCachePx(context, widget.size, max: 256),
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => fallback,
           ),

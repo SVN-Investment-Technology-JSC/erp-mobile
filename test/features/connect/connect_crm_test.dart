@@ -11,6 +11,8 @@ import 'package:power_quality_analysis/features/connect/data/connect_chat_mapper
 import 'package:power_quality_analysis/features/connect/domain/connect_crm_models.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 
+import 'package:power_quality_analysis/features/connect/data/connect_extensions.dart';
+
 import 'connect_test_support.dart';
 import 'fake_connect_server.dart';
 
@@ -228,6 +230,14 @@ void main() {
       server.reply('POST $base/promotions', {'id': 'p', 'recipients': 40, 'skipped': 2});
       server.reply('POST $base/promotions/preview', {'recipients': 42, 'skipped': 2});
 
+      // Công ty tắt phần Bán hàng (capabilities.sales: false): CRM coi như chưa bật, không hỏi crm/capabilities.
+      ConnectExtensions.debugCapabilities = () async => {'enabled': true, 'sales': false};
+      await ConnectExtensions.flags(force: true);
+      expect((await staff.capabilities()).crmAvailable, isFalse);
+      expect(server.requests.where((r) => r.uri.path.endsWith('/crm/capabilities')), isEmpty);
+      // Máy chủ cũ (không có trường): vẫn có Bán hàng.
+      ConnectExtensions.debugCapabilities = () async => {'enabled': true};
+      await ConnectExtensions.flags(force: true);
       final caps = await staff.capabilities();
       expect(caps.canLink, isTrue);
       expect(caps.canSendPromotions, isFalse);

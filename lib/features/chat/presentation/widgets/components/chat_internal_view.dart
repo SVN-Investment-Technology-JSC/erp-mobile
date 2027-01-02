@@ -43,12 +43,12 @@ import '../../../../connect/domain/connect_repositories.dart' show ConnectChatRe
 import '../../../../connect/presentation/connect_list_tile.dart' show connectListTime;
 import '../../../../connect/presentation/inbox/connect_inbox_detail_sheet.dart';
 import '../../../../connect/presentation/chat_list/connect_customer_tools.dart';
-import '../../../../connect/presentation/inbox/connect_inbox_view.dart' show ConnectInboxScope;
 import '../../../../connect/presentation/inbox/connect_invite_sheet.dart';
 import '../../../../connect/presentation/partner/connect_partner_merge.dart';
 import '../../../../connect/presentation/inbox/connect_staff_conversation_menu.dart';
 import '../../../../connect/presentation/inbox/connect_staff_thread.dart';
 import '../../../../connect/domain/connect_partner.dart';
+import '../../../../connect/presentation/partner/connect_partner_contacts.dart';
 import '../../../../connect/presentation/partner/connect_partner_join.dart';
 import '../../../../connect/presentation/partner/connect_partner_thread.dart';
 import '../../../data/services/chat_list_tab_memory.dart';
@@ -676,7 +676,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     final chat = _customers.chat;
     return Column(
       children: [
-        ConnectCustomerScopeBar(controller: _customers),
+        ConnectCustomerScopeBar(controller: _customers, trailing: _partnerContactsChip()),
         Expanded(child: _customerSearchView(entries, items, chat, q, myUserId)),
       ],
     );
@@ -695,7 +695,7 @@ class _ChatInternalViewState extends State<ChatInternalView> {
               key: Key('chatSearchThread_${e.key}'),
               leading: _customerAvatar(p.conversation, p.title, _customers.partnerChat(p.tenantCode)),
               title: p.title,
-              subtitle: p.tenant.tenantName,
+              subtitle: p.isPersonal ? null : p.tenant.tenantName,
               onTap: () => unawaited(_openPartner(p)),
             )
           else if (e.staff case final i?)
@@ -722,13 +722,20 @@ class _ChatInternalViewState extends State<ChatInternalView> {
     );
   }
 
+  /// Nút "Danh bạ" người quen (vùng Cá nhân qua cầu nối) cạnh bộ lọc; chỉ tài khoản ERP dùng được cầu nối.
+  Widget? _partnerContactsChip() {
+    final auth = context.read<AuthProvider>();
+    if (!ConnectChatListController.partnerAllowed(auth)) return null;
+    return ConnectPartnerContactsChip(repository: _customers.partner, onChanged: () => unawaited(_customers.reloadPartners()));
+  }
+
   /// Tab con "Khách hàng": hội thoại với khách của mình (mới nhất lên đầu); bấm mở khung chat khách, nhấn giữ là menu thao tác
   /// (phụ trách, giao trao đổi, tạo nhóm...) như trước.
   Widget _buildCustomersList(List<ConnectChatListEntry> items, String myUserId) {
     // Bộ lọc Của tôi | Chờ nhận | Tất cả | Đã xong nằm ngay đầu danh sách (ô tìm lọc tiếp trong bộ lọc đang chọn).
     return Column(
       children: [
-        ConnectCustomerScopeBar(controller: _customers),
+        ConnectCustomerScopeBar(controller: _customers, trailing: _partnerContactsChip()),
         Expanded(child: _buildCustomersRows(items, myUserId)),
       ],
     );
@@ -787,7 +794,6 @@ class _ChatInternalViewState extends State<ChatInternalView> {
                     item: item,
                     selfId: myUserId,
                     online: _customers.onlineOf(entry),
-                    showCase: _customers.scope == ConnectInboxScope.all,
                     repository: _customers.chat,
                     timeText: item.conversation.lastMessageAt == null ? null : _formatTime(item.conversation.lastMessageAt!.toIso8601String()),
                     onTap: () {

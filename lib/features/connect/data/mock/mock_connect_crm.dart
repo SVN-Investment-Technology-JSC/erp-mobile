@@ -3,6 +3,7 @@ import '../../domain/connect_crm_repository.dart';
 import '../../domain/connect_models.dart';
 import '../api/connect_http.dart';
 import 'mock_connect_backend.dart';
+import '../connect_extensions.dart';
 
 /// Dữ liệu CRM giả (phát triển/test, cùng hình dạng JSON với máy chủ W4): khách "KH0123 – Cty Minh Phát" theo dõi 5 đơn như mẫu màn 25–28.
 /// Thẻ ERP gửi vào chat được ghi thẳng vào [MockConnectBackend] (khung chat thấy ngay, cùng luồng sự kiện).
@@ -396,7 +397,10 @@ class _MockStaffCrm implements ConnectStaffCrmRepository {
       );
 
   @override
-  Future<ConnectCrmCapabilities> capabilities() => m.run('staff.caps', () => m.caps);
+  Future<ConnectCrmCapabilities> capabilities() async {
+    if (!(await ConnectExtensions.flags()).sales) return const ConnectCrmCapabilities();
+    return m.run('staff.caps', () => m.caps);
+  }
 
   @override
   Future<ConnectCrmLinkView> link(String customerId) => m.run('staff.link:$customerId', () => _view(customerId));

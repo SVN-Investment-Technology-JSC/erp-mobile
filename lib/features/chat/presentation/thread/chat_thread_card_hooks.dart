@@ -10,6 +10,9 @@ abstract mixin class ChatThreadCardHooks {
   /// Vẽ một tin dạng thẻ; null = vẽ như tin thường. [refresh] tải lại khung chat (sau khi bấm nút trên thẻ).
   Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) => null;
 
+  /// Thẻ vẽ TRONG bong bóng (giữ menu nhấn giữ, cảm xúc, giờ): tin chia sẻ bài Nhật ký (`kind: social_post`). null = vẽ chữ của tin.
+  Widget? buildInlineCard(BuildContext context, ChatMessage message, {required bool isMe}) => null;
+
   /// Có bảng chọn "#" (gắn đơn hàng / chứng từ) không.
   bool get supportsHashRefs => false;
 

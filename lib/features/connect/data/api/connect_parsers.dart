@@ -94,6 +94,8 @@ ConnectMessage parseMessage(Object? raw) {
     systemEvent: j['systemEvent'] is Map ? asMap(j['systemEvent']) : null,
     // Thẻ nghiệp vụ ERP (web `isErpCardMessage`: `kind == 'erp_card'` hoặc có `erpCard`).
     erpCard: j['erpCard'] is Map ? asMap(j['erpCard']) : null,
+    // Thẻ chia sẻ bài Nhật ký (vùng Cá nhân, `kind: social_post`).
+    socialPost: j['socialPost'] is Map ? asMap(j['socialPost']) : null,
   );
 }
 
@@ -131,6 +133,8 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
   final lm = j['lastMessage'] is Map ? asMap(j['lastMessage']) : null;
   final lastAt = date(j['lastMessageAt']);
   final myRole = roleOf(j['myRole']);
+  // Chat người quen (vùng Cá nhân): máy chủ lưu là nhóm, giao diện coi như 1-1.
+  final personalDirect = kind == ConnectConversationKind.group && (j['personalDirect'] == true || asMap(j['groupSettings'])['personalDirect'] == true);
   return ConnectConversation(
     id: str(j['id']) ?? '',
     kind: kind,
@@ -157,7 +161,7 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     createdAt: date(j['createdAt']),
     unreadCount: j['unreadCount'] is num ? (j['unreadCount'] as num).toInt() : 0,
     unreadMentionCount: j['unreadMentionCount'] is num ? (j['unreadMentionCount'] as num).toInt() : 0,
-    canLeave: kind == ConnectConversationKind.group,
+    canLeave: kind == ConnectConversationKind.group && !personalDirect,
     pinned: str(j['pinnedAt']) != null,
     pinnedAt: date(j['pinnedAt']),
     muted: j['muted'] == true,
@@ -169,6 +173,10 @@ ConnectConversation parseConversation(Object? raw, {required String selfId}) {
     avatarVersion: j['avatarVersion'] is num ? (j['avatarVersion'] as num).toInt() : null,
     groupSettings: ConnectGroupSettings.fromJson(j['groupSettings']),
     isMainChannel: j['isMainChannel'] == true,
+    personalDirect: personalDirect,
+    peerId: personalDirect ? str(j['peerId']) : null,
+    friendship: personalDirect ? ConnectFriendship.parse(j['friendship']) : null,
+    friendRequestId: personalDirect ? str(j['friendRequestId']) : null,
   );
 }
 
@@ -235,7 +243,7 @@ ConnectPinned parsePinned(Object? raw) {
 
 ConnectReach parseReach(Object? raw) {
   final j = asMap(raw);
-  return ConnectReach(app: j['app'] == true, browser: j['browser'] == true, zalo: j['zalo'] == true, joined: j['joined'] == true, lastSeenAt: date(j['lastSeenAt']));
+  return ConnectReach(app: j['app'] == true, browser: j['browser'] == true, joined: j['joined'] == true, lastSeenAt: date(j['lastSeenAt']));
 }
 
 ConnectShareLevel shareLevelOf(Object? v) => switch (v?.toString()) {
@@ -335,11 +343,6 @@ ConnectCustomerAccess parseCustomerAccess(Object? raw) {
   );
 }
 
-ConnectZaloSend zaloSendOf(Object? v) => switch (str(v)) {
-  'sent' => ConnectZaloSend.sent,
-  'failed' => ConnectZaloSend.failed,
-  _ => ConnectZaloSend.off,
-};
 
 ConnectInboxStatus statusOf(Object? v) => switch (v?.toString()) {
   'pending' => ConnectInboxStatus.pending,
@@ -376,7 +379,6 @@ ConnectQuickInvite parseQuickInvite(Object? raw, {required String selfId, requir
     title: item?.conversation.title ?? '',
     item: item,
     link: path == null || path.isEmpty ? null : linkOf(path),
-    zalo: zaloSendOf(j['zalo']),
     phone: item?.customer?.phone,
     expiresAt: date(j['expiresAt']),
     shortCode: (str(j['shortCode']) ?? '').isEmpty ? null : str(j['shortCode']),

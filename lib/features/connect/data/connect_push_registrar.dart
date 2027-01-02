@@ -14,6 +14,9 @@ class ConnectPushRegistrar {
   static const String _deviceKey = 'connect_push_device_id';
   String? _lastToken;
 
+  /// Đăng ký thêm cùng token (vùng Cá nhân bằng thẻ cá nhân: tin người quen, cuộc gọi cá nhân). Gắn ở `installConnectCustomerIntegration`.
+  static Future<void> Function(String token)? afterRegister;
+
   /// Thay được khi test.
   @visibleForTesting
   String platformName = Platform.isIOS ? 'ios' : 'android';
@@ -35,10 +38,22 @@ class ConnectPushRegistrar {
     try {
       final services = ConnectServices.instance..ensureReady();
       await services.push.registerDevice(token: _lastToken!, platform: platformName, deviceId: await _deviceId());
+      await _extra(_lastToken!);
       return true;
     } catch (e) {
       debugPrint('[ConnectPush] register failed: $e');
+      await _extra(_lastToken!);
       return false;
+    }
+  }
+
+  Future<void> _extra(String token) async {
+    final hook = afterRegister;
+    if (hook == null) return;
+    try {
+      await hook(token);
+    } catch (e) {
+      debugPrint('[ConnectPush] extra register failed: $e');
     }
   }
 
