@@ -147,7 +147,7 @@ class _PersonalSpaceState extends State<PersonalSpace> {
       children: [
         chip(const Key('chipFriends'), LucideIcons.users, 'Bạn bè', () => _openChips(FriendsSection(controller: _c)), badge: _c.incomingCount, slot: MobileIconSlots.connectPortalPersonalFriends),
         chip(const Key('chipCalendar'), LucideIcons.calendar, 'Lịch', () => _openChips(PersonalCalendar(controller: _c)), slot: MobileIconSlots.connectPortalPersonalCalendar),
-        // Nhật ký đã bỏ (02/01/2027, thay bằng To do): chỉ hiện khi máy chủ bật lại `diaryEnabled`.
+        // Nhật ký đã bỏ (02/01/2027): chỉ hiện khi máy chủ bật lại `diaryEnabled`.
         if (_c.diaryEnabled) chip(const Key('chipDiary'), LucideIcons.notebook, 'Nhật ký', () => _openChips(PersonalDiary(controller: _c)), slot: MobileIconSlots.connectPortalPersonalDiary),
       ],
     );

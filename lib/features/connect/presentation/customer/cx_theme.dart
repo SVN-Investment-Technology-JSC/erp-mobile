@@ -555,7 +555,7 @@ class CxSegmented extends StatelessWidget {
   );
 }
 
-/// Hàng chip lọc dạng viên (Chat: Tất cả | Nhóm | Kênh; To do: Tất cả | Hôm nay | Nhóm | Đã xong): cuộn ngang khi hẹp, chip đang chọn nền
+/// Hàng chip lọc dạng viên (Chat: Tất cả | Nhóm | Kênh): cuộn ngang khi hẹp, chip đang chọn nền
 /// `primary-100` chữ `primary-900` của công ty. Khoá test `<keyPrefix><i>`.
 class CxChips extends StatelessWidget {
   const CxChips({super.key, required this.labels, required this.index, required this.onChanged, required this.keyPrefix, this.badges = const []});
