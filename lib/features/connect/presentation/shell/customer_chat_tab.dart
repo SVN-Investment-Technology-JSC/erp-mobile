@@ -276,13 +276,13 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
             key: const Key('cxScan'),
             tooltip: 'Quét mã QR',
             onPressed: widget.onAddBusiness,
-            icon: const Icon(LucideIcons.scanLine, size: 21, color: Cx.n600),
+            icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalListQr, LucideIcons.scanLine, size: 21, color: Cx.n600),
           ),
           if (widget.newMenu.isNotEmpty)
             _menuButton(
               key: const Key('cxNewMenu'),
               tooltip: 'connect.shell.new'.tr(),
-              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalNew, LucideIcons.plus, size: 23, color: Cx.n600),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalListNew, LucideIcons.plus, size: 23, color: Cx.n600),
               items: widget.newMenu,
               prefix: 'cxNewMenu_',
             ),

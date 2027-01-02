@@ -47,25 +47,33 @@ class ConnectCustomerTheme {
   /// Font của app (Cá nhân hoá của người dùng, không thì font công ty trên web). Kiểu chữ của nút không thừa kế font của theme nên phải gắn rõ.
   static String? get fontFamily => PersonalizationController.instance.settings.font.family ?? WebThemeController.instance.data.mobileFontFamily;
 
-  static ButtonStyle primaryButton({double height = 48}) => FilledButton.styleFrom(
+  /// Nút của vỏ khách (kiểu Zalo), cùng chiều cao 46 / bo 10 / font app với `CxButton`: chính = nền màu chủ đạo.
+  static const double buttonHeight = 46;
+  static const double buttonRadius = 10;
+
+  static ButtonStyle primaryButton({double height = buttonHeight}) => FilledButton.styleFrom(
     backgroundColor: primary,
     foregroundColor: primaryText,
     disabledBackgroundColor: primary.withValues(alpha: 0.45),
     disabledForegroundColor: primaryText.withValues(alpha: 0.7),
     minimumSize: Size.fromHeight(height),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
     textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
 
-  /// Nút phụ kiểu ERP (`.btn`): viền `neutral-200`, chữ tối.
-  static ButtonStyle outlineButton({double height = 48}) => OutlinedButton.styleFrom(
-    backgroundColor: surface,
+  /// Nút phụ: nền xám nhạt, chữ tối, không viền.
+  static ButtonStyle outlineButton({double height = buttonHeight}) => OutlinedButton.styleFrom(
+    backgroundColor: inputBg,
     foregroundColor: text,
+    disabledBackgroundColor: inputBg,
     minimumSize: Size.fromHeight(height),
-    side: const BorderSide(color: inputBorder),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+    side: BorderSide.none,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
     textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
+
+  /// Nút nguy hiểm: nền xám nhạt, chữ đỏ, không viền.
+  static ButtonStyle dangerButton({double height = buttonHeight}) => outlineButton(height: height).copyWith(foregroundColor: const WidgetStatePropertyAll(danger));
 
   static ButtonStyle linkButton() => TextButton.styleFrom(
     foregroundColor: link,

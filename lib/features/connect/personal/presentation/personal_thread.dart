@@ -18,7 +18,9 @@ import '../../presentation/chat/connect_chat_thread_backend.dart';
 import '../../presentation/chat/connect_conversation_info_parts.dart' show ConnectInfoExtras;
 import '../../presentation/chat/connect_direct_info_screen.dart';
 import '../../presentation/connect_style.dart';
+import '../../presentation/customer/cx_theme.dart' show cxRoute, kCxThreadLook;
 import '../data/personal_space_controller.dart';
+import 'personal_sheets.dart' show CreatePersonalGroupSheet;
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 
 /// Câu hiển thị khi tệp/ảnh đã bị thu hồi khỏi kho chuyển tạm (410 `relay_expired`): "chỉ còn trên máy người nhận".
@@ -104,22 +106,44 @@ Future<void> openPersonalConversation(
   if (callsOn) {
     CallService.instance.attachCustomer(personalBinding, navigatorKey: NotificationRouter.navigatorKey);
   }
-  // Màn thông tin: Gọi / Video (khi bật gọi), lịch nhóm (màn nhóm tự có), chặn (1-1).
-  ConnectInfoExtras extras(BuildContext ctx, ConnectConversation conv) => ConnectInfoExtras(
-    quickActions: callsOn ? connectCallQuickActions(conversationId: c.id, title: title, group: c.isGroup, expectMe: session.accountId) : const [],
-    settingsTiles: [
-      if (!conv.isGroup && (conv.peerId ?? '').isNotEmpty)
+  // Khách (thẻ cá nhân, không qua cầu nối nhân viên): khung + màn Tuỳ chọn kiểu Zalo như chat với doanh nghiệp.
+  final zalo = !controller.isBridge;
+  // Màn Tuỳ chọn (1-1): "Tạo nhóm với …", vùng đỏ "Chặn". Gọi / Video ở đầu khung chat, lịch nhóm màn nhóm tự có.
+  ConnectInfoExtras extras(BuildContext ctx, ConnectConversation conv) {
+    final peer = conv.isGroup ? null : conv.peerId;
+    if (peer == null || peer.isEmpty) return ConnectInfoExtras.none;
+    return ConnectInfoExtras(
+      rows: [
+        if (zalo)
+          ChatInfoTile(
+            key: const Key('infoCreateGroup'),
+            slot: MobileIconSlots.connectPortalListNewGroup,
+            icon: LucideIcons.users,
+            title: 'Tạo nhóm với $title',
+            onTap: () => unawaited(
+              CreatePersonalGroupSheet.show(
+                ctx,
+                controller,
+                controller.friends?.friends ?? const [],
+                initialSelected: {peer},
+                onCreated: (id) => unawaited(openPersonalConversation(navigator.context, controller, id)),
+              ),
+            ),
+          ),
+      ],
+      dangerTiles: [
         ChatInfoTile(
           key: const Key('infoBlock'),
-          slot: MobileIconSlots.connectPortalPersonalBlock,
+          slot: zalo ? MobileIconSlots.connectPortalBlock : MobileIconSlots.connectPortalPersonalBlock,
           icon: LucideIcons.ban,
           title: 'Chặn',
           isDanger: true,
           showChevron: false,
-          onTap: () => unawaited(confirmPersonalBlock(ctx, controller, friendId: conv.peerId!, name: title)),
+          onTap: () => unawaited(confirmPersonalBlock(ctx, controller, friendId: peer, name: title)),
         ),
-    ],
-  );
+      ],
+    );
+  }
   final backend = ConnectChatThreadBackend(
     repository: repo,
     conversationId: c.id,
@@ -130,12 +154,11 @@ Future<void> openPersonalConversation(
     initialConversation: c,
     onLeftGroup: () => navigator.maybePop(),
     infoExtras: extras,
+    customerLayout: zalo,
     onDirectInfo: c.isGroup
         ? null
         : (ctx, b) async {
-            final closed = await Navigator.of(ctx).push<bool>(
-              MaterialPageRoute(
-                builder: (_) => ConnectDirectInfoScreen(
+            Widget info(BuildContext _) => ConnectDirectInfoScreen(
                   repository: repo,
                   conversation: b.state ?? c,
                   personName: title,
@@ -148,22 +171,21 @@ Future<void> openPersonalConversation(
                   onConversationChanged: b.applyConversation,
                   control: b.threadControl,
                   extras: extras,
-                ),
-              ),
-            );
+                  zalo: zalo,
+                );
+            final closed = await Navigator.of(ctx).push<bool>(zalo ? cxRoute(info) : MaterialPageRoute(builder: info));
             if (closed == true) await navigator.maybePop();
           },
   );
   // Gọi từ Danh bạ (nút gọi thoại / video ở dòng người đó): mở khung chat rồi bắt đầu gọi khi phiên gọi cá nhân sẵn sàng.
   if (startCall != null && callsOn) unawaited(_startWhenReady(c.id, startCall, title, group: c.isGroup));
-  await navigator.push<void>(
-    MaterialPageRoute(
-      builder: (_) => ChatThreadScreen(
+  Widget thread(BuildContext _) => ChatThreadScreen(
         conversation: connectConversationToChat(c.copyWith(title: title)),
         title: title,
         subtitle: c.isGroup ? '${c.participants.length} thành viên' : null,
         backend: backend,
         toolsInMenu: true,
+        look: zalo ? kCxThreadLook : null,
         initialMessageId: initialMessageId,
         // Ảnh/tệp lưu vĩnh viễn (mặc định từ 01/01/2027): không nhắc gì; máy chủ cũ / Super admin bật tự xoá thì nhắc tải về để giữ.
         topBanner: controller.filesAutoDelete ? const PersonalRelayNotice(key: Key('personalRelayNotice')) : null,
@@ -171,9 +193,8 @@ Future<void> openPersonalConversation(
         trailingActions: callsOn
             ? personalConnectCallActions(conversationId: c.id, title: title, isGroup: c.isGroup, expectMe: session.accountId)
             : const [],
-      ),
-    ),
-  );
+      );
+  await navigator.push<void>(zalo ? cxRoute(thread) : MaterialPageRoute(builder: thread));
   // Đóng khung chat cá nhân: trả phiên gọi về doanh nghiệp đang mở (giữ nguyên nếu đang dở cuộc gọi — attachCustomer tự bỏ qua).
   if (callsOn) {
     CallService.instance.attachCustomer(CallService.customerBindingFactory?.call(), navigatorKey: NotificationRouter.navigatorKey);

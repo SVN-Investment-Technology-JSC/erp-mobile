@@ -300,7 +300,7 @@ class _PersonalNewChatSheetState extends State<PersonalNewChatSheet> {
                     key: const Key('newChatPickContact'),
                     tooltip: 'Chọn từ danh bạ',
                     onPressed: _busy ? null : _pick,
-                    icon: Icon(LucideIcons.bookUser, size: 20, color: p.ink),
+                    icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsDevice, LucideIcons.bookUser, size: 20, color: p.ink),
                   ),
                 ),
               ),
@@ -752,18 +752,18 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(key: const Key('contactMenuChat'), leading: Icon(LucideIcons.messageCircle, color: p.ink), title: const Text('Nhắn tin'), onTap: () => Navigator.pop(ctx, 'chat')),
+            ListTile(key: const Key('contactMenuChat'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsMessage, LucideIcons.messageCircle, color: p.ink), title: const Text('Nhắn tin'), onTap: () => Navigator.pop(ctx, 'chat')),
             if (widget.onAlias != null)
-              ListTile(key: const Key('contactMenuAlias'), leading: Icon(LucideIcons.idCard, color: p.ink), title: const Text('Đặt tên gợi nhớ'), onTap: () => Navigator.pop(ctx, 'alias')),
+              ListTile(key: const Key('contactMenuAlias'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalRename, LucideIcons.idCard, color: p.ink), title: const Text('Đặt tên gợi nhớ'), onTap: () => Navigator.pop(ctx, 'alias')),
             ListTile(
               key: const Key('contactMenuRemove'),
-              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalUnfriend, LucideIcons.userMinus, color: p.danger),
+              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsUnfriend, LucideIcons.userMinus, color: p.danger),
               title: Text(friendsMode ? 'Xoá kết nối' : 'Xoá khỏi danh bạ', style: TextStyle(color: p.danger)),
               onTap: () => Navigator.pop(ctx, 'remove'),
             ),
             ListTile(
               key: const Key('contactMenuBlock'),
-              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalBlock, LucideIcons.ban, color: p.danger),
+              leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalBlock, LucideIcons.ban, color: p.danger),
               title: Text('Chặn', style: TextStyle(color: p.danger)),
               onTap: () => Navigator.pop(ctx, 'block'),
             ),
@@ -882,7 +882,7 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
                   height: 44,
                   decoration: BoxDecoration(color: p.brandSoft, shape: BoxShape.circle),
                   alignment: Alignment.center,
-                  child: Icon(LucideIcons.bookUser, size: 21, color: p.ink),
+                  child: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsDevice, LucideIcons.bookUser, size: 21, color: p.ink),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text('Cho phép truy cập danh bạ', style: TextStyle(fontWeight: FontWeight.w600, color: p.ink, fontSize: 15))),
@@ -948,7 +948,7 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
                   constraints: BoxConstraints(minWidth: btn, minHeight: 44),
                   padding: EdgeInsets.zero,
                   onPressed: _busy ? null : () => unawaited(_open(e)),
-                  icon: Icon(LucideIcons.messageCircle, size: 21, color: p.muted),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsMessage, LucideIcons.messageCircle, size: 21, color: p.muted),
                 ),
               if (widget.onCall != null) ...[
                 IconButton(
@@ -975,7 +975,7 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
                   constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
                   padding: EdgeInsets.zero,
                   onPressed: _busy ? null : () => unawaited(_menu(f)),
-                  icon: Icon(LucideIcons.ellipsisVertical, size: 20, color: p.muted),
+                  icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsMore, LucideIcons.ellipsisVertical, size: 20, color: p.muted),
                 ),
             ],
           ),

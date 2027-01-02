@@ -4,10 +4,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/web_theme/connect_customer_palette.dart';
 import '../../../chat/presentation/thread/chat_thread_look.dart';
+import '../connect_customer_theme.dart' show ConnectCustomerTheme;
 import '../connect_style.dart';
 import 'cx_brand.dart';
 import 'cx_scope.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 export '../../../../core/theme/web_theme/connect_customer_palette.dart';
 export 'cx_brand.dart';
@@ -79,8 +81,9 @@ Route<T> cxRoute<T>(WidgetBuilder builder, {String? tenantCode, bool brand = fal
   },
 );
 
-/// Màu khung chat khách kiểu ERP (mẫu "Điện thoại: chat"): thanh trắng chữ tối, tin người khác `neutral-100` không viền, bong bóng bo 16,
-/// ô soạn viền `#d6dbe2` bo 14, nút gửi vuông bo 12 nền màu nhấn.
+/// Khung chat khách kiểu Zalo: thanh trắng chữ tối (quay lại, tên + trạng thái, Gọi, Video, nút danh sách mở "Tuỳ chọn"), tin người khác
+/// `neutral-100` không viền, bong bóng bo 16, tin liền nhau cùng người gộp cụm, không nút "⋯" cạnh tin. Mọi icon của khung qua vị trí
+/// `connect.portal.thread.*` / `connect.portal.composer.*`.
 const ChatThreadLook kCxThreadLook = ChatThreadLook(
   pageBackground: Cx.surface,
   barBackground: Cx.surface,
@@ -91,10 +94,23 @@ const ChatThreadLook kCxThreadLook = ChatThreadLook(
   otherBubble: Cx.bubbleOther,
   otherBubbleBorder: false,
   bubbleRadius: 16,
-  composerField: Cx.surface,
-  composerBorder: Cx.composerBorder,
-  composerRadius: 14,
-  sendRadius: 12,
+  // Ô soạn kiểu Zalo: ô "Tin nhắn" nền xám nhạt bo tròn, không viền; nút gửi tròn màu nhấn.
+  composerField: Cx.n100,
+  composerRadius: 20,
+  zalo: true,
+  slots: {
+    ChatThreadLookSlot.back: MobileIconSlots.connectPortalBack,
+    ChatThreadLookSlot.options: MobileIconSlots.connectPortalThreadInfo,
+    ChatThreadLookSlot.emoji: MobileIconSlots.connectPortalComposerEmoji,
+    ChatThreadLookSlot.more: MobileIconSlots.connectPortalComposerTools,
+    ChatThreadLookSlot.mic: MobileIconSlots.connectPortalComposerVoice,
+    ChatThreadLookSlot.image: MobileIconSlots.connectPortalComposerImage,
+    ChatThreadLookSlot.send: MobileIconSlots.connectPortalComposerSend,
+    ChatThreadLookSlot.file: MobileIconSlots.connectPortalComposerFile,
+    ChatThreadLookSlot.location: MobileIconSlots.connectPortalComposerLocation,
+    ChatThreadLookSlot.reply: MobileIconSlots.connectPortalMessageReply,
+    ChatThreadLookSlot.forward: MobileIconSlots.connectPortalMessageForward,
+  },
 );
 
 /// Thanh tiêu đề trắng kiểu ERP (`.bar` của mẫu): "‹" + (ô logo) + tiêu đề / dòng phụ bên trái, nút bên phải, gạch dưới mảnh.
@@ -146,7 +162,7 @@ class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
           ? IconButton(
               key: const Key('cxBack'),
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              icon: const Icon(LucideIcons.chevronLeft, color: Cx.text),
+              icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalBack, LucideIcons.chevronLeft, color: Cx.text),
               onPressed: onBack ?? () => Navigator.of(context).maybePop(),
             )
           : null,
@@ -158,14 +174,21 @@ class CxTopBar extends StatelessWidget implements PreferredSizeWidget {
 
 /// Nút biểu tượng trên thanh trắng (mẫu `.icbtn`: xám `neutral-600`, vùng chạm 48).
 class CxIconButton extends StatelessWidget {
-  const CxIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed});
+  const CxIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.slot});
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
 
+  /// Vị trí icon (quản trị gán icon web thay [icon]).
+  final String? slot;
+
   @override
-  Widget build(BuildContext context) =>
-      IconButton(tooltip: tooltip, constraints: const BoxConstraints(minWidth: 48, minHeight: 48), icon: Icon(icon, size: 21, color: Cx.n600), onPressed: onPressed);
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    icon: BrandSlotIcon.lucide(slot, icon, size: 21, color: Cx.n600),
+    onPressed: onPressed,
+  );
 }
 
 /// Ô logo doanh nghiệp (mẫu `.tile` / `.av.co`): vuông bo góc, nền `primary-100` chữ `primary-900` của công ty. [colors] tô theo màu riêng của
@@ -412,47 +435,42 @@ class CxNote extends StatelessWidget {
   );
 }
 
-/// Nút kiểu ERP: chính = nền màu nhấn chữ tối (`.btn.pri`), phụ = viền `neutral-200` chữ tối (`.btn`), viền đỏ (Đăng xuất / xoá).
+/// Chiều cao / bo góc chung của mọi nút vỏ khách (nút chính, phụ, nguy hiểm; kiểu Zalo).
+const double kCxButtonHeight = 46;
+const double kCxButtonRadius = 10;
+
+/// Kiểu chữ của nút vỏ khách: font của app (`textStyle` của nút thay hẳn kiểu chữ, không đặt thì về font hệ thống).
+TextStyle cxButtonText(BuildContext context) =>
+    (Theme.of(context).textTheme.labelLarge ?? const TextStyle()).copyWith(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: ConnectCustomerTheme.fontFamily);
+
+/// Nút vỏ khách, ba loại thống nhất (cùng chiều cao 46, bo 10, font app): chính = nền màu chủ đạo; phụ ([outline]) = nền xám nhạt chữ tối;
+/// nguy hiểm ([danger]) = nền xám nhạt chữ đỏ.
 class CxButton extends StatelessWidget {
-  const CxButton(this.label, {super.key, required this.onPressed, this.outline = false, this.danger = false, this.icon, this.busy = false});
+  const CxButton(this.label, {super.key, required this.onPressed, this.outline = false, this.danger = false, this.busy = false});
   final String label;
   final VoidCallback? onPressed;
   final bool outline;
   final bool danger;
-  final String? icon;
   final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(icon == null ? label : '$icon $label', textAlign: TextAlign.center);
-    final child = busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : text;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
-    const minSize = Size.fromHeight(46);
-    // Theo font của theme (Be Vietnam Pro): `textStyle` của nút thay hẳn kiểu chữ, không đặt thì về font hệ thống.
-    final textStyle = (Theme.of(context).textTheme.labelLarge ?? const TextStyle()).copyWith(fontSize: 14.5, fontWeight: FontWeight.w600);
-    if (outline || danger) {
-      return OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: danger ? Cx.danger : Cx.text,
-          side: BorderSide(color: danger ? Cx.danger : Cx.n200),
-          backgroundColor: Cx.surface,
-          minimumSize: minSize,
-          shape: shape,
-          textStyle: textStyle,
-        ),
-        onPressed: busy ? null : onPressed,
-        child: child,
-      );
-    }
+    final secondary = outline || danger;
+    final bg = secondary ? Cx.n100 : Cx.primary;
+    final fg = danger ? Cx.danger : (secondary ? Cx.text : Cx.primaryText);
+    final child = busy
+        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
+        : Text(label, textAlign: TextAlign.center);
     return FilledButton(
       style: FilledButton.styleFrom(
-        backgroundColor: Cx.primary,
-        foregroundColor: Cx.primaryText,
-        disabledBackgroundColor: Cx.primary.withValues(alpha: 0.45),
-        disabledForegroundColor: Cx.primaryText.withValues(alpha: 0.7),
-        minimumSize: minSize,
-        shape: shape,
-        textStyle: textStyle,
+        backgroundColor: bg,
+        foregroundColor: fg,
+        disabledBackgroundColor: secondary ? Cx.n100 : Cx.primary.withValues(alpha: 0.45),
+        disabledForegroundColor: fg.withValues(alpha: 0.55),
+        minimumSize: const Size.fromHeight(kCxButtonHeight),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kCxButtonRadius)),
+        textStyle: cxButtonText(context),
+        elevation: 0,
       ),
       onPressed: busy ? null : onPressed,
       child: child,
@@ -492,7 +510,7 @@ class CxSearchField extends StatelessWidget {
     style: const TextStyle(color: Cx.text, fontSize: 14.5),
     decoration: cxInput(
       hint: hint,
-      prefix: const Padding(padding: EdgeInsets.only(left: 10, right: 6), child: Icon(LucideIcons.search, size: 17, color: Cx.n500)),
+      prefix: Padding(padding: const EdgeInsets.only(left: 10, right: 6), child: BrandSlotIcon.lucide(MobileIconSlots.connectPortalSearch, LucideIcons.search, size: 17, color: Cx.n500)),
     ).copyWith(prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0), contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11)),
     onChanged: onChanged,
   );

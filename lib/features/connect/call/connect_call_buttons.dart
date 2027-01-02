@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/i18n/app_i18n.dart';
 import '../../chat/presentation/thread/chat_composer_trigger.dart';
-import '../../chat/presentation/widgets/components/chat_info_kit.dart' show ChatInfoQuickAction;
 import '../../call/domain/call_controller.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/domain/call_source.dart' show partnerCallSourceId;
@@ -95,31 +94,6 @@ class ConnectCallButtons extends StatelessWidget {
       },
     );
   }
-}
-
-/// Nút nhanh "Gọi" / "Video" ở đầu hàng nút của màn thông tin hội thoại phía KHÁCH (doanh nghiệp 1-1, vùng Cá nhân): cùng điều kiện với
-/// [ConnectCallButtons] (có phiên gọi khách, máy chủ bật gọi); không gọi được thì rỗng. Đang trong cuộc khác: nút khoá.
-List<Widget> connectCallQuickActions({required String conversationId, required String title, bool group = false, String? expectMe}) {
-  final controller = CallService.instance.controller.value;
-  if (controller == null || !controller.enabled || !CallService.instance.isCustomerSession) return const [];
-  final ready = !controller.busy && (expectMe == null || controller.me.toLowerCase() == expectMe.toLowerCase());
-  void start(CallMedia media) => CallService.instance.startCallTo(conversationId, media, title, group: group);
-  return [
-    ChatInfoQuickAction(
-      key: const Key('infoCallAudio'),
-      slot: MobileIconSlots.connectPortalCall,
-      icon: LucideIcons.phone,
-      label: 'Gọi',
-      onTap: ready ? () => start(CallMedia.audio) : null,
-    ),
-    ChatInfoQuickAction(
-      key: const Key('infoCallVideo'),
-      slot: MobileIconSlots.connectPortalVideo,
-      icon: LucideIcons.video,
-      label: 'Video',
-      onTap: ready ? () => start(CallMedia.video) : null,
-    ),
-  ];
 }
 
 /// Nút gọi trên khung chat của KHÁCH (gắn vào `CustomerShell.callActions` ở `main.dart`): gọi thoại/video (nhóm: khi công ty bật gọi

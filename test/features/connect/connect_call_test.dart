@@ -365,7 +365,7 @@ void main() {
   });
 
   group('nút gọi ở đầu khung chat Connect', () {
-    testWidgets('khách, chat 1-1: máy chủ bật gọi -> luôn có Gọi thoại + Gọi video trên đầu; Tìm / Nhắc hẹn nằm trong menu ⋯', (tester) async {
+    testWidgets('khách, chat 1-1: máy chủ bật gọi -> luôn có Gọi thoại + Gọi video trên đầu; Tìm / Nhắc hẹn ở màn Tuỳ chọn (kiểu Zalo)', (tester) async {
       await setScreen(tester, width: 320, height: 760);
       attachFakeCalls(me: 'cust-1');
       final auth = TestAuth();
@@ -376,13 +376,14 @@ void main() {
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsOneWidget);
       expect(find.byKey(const Key('connectCallVideo')), findsOneWidget);
-      expect(find.byIcon(LucideIcons.search), findsNothing, reason: 'Tìm đã vào menu');
-      expect(find.byIcon(LucideIcons.alarmClock), findsNothing, reason: 'Nhắc hẹn đã vào menu');
+      expect(find.byIcon(LucideIcons.search), findsNothing, reason: 'Tìm ở màn Tuỳ chọn');
+      expect(find.byIcon(LucideIcons.alarmClock), findsNothing, reason: 'Nhắc hẹn ở màn Tuỳ chọn');
       expect(find.text('Nguyễn Văn An'), findsWidgets, reason: 'tên nhân viên vẫn đủ chỗ ở 320px');
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const Key('chatToolsMenu')));
-      await settle(tester);
-      expect(find.byKey(const Key('chatToolsSearch')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('chatThreadOptions')));
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('quickSearch')), findsOneWidget);
+      expect(find.byKey(const Key('infoCallAudio')), findsNothing, reason: 'Gọi / Video chỉ ở đầu khung chat');
     });
 
     testWidgets('máy chủ tắt gọi (calls/config.enabled = false) thì ẩn nút gọi; nhóm khách không có gọi thật', (tester) async {
@@ -395,7 +396,7 @@ void main() {
       await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('connectCallAudio')), findsNothing);
-      Navigator.of(tester.element(find.byKey(const Key('chatToolsMenu')))).pop();
+      Navigator.of(tester.element(find.byKey(const Key('chatThreadOptions')))).pop();
       await settle(tester);
       CallService.instance.controller.value!.setConfig(const CallConfig(enabled: true, maxParticipants: 2));
       await tester.tap(find.text('Nhóm dự án ABC'));

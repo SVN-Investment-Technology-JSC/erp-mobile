@@ -8,6 +8,8 @@ import 'package:power_quality_analysis/features/connect/personal/presentation/pe
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_direct_info_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/chat/connect_group_info_screen.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
+import 'package:power_quality_analysis/features/connect/personal/presentation/personal_sheets.dart';
+import 'package:power_quality_analysis/features/connect/domain/connect_models.dart';
 
 import 'connect_test_support.dart';
 import 'fake_connect_server.dart';
@@ -203,7 +205,8 @@ void main() {
     await tester.tap(find.byKey(const Key('chatThreadHeader')));
     await settle(tester, frames: 12);
     expect(find.byType(ConnectDirectInfoScreen), findsOneWidget);
-    expect(find.byKey(const Key('infoAlias')), findsOneWidget);
+    expect(find.byKey(const Key('directAlias')), findsOneWidget, reason: 'bút cạnh tên');
+    expect(find.byKey(const Key('infoAlias')), findsNothing, reason: 'không lặp dòng "Đặt tên gợi nhớ"');
     expect(find.byKey(const Key('infoMedia')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('infoBlock')));
     await tester.tap(find.byKey(const Key('infoBlock')));
@@ -211,6 +214,147 @@ void main() {
     await tester.tap(find.byKey(const Key('confirmBlock')));
     await settle(tester, frames: 8);
     expect(s.server.requests.any((r) => r.method == 'POST' && r.path.endsWith('/personal/blocks/pa-lan')), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  // ---- Khung chat + màn Tuỳ chọn kiểu Zalo (02/01/2027) ----
+
+  bool keyStarts(Widget w, String prefix) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith(prefix);
+
+  testWidgets('khung chat khách kiểu Zalo: quay lại, Tuỳ chọn thay ⋯; không ⋯ cạnh tin; 1-1 không tên người gửi; giờ ở tin cuối cụm', (tester) async {
+    final backend = await setUpConnectEnv();
+    final t = backend.tenant('demo');
+    final base = t.messages['conv-direct']!.last.createdAt;
+    t.messages['conv-direct']!.addAll([
+      ConnectMessage(id: 'm2b', conversationId: 'conv-direct', senderId: MockConnectBackend.staffId, body: 'Báo giá gồm 3 mục.', createdAt: base.add(const Duration(minutes: 1))),
+      ConnectMessage(id: 'm2c', conversationId: 'conv-direct', senderId: MockConnectBackend.staffId, body: 'Chị xem giúp anh nhé.', createdAt: base.add(const Duration(minutes: 2))),
+    ]);
+    await setScreen(tester, width: 360, height: 800);
+    final auth = TestAuth();
+    await auth.addWalletSession(kTestSession);
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await settle(tester, frames: 10);
+    await tester.tap(find.byKey(const Key('thread_demo/conv-direct')));
+    await settle(tester, frames: 12);
+
+    expect(find.byKey(const Key('chatThreadBack')), findsOneWidget);
+    expect(find.byKey(const Key('chatThreadOptions')), findsOneWidget);
+    expect(find.byKey(const Key('chatToolsMenu')), findsNothing);
+    expect(find.byWidgetPredicate((w) => keyStarts(w, 'msgMore-')), findsNothing, reason: 'không nút ⋯ cạnh tin (nhấn giữ mở menu)');
+    expect(find.byWidgetPredicate((w) => keyStarts(w, 'senderName-')), findsNothing, reason: 'chat 1-1 không hiện tên người gửi');
+    // Cụm 3 tin liền nhau của nhân viên: giờ chỉ ở tin cuối; tin của mình trước đó (cách xa) vẫn có giờ.
+    expect(find.byKey(const Key('msgTime-m2')), findsNothing);
+    expect(find.byKey(const Key('msgTime-m2b')), findsNothing);
+    expect(find.byKey(const Key('msgTime-m2c')), findsOneWidget);
+    expect(find.byKey(const Key('msgTime-m1')), findsOneWidget);
+
+    // Nhấn giữ vẫn mở menu tin.
+    await tester.longPress(find.text('Chị xem giúp anh nhé.'));
+    await settle(tester);
+    expect(find.byKey(const Key('msgMenu-reply')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ô soạn kiểu Zalo: trống = cảm xúc · "Tin nhắn" · ⋯ · mic · ảnh; có chữ = nút gửi', (tester) async {
+    await setUpConnectEnv();
+    await setScreen(tester, width: 320, height: 760);
+    final auth = TestAuth();
+    await auth.addWalletSession(kTestSession);
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await settle(tester, frames: 10);
+    await tester.tap(find.byKey(const Key('thread_demo/conv-direct')));
+    await settle(tester, frames: 12);
+
+    expect(find.byKey(const Key('chatComposerEmoji')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('chatComposerField')), matching: find.text('Tin nhắn')), findsOneWidget);
+    expect(find.byKey(const Key('chatComposerMore')), findsOneWidget);
+    expect(find.byKey(const Key('chatVoiceMic')), findsOneWidget);
+    expect(find.byKey(const Key('chatComposerImage')), findsOneWidget);
+    expect(find.byKey(const Key('chatComposerSend')), findsNothing);
+    final fieldLeft = tester.getTopLeft(find.byKey(const Key('chatComposerField'))).dx;
+    expect(tester.getTopLeft(find.byKey(const Key('chatComposerEmoji'))).dx, lessThan(fieldLeft), reason: 'cảm xúc bên trái ô');
+
+    await tester.enterText(find.byKey(const Key('chatComposerField')), 'Dạ em cảm ơn');
+    await settle(tester);
+    expect(find.byKey(const Key('chatComposerSend')), findsOneWidget);
+    expect(find.byKey(const Key('chatComposerMore')), findsNothing);
+    expect(find.byKey(const Key('chatComposerImage')), findsNothing);
+    await tester.tap(find.byKey(const Key('chatComposerSend')));
+    await settle(tester, frames: 10);
+    expect(find.text('Dạ em cảm ơn'), findsWidgets);
+    expect(find.byKey(const Key('chatComposerSend')), findsNothing, reason: 'gửi xong ô trống lại');
+
+    await tester.tap(find.byKey(const Key('chatComposerMore')));
+    await settle(tester);
+    expect(find.text('Tệp'), findsOneWidget, reason: '⋯ mở khay ảnh, tệp, vị trí…');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tuỳ chọn 1-1 với doanh nghiệp: ảnh + tên (bút), Tìm tin nhắn · Tắt thông báo · Ghim, Ảnh/file/link, vùng đỏ cuối', (tester) async {
+    await setUpConnectEnv();
+    await setScreen(tester, width: 360, height: 1400);
+    final auth = TestAuth();
+    await auth.addWalletSession(kTestSession);
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await settle(tester, frames: 10);
+    await tester.tap(find.byKey(const Key('thread_demo/conv-direct')));
+    await settle(tester, frames: 12);
+    await tester.tap(find.byKey(const Key('chatThreadOptions')));
+    await settle(tester, frames: 12);
+
+    expect(find.byType(ConnectDirectInfoScreen), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar).last, matching: find.text('Tuỳ chọn')), findsOneWidget);
+    expect(find.byKey(const Key('directAlias')), findsOneWidget, reason: 'bút sửa tên gợi nhớ');
+    final quick = [for (final k in ['quickSearch', 'quickMute', 'quickPin']) tester.getTopLeft(find.byKey(Key(k)))];
+    expect(quick[0].dy, quick[1].dy, reason: 'một hàng nút tròn');
+    expect(quick[0].dx, lessThan(quick[1].dx));
+    expect(quick[1].dx, lessThan(quick[2].dx));
+    expect(find.byKey(const Key('infoMedia')), findsOneWidget);
+    expect(find.byKey(const Key('infoCreateGroup')), findsNothing, reason: 'doanh nghiệp: không tạo nhóm cá nhân');
+    final danger = find.byKey(const Key('infoDanger'));
+    expect(find.descendant(of: danger, matching: find.byKey(const Key('infoClear'))), findsOneWidget);
+    expect(find.descendant(of: danger, matching: find.byKey(const Key('infoDelete'))), findsOneWidget);
+    expect(tester.getTopLeft(danger).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('infoMedia'))).dy), reason: 'vùng đỏ ở cuối');
+
+    // "Tìm tin nhắn" đóng màn Tuỳ chọn, mở ô tìm của khung chat.
+    await tester.tap(find.byKey(const Key('quickSearch')));
+    await settle(tester, frames: 12);
+    expect(find.byType(ConnectDirectInfoScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tuỳ chọn 1-1 người quen: Tạo nhóm với <tên>, Chặn trong vùng đỏ', (tester) async {
+    await pumpShell(tester, width: 360, height: 1600);
+    await tester.tap(find.byKey(const Key('thread_ca-nhan/pc-lan')));
+    await settle(tester, frames: 12);
+    expect(find.byKey(const Key('chatThreadOptions')), findsOneWidget, reason: 'chat người quen cũng kiểu Zalo');
+    expect(find.byWidgetPredicate((w) => keyStarts(w, 'msgMore-')), findsNothing);
+    await tester.tap(find.byKey(const Key('chatThreadOptions')));
+    await settle(tester, frames: 12);
+    expect(find.byType(ConnectDirectInfoScreen), findsOneWidget);
+    expect(find.byKey(const Key('infoCreateGroup')), findsOneWidget);
+    expect(find.textContaining('Tạo nhóm với'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('infoDanger')), matching: find.byKey(const Key('infoBlock'))), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('infoCreateGroup')));
+    await settle(tester, frames: 8);
+    expect(find.byType(CreatePersonalGroupSheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tuỳ chọn nhóm: nút tròn (Tìm, Tắt thông báo, Ghim), Ảnh/file/link, Lịch nhóm, Thành viên; Rời nhóm trong vùng đỏ', (tester) async {
+    await pumpShell(tester, width: 360, height: 2400);
+    await tester.tap(find.byKey(const Key('thread_ca-nhan/pg-lop')));
+    await settle(tester, frames: 12);
+    expect(find.byKey(const Key('chatToolsMenu')), findsNothing);
+    await tester.tap(find.byKey(const Key('chatThreadOptions')));
+    await settle(tester, frames: 12);
+    expect(find.byType(ConnectGroupInfoScreen), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar).last, matching: find.text('Tuỳ chọn')), findsOneWidget);
+    for (final k in ['quickSearch', 'quickMute', 'quickPin', 'infoMedia', 'groupEventsInfo', 'groupMembers-toggle']) {
+      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+    }
+    expect(find.descendant(of: find.byKey(const Key('infoDanger')), matching: find.byKey(const Key('leaveGroupButton'))), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

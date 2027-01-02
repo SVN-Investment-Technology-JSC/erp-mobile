@@ -110,7 +110,7 @@ class _ConnectAccountUnlockScreenState extends State<ConnectAccountUnlockScreen>
           if (!_passwordMode) ...[
             FilledButton.icon(
               key: const Key('unlockBiometric'),
-              style: ConnectCustomerTheme.primaryButton(height: 50),
+              style: ConnectCustomerTheme.primaryButton(),
               onPressed: _busy ? null : _unlock,
               icon: BrandSlotIcon.lucide(MobileIconSlots.connectBiometric, LucideIcons.scanFace, size: 20),
               label: Text('connect.account.bio.unlock'.tr()),

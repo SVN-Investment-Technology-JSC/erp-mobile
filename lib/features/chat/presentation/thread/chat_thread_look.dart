@@ -19,7 +19,17 @@ class ChatThreadLook {
     this.composerBorder,
     this.composerRadius,
     this.sendRadius,
+    this.zalo = false,
+    this.slots = const {},
   });
+
+  /// Bố cục kiểu Zalo (vỏ khách ERP Connect): không nút "⋯" cạnh từng tin (nhấn giữ mở menu), tin liên tiếp cùng người gộp cụm (ảnh 1 lần,
+  /// tên người chỉ ở nhóm, giờ ở tin cuối cụm), ô soạn: cảm xúc bên trái, bên phải khi trống "⋯" + mic + ảnh / có chữ thì nút gửi, thanh
+  /// đầu: nút danh sách mở màn Tuỳ chọn thay menu "⋯". Chat nội bộ nhân viên không đặt (giữ nguyên).
+  final bool zalo;
+
+  /// Vị trí icon riêng của khung (khoá: [ChatThreadLookSlot]) để quản trị gán icon; vắng khoá nào thì dùng vị trí chung của chat.
+  final Map<String, String> slots;
 
   /// Nền vùng tin.
   final Color? pageBackground;
@@ -59,4 +69,20 @@ class ChatThreadLook {
 
   /// Nút gửi vuông bo góc (null: tròn).
   final double? sendRadius;
+}
+
+/// Khoá của [ChatThreadLook.slots]: nút của thanh đầu ([back], [options] mở Tuỳ chọn), ô soạn ([emoji], [more] mở khay công cụ, [mic],
+/// [image], [send]), mục của khay công cụ ([file], [location]; ảnh dùng [image]) và của menu nhấn giữ tin ([reply], [forward]).
+abstract final class ChatThreadLookSlot {
+  static const back = 'back';
+  static const options = 'options';
+  static const emoji = 'emoji';
+  static const more = 'more';
+  static const mic = 'mic';
+  static const image = 'image';
+  static const send = 'send';
+  static const file = 'file';
+  static const location = 'location';
+  static const reply = 'reply';
+  static const forward = 'forward';
 }

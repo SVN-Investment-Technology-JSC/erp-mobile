@@ -35,7 +35,6 @@ import '../auth/customer_entry_screen.dart';
 import '../auth/connect_recovery_email.dart' show openConnectRecoveryEmail;
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
-import '../chat/connect_conversation_info_parts.dart' show ConnectInfoExtras;
 import '../chat/connect_conversation_menu.dart' show ConnectConversationActions;
 import '../chat/connect_direct_info_screen.dart';
 import '../chat/connect_saved_messages.dart';
@@ -604,8 +603,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final hasCompany = _auth.customerWallet.isNotEmpty;
     return [
       if (personal != null) ...[
-        CustomerChatMenuItem(id: 'new-chat', label: 'Thêm bạn', icon: LucideIcons.userPlus, slot: MobileIconSlots.connectPortalPersonalAddFriend, onSelected: _newChat),
-        CustomerChatMenuItem(id: 'new-group', label: 'Tạo nhóm', icon: LucideIcons.usersRound, slot: MobileIconSlots.connectPortalPersonalCreateGroup, onSelected: _newGroup),
+        CustomerChatMenuItem(id: 'new-chat', label: 'Thêm bạn', icon: LucideIcons.userPlus, slot: MobileIconSlots.connectPortalListAddFriend, onSelected: _newChat),
+        CustomerChatMenuItem(id: 'new-group', label: 'Tạo nhóm', icon: LucideIcons.usersRound, slot: MobileIconSlots.connectPortalListNewGroup, onSelected: _newGroup),
       ],
       CustomerChatMenuItem(
         id: 'saved',
@@ -947,6 +946,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             },
           ),
     onLeftGroup: () => navigator.maybePop(),
+    customerLayout: true,
     onDirectInfo: (ctx, b) async {
       final closed = await Navigator.of(ctx).push<bool>(
         cxRoute(
@@ -963,12 +963,8 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             },
             onConversationChanged: b.applyConversation,
             control: b.threadControl,
-            // Gọi / Video ở đầu hàng nút (1-1 với doanh nghiệp, khi gọi bật).
-            extras: source != null || CustomerShell.callActions == null
-                ? null
-                : (ctx, conv) => ConnectInfoExtras(
-                    quickActions: conv.isGroup ? const [] : connectCallQuickActions(conversationId: c.id, title: staff?.displayName ?? t.session.tenantName, expectMe: t.session.accountId),
-                  ),
+            // Màn "Tuỳ chọn" kiểu Zalo (Gọi / Video ở đầu khung chat, không lặp ở đây).
+            zalo: true,
           ),
         ),
       );

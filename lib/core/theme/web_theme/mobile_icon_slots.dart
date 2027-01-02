@@ -145,6 +145,47 @@ abstract final class MobileIconSlots {
   static const connectPortalSettingsCompanies = 'connect.portal.settings.companies';
   static const connectPortalSettingsCalendar = 'connect.portal.settings.calendar';
   static const connectPortalSettingsRecentCalls = 'connect.portal.settings.recent-calls';
+  // Vỏ khách kiểu Zalo (02/01/2027): mã do web đăng ký (nhóm ERP Connect, `connect.portal.<khu>.<tên>`), mobile dùng đúng mã này.
+  static const connectPortalAdd = 'connect.portal.add';
+  static const connectPortalBack = 'connect.portal.back';
+  static const connectPortalBlock = 'connect.portal.block';
+  static const connectPortalComposerFile = 'connect.portal.composer.file';
+  static const connectPortalComposerLocation = 'connect.portal.composer.location';
+  static const connectPortalComposerScreenshot = 'connect.portal.composer.screenshot';
+  static const connectPortalComposerTools = 'connect.portal.composer.tools';
+  static const connectPortalComposerVoice = 'connect.portal.composer.voice';
+  static const connectPortalContactsDevice = 'connect.portal.contacts.device';
+  static const connectPortalContactsMessage = 'connect.portal.contacts.message';
+  static const connectPortalContactsMore = 'connect.portal.contacts.more';
+  static const connectPortalContactsUnfriend = 'connect.portal.contacts.unfriend';
+  static const connectPortalInfoMeetings = 'connect.portal.info.meetings';
+  static const connectPortalInfoSaved = 'connect.portal.info.saved';
+  static const connectPortalInfoUnmute = 'connect.portal.info.unmute';
+  static const connectPortalInfoUnpin = 'connect.portal.info.unpin';
+  static const connectPortalListAddFriend = 'connect.portal.list.add-friend';
+  static const connectPortalListNew = 'connect.portal.list.new';
+  static const connectPortalListNewGroup = 'connect.portal.list.new-group';
+  static const connectPortalListQr = 'connect.portal.list.qr';
+  static const connectPortalMessageForward = 'connect.portal.message.forward';
+  static const connectPortalMessageHeart = 'connect.portal.message.heart';
+  static const connectPortalMessageMore = 'connect.portal.message.more';
+  static const connectPortalMessageReact = 'connect.portal.message.react';
+  static const connectPortalMessageReply = 'connect.portal.message.reply';
+  static const connectPortalRename = 'connect.portal.rename';
+  static const connectPortalSearch = 'connect.portal.search';
+  static const connectPortalThreadInfo = 'connect.portal.thread.info';
+  static const connectPortalComposerEmoji = 'connect.portal.composer.emoji';
+  static const connectPortalComposerImage = 'connect.portal.composer.image';
+  static const connectPortalComposerSend = 'connect.portal.composer.send';
+  static const connectPortalInfoMute = 'connect.portal.info.mute';
+  static const connectPortalInfoPin = 'connect.portal.info.pin';
+  static const connectPortalInfoAddMember = 'connect.portal.info.add-member';
+  static const connectPortalInfoReminders = 'connect.portal.info.reminders';
+  static const connectPortalInfoCalendar = 'connect.portal.info.calendar';
+  static const connectPortalInfoClear = 'connect.portal.info.clear';
+  static const connectPortalInfoDelete = 'connect.portal.info.delete';
+  static const connectPortalInfoLeave = 'connect.portal.info.leave';
+  static const connectPortalInfoDissolve = 'connect.portal.info.dissolve';
   static const connectModerateRemove = 'connect.moderate.remove';
   static const connectModerateLock = 'connect.moderate.lock';
   static const connectModerateUnlock = 'connect.moderate.unlock';
@@ -713,6 +754,46 @@ abstract final class MobileIconSlots {
     connectPortalSettingsCompanies,
     connectPortalSettingsCalendar,
     connectPortalSettingsRecentCalls,
+    connectPortalAdd,
+    connectPortalBack,
+    connectPortalBlock,
+    connectPortalComposerFile,
+    connectPortalComposerLocation,
+    connectPortalComposerScreenshot,
+    connectPortalComposerTools,
+    connectPortalComposerVoice,
+    connectPortalContactsDevice,
+    connectPortalContactsMessage,
+    connectPortalContactsMore,
+    connectPortalContactsUnfriend,
+    connectPortalInfoMeetings,
+    connectPortalInfoSaved,
+    connectPortalInfoUnmute,
+    connectPortalInfoUnpin,
+    connectPortalListAddFriend,
+    connectPortalListNew,
+    connectPortalListNewGroup,
+    connectPortalListQr,
+    connectPortalMessageForward,
+    connectPortalMessageHeart,
+    connectPortalMessageMore,
+    connectPortalMessageReact,
+    connectPortalMessageReply,
+    connectPortalRename,
+    connectPortalSearch,
+    connectPortalThreadInfo,
+    connectPortalComposerEmoji,
+    connectPortalComposerImage,
+    connectPortalComposerSend,
+    connectPortalInfoMute,
+    connectPortalInfoPin,
+    connectPortalInfoAddMember,
+    connectPortalInfoReminders,
+    connectPortalInfoCalendar,
+    connectPortalInfoClear,
+    connectPortalInfoDelete,
+    connectPortalInfoLeave,
+    connectPortalInfoDissolve,
     connectModerateRemove,
     connectModerateLock,
     connectModerateUnlock,
@@ -1170,8 +1251,12 @@ abstract final class MobileIconSlots {
 
   /// Mã còn khai (cấu hình cũ có thể đã lưu) nhưng app không vẽ nữa.
   /// Đợt 01/01/2027 (docs/connect-chat-nhu-zalo.md): vỏ khách bỏ tab Đơn hàng và "Công việc | Cá nhân" — còn khai (cấu hình cũ của web) nhưng
-  /// không chỗ nào vẽ.
-  static const Set<String> retired = {connectInvite, connectPortalTabOrders, connectPortalSpaceWork, connectPortalSpacePersonal, connectPortalMore};
+  /// không chỗ nào vẽ. 02/01/2027: nút "+" của danh sách chat khách dùng `connect.portal.list.new` (web đăng ký) thay `connect.portal.new`.
+  static const Set<String> retired = {connectInvite, connectPortalTabOrders, connectPortalSpaceWork, connectPortalSpacePersonal, connectPortalMore, connectPortalNew};
+
+  /// Mã web đăng ký cho cổng khách (máy tính: rê chuột lên tin, hàng công cụ ô soạn) mà ứng dụng điện thoại KHÔNG có nút tương ứng: còn khai
+  /// để khớp danh sách của web, không chỗ nào vẽ (đã báo web, 02/01/2027).
+  static const Set<String> notOnPhone = {connectPortalComposerScreenshot, connectPortalMessageHeart, connectPortalMessageReact, connectPortalMessageMore};
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.
   static String? forModuleKey(String key) => _moduleSlots[key.toLowerCase().replaceAll('_', '-').trim()];

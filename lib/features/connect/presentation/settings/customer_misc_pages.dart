@@ -45,9 +45,8 @@ class _CustomerCallPrefsPageState extends State<CustomerCallPrefsPage> {
   @override
   Widget build(BuildContext context) {
     final p = _prefs;
-    Widget row(String key, String icon, String label, bool value, ConnectCallDevicePrefs Function(bool v) next) => CxRow(
+    Widget row(String key, String label, bool value, ConnectCallDevicePrefs Function(bool v) next) => CxRow(
       key: Key('cxCall_$key'),
-      icon: icon,
       label: label,
       trailing: CxSwitch(key: Key('cxCallSwitch_$key'), value: value, onChanged: p == null ? null : (v) => _set(next(v)), onLabel: _on(), offLabel: _off(), semanticLabel: label),
     );
@@ -56,9 +55,9 @@ class _CustomerCallPrefsPageState extends State<CustomerCallPrefsPage> {
       title: 'connect.account.calls.title'.tr(),
       listKey: const Key('cxCallPrefs'),
       children: [
-        row('mic', '🎤', 'connect.account.calls.mic'.tr(), v.micOnJoin, (x) => v.copyWith(micOnJoin: x)),
-        row('camera', '📹', 'connect.account.calls.camera'.tr(), v.cameraOnJoin, (x) => v.copyWith(cameraOnJoin: x)),
-        row('ringtone', '🔔', 'connect.account.calls.ringtone'.tr(), v.ringtone, (x) => v.copyWith(ringtone: x)),
+        row('mic', 'connect.account.calls.mic'.tr(), v.micOnJoin, (x) => v.copyWith(micOnJoin: x)),
+        row('camera', 'connect.account.calls.camera'.tr(), v.cameraOnJoin, (x) => v.copyWith(cameraOnJoin: x)),
+        row('ringtone', 'connect.account.calls.ringtone'.tr(), v.ringtone, (x) => v.copyWith(ringtone: x)),
       ],
     );
   }
@@ -234,7 +233,7 @@ class _CustomerStoragePageState extends State<CustomerStoragePage> {
       listKey: const Key('cxStorage'),
       children: [
         CxSectionTitle('connect.account.storage.device'.tr()),
-        CxRow(key: const Key('cxStorageCache'), icon: '📱', label: 'connect.account.storage.device_cache'.tr(), value: _cache == null ? '…' : connectFormatSize(_cache!)),
+        CxRow(key: const Key('cxStorageCache'), label: 'connect.account.storage.device_cache'.tr(), value: _cache == null ? '…' : connectFormatSize(_cache!)),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: CxButton('connect.account.storage.clear_cache'.tr(), key: const Key('cxClearCache'), outline: true, busy: _clearing, onPressed: (_cache ?? 0) > 0 ? _clear : null),
@@ -243,13 +242,12 @@ class _CustomerStoragePageState extends State<CustomerStoragePage> {
         if (s.session != null) CxSectionTitle(s.session!.tenantName),
         if (s.session != null && sum == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         if (sum != null) ...[
-          CxRow(key: const Key('cxStorageSent'), icon: '⬆', label: 'connect.account.storage.sent'.tr(), value: files(sum.sentCount, sum.sentBytes)),
-          CxRow(key: const Key('cxStorageReceived'), icon: '⬇', label: 'connect.account.storage.received'.tr(), value: files(sum.receivedCount, sum.receivedBytes)),
+          CxRow(key: const Key('cxStorageSent'), label: 'connect.account.storage.sent'.tr(), value: files(sum.sentCount, sum.sentBytes)),
+          CxRow(key: const Key('cxStorageReceived'), label: 'connect.account.storage.received'.tr(), value: files(sum.receivedCount, sum.receivedBytes)),
           if (sum.items.isEmpty) CxNote('connect.account.storage.empty'.tr()),
           for (final i in sum.items)
             CxRow(
               key: Key('cxStorageItem_${i.attachmentId}'),
-              icon: i.isImage ? '🖼' : '📎',
               label: i.fileName,
               hint: '${(i.sent ? 'connect.account.storage.sent' : 'connect.account.storage.received').tr()} · ${i.conversationTitle} · ${day(i.createdAt)}',
               value: connectFormatSize(i.sizeBytes),
@@ -394,7 +392,7 @@ class CustomerCompaniesPage extends StatelessWidget {
                 : null,
           ),
         const SizedBox(height: 12),
-        CxButton('connect.workspaces.add'.tr(), key: const Key('workspaceAdd'), icon: '📷', outline: true, onPressed: () {
+        CxButton('connect.workspaces.add'.tr(), key: const Key('workspaceAdd'), outline: true, onPressed: () {
           Navigator.of(context).popUntil((r) => r.isFirst);
           s.onAddBusiness();
         }),

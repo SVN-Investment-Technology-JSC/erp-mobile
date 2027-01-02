@@ -200,7 +200,7 @@ class _AddFriendSheetState extends State<AddFriendSheet> {
               labelColor: p.brand,
               unselectedLabelColor: p.muted,
               indicatorColor: p.brand,
-              tabs: const [Tab(text: '📞 Số điện thoại'), Tab(text: '🔳 QR / link')],
+              tabs: const [Tab(text: 'Số điện thoại'), Tab(text: 'QR / link')],
             ),
             SizedBox(
               height: 300,
@@ -263,20 +263,23 @@ class _AddFriendSheetState extends State<AddFriendSheet> {
 
 /// Màn 20/24: Tạo nhóm cá nhân — chọn bạn bè để thêm thẳng; người khác vào bằng link nhóm (W3).
 class CreatePersonalGroupSheet extends StatefulWidget {
-  const CreatePersonalGroupSheet({super.key, required this.controller, required this.friends, this.onCreated});
+  const CreatePersonalGroupSheet({super.key, required this.controller, required this.friends, this.onCreated, this.initialSelected = const {}});
   final PersonalSpaceController controller;
   final List<PersonalFriend> friends;
+
+  /// Bạn bè chọn sẵn (màn Tuỳ chọn 1-1: "Tạo nhóm với …").
+  final Set<String> initialSelected;
 
   /// Gọi với mã hội thoại nhóm mới.
   final void Function(String conversationId)? onCreated;
 
-  static Future<void> show(BuildContext context, PersonalSpaceController controller, List<PersonalFriend> friends, {void Function(String)? onCreated}) =>
+  static Future<void> show(BuildContext context, PersonalSpaceController controller, List<PersonalFriend> friends, {void Function(String)? onCreated, Set<String> initialSelected = const {}}) =>
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => CreatePersonalGroupSheet(controller: controller, friends: friends, onCreated: onCreated),
+        builder: (_) => CreatePersonalGroupSheet(controller: controller, friends: friends, onCreated: onCreated, initialSelected: initialSelected),
       );
 
   @override
@@ -285,7 +288,7 @@ class CreatePersonalGroupSheet extends StatefulWidget {
 
 class _CreatePersonalGroupSheetState extends State<CreatePersonalGroupSheet> {
   final _title = TextEditingController();
-  final _selected = <String>{};
+  late final _selected = <String>{...widget.initialSelected};
   bool _joinApproval = true;
   bool _creating = false;
   String? _error;
@@ -322,59 +325,63 @@ class _CreatePersonalGroupSheetState extends State<CreatePersonalGroupSheet> {
   @override
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
-    return Container(
-      decoration: BoxDecoration(color: p.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(18))),
-      padding: EdgeInsets.fromLTRB(20, 10, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2)))),
-          const SizedBox(height: 14),
-          Text('Tạo nhóm', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.ink)),
-          const SizedBox(height: 12),
-          TextField(key: const Key('groupTitle'), controller: _title, decoration: p.input('Tên nhóm')),
-          const SizedBox(height: 12),
-          Text('Thêm bạn bè', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink)),
-          const SizedBox(height: 6),
-          if (widget.friends.isEmpty)
-            Text('Chưa có bạn bè. Dùng link nhóm để mời người khác.', style: TextStyle(color: p.muted))
-          else
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final f in widget.friends)
-                    CheckboxListTile(
-                      value: _selected.contains(f.id),
-                      onChanged: (v) => setState(() => v == true ? _selected.add(f.id) : _selected.remove(f.id)),
-                      title: Text(f.displayName, style: TextStyle(color: p.ink)),
-                      activeColor: p.brand,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                ],
+    // Material (không DecoratedBox): ô chọn / công tắc dạng ListTile vẽ nền và hiệu ứng chạm trên nền của bảng.
+    return Material(
+      color: p.bg,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 10, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 14),
+            Text('Tạo nhóm', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.ink)),
+            const SizedBox(height: 12),
+            TextField(key: const Key('groupTitle'), controller: _title, decoration: p.input('Tên nhóm')),
+            const SizedBox(height: 12),
+            Text('Thêm bạn bè', style: TextStyle(fontWeight: FontWeight.w700, color: p.ink)),
+            const SizedBox(height: 6),
+            if (widget.friends.isEmpty)
+              Text('Chưa có bạn bè. Dùng link nhóm để mời người khác.', style: TextStyle(color: p.muted))
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 220),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final f in widget.friends)
+                      CheckboxListTile(
+                        value: _selected.contains(f.id),
+                        onChanged: (v) => setState(() => v == true ? _selected.add(f.id) : _selected.remove(f.id)),
+                        title: Text(f.displayName, style: TextStyle(color: p.ink)),
+                        activeColor: p.brand,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                  ],
+                ),
+              ),
+            SwitchListTile(
+              value: _joinApproval,
+              onChanged: (v) => setState(() => _joinApproval = v),
+              title: Text('Admin duyệt trước khi vào', style: TextStyle(color: p.ink, fontSize: 14)),
+              activeThumbColor: p.brand,
+              contentPadding: EdgeInsets.zero,
+            ),
+            if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, style: TextStyle(color: p.danger))),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('groupCreate'),
+                style: p.primary(),
+                onPressed: _creating ? null : _create,
+                child: Text(_creating ? 'Đang tạo…' : 'Tạo nhóm'),
               ),
             ),
-          SwitchListTile(
-            value: _joinApproval,
-            onChanged: (v) => setState(() => _joinApproval = v),
-            title: Text('Admin duyệt trước khi vào', style: TextStyle(color: p.ink, fontSize: 14)),
-            activeThumbColor: p.brand,
-            contentPadding: EdgeInsets.zero,
-          ),
-          if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, style: TextStyle(color: p.danger))),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              key: const Key('groupCreate'),
-              style: p.primary(),
-              onPressed: _creating ? null : _create,
-              child: Text(_creating ? 'Đang tạo…' : 'Tạo nhóm'),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

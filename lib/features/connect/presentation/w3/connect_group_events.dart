@@ -642,6 +642,7 @@ class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard>
     if (_hidden) return const SizedBox.shrink();
     final events = _events ?? const <ConnectGroupEventView>[];
     final shown = events.take(widget.max).toList();
+    final customer = W3Look.of(context, widget.api.side).customer;
     return Padding(
       key: const Key('groupEventsInfo'),
       padding: const EdgeInsets.only(top: 14),
@@ -656,13 +657,14 @@ class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard>
               if (widget.canCreate)
                 ChatInfoTile(
                   key: const Key('groupEventCreate'),
-                  slot: MobileIconSlots.connectGroupCalendar,
+                  slot: customer ? MobileIconSlots.connectPortalAdd : MobileIconSlots.connectGroupCalendar,
                   icon: LucideIcons.calendarPlus,
                   title: 'Tạo sự kiện',
                   onTap: () => unawaited(_create()),
                 ),
               ChatInfoTile(
                 key: const Key('groupEventsAll'),
+                slot: customer ? MobileIconSlots.connectPortalInfoCalendar : null,
                 icon: LucideIcons.calendarDays,
                 title: 'Xem lịch nhóm',
                 trailingText: events.length > shown.length ? '+${events.length - shown.length}' : null,

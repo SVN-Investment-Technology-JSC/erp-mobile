@@ -1138,7 +1138,67 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.add",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.back",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.block",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.call",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.emoji",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.file",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.image",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.location",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.screenshot",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.send",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.tools",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.composer.voice",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.device",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.message",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.more",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.contacts.unfriend",
       "kind": "shared"
     },
     {
@@ -1147,6 +1207,94 @@
     },
     {
       "id": "connect.portal.entry.phone",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.add-member",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.calendar",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.clear",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.delete",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.dissolve",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.leave",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.meetings",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.mute",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.pin",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.reminders",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.saved",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.unmute",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.info.unpin",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.add-friend",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.new",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.new-group",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.list.qr",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.message.forward",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.message.heart",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.message.more",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.message.react",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.message.reply",
       "kind": "shared"
     },
     {
@@ -1238,6 +1386,14 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.rename",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.search",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.settings.calendar",
       "kind": "shared"
     },
@@ -1315,6 +1471,10 @@
     },
     {
       "id": "connect.portal.tab.settings",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.thread.info",
       "kind": "shared"
     },
     {

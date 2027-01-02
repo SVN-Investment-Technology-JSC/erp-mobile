@@ -197,6 +197,12 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   String get _draftScope => chatDraftScope('chat', widget.conversation.id);
   String get _editDraftScope => chatDraftScope('chat', widget.conversation.id, edit: true);
 
+  /// Khung kiểu Zalo (vỏ khách ERP Connect, [ChatThreadLook.zalo]).
+  bool get _zalo => widget.look?.zalo ?? false;
+
+  /// Vị trí icon của khung ([ChatThreadLook.slots]); vắng thì vị trí chung [fallback].
+  String? _slot(String key, String? fallback) => widget.look?.slots[key] ?? fallback;
+
   /// Mục menu "⋯" tải từ [ChatThreadScreen.menuActionsLoader].
   List<ChatThreadMenuAction> _loadedMenuActions = const [];
 
@@ -225,6 +231,15 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         _popToThread();
         final hitId = await _backend.openSearch(context);
         if (hitId != null && mounted) unawaited(_scrollToMessageById(hitId));
+      },
+      // Khung kiểu Zalo: mục menu "⋯" (Tin nhắn đã lưu, Họp online…) hiện ở màn Tuỳ chọn.
+      menu: () => [...widget.menuActions, ..._loadedMenuActions, ..._backend.threadMenuActions(context)],
+      runMenu: (a) async {
+        final jump = await a.run(context);
+        if (jump != null && mounted) {
+          _popToThread();
+          await _scrollToMessageById(jump);
+        }
       },
     );
     // Màn Ảnh/Video - Tệp - Liên kết mở từ thông tin hội thoại tìm khung chat này để "Xem tin nhắn gốc".
@@ -1971,6 +1986,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       recallable: _backend.canRecallLate || _withinRecallWindow(msg),
       recallNote: chatRecallWindowText(_backend.recallWindowMinutes),
       onHide: _backend.supportsHideForMe ? () => _hideForMe(msg) : null,
+      slots: {
+        for (final key in const [ChatThreadLookSlot.reply, ChatThreadLookSlot.forward]) key: ?widget.look?.slots[key],
+      },
     );
   }
 
@@ -2204,7 +2222,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         // Chữ to: thanh đầu cao theo cỡ chữ (có trần) để tên 2 dòng / tên + dòng phụ không bị cắt.
         toolbarHeight: kToolbarHeight * math.min(textScaleOf(context), _headerMaxTextScale),
         leading: IconButton(
-          icon: Icon(LucideIcons.chevronLeft, size: 18, color: barFg ?? WebPalette.neutral900),
+          key: const Key('chatThreadBack'),
+          icon: _zalo
+              ? BrandSlotIcon.lucide(_slot(ChatThreadLookSlot.back, null), LucideIcons.chevronLeft, size: 22, color: barFg ?? WebPalette.neutral900)
+              : Icon(LucideIcons.chevronLeft, size: 18, color: barFg ?? WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -2214,7 +2235,16 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ...widget.trailingActions,
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
           ..._backend.headerActions(context),
-          if (allMenu.isNotEmpty || _backend.hasInfoScreen || _backend.supportsSearch || _backend.supportsReminders)
+          // Kiểu Zalo: nút danh sách mở màn Tuỳ chọn (thông tin hội thoại), các mục menu nằm trong màn đó.
+          if (_zalo && (_backend.hasInfoScreen || _backend.onHeaderTap != null))
+            IconButton(
+              key: const Key('chatThreadOptions'),
+              tooltip: 'Tuỳ chọn',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              icon: BrandSlotIcon.lucide(_slot(ChatThreadLookSlot.options, MobileIconSlots.chatThreadMore), LucideIcons.menu, size: 23, color: barFg ?? WebPalette.neutral600),
+              onPressed: _backend.hasInfoScreen ? () => _openGroupInfo(myUserId) : () => _backend.onHeaderTap!(context),
+            )
+          else if (allMenu.isNotEmpty || _backend.hasInfoScreen || _backend.supportsSearch || _backend.supportsReminders)
             PopupMenuButton<String>(
               key: const Key('chatToolsMenu'),
               tooltip: 'Thêm',
@@ -2406,6 +2436,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             final msg = _messages[msgIndex];
                             final isMe = msg.senderId.toLowerCase() == myUserId.toLowerCase();
                             final prevMsg = msgIndex > 0 ? _messages[msgIndex - 1] : null;
+                            final nextMsg = msgIndex + 1 < _messages.length ? _messages[msgIndex + 1] : null;
                             // Còn tin đang gửi ở cuối: dòng trạng thái thuộc tin đó.
                             final isLastOwnMessage = isMe &&
                                 shownOutbox.isEmpty &&
@@ -2414,6 +2445,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             return _buildMessageRowWithDivider(
                               msg: msg,
                               prevMsg: prevMsg,
+                              nextMsg: nextMsg,
                               isMe: isMe,
                               isLastOwnMessage: isLastOwnMessage,
                               members: _members,
@@ -2493,6 +2525,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   Widget _buildMessageRowWithDivider({
     required ChatMessage msg,
     required ChatMessage? prevMsg,
+    ChatMessage? nextMsg,
     required bool isMe,
     required bool isLastOwnMessage,
     required List<ChatMember> members,
@@ -2550,6 +2583,23 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
     final senderName = chatSenderName(msg.senderId, people);
     final avatarColor = chatSenderColor(msg.senderId);
+    // Kiểu Zalo: giờ chỉ ở tin CUỐI của cụm (tin sau đổi người, cách >= 5 phút, sang mốc ngày / 30 phút, hoặc là tin hệ thống).
+    var showTime = true;
+    if (_zalo && nextMsg != null && currentDate != null) {
+      DateTime? nextDate;
+      try {
+        final parsed = DateTime.parse(nextMsg.createdAt);
+        nextDate = (parsed.isUtc || nextMsg.createdAt.endsWith('Z')) ? parsed.toLocal() : parsed;
+      } catch (_) {}
+      final sameSender = nextMsg.senderId.toLowerCase() == msg.senderId.toLowerCase();
+      final nextSystem = nextMsg.kind == 'system';
+      final close = nextDate != null &&
+          nextDate.year == currentDate.year &&
+          nextDate.month == currentDate.month &&
+          nextDate.day == currentDate.day &&
+          nextDate.difference(currentDate).inMinutes.abs() < 5;
+      showTime = !(sameSender && !nextSystem && close);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2565,6 +2615,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           avatarColor: avatarColor,
           myUserId: myUserId,
           people: people,
+          showTime: showTime,
         ),
       ],
     );
@@ -2581,6 +2632,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     required String myUserId,
     required List<ChatPerson> people,
     _PendingSend? pending,
+    bool showTime = true,
   }) {
     // Thẻ nghiệp vụ ERP (kênh khách ERP Connect): nguồn chat tự vẽ (nút trên thẻ, mở chi tiết); nguồn không cài → bong bóng chữ.
     final cardHooks = _cardHooks;
@@ -2640,7 +2692,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       final canMenu = _backend.supportsHideForMe;
       void openRecalledMenu() => unawaited(_openMessageMenu(msg, isMe: isMe, myUserId: myUserId));
       final cs = Theme.of(context).colorScheme;
-      final more = canMenu ? _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openRecalledMenu) : null;
+      final more = canMenu && !_zalo ? _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openRecalledMenu) : null;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Align(
@@ -2733,7 +2785,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             child: Column(
               crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                if (!isMe && showSenderHeader)
+                if (!isMe && showSenderHeader && (!_zalo || _backend.isGroupThread))
                   GestureDetector(
                     key: Key('senderName-${msg.id}'),
                     onTap: canOpenSender ? () => _openDirectChat(msg.senderId, senderName) : null,
@@ -2751,7 +2803,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    if (isMe && interactive) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
+                    if (isMe && interactive && !_zalo) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
                     Flexible(
                       child: GestureDetector(
                   onLongPress: interactive ? openActions : null,
@@ -2838,6 +2890,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             isMe: isMe,
                             mentionNames: [for (final p in people) p.fullName],
                           ),
+                        if (showTime || msg.isEdited) ...[
                         const SizedBox(height: 3),
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -2852,21 +2905,23 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                                 ),
                               ),
                             ],
-                            // Giờ gửi trong bong bóng (mọi tin, kể cả tin đang gửi); trạng thái ở dòng dưới tin cuối, không có ✔.
-                            Text(
-                              chatFormatTime(msg.createdAt),
-                              key: Key('msgTime-${msg.id}'),
-                              style: TextStyle(color: isMe ? ChatMine.sub(context) : WebPalette.neutral400, fontSize: 10),
-                            ),
+                            // Giờ gửi trong bong bóng (kiểu Zalo: chỉ tin cuối của cụm); trạng thái ở dòng dưới tin cuối, không có ✔.
+                            if (showTime)
+                              Text(
+                                chatFormatTime(msg.createdAt),
+                                key: Key('msgTime-${msg.id}'),
+                                style: TextStyle(color: isMe ? ChatMine.sub(context) : WebPalette.neutral400, fontSize: 10),
+                              ),
                           ],
                         ),
+                        ],
                       ],
                     ),
                   ),
                   ),
                 ),
                     ),
-                    if (!isMe) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
+                    if (!isMe && !_zalo) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
                   ],
                 ),
                 // Tin gửi lỗi: "Gửi lỗi · Gửi lại · Bỏ" ngay dưới tin (tin nào lỗi cũng gửi lại được).
@@ -2934,7 +2989,18 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final picked = await showAppModalBottomSheet<ChatComposerAction>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => ChatComposerMenuSheet(actions: actions),
+      builder: (ctx) => ChatComposerMenuSheet(
+        actions: actions,
+        // Kiểu Zalo (vỏ khách): ảnh / tệp / vị trí của khay công cụ theo vị trí icon của khung.
+        slots: {
+          for (final (action, key) in const [
+            (ChatComposerAction.image, ChatThreadLookSlot.image),
+            (ChatComposerAction.file, ChatThreadLookSlot.file),
+            (ChatComposerAction.location, ChatThreadLookSlot.location),
+          ])
+            action: ?widget.look?.slots[key],
+        },
+      ),
     );
     if (!mounted || picked == null) return;
     switch (picked) {
@@ -2957,6 +3023,113 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           }
         });
     }
+  }
+
+  /// Ô soạn kiểu Zalo: cảm xúc bên trái, ô "Tin nhắn"; bên phải khi trống: "⋯" (ảnh, tệp, vị trí…), mic, ảnh; có chữ / có tệp chờ gửi / đang
+  /// sửa: nút gửi. Mọi icon qua vị trí icon của khung ([ChatThreadLook.slots]).
+  Widget _zaloInputRow({required bool hasEdit, required bool recording, required VoiceRecorderController? voice}) {
+    Widget icon(String key, String? slotKey, String? fallback, IconData data, VoidCallback? onTap, {String? tooltip, Color? color}) => IconButton(
+      key: Key(key),
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      icon: BrandSlotIcon.lucide(slotKey == null ? fallback : _slot(slotKey, fallback), data, size: 24, color: color ?? WebPalette.neutral600),
+    );
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _textController,
+      builder: (context, value, _) {
+        final canSend = hasEdit || value.text.trim().isNotEmpty || _pendingAttachments.isNotEmpty;
+        return Row(
+          children: [
+            if (!recording)
+              icon(
+                'chatComposerEmoji',
+                // Đang mở bảng cảm xúc: nút thành "bàn phím" (web chưa có mã riêng → icon Lucide).
+                _showEmoji ? null : ChatThreadLookSlot.emoji,
+                _showEmoji ? null : MobileIconSlots.chatComposerEmoji,
+                _showEmoji ? LucideIcons.keyboard : LucideIcons.smile,
+                _toggleEmoji,
+                tooltip: _showEmoji ? 'Bàn phím' : 'Biểu tượng cảm xúc',
+                color: _showEmoji ? WebPalette.info500 : null,
+              ),
+            if (recording)
+              Expanded(child: _voiceRecordingBar(voice!))
+            else
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: widget.look?.composerField ?? WebPalette.neutral100,
+                    borderRadius: BorderRadius.circular(widget.look?.composerRadius ?? 24),
+                    border: widget.look?.composerBorder == null ? null : Border.all(color: widget.look!.composerBorder!),
+                  ),
+                  child: TextField(
+                    key: const Key('chatComposerField'),
+                    controller: _textController,
+                    focusNode: _focusNode,
+                    minLines: 1,
+                    maxLines: 6,
+                    textInputAction: TextInputAction.newline,
+                    onSubmitted: (_) => _sendMessage(),
+                    onTap: () {
+                      if (_showEmoji) setState(() => _showEmoji = false);
+                    },
+                    contentInsertionConfiguration: (_backend.pasteImageTypes.isEmpty || hasEdit)
+                        ? null
+                        : ContentInsertionConfiguration(allowedMimeTypes: _backend.pasteImageTypes.toList(), onContentInserted: _onContentInserted),
+                    decoration: InputDecoration(
+                      hintText: hasEdit ? chatComposerHint('', editing: true) : 'Tin nhắn',
+                      hintMaxLines: 1,
+                      hintStyle: const TextStyle(fontSize: 15, color: WebPalette.neutral400),
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 4),
+            if (canSend && !recording)
+              Container(
+                key: const Key('chatComposerSend'),
+                decoration: BoxDecoration(
+                  shape: widget.look?.sendRadius == null ? BoxShape.circle : BoxShape.rectangle,
+                  borderRadius: widget.look?.sendRadius == null ? null : BorderRadius.circular(widget.look!.sendRadius!),
+                  color: hasEdit ? WebPalette.warning600Xd97706 : ChatMine.bg(context),
+                ),
+                child: IconButton(
+                  tooltip: 'Gửi',
+                  icon: BrandSlotIcon.lucide(_slot(ChatThreadLookSlot.send, MobileIconSlots.chatComposerSend), hasEdit ? LucideIcons.check : LucideIcons.send, color: hasEdit ? Colors.white : ChatMine.fg(context), size: 18),
+                  onPressed: _sendMessage,
+                ),
+              )
+            else ...[
+              if (!recording)
+                icon(
+                  'chatComposerMore',
+                  ChatThreadLookSlot.more,
+                  MobileIconSlots.chatComposerMore,
+                  LucideIcons.ellipsis,
+                  _isUploadingAttachments ? null : _openComposerMenu,
+                  tooltip: 'Thêm',
+                ),
+              if (voice != null && !hasEdit) _voiceMicButton(voice),
+              if (!recording && _backend.hasImageButton)
+                icon(
+                  'chatComposerImage',
+                  ChatThreadLookSlot.image,
+                  null,
+                  LucideIcons.image,
+                  _isUploadingAttachments ? null : () => unawaited(_pickAndUploadAttachments(imagesOnly: true)),
+                  tooltip: 'Ảnh',
+                ),
+            ],
+          ],
+        );
+      },
+    );
   }
 
   /// Nhóm đã tắt quyền gửi tin của thành viên: thành viên thường không soạn được tin (trưởng/phó nhóm vẫn gửi).
@@ -2983,7 +3156,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
-          child: BrandSlotIcon.lucide(MobileIconSlots.chatComposerVoice,
+          child: BrandSlotIcon.lucide(cancel ? MobileIconSlots.chatComposerVoice : _slot(ChatThreadLookSlot.mic, MobileIconSlots.chatComposerVoice),
             cancel ? LucideIcons.trash2 : LucideIcons.mic,
             size: 22,
             color: recording ? Colors.white : WebPalette.neutral600,
@@ -3128,7 +3301,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               top: 10,
               bottom: (_showEmoji ? 0 : MediaQuery.of(context).padding.bottom) + 10,
             ),
-            child: Row(
+            child: _zalo
+                ? _zaloInputRow(hasEdit: hasEdit, recording: recording, voice: voice)
+                : Row(
               children: [
                 // Ảnh / tệp / danh thiếp gom vào MỘT nút ba chấm (như Zalo): bấm mới hiện các chức năng, ô soạn tin gọn.
                 if (!hasEdit && !recording)

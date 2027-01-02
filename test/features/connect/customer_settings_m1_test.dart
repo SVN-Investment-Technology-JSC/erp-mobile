@@ -552,7 +552,7 @@ void main() {
       await tester.tap(find.byKey(const Key('cxSet_delete')));
       await settle(tester);
       final submit = find.byKey(const Key('cxDeleteSubmit'));
-      expect(tester.widget<OutlinedButton>(find.descendant(of: submit, matching: find.byType(OutlinedButton))).onPressed, isNull);
+      expect(tester.widget<FilledButton>(find.descendant(of: submit, matching: find.byType(FilledButton))).onPressed, isNull);
       await tester.enterText(find.byKey(const Key('cxDeleteConfirm')), 'XOÁ');
       await tester.enterText(find.byKey(const Key('cxDeletePassword')), 'MatKhau@123');
       await settle(tester);

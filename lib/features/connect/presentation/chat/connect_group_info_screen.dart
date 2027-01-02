@@ -32,11 +32,15 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// - Nhóm đã giải tán: chỉ xem lại (không đổi tên/ảnh/thành viên).
 /// Dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`). Trả `true` khi đã rời / giải tán (màn chat đóng).
 class ConnectGroupInfoScreen extends StatefulWidget {
-  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control, this.extras});
+  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control, this.extras, this.zalo = false});
   final ConnectChatRepository repository;
 
-  /// Phần thêm của nơi mở (vùng Cá nhân: Gọi / Video).
+  /// Phần thêm của nơi mở (dòng chức năng, dòng đỏ).
   final ConnectInfoExtrasBuilder? extras;
+
+  /// Màn "Tuỳ chọn" kiểu Zalo của vỏ khách: nút tròn Tìm tin nhắn · Tắt thông báo · Ghim · Thêm thành viên, dòng Ảnh, file, link (dải ảnh),
+  /// Lịch nhóm, Quản lý nhóm, Nhắc hẹn, Thành viên…, rồi vùng đỏ Xoá lịch sử · Xoá hội thoại · Rời nhóm · Giải tán.
+  final bool zalo;
 
   /// Khung chat đang mở phía sau (mở từ khung chat): có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
   final ChatThreadControl? control;
@@ -299,6 +303,9 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     final muteNote = connectMuteNote(conv);
     final staffSide = info.members.any((m) => m.id == widget.selfId && m.isStaff);
     final extras = widget.extras?.call(context, conv) ?? ConnectInfoExtras.none;
+    if (widget.zalo) {
+      return _zaloBuild(info, conv, live: live, isOwnerCan: isOwnerCan, canDissolve: canDissolve, canManage: canManage, canEditInfo: canEditInfo, canAvatar: canAvatar, canMembers: canMembers, canLink: canLink, link: link, muteNote: muteNote, staffSide: staffSide, extras: extras);
+    }
     return ChatInfoScaffold(
       title: 'connect.group.title'.tr(),
       children: [
@@ -316,7 +323,6 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         const SizedBox(height: 18),
         ChatInfoQuickActions(
           children: [
-            ...extras.quickActions,
             ...connectPrefsQuickActions(conv, onMute: _busy ? null : () => _pref((c) => _actions.toggleMute(context, c)), onPin: _busy ? null : () => _pref((c) => _actions.togglePin(context, c))),
             if (canMembers) ChatInfoQuickAction(key: const Key('addMembersButton'), slot: MobileIconSlots.connectGroupAddMember, icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
             ?connectSearchQuickAction(widget.control),
@@ -350,77 +356,14 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         ],
         const SizedBox(height: 22),
 
-        // Thành viên + vai trò (như "Thành viên nhóm" của chat nội bộ): chỉ TÊN HIỂN THỊ, không số điện thoại.
-        ChatInfoCollapsible(
-          toggleKey: const Key('groupMembers-toggle'),
-          title: '${'connect.inbox.members'.tr()} (${info.members.length})',
-          children: [for (final m in info.members) _memberTile(m, isOwnerCan: isOwnerCan, canMembers: canMembers, staffSide: staffSide)],
-        ),
-
-        // Phần W3: cây người mời, mời vào nhóm (QR / link có truy vết), lịch nhóm & sự kiện, thiết lập của trưởng/phó.
-        if (_w3 != null) ...[
-          const SizedBox(height: 14),
-          ConnectGroupW3Sections(
-            api: _w3,
-            conversationId: info.id,
-            groupTitle: info.title,
-            meId: widget.selfId,
-            meName: info.members.where((m) => m.id == widget.selfId).map((m) => m.displayName).firstOrNull ?? 'Bạn',
-            dissolved: info.isDissolved,
-            canCreateEvent: connectMayPin(info.myRole, info.settings),
-            showCalendar: false,
-            onChanged: _load,
-          ),
-        ],
+        ..._membersAndW3(info, isOwnerCan: isOwnerCan, canMembers: canMembers, staffSide: staffSide),
 
         if (canLink) ...[
           const SizedBox(height: 14),
-          ChatInfoCollapsible(
-            toggleKey: const Key('groupInvite-toggle'),
-            title: 'connect.group.invite'.tr(),
-            children: [
-              if (link != null)
-                _linkTile(link)
-              else if (info.invite != null)
-                Padding(
-                  key: const Key('groupInviteOther'),
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-                  child: Text('connect.group.link_other_device'.tr(args: {'hint': info.invite!.hint ?? ''}), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
-                ),
-              if (link == null)
-                ChatInfoTile(
-                  key: const Key('createLink'),
-                  slot: MobileIconSlots.connectGroupInviteLink,
-                  icon: LucideIcons.link2,
-                  title: info.invite == null ? 'connect.group.invite_create'.tr() : 'connect.group.link_new'.tr(),
-                  onTap: () => _run(() => widget.repository.createGroupInviteLink(widget.conversationId)),
-                ),
-              if (link != null || info.invite != null)
-                ChatInfoTile(
-                  key: const Key('revokeLink'),
-                  slot: MobileIconSlots.connectGroupInviteRevoke,
-                  icon: LucideIcons.unlink,
-                  title: 'connect.group.revoke'.tr(),
-                  isDanger: true,
-                  showChevron: false,
-                  onTap: () => _run(() => widget.repository.revokeGroupInviteLink(widget.conversationId)),
-                ),
-            ],
-          ),
+          _inviteSection(info, link),
         ],
 
-        // Bảng tin nhóm: ghi chú, bình chọn (cùng màn với chat nội bộ, dữ liệu qua API kênh khách).
-        if (caps.groupBoard) ...[
-          const SizedBox(height: 14),
-          ChatInfoCollapsible(
-            toggleKey: const Key('infoBoard-toggle'),
-            title: 'connect.group.board'.tr(),
-            children: [
-              ChatInfoTile(key: const Key('infoNotes'), slot: MobileIconSlots.connectGroupNotes, icon: LucideIcons.stickyNote, title: 'connect.group.notes'.tr(), onTap: () => _openNotes(info)),
-              ChatInfoTile(key: const Key('infoPolls'), slot: MobileIconSlots.connectGroupPolls, icon: LucideIcons.chartColumn, title: 'connect.group.polls'.tr(), onTap: () => _openPolls(info)),
-            ],
-          ),
-        ],
+        ..._boardSection(info, caps),
         // Tin đã ghim (tới tin, bỏ ghim theo quyền ghim của nhóm).
         if (widget.control != null) ChatInfoPinnedSection(control: widget.control!, nameOf: _nameOf, canUnpin: live && connectMayPin(info.myRole, info.settings)),
         ConnectRemindersInfoCard(repository: widget.repository, conversationId: widget.conversationId),
@@ -437,11 +380,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
           onAvatarChanged: _load,
         ),
 
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(_error!, key: const Key('groupError'), style: const TextStyle(color: ConnectStyle.danger, fontSize: 13)),
-          ),
+        ?_errorText(),
         const SizedBox(height: 18),
 
         // Thiết lập + vùng nguy hiểm (như chat nội bộ): ẩn, gỡ ảnh, xoá lịch sử, xoá phía mình, rời nhóm, giải tán (trưởng nhóm).
@@ -453,27 +392,221 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
               onClear: _busy ? null : () => _pref((c) => _actions.clearHistory(context, c)),
               onDelete: _busy ? null : () => _pref((c) async => await _actions.delete(context, c) && _close()),
             ),
-            if (canAvatar && (info.avatarVersion ?? conv.avatarVersion) != null)
-              ChatInfoTile(key: const Key('removeGroupAvatar'), slot: MobileIconSlots.connectGroupAvatarRemove, icon: LucideIcons.imageOff, title: 'connect.group.avatar_remove'.tr(), onTap: _busy ? null : _removeAvatar),
+            ?_removeAvatarTile(info, conv, canAvatar),
+            ...extras.dangerTiles,
+            _leaveTile(MobileIconSlots.connectGroupLeave),
+            if (canDissolve) _dissolveTile(MobileIconSlots.connectGroupDissolve),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Thành viên + vai trò (như "Thành viên nhóm" của chat nội bộ): chỉ TÊN HIỂN THỊ, không số điện thoại. Rồi phần W3: cây người mời, mời
+  /// vào nhóm (QR / link có truy vết), thiết lập của trưởng/phó.
+  List<Widget> _membersAndW3(ConnectGroupInfo info, {required bool isOwnerCan, required bool canMembers, required bool staffSide}) => [
+    ChatInfoCollapsible(
+      toggleKey: const Key('groupMembers-toggle'),
+      title: '${'connect.inbox.members'.tr()} (${info.members.length})',
+      children: [for (final m in info.members) _memberTile(m, isOwnerCan: isOwnerCan, canMembers: canMembers, staffSide: staffSide)],
+    ),
+    if (_w3 != null) ...[
+      const SizedBox(height: 14),
+      ConnectGroupW3Sections(
+        api: _w3,
+        conversationId: info.id,
+        groupTitle: info.title,
+        meId: widget.selfId,
+        meName: info.members.where((m) => m.id == widget.selfId).map((m) => m.displayName).firstOrNull ?? 'Bạn',
+        dissolved: info.isDissolved,
+        canCreateEvent: connectMayPin(info.myRole, info.settings),
+        showCalendar: false,
+        onChanged: _load,
+      ),
+    ],
+  ];
+
+  Widget _inviteSection(ConnectGroupInfo info, String? link) => ChatInfoCollapsible(
+        toggleKey: const Key('groupInvite-toggle'),
+        title: 'connect.group.invite'.tr(),
+        children: [
+          if (link != null)
+            _linkTile(link)
+          else if (info.invite != null)
+            Padding(
+              key: const Key('groupInviteOther'),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+              child: Text('connect.group.link_other_device'.tr(args: {'hint': info.invite!.hint ?? ''}), style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500)),
+            ),
+          if (link == null)
             ChatInfoTile(
-              key: const Key('leaveGroupButton'),
-              slot: MobileIconSlots.connectGroupLeave,
-              icon: LucideIcons.logOut,
-              title: 'connect.chat.leave'.tr(),
+              key: const Key('createLink'),
+              slot: MobileIconSlots.connectGroupInviteLink,
+              icon: LucideIcons.link2,
+              title: info.invite == null ? 'connect.group.invite_create'.tr() : 'connect.group.link_new'.tr(),
+              onTap: () => _run(() => widget.repository.createGroupInviteLink(widget.conversationId)),
+            ),
+          if (link != null || info.invite != null)
+            ChatInfoTile(
+              key: const Key('revokeLink'),
+              slot: MobileIconSlots.connectGroupInviteRevoke,
+              icon: LucideIcons.unlink,
+              title: 'connect.group.revoke'.tr(),
               isDanger: true,
               showChevron: false,
-              onTap: _leave,
+              onTap: () => _run(() => widget.repository.revokeGroupInviteLink(widget.conversationId)),
             ),
-            if (canDissolve)
-              ChatInfoTile(
-                key: const Key('infoDissolve'),
-                slot: MobileIconSlots.connectGroupDissolve,
-                icon: LucideIcons.userX,
-                title: 'connect.group.dissolve'.tr(),
-                isDanger: true,
-                showChevron: false,
-                onTap: _busy ? null : _dissolve,
-              ),
+        ],
+      );
+
+  /// Bảng tin nhóm: ghi chú, bình chọn (cùng màn với chat nội bộ, dữ liệu qua API kênh khách).
+  List<Widget> _boardSection(ConnectGroupInfo info, ConnectChatCapabilities caps) => [
+    if (caps.groupBoard) ...[
+      const SizedBox(height: 14),
+      ChatInfoCollapsible(
+        toggleKey: const Key('infoBoard-toggle'),
+        title: 'connect.group.board'.tr(),
+        children: [
+          ChatInfoTile(key: const Key('infoNotes'), slot: MobileIconSlots.connectGroupNotes, icon: LucideIcons.stickyNote, title: 'connect.group.notes'.tr(), onTap: () => _openNotes(info)),
+          ChatInfoTile(key: const Key('infoPolls'), slot: MobileIconSlots.connectGroupPolls, icon: LucideIcons.chartColumn, title: 'connect.group.polls'.tr(), onTap: () => _openPolls(info)),
+        ],
+      ),
+    ],
+  ];
+
+  Widget? _errorText() => _error == null
+      ? null
+      : Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(_error!, key: const Key('groupError'), style: const TextStyle(color: ConnectStyle.danger, fontSize: 13)),
+        );
+
+  Widget? _removeAvatarTile(ConnectGroupInfo info, ConnectConversation conv, bool canAvatar) => canAvatar && (info.avatarVersion ?? conv.avatarVersion) != null
+      ? ChatInfoTile(key: const Key('removeGroupAvatar'), slot: MobileIconSlots.connectGroupAvatarRemove, icon: LucideIcons.imageOff, title: 'connect.group.avatar_remove'.tr(), onTap: _busy ? null : _removeAvatar)
+      : null;
+
+  Widget _leaveTile(String slot) =>
+      ChatInfoTile(key: const Key('leaveGroupButton'), slot: slot, icon: LucideIcons.logOut, title: 'connect.chat.leave'.tr(), isDanger: true, showChevron: false, onTap: _leave);
+
+  Widget _dissolveTile(String slot) => ChatInfoTile(
+    key: const Key('infoDissolve'),
+    slot: slot,
+    icon: LucideIcons.userX,
+    title: 'connect.group.dissolve'.tr(),
+    isDanger: true,
+    showChevron: false,
+    onTap: _busy ? null : _dissolve,
+  );
+
+  /// Kiểu Zalo (vỏ khách): ảnh + tên, nút tròn có nhãn, dòng có icon, vùng đỏ cuối. Icon qua vị trí `connect.portal.info.*` (nút tròn, dòng
+  /// riêng của màn Tuỳ chọn) hoặc vị trí sẵn có của nhóm (ghi chú, bình chọn, link mời…).
+  Widget _zaloBuild(
+    ConnectGroupInfo info,
+    ConnectConversation conv, {
+    required bool live,
+    required bool isOwnerCan,
+    required bool canDissolve,
+    required bool canManage,
+    required bool canEditInfo,
+    required bool canAvatar,
+    required bool canMembers,
+    required bool canLink,
+    required String? link,
+    required Widget? muteNote,
+    required bool staffSide,
+    required ConnectInfoExtras extras,
+  }) {
+    final caps = widget.repository.capabilities;
+    final rows = <Widget>[
+      if (canManage) ChatInfoTile(key: const Key('quickManage'), slot: MobileIconSlots.connectGroupManage, icon: LucideIcons.settings, title: 'connect.group.manage'.tr(), onTap: _openManage),
+      if (canManage && info.joinRequests.isNotEmpty)
+        ChatInfoTile(
+          key: const Key('infoJoinRequests'),
+          slot: MobileIconSlots.connectGroupJoinRequests,
+          icon: LucideIcons.userCheck,
+          title: 'connect.group.requests'.tr(args: {'n': info.joinRequests.length}),
+          onTap: _openManage,
+        ),
+      if (caps.reminders)
+        ChatInfoTile(
+          key: const Key('infoReminders'),
+          slot: MobileIconSlots.connectPortalInfoReminders,
+          icon: LucideIcons.alarmClock,
+          title: 'Nhắc hẹn',
+          onTap: () => showConnectRemindersSheet(context, repository: widget.repository, conversationId: widget.conversationId),
+        ),
+      ...extras.rows,
+      ...connectMenuActionTiles(widget.control),
+    ];
+    return ChatInfoScaffold(
+      title: 'Tuỳ chọn',
+      children: [
+        ChatInfoHero(
+          avatar: ConnectConversationAvatar(name: info.title, conversationId: info.id, group: true, avatarVersion: info.avatarVersion ?? conv.avatarVersion, repository: widget.repository, size: 84),
+          avatarEditable: canAvatar,
+          onAvatarTap: canAvatar && !_busy ? _changeAvatar : null,
+          title: info.title,
+          titleTextKey: const Key('groupTitle'),
+          titleKey: canEditInfo ? const Key('renameButton') : null,
+          titleEditable: canEditInfo,
+          titleEditSlot: MobileIconSlots.connectPortalRename,
+          onTitleTap: canEditInfo ? _rename : null,
+          subtitle: 'connect.group.members'.tr(args: {'n': info.members.length}),
+        ),
+        const SizedBox(height: 18),
+        ChatInfoQuickActions(
+          children: [
+            ?connectSearchQuickAction(widget.control, customer: true),
+            ...connectPrefsQuickActions(conv, customer: true, onMute: _busy ? null : () => _pref((c) => _actions.toggleMute(context, c)), onPin: _busy ? null : () => _pref((c) => _actions.togglePin(context, c))),
+            if (canMembers) ChatInfoQuickAction(key: const Key('addMembersButton'), slot: MobileIconSlots.connectPortalInfoAddMember, icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
+          ],
+        ),
+        ?muteNote,
+        if (info.isDissolved) ...[const SizedBox(height: 14), ChatInfoNotice('connect.group.dissolved_notice'.tr(), key: const Key('groupDissolvedNotice'), alert: true)],
+        const SizedBox(height: 18),
+        ConnectSharedMediaStrip(
+          repository: widget.repository,
+          conversationId: widget.conversationId,
+          isGroup: true,
+          people: info.members,
+          canSetGroupAvatar: canAvatar,
+          selfId: widget.selfId,
+          onAvatarChanged: _load,
+        ),
+        // Lịch nhóm: dòng gọn (sự kiện sắp tới, RSVP, tạo sự kiện, xem lịch nhóm).
+        if (_w3 != null)
+          ConnectGroupEventsInfoCard(
+            key: ValueKey('groupEvents_${info.id}'),
+            api: _w3,
+            conversationId: info.id,
+            groupTitle: info.title,
+            canCreate: live && connectMayPin(info.myRole, info.settings),
+          ),
+        if (rows.isNotEmpty) ...[const SizedBox(height: 14), ChatInfoCard(children: rows)],
+        if (widget.control != null) ChatInfoPinnedSection(control: widget.control!, nameOf: _nameOf, canUnpin: live && connectMayPin(info.myRole, info.settings)),
+        const SizedBox(height: 14),
+        ..._membersAndW3(info, isOwnerCan: isOwnerCan, canMembers: canMembers, staffSide: staffSide),
+        if (canLink) ...[const SizedBox(height: 14), _inviteSection(info, link)],
+        ..._boardSection(info, caps),
+        ?_errorText(),
+        const SizedBox(height: 14),
+        ChatInfoCard(
+          children: [
+            connectCustomerHideTile(onHide: _busy ? null : () => _pref((c) async => await _actions.hide(context, c, confirm: true) && _close())),
+            ?_removeAvatarTile(info, conv, canAvatar),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ChatInfoCard(
+          key: const Key('infoDanger'),
+          children: [
+            ...extras.dangerTiles,
+            ...connectCustomerDangerTiles(
+              onClear: _busy ? null : () => _pref((c) => _actions.clearHistory(context, c)),
+              onDelete: _busy ? null : () => _pref((c) async => await _actions.delete(context, c) && _close()),
+            ),
+            _leaveTile(MobileIconSlots.connectPortalInfoLeave),
+            if (canDissolve) _dissolveTile(MobileIconSlots.connectPortalInfoDissolve),
           ],
         ),
       ],

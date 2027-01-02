@@ -92,13 +92,11 @@ class _CustomerSecurityPageState extends State<CustomerSecurityPage> {
         if (s.account != null) CustomerPasswordForm(needsCurrent: s.account!.needsCurrentPassword),
         CxRow(
           key: const Key('cxOtpRow'),
-          icon: '🔐',
           label: 'connect.account.security.otp'.tr(),
           trailing: CxSwitch(value: false, onChanged: null, onLabel: on, offLabel: off, semanticLabel: 'connect.account.security.otp'.tr()),
         ),
         CxRow(
           key: const Key('cxBiometricRow'),
-          icon: '🧬',
           label: 'connect.account.security.biometric'.tr(),
           hint: !_bioAvailable ? 'connect.account.security.biometric_unsupported'.tr() : (s.account == null ? 'connect.account.security.biometric_need_account'.tr() : null),
           trailing: CxSwitch(
@@ -113,7 +111,6 @@ class _CustomerSecurityPageState extends State<CustomerSecurityPage> {
         if (_bioError != null) CxStatus(error: _bioError),
         CxRow(
           key: const Key('cxDevicesRow'),
-          icon: '📱',
           label: 'connect.account.security.devices'.tr(args: {'n': _devices?.toString() ?? '…'}),
           onTap: () => openCustomerSettingsPage<void>(context, const CustomerDevicesPage()).then((_) => _load()),
         ),
@@ -285,7 +282,6 @@ class _CustomerDevicesPageState extends State<CustomerDevicesPage> {
         for (final r in rows ?? const <ConnectAccountSessionView>[])
           CxRow(
             key: Key('device_${r.id}'),
-            icon: r.platform == 'web' ? '💻' : '📱',
             label: r.current ? '${r.deviceLabel} ${'connect.account.security.this_device'.tr()}' : r.deviceLabel,
             hint: r.biometric ? 'connect.account.security.biometric'.tr() : null,
             trailing: r.current
@@ -302,7 +298,6 @@ class _CustomerDevicesPageState extends State<CustomerDevicesPage> {
         CxButton(
           'connect.account.approve_device'.tr(),
           key: const Key('approveDeviceButton'),
-          icon: '📷',
           outline: true,
           onPressed: () async {
             final auth = context.read<AuthProvider>();
@@ -347,10 +342,10 @@ class _CustomerLoginMethodsPageState extends State<CustomerLoginMethodsPage> {
         if (m == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: Cx.accentStrong))),
         CxStatus(error: _error),
         if (m != null) ...[
-          CxRow(icon: '🔑', label: 'connect.account.methods.password'.tr(), value: state(m.password)),
-          CxRow(icon: '🔐', label: 'connect.account.methods.otp'.tr(), hint: m.otpAvailable ? null : 'connect.account.security.otp_unavailable'.tr(), value: state(m.otpAvailable)),
-          CxRow(icon: '📷', label: 'connect.account.methods.qr'.tr(), value: state(m.qrPairing)),
-          CxRow(icon: '🧬', label: 'connect.account.methods.biometric'.tr(), value: state(m.biometricDevices.isNotEmpty)),
+          CxRow(label: 'connect.account.methods.password'.tr(), value: state(m.password)),
+          CxRow(label: 'connect.account.methods.otp'.tr(), hint: m.otpAvailable ? null : 'connect.account.security.otp_unavailable'.tr(), value: state(m.otpAvailable)),
+          CxRow(label: 'connect.account.methods.qr'.tr(), value: state(m.qrPairing)),
+          CxRow(label: 'connect.account.methods.biometric'.tr(), value: state(m.biometricDevices.isNotEmpty)),
           for (final d in m.biometricDevices)
             CxRow(label: d.deviceLabel, hint: d.enabledAt == null ? null : '${d.enabledAt!.toLocal().day}/${d.enabledAt!.toLocal().month}/${d.enabledAt!.toLocal().year}'),
         ],

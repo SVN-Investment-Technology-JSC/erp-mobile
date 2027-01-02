@@ -28,10 +28,15 @@ class ConnectDirectInfoScreen extends StatefulWidget {
     this.onConversationChanged,
     this.control,
     this.extras,
+    this.zalo = false,
   });
 
-  /// Phần thêm của nơi mở (Gọi / Video, Chặn).
+  /// Phần thêm của nơi mở ("Tạo nhóm với …", Chặn).
   final ConnectInfoExtrasBuilder? extras;
+
+  /// Màn "Tuỳ chọn" kiểu Zalo của vỏ khách: ảnh, tên (bút sửa tên gợi nhớ), nút tròn Tìm tin nhắn · Tắt thông báo · Ghim, dòng Ảnh, file, link
+  /// (dải ảnh), Nhắc hẹn, mục menu khung chat (Tin nhắn đã lưu, Họp online), Ẩn hội thoại, rồi vùng đỏ Chặn · Xoá lịch sử · Xoá hội thoại.
+  final bool zalo;
 
   /// Khung chat đang mở phía sau: có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
   final ChatThreadControl? control;
@@ -95,6 +100,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
     final c = _c;
     final muteNote = connectMuteNote(c);
     final extras = widget.extras?.call(context, c) ?? ConnectInfoExtras.none;
+    if (widget.zalo) return _zaloBuild(c, muteNote, extras);
     return ChatInfoScaffold(
       title: 'connect.chat.info_title'.tr(),
       children: [
@@ -111,7 +117,6 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
         const SizedBox(height: 18),
         ChatInfoQuickActions(
           children: [
-            ...extras.quickActions,
             ...connectPrefsQuickActions(
               c,
               onMute: _busy ? null : () => _do(() => _actions.toggleMute(context, c), (x) => x.copyWith(muted: !x.isMutedNow)),
@@ -141,9 +146,86 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
               title: c.hasAlias ? 'connect.chat.alias_edit'.tr() : 'connect.chat.alias_set'.tr(),
               onTap: _busy ? null : _alias,
             ),
-            ...extras.settingsTiles,
+            ...extras.dangerTiles,
             ...connectPrefsTiles(
               onHide: _busy ? null : () => _do(() => _actions.hide(context, c, confirm: true), (x) => x, close: true),
+              onClear: _busy ? null : () => _do(() => _actions.clearHistory(context, c), (x) => x),
+              onDelete: _busy ? null : () => _do(() => _actions.delete(context, c), (x) => x, close: true),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _zaloBuild(ConnectConversation c, Widget? muteNote, ConnectInfoExtras extras) {
+    final menuTiles = connectMenuActionTiles(widget.control);
+    final reminders = widget.repository.capabilities.reminders;
+    return ChatInfoScaffold(
+      title: 'Tuỳ chọn',
+      children: [
+        ChatInfoHero(
+          avatar: ConnectAvatar(name: widget.personName, size: 84),
+          title: c.hasAlias ? c.alias!.trim() : widget.personName,
+          titleTextKey: const Key('directTitle'),
+          titleKey: const Key('directAlias'),
+          titleEditable: true,
+          titleEditSlot: MobileIconSlots.connectPortalRename,
+          onTitleTap: _busy ? null : _alias,
+          subtitle: c.hasAlias ? widget.personName : widget.subtitle,
+        ),
+        const SizedBox(height: 18),
+        ChatInfoQuickActions(
+          children: [
+            ?connectSearchQuickAction(widget.control, customer: true),
+            ...connectPrefsQuickActions(
+              c,
+              customer: true,
+              onMute: _busy ? null : () => _do(() => _actions.toggleMute(context, c), (x) => x.copyWith(muted: !x.isMutedNow)),
+              onPin: _busy
+                  ? null
+                  : () => _do(() => _actions.togglePin(context, c), (x) => x.copyWith(pinned: !x.pinned, pinnedAt: x.pinned ? null : DateTime.now())),
+            ),
+          ],
+        ),
+        ?muteNote,
+        const SizedBox(height: 18),
+        ConnectSharedMediaStrip(repository: widget.repository, conversationId: c.id, people: c.participants),
+        if (widget.control != null)
+          ChatInfoPinnedSection(
+            control: widget.control!,
+            nameOf: (id) => c.participants.where((p) => p.id == id).map((p) => p.displayName).firstOrNull ?? widget.personName,
+          ),
+        if (reminders || menuTiles.isNotEmpty || extras.rows.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          ChatInfoCard(
+            children: [
+              if (reminders)
+                ChatInfoTile(
+                  key: const Key('infoReminders'),
+                  slot: MobileIconSlots.connectPortalInfoReminders,
+                  icon: LucideIcons.alarmClock,
+                  title: 'Nhắc hẹn',
+                  onTap: () => showConnectRemindersSheet(context, repository: widget.repository, conversationId: c.id),
+                ),
+              ...extras.rows,
+              ...menuTiles,
+            ],
+          ),
+        ],
+        // Tên gợi nhớ: bút cạnh tên (không lặp dòng riêng).
+        const SizedBox(height: 14),
+        ChatInfoCard(
+          children: [
+            connectCustomerHideTile(onHide: _busy ? null : () => _do(() => _actions.hide(context, c, confirm: true), (x) => x, close: true)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ChatInfoCard(
+          key: const Key('infoDanger'),
+          children: [
+            ...extras.dangerTiles,
+            ...connectCustomerDangerTiles(
               onClear: _busy ? null : () => _do(() => _actions.clearHistory(context, c), (x) => x),
               onDelete: _busy ? null : () => _do(() => _actions.delete(context, c), (x) => x, close: true),
             ),

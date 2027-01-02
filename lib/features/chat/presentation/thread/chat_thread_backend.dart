@@ -70,6 +70,9 @@ abstract class ChatThreadBackend {
   /// Có màn thông tin hội thoại (chỉ chat nội bộ).
   bool get hasInfoScreen => false;
 
+  /// Hội thoại nhóm (khung kiểu Zalo: tên người gửi chỉ hiện ở nhóm). Nguồn khác tự xác định nhóm thì ghi đè.
+  bool get isGroupThread => conversation.kind == 'group' || conversation.kind == 'company';
+
   /// Có nút "Gửi ảnh" riêng cạnh nút đính kèm tệp (chat công việc dùng chung một hộp tải tài liệu).
   bool get hasImageButton => true;
 

@@ -31,6 +31,7 @@ import 'connect_conversation_info_parts.dart' show ConnectInfoExtrasBuilder;
 import 'connect_quick_replies.dart';
 import 'connect_saved_messages.dart';
 import 'connect_group_avatar.dart';
+import '../customer/cx_theme.dart' show cxRoute;
 import 'connect_group_info_screen.dart';
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
@@ -122,6 +123,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     this.onOpenMemberDirect,
     this.subtitleOf,
     this.infoExtras,
+    this.customerLayout = false,
   }) : _picker = picker ?? _defaultPicker,
        _w3Api = w3Api,
        _participants = List.of(participants),
@@ -172,6 +174,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Phần thêm của màn thông tin (nhóm: truyền vào [ConnectGroupInfoScreen]; 1-1: nơi mở tự truyền vào màn của [onDirectInfo]).
   final ConnectInfoExtrasBuilder? infoExtras;
+
+  /// Vỏ khách kiểu Zalo (khung dùng `kCxThreadLook`): màn thông tin nhóm là màn "Tuỳ chọn" (nút tròn, dòng có icon, vùng đỏ), mở trong theme khách.
+  final bool customerLayout;
 
   @override
   Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) =>
@@ -266,6 +271,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   final ChatConversation conversation;
 
+  @override
+  bool get isGroupThread => isGroup;
+
   // Chat kênh khách để lại dòng "Tin nhắn đã được thu hồi" như chat nội bộ.
   @override
   bool get tombstoneOnRecall => true;
@@ -331,18 +339,16 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   Future<void> Function(BuildContext context)? get onHeaderTap => isGroup
       ? (context) async {
-          final left = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(
-              builder: (_) => ConnectGroupInfoScreen(
-                repository: repository,
-                conversationId: conversationId,
-                selfId: selfId,
-                onConversationChanged: applyConversation,
-                control: threadControl,
-                extras: infoExtras,
-              ),
-            ),
+          Widget info(BuildContext _) => ConnectGroupInfoScreen(
+            repository: repository,
+            conversationId: conversationId,
+            selfId: selfId,
+            onConversationChanged: applyConversation,
+            control: threadControl,
+            extras: infoExtras,
+            zalo: customerLayout,
           );
+          final left = await Navigator.of(context).push<bool>(customerLayout ? cxRoute(info) : MaterialPageRoute(builder: info));
           if (left == true) onLeftGroup?.call();
         }
       : (onDirectInfo == null ? null : (context) => onDirectInfo!(context, this));

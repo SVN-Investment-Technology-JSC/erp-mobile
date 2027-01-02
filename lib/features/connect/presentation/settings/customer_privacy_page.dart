@@ -186,7 +186,7 @@ class _CustomerPrivacyPageState extends State<CustomerPrivacyPage> {
                           key: Key('cxExport_${t.conversation.id}'),
                           minTileHeight: 52,
                           title: Text(customerChannelName(t), style: const TextStyle(fontWeight: FontWeight.w600, color: Cx.text)),
-                          trailing: const Text('PDF ⬇', style: TextStyle(color: Cx.muted)),
+                          trailing: const Text('PDF', style: TextStyle(color: Cx.muted)),
                           onTap: () => Navigator.pop(ctx, t),
                         ),
                     ],
