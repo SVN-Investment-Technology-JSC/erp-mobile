@@ -35,7 +35,7 @@ class ConnectGroupInfoScreen extends StatefulWidget {
   const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control, this.extras});
   final ConnectChatRepository repository;
 
-  /// Phần thêm của nơi mở (vùng Cá nhân: Gọi / Video, Việc cần làm).
+  /// Phần thêm của nơi mở (vùng Cá nhân: Gọi / Video).
   final ConnectInfoExtrasBuilder? extras;
 
   /// Khung chat đang mở phía sau (mở từ khung chat): có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
@@ -325,7 +325,6 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         ),
         ?muteNote,
         if (info.isDissolved) ...[const SizedBox(height: 14), ChatInfoNotice('connect.group.dissolved_notice'.tr(), key: const Key('groupDissolvedNotice'), alert: true)],
-        ...extras.sections,
         // Lịch của nhóm: sự kiện sắp tới (RSVP), tạo sự kiện, xem lịch nhóm — trong màn thông tin, không giữa khung chat.
         if (_w3 != null)
           ConnectGroupEventsInfoCard(

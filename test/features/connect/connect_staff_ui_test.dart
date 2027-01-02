@@ -221,9 +221,9 @@ void main() {
     await setScreen(tester, width: 400, height: 900);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    for (final tab in ['home', 'chat', 'contacts', 'todo', 'more']) {
+    for (final tab in ['chat', 'contacts', 'settings']) {
       await tester.tap(find.byKey(Key('customerTab_$tab')));
       await settle(tester);
       expect(find.textContaining('Phụ trách'), findsNothing, reason: tab);
@@ -243,7 +243,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
       expect(find.byKey(const Key('notifyBanner')), findsOneWidget);
       expect(perm.requests, 0, reason: 'chưa bấm thì không xin quyền');
@@ -260,12 +260,12 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
       await tester.tap(find.byKey(const Key('notifyDismiss')));
       await settle(tester);
       expect(perm.requests, 0);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
       expect(find.byKey(const Key('notifyBanner')), findsNothing, reason: 'đã tắt thì không hỏi lại');
     });

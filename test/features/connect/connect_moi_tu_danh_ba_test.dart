@@ -86,7 +86,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 12);
 
       expect(find.byKey(const Key('thread_demo/conv-direct')), findsOneWidget);
@@ -121,7 +121,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 12);
       await tester.longPress(find.byKey(const Key('thread_ca-nhan/pc-lan')));
       await settle(tester);
@@ -135,7 +135,7 @@ void main() {
       await setScreen(tester, width: 320, height: 760);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 10);
       final bar = find.byKey(const Key('cxChatBar'));
       expect(find.descendant(of: bar, matching: find.byKey(const Key('convSearch'))), findsOneWidget);
@@ -167,12 +167,12 @@ void main() {
       await setScreen(tester, width: 390, height: 900);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('customerTab_contacts')));
       await settle(tester, frames: 8);
 
-      expect(find.byKey(const Key('cxCallLog')), findsNothing, reason: 'nhật ký cuộc gọi ở Thêm › Cuộc gọi');
+      expect(find.byKey(const Key('cxCallLog')), findsNothing, reason: 'nhật ký cuộc gọi ở Cài đặt › Cuộc gọi');
       expect(find.byKey(const Key('contactsSegments')), findsOneWidget, reason: 'Bạn bè | Nhóm | Danh bạ máy');
       final contacts = find.byKey(const Key('cxContacts'));
       expect(find.descendant(of: contacts, matching: find.textContaining('Nhân viên')), findsNothing);
@@ -214,7 +214,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
@@ -257,7 +257,7 @@ void main() {
       await setScreen(tester, width: 320, height: 760);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('customerTab_contacts')));
       await settle(tester, frames: 6);
@@ -309,7 +309,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
       await settle(tester, frames: 10);
       ConnectLinkInbox.pending.value = ConnectLink.fromPushData({'type': 'connect.message', 'tenantCode': kPersonalTenantCode, 'conversationId': 'pc-lan'});
       await settle(tester, frames: 14);

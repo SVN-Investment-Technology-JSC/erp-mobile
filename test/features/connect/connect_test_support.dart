@@ -264,19 +264,11 @@ Future<void> settle(WidgetTester tester, {int frames = 6}) async {
   }
 }
 
-/// Vỏ khách (02/01/2027): Cài đặt nằm ở Thêm › Cài đặt.
-Future<void> openCustomerSettings(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('customerTab_more')));
-  await settle(tester);
-  await tester.tap(find.byKey(const Key('moreSettings')));
-  await settle(tester);
-}
-
-/// Vỏ khách (02/01/2027): nhật ký cuộc gọi nằm ở Thêm › Cuộc gọi.
+/// Vỏ khách (02/01/2027): nhật ký cuộc gọi nằm ở Cài đặt › Cuộc gọi (như tab "Cá nhân" của Zalo).
 Future<void> openCustomerCalls(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('customerTab_more')));
+  await tester.tap(find.byKey(const Key('customerTab_settings')));
   await settle(tester);
-  await tester.tap(find.byKey(const Key('moreCalls')));
+  await tester.tap(find.byKey(const Key('cxSet_callLog')));
   await settle(tester);
 }
 

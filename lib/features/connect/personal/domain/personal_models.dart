@@ -87,7 +87,7 @@ class ConnectPersonalSettings {
   /// (có tự xoá): chỉ khi đó mới hiện dải "Tệp và ảnh chỉ lưu trên điện thoại…".
   final bool filesAutoDelete;
 
-  /// Mục "Nhật ký" (02/01/2027: bỏ, thay bằng "Việc cần làm"). Mặc định TẮT (vắng cũng coi là tắt): ẩn mọi lối vào Nhật ký.
+  /// Mục "Nhật ký" (02/01/2027: bỏ). Mặc định TẮT (vắng cũng coi là tắt): ẩn mọi lối vào Nhật ký.
   final bool diaryEnabled;
 
   static ConnectPersonalSettings parse(Object? raw) {
@@ -286,8 +286,6 @@ class ConnectPersonalHome {
     this.privacyNote,
     this.filesAutoDelete,
     this.diaryEnabled,
-    this.todoOpenCount = 0,
-    this.todoDueToday = 0,
   });
   final List<PersonalHomeItem> items;
   final List<PersonalFriendRequest> incomingRequests;
@@ -295,12 +293,6 @@ class ConnectPersonalHome {
 
   /// `diaryEnabled` của trang chính (null = máy chủ không nói, dùng cài đặt của phiên).
   final bool? diaryEnabled;
-
-  /// Số việc đang mở của mình (`scope=mine`); 0 khi máy chủ chưa có "Việc cần làm".
-  final int todoOpenCount;
-
-  /// Trong số đó, việc có hạn hôm nay.
-  final int todoDueToday;
 
   /// `filesAutoDelete` của trang chính (null = máy chủ không nói, dùng cài đặt của phiên).
   final bool? filesAutoDelete;
@@ -317,8 +309,6 @@ class ConnectPersonalHome {
       privacyNote: str(j['privacyNote']),
       filesAutoDelete: j['filesAutoDelete'] is bool ? j['filesAutoDelete'] as bool : null,
       diaryEnabled: j['diaryEnabled'] is bool ? j['diaryEnabled'] as bool : null,
-      todoOpenCount: (j['todoOpenCount'] as num?)?.toInt() ?? 0,
-      todoDueToday: (j['todoDueToday'] as num?)?.toInt() ?? 0,
     );
   }
 }

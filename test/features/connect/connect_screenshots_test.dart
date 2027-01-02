@@ -87,7 +87,7 @@ void main() {
         final auth = TestAuth();
         await auth.addWalletSession(kTestSession);
         await auth.addWalletSession(kTestSessionAbc, activate: false);
-        await tester.pumpWidget(_app(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat), dark: dark));
+        await tester.pumpWidget(_app(auth: auth, home: const CustomerShell(), dark: dark));
         await shot('k4_tin_nhan');
         // KHÁCH: Cuộc gọi, Tôi.
         await ConnectCallLog.instance.add(ConnectCallLogEntry(callId: 'c1', tenantCode: 'demo', conversationId: 'conv-direct', name: 'Nguyễn Văn An', businessName: 'Công ty Demo', video: false, outgoing: false, answered: false, at: DateTime.now()));

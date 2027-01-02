@@ -17,7 +17,6 @@ import '../../domain/connect_partner.dart';
 import '../../domain/connect_repositories.dart';
 import '../domain/personal_models.dart';
 import 'personal_api.dart';
-import 'personal_todo_store.dart';
 
 /// Nối [ConnectApiClient] với thẻ CÁ NHÂN trong [PersonalSpaceController]: trả thẻ hiện tại và làm mới bằng `auth/refresh`.
 class _PersonalAccess implements ConnectSessionAccess {
@@ -102,9 +101,6 @@ class PersonalSpaceController extends ChangeNotifier {
 
   /// Mục "Nhật ký" có mở không (máy chủ `diaryEnabled`, mặc định tắt): tắt thì ẩn mọi lối vào Nhật ký.
   bool get diaryEnabled => _home?.diaryEnabled ?? _settings.diaryEnabled;
-
-  /// "Việc cần làm" của tài khoản cá nhân này (dùng chung Trang chủ, tab To do, màn thông tin hội thoại).
-  late final PersonalTodoStore todos = PersonalTodoStore(api: () => api, ensure: ensureSession, events: () => personalChatRepository.events());
 
   /// Số lời mời kết bạn đang chờ (huy hiệu trên chip "Bạn bè").
   int get incomingCount => _home?.incomingRequests.length ?? _friends?.incoming.length ?? 0;
@@ -288,7 +284,6 @@ class PersonalSpaceController extends ChangeNotifier {
     _home = null;
     _friends = null;
     _errorMessage = null;
-    todos.reset();
     _set(PersonalSpaceState.idle);
     _notify();
   }
@@ -340,7 +335,6 @@ class PersonalSpaceController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     stopPolling();
-    todos.dispose();
     pendingConversationId.dispose();
     pendingInviteCode.dispose();
     if (identical(instance, this)) instance = null;

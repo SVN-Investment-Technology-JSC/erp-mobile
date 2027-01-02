@@ -212,7 +212,7 @@ void main() {
       await setScreen(tester, width: 400, height: 900);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       final row = find.byKey(const Key('thread_demo/conv-direct'));
       expect(row, findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
       await setScreen(tester, width: 400, height: 1200);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       await tester.longPress(find.byKey(const Key('thread_demo/conv-group')));
       await settle(tester);

@@ -30,6 +30,9 @@ class CustomerSettingsContext {
     required this.onDeleted,
     required this.onAddBusiness,
     required this.onLeave,
+    this.onCalendar,
+    this.onCalls,
+    this.onDiary,
   });
 
   /// Phiên tài khoản (null: khách vãng lai chỉ có phiên doanh nghiệp).
@@ -52,6 +55,15 @@ class CustomerSettingsContext {
   final Future<void> Function() onDeleted;
   final VoidCallback onAddBusiness;
   final Future<void> Function(String tenantCode) onLeave;
+
+  /// Lịch cá nhân (null = chưa có vùng Cá nhân: ẩn dòng).
+  final VoidCallback? onCalendar;
+
+  /// Nhật ký cuộc gọi.
+  final VoidCallback? onCalls;
+
+  /// Nhật ký (chỉ khi máy chủ bật `diaryEnabled`; mặc định ẩn).
+  final VoidCallback? onDiary;
 
   bool get hasAccount => account != null;
   String get displayName => account?.account.displayName ?? session?.displayName ?? '';
@@ -114,53 +126,12 @@ class _LiveScope extends StatelessWidget {
   );
 }
 
-/// Bọc [child] bằng bối cảnh Cài đặt mới nhất (tab Thêm): trang con mở bằng [openCustomerSettingsPage] từ bên trong đọc được bối cảnh.
-class CustomerSettingsHost extends StatefulWidget {
-  const CustomerSettingsHost({super.key, required this.settings, required this.child});
-  final CustomerSettingsContext settings;
-  final Widget child;
-
-  @override
-  State<CustomerSettingsHost> createState() => _CustomerSettingsHostState();
-}
-
-class _CustomerSettingsHostState extends State<CustomerSettingsHost> {
-  late final _CustomerSettingsHolder _holder = _CustomerSettingsHolder(widget.settings);
-
-  @override
-  void didUpdateWidget(covariant CustomerSettingsHost oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _holder.value = widget.settings;
-    });
-  }
-
-  @override
-  void dispose() {
-    _holder.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => _HolderScope(holder: _holder, child: CustomerSettingsScope(value: widget.settings, child: widget.child));
-}
-
-/// Trang Cài đặt mở từ tab Thêm (có nút quay lại), đọc bối cảnh mới nhất qua [CustomerSettingsScope].
-class CustomerSettingsPage extends StatelessWidget {
-  const CustomerSettingsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => CustomerSettingsTab(settings: CustomerSettingsScope.of(context), showBack: true);
-}
-
-/// Cài đặt (mẫu màn 8 + danh sách "Cài đặt người dùng" của sơ đồ; từ 02/01/2027 mở ở Thêm › Cài đặt). Có tài khoản: dùng chung mọi doanh nghiệp
-/// (`account/*`). Khách vãng lai: tên trong doanh nghiệp, quyền riêng tư `me/privacy`, thông báo, thiết bị, lối "Tạo tài khoản" (phần M0).
+/// Tab ⚙ Cài đặt (mẫu màn 8 + danh sách "Cài đặt người dùng" của sơ đồ; 02/01/2027 như tab "Cá nhân" của Zalo): ảnh + tên (đổi ảnh), Lịch,
+/// Cuộc gọi, Doanh nghiệp, rồi các mục cài đặt, Đăng xuất. Có tài khoản: dùng chung mọi doanh nghiệp (`account/*`). Khách vãng lai: tên trong
+/// doanh nghiệp, quyền riêng tư `me/privacy`, thông báo, thiết bị, lối "Tạo tài khoản" (phần M0).
 class CustomerSettingsTab extends StatefulWidget {
-  const CustomerSettingsTab({super.key, required this.settings, this.showBack = false});
+  const CustomerSettingsTab({super.key, required this.settings});
   final CustomerSettingsContext settings;
-
-  /// Trang đẩy từ Thêm: có nút quay lại.
-  final bool showBack;
 
   @override
   State<CustomerSettingsTab> createState() => _CustomerSettingsTabState();
@@ -231,7 +202,7 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
       value: s,
       child: Scaffold(
         backgroundColor: Cx.surface,
-        appBar: CxTopBar(key: const Key('cxSettingsBar'), title: 'connect.account.settings.title'.tr(), showBack: widget.showBack),
+        appBar: CxTopBar(key: const Key('cxSettingsBar'), title: 'connect.account.settings.title'.tr(), showBack: false),
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -300,6 +271,13 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                     ],
                   ),
                 ),
+                if (s.onCalendar != null)
+                  CxRow(key: const Key('cxSet_calendar'), iconData: LucideIcons.calendar, slot: MobileIconSlots.connectPortalPersonalCalendar, label: 'Lịch', onTap: s.onCalendar),
+                if (s.onCalls != null)
+                  CxRow(key: const Key('cxSet_callLog'), iconData: LucideIcons.history, slot: MobileIconSlots.connectProfileCallHistory, label: 'connect.shell.calls'.tr(), onTap: s.onCalls),
+                CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
+                if (s.onDiary != null)
+                  CxRow(key: const Key('cxSet_diary'), iconData: LucideIcons.notebook, slot: MobileIconSlots.connectPortalPersonalDiary, label: 'Nhật ký', onTap: s.onDiary),
                 CxRow(key: const Key('cxSet_profile'), iconData: LucideIcons.userRound, slot: MobileIconSlots.connectPortalSettingsProfile, label: 'connect.account.settings.profile'.tr(), onTap: () => _open(const CustomerProfilePage())),
                 if (account != null)
                   CxRow(
@@ -335,7 +313,6 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                     label: 'connect.account.settings.create_account'.tr(),
                     onTap: () => claim(context, s.session!),
                   ),
-                CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
                 const SizedBox(height: 14),
                 CxButton('connect.account.settings.logout'.tr(), key: const Key('logoutButton'), danger: true, onPressed: _logout),
               ],

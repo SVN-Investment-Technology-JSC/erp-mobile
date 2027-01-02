@@ -322,7 +322,7 @@ void main() {
       AuthProvider.instance = auth;
       await auth.addWalletSession(kTestSession);
       api.createAccount(phone: '0912345678', password: 'matkhau456', displayName: 'Lan').companies.add('abc');
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('claimBanner')), findsOneWidget);
       expect(find.text('Đặt mật khẩu để tiếp tục trò chuyện'), findsOneWidget);
@@ -356,7 +356,7 @@ void main() {
       AuthProvider.instance = auth;
       await auth.addWalletSession(kTestSession);
       api.passwordlessCompanyAccounts.add('demo|${kTestSession.accountId}');
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('claimBanner')), findsOneWidget);
       expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsNothing);
@@ -378,7 +378,7 @@ void main() {
       AuthProvider.instance = other;
       await other.addWalletSession(kTestSessionAbc);
       api.linkedCompanyAccounts['abc|${kTestSessionAbc.accountId}'] = 'acct-x';
-      await tester.pumpWidget(wrapApp(auth: other, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: other, home: const CustomerShell()));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('claimBanner')), findsNothing);
     });

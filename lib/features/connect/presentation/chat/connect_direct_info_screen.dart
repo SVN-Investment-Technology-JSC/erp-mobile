@@ -30,7 +30,7 @@ class ConnectDirectInfoScreen extends StatefulWidget {
     this.extras,
   });
 
-  /// Phần thêm của nơi mở (Gọi / Video, Việc cần làm, Chặn).
+  /// Phần thêm của nơi mở (Gọi / Video, Chặn).
   final ConnectInfoExtrasBuilder? extras;
 
   /// Khung chat đang mở phía sau: có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
@@ -121,7 +121,6 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
           ],
         ),
         ?muteNote,
-        ...extras.sections,
         const SizedBox(height: 8),
         if (widget.control != null)
           ChatInfoPinnedSection(

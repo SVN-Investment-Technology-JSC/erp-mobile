@@ -54,14 +54,12 @@ void main() {
   testWidgets('máy chủ bật lại Nhật ký (diaryEnabled): chip Nhật ký hiện', (tester) async {
     final server = FakeConnectServer();
     server.reply('POST /api/connect/v1/personal/session', {..._sessionJson(), 'settings': {'diaryEnabled': true}});
-    server.reply('GET /api/connect/v1/personal/home', {'items': [], 'incomingRequests': [], 'diaryEnabled': true, 'todoOpenCount': 3, 'todoDueToday': 1});
+    server.reply('GET /api/connect/v1/personal/home', {'items': [], 'incomingRequests': [], 'diaryEnabled': true});
     final c = PersonalSpaceController(dio: server.dio(_base), accountTokenProvider: () => 'cid1.account');
     addTearDown(c.dispose);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: PersonalSpace(controller: c))));
     await settle(tester);
     expect(c.diaryEnabled, isTrue);
-    expect(c.home?.todoOpenCount, 3);
-    expect(c.home?.todoDueToday, 1);
     expect(find.byKey(const Key('chipDiary')), findsOneWidget);
   });
 

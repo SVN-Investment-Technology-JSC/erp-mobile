@@ -2,24 +2,7 @@ import '../../../../core/utils/vn_phone.dart';
 import '../../data/api/connect_api_client.dart';
 import '../../data/api/connect_http.dart';
 import '../domain/personal_models.dart';
-import '../domain/personal_todo_models.dart';
 import 'personal_contact_sync.dart' show PersonalContactMatch;
-
-export '../domain/personal_todo_models.dart';
-
-/// Giá trị "xoá" cho [PersonalApi.updateTodo] (gửi `null`: bỏ hạn / bỏ ghi chú / bỏ người được giao).
-const Object kTodoClear = _TodoClear();
-
-class _TodoClear {
-  const _TodoClear();
-}
-
-/// Giá trị mặc định "không đổi" cho [PersonalApi.updateTodo] (không gửi khoá đó).
-const Object kTodoUnchanged = _TodoUnchanged();
-
-class _TodoUnchanged {
-  const _TodoUnchanged();
-}
 
 /// Đường gửi của vùng Cá nhân: [path] tương đối sau `/api/connect/v1/` (vd. `personal/friends`, `devices`).
 typedef PersonalSend = Future<dynamic> Function(String method, String path, {Object? data, Map<String, dynamic>? query});
@@ -176,74 +159,6 @@ class PersonalApi {
     final list = res is List ? res : asMap(res)['items'];
     return [for (final x in asList(list)) ?PersonalEventItem.tryParse(x)];
   }
-
-  // ---- Việc cần làm (To do, thay Nhật ký từ 02/01/2027) ----
-
-  /// `GET personal/todos?scope=&conversationId=&status=&cursor=&limit=`.
-  Future<ConnectPersonalTodoPage> todos({
-    PersonalTodoScope scope = PersonalTodoScope.mine,
-    String? conversationId,
-    PersonalTodoStatus status = PersonalTodoStatus.open,
-    String? cursor,
-    int? limit,
-  }) async {
-    final res = await _call('GET', '$_r/todos', query: {
-      'scope': scope.name,
-      'conversationId': ?conversationId,
-      'status': status.name,
-      'cursor': ?cursor,
-      if (limit != null) 'limit': '$limit',
-    });
-    return ConnectPersonalTodoPage.parse(res);
-  }
-
-  /// `POST personal/todos`. [dueAt]: ISO có múi giờ, hoặc `YYYY-MM-DD` khi [allDay].
-  Future<ConnectPersonalTodo> createTodo({
-    required String title,
-    String? note,
-    String? dueAt,
-    bool? allDay,
-    String? conversationId,
-    String? assigneeId,
-    String? sourceMessageId,
-  }) async {
-    final res = await _call('POST', '$_r/todos', data: {
-      'title': title.trim(),
-      if ((note ?? '').trim().isNotEmpty) 'note': note!.trim(),
-      'dueAt': ?dueAt,
-      'allDay': ?allDay,
-      'conversationId': ?conversationId,
-      'assigneeId': ?assigneeId,
-      'sourceMessageId': ?sourceMessageId,
-    });
-    final parsed = ConnectPersonalTodo.tryParse(res);
-    if (parsed == null) throw const ConnectApiException(code: 'bad_response', message: 'Không tạo được việc.');
-    return parsed;
-  }
-
-  /// `PATCH personal/todos/:id`: chỉ khoá có truyền mới gửi; [kTodoClear] = xoá giá trị (gửi `null`). Máy chủ trả việc đã sửa (null nếu không).
-  Future<ConnectPersonalTodo?> updateTodo(
-    String id, {
-    String? title,
-    Object? note = kTodoUnchanged,
-    Object? dueAt = kTodoUnchanged,
-    bool? allDay,
-    bool? done,
-    Object? assigneeId = kTodoUnchanged,
-  }) async {
-    Object? wire(Object? v) => identical(v, kTodoClear) ? null : v;
-    final res = await _call('PATCH', '$_r/todos/${Uri.encodeComponent(id)}', data: {
-      'title': ?title,
-      if (!identical(note, kTodoUnchanged)) 'note': wire(note),
-      if (!identical(dueAt, kTodoUnchanged)) 'dueAt': wire(dueAt),
-      'allDay': ?allDay,
-      'done': ?done,
-      if (!identical(assigneeId, kTodoUnchanged)) 'assigneeId': wire(assigneeId),
-    });
-    return ConnectPersonalTodo.tryParse(res);
-  }
-
-  Future<void> deleteTodo(String id) async => _call('DELETE', '$_r/todos/${Uri.encodeComponent(id)}');
 
   // ---- Nhật ký ----
 

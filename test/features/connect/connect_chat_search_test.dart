@@ -279,7 +279,7 @@ void main() {
           files: const [ConnectAttachment(id: 'att-tb', fileName: 'Thong_Bao_Ford.docx', contentType: 'application/msword', sizeBytes: 2048)]);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
 
       await tester.enterText(find.byKey(const Key('convSearch')), 'thong bao');
@@ -321,7 +321,7 @@ void main() {
       await setScreen(tester, width: 360, height: 900);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
       await _typeKeepsFocus(tester, find.byKey(const Key('convSearch')));
     });
@@ -331,7 +331,7 @@ void main() {
       await setScreen(tester, width: 320, height: 700);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester);
       await tester.enterText(find.byKey(const Key('convSearch')), 'n');
       await settle(tester, frames: 8);

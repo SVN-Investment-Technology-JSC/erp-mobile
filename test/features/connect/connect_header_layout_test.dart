@@ -102,7 +102,7 @@ void main() {
         addTearDown(tester.platformDispatcher.clearAllTestValues);
         final auth = TestAuth();
         await auth.addWalletSession(const CustomerSession(accountId: 'cust-1', displayName: 'Phạm Quốc Khách', tenantCode: 'demo', tenantName: _company, accessToken: 'tok'));
-        await tester.pumpWidget(_app(auth, const CustomerShell(initialTab: CustomerTab.chat)));
+        await tester.pumpWidget(_app(auth, const CustomerShell()));
         await settle(tester, frames: 10);
         await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Hồ Thọ')).first);
         await settle(tester, frames: 12);

@@ -1302,23 +1302,11 @@
       "kind": "shared"
     },
     {
-      "id": "connect.portal.tab.home",
-      "kind": "shared"
-    },
-    {
-      "id": "connect.portal.tab.more",
-      "kind": "shared"
-    },
-    {
       "id": "connect.portal.tab.orders",
       "kind": "shared"
     },
     {
       "id": "connect.portal.tab.settings",
-      "kind": "shared"
-    },
-    {
-      "id": "connect.portal.tab.todo",
       "kind": "shared"
     },
     {

@@ -6,8 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
 import '../../../../features/notifications/data/services/notification_router.dart';
-import '../../../chat/data/models/chat_models.dart';
-import '../../../chat/presentation/thread/chat_thread_message_hooks.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart' show ChatInfoTile;
 import '../../call/connect_call_binding.dart';
 import '../../call/connect_call_buttons.dart';
@@ -22,7 +20,6 @@ import '../../presentation/chat/connect_direct_info_screen.dart';
 import '../../presentation/connect_style.dart';
 import '../data/personal_space_controller.dart';
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
-import 'personal_todos.dart';
 
 /// Câu hiển thị khi tệp/ảnh đã bị thu hồi khỏi kho chuyển tạm (410 `relay_expired`): "chỉ còn trên máy người nhận".
 const String kPersonalRelayExpiredText = 'Tệp chỉ còn trên máy người nhận.';
@@ -107,10 +104,9 @@ Future<void> openPersonalConversation(
   if (callsOn) {
     CallService.instance.attachCustomer(personalBinding, navigatorKey: NotificationRouter.navigatorKey);
   }
-  // Màn thông tin: Gọi / Video (khi bật gọi), "Việc cần làm" của cuộc này, lịch nhóm (màn nhóm tự có), chặn (1-1).
+  // Màn thông tin: Gọi / Video (khi bật gọi), lịch nhóm (màn nhóm tự có), chặn (1-1).
   ConnectInfoExtras extras(BuildContext ctx, ConnectConversation conv) => ConnectInfoExtras(
     quickActions: callsOn ? connectCallQuickActions(conversationId: c.id, title: title, group: c.isGroup, expectMe: session.accountId) : const [],
-    sections: [PersonalChatTodosCard(key: ValueKey('chatTodos_${c.id}'), controller: controller, conversationId: c.id, group: c.isGroup)],
     settingsTiles: [
       if (!conv.isGroup && (conv.peerId ?? '').isNotEmpty)
         ChatInfoTile(
@@ -124,8 +120,7 @@ Future<void> openPersonalConversation(
         ),
     ],
   );
-  final backend = PersonalChatThreadBackend(
-    controller: controller,
+  final backend = ConnectChatThreadBackend(
     repository: repo,
     conversationId: c.id,
     title: title,
@@ -183,42 +178,6 @@ Future<void> openPersonalConversation(
   if (callsOn) {
     CallService.instance.attachCustomer(CallService.customerBindingFactory?.call(), navigatorKey: NotificationRouter.navigatorKey);
   }
-}
-
-/// Khung chat VÙNG CÁ NHÂN: như khung kênh khách, thêm "Tạo việc" ở menu nhấn giữ của tin chữ (tên việc = chữ của tin, gắn tin nguồn,
-/// việc chung của cuộc đó).
-class PersonalChatThreadBackend extends ConnectChatThreadBackend with ChatThreadMessageHooks {
-  PersonalChatThreadBackend({
-    required this.controller,
-    required super.repository,
-    required super.conversationId,
-    required super.title,
-    required super.selfId,
-    super.participants,
-    super.isGroup,
-    super.onLeftGroup,
-    super.onDirectInfo,
-    super.initialConversation,
-    super.infoExtras,
-  });
-
-  final PersonalSpaceController controller;
-
-  bool _todoable(ChatMessage m) => m.kind == 'text' && !m.isDeleted && m.sticker == null && m.location == null && m.body.trim().isNotEmpty;
-
-  @override
-  List<ChatMessageExtraAction> extraMessageActions(BuildContext context, ChatMessage message) => [
-    if (_todoable(message))
-      ChatMessageExtraAction(
-        key: const Key('todoFromMessage'),
-        slot: MobileIconSlots.connectPortalTabTodo,
-        icon: LucideIcons.listTodo,
-        title: 'Tạo việc',
-        onTap: () => unawaited(
-          showPersonalTodoFromMessage(context, controller, conversationId: conversationId, messageId: message.id, text: message.body, group: isGroup),
-        ),
-      ),
-  ];
 }
 
 /// "Chặn" người quen (màn thông tin 1-1, Danh bạ): hỏi lại rồi chặn; xong tải lại danh bạ. Trả true khi đã chặn.

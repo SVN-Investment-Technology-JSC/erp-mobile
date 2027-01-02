@@ -200,7 +200,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
 
       final bar = tester.widget<AppBar>(find.descendant(of: find.byKey(const Key('cxChatBar')), matching: find.byType(AppBar)));
@@ -208,9 +208,7 @@ void main() {
       expect(find.byKey(const Key('customerTab_orders')), findsNothing, reason: 'bỏ tab Đơn hàng');
       expect(find.byKey(const Key('customerTab_chat')), findsOneWidget);
       expect(find.byKey(const Key('customerTab_contacts')), findsOneWidget);
-      expect(find.byKey(const Key('customerTab_more')), findsOneWidget, reason: 'Cài đặt nằm trong Thêm');
-      expect(find.byKey(const Key('customerTab_home')), findsOneWidget);
-      expect(find.byKey(const Key('customerTab_todo')), findsOneWidget);
+      expect(find.byKey(const Key('customerTab_settings')), findsOneWidget);
       expect(find.byKey(const Key('cxSpaces')), findsNothing, reason: 'bỏ "Công việc | Cá nhân"');
       final main = find.byKey(const Key('thread_demo/conv-direct'));
       expect(find.descendant(of: main, matching: find.text('Nguyễn Văn An')), findsOneWidget, reason: 'tên NGƯỜI, không phải tên doanh nghiệp');
@@ -251,7 +249,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 14);
       expect(auth.customerWallet.map((s) => s.tenantCode), containsAll(['demo', 'abc']), reason: 'đổi thẻ doanh nghiệp của tài khoản (không bấm chọn doanh nghiệp)');
       expect(find.byKey(const Key('company_abc')), findsNothing, reason: 'không còn bước chọn doanh nghiệp');
@@ -281,7 +279,7 @@ void main() {
       await setScreen(tester, width: 390, height: 1000);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       if (termsOutdated) {
         // Thoả thuận chưa đồng ý (Luật BVDLCN 2025): màn chặn hiện trước, đồng ý mới vào.
@@ -291,7 +289,7 @@ void main() {
         expect(api.termsValue.accepted, isTrue);
         expect(find.byKey(const Key('termsGate')), findsNothing);
       }
-      await openCustomerSettings(tester);
+      await tester.tap(find.byKey(const Key('customerTab_settings')));
       await settle(tester);
       return (api, gw, auth);
     }
@@ -305,7 +303,7 @@ void main() {
       await setScreen(tester, width: 390, height: 1000);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('termsGateDecline')));
       await settle(tester, frames: 10);

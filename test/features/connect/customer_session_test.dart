@@ -50,10 +50,9 @@ void main() {
 
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(find.byType(HomeScreen), findsNothing);
-    // Vỏ khách (02/01/2027): thanh tab dưới Trang chủ / Chat / Danh bạ / To do / Thêm — không còn Đơn hàng; Cài đặt nằm trong Thêm.
+    // Vỏ khách (01/01/2027): thanh tab dưới Chat / Danh bạ / Cài đặt — không còn Đơn hàng.
     expect(find.byKey(const Key('customerNav')), findsOneWidget);
-    expect(find.byKey(const Key('cxHome')), findsOneWidget, reason: 'mở đầu ở Trang chủ');
-    for (final label in ['Trang chủ', 'Chat', 'Danh bạ', 'To do', 'Thêm']) {
+    for (final label in ['Chat', 'Danh bạ', 'Cài đặt']) {
       expect(find.descendant(of: find.byKey(const Key('customerNav')), matching: find.text(label)), findsOneWidget, reason: label);
     }
     expect(find.descendant(of: find.byKey(const Key('customerNav')), matching: find.text('Đơn hàng')), findsNothing);
@@ -70,13 +69,13 @@ void main() {
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
 
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    for (final tab in ['home', 'contacts', 'todo', 'more', 'chat']) {
+    for (final tab in ['contacts', 'settings', 'chat']) {
       await tester.tap(find.byKey(Key('customerTab_$tab')));
       await settle(tester);
     }
-    // Danh bạ (chưa có vùng Cá nhân) và nhật ký cuộc gọi ở Danh bạ cũng không gọi ERP.
+    // Danh bạ (chưa có vùng Cá nhân) và nhật ký cuộc gọi (Cài đặt › Cuộc gọi) cũng không gọi ERP.
     await openCustomerCalls(tester);
     await settle(tester);
 
@@ -184,7 +183,7 @@ void main() {
     await auth.addWalletSession(kTestSession, activate: false);
     await auth.addWalletSession(kTestSessionAbc, activate: false);
 
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
     expect(find.byKey(const Key('cxCompanies')), findsNothing, reason: 'không còn danh sách doanh nghiệp');
     expect(find.byKey(const Key('customerThreads')), findsOneWidget);
@@ -220,7 +219,7 @@ void main() {
     await auth.addWalletSession(kTestSession);
     await auth.addWalletSession(kTestSessionAbc, activate: false);
     await auth.setActiveWorkspace('demo');
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
     expect(find.byKey(const Key('thread_abc/conv-abc-1')), findsOneWidget);
 

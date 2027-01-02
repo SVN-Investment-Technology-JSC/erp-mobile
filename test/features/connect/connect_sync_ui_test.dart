@@ -65,9 +65,9 @@ void main() {
     await setScreen(tester, width: 360, height: 1200);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester);
-    await openCustomerSettings(tester);
+    await tester.tap(find.byKey(const Key('customerTab_settings')));
     await settle(tester);
     await tester.tap(find.byKey(const Key('cxSet_notify')));
     await settle(tester);

@@ -97,7 +97,7 @@ void main() {
       await setScreen(tester, width: 390, height: 844);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
 
       expect(_argb(_pill(tester, 'chat')), 0xFF8ECEFF, reason: 'viên tab đang chọn = --ept-accent của SAVINA');
@@ -121,7 +121,7 @@ void main() {
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
       await auth.addWalletSession(kTestSessionAbc, activate: false);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
 
       expect(find.byKey(const Key('cxCompanies')), findsNothing, reason: 'không còn danh sách doanh nghiệp');
@@ -146,7 +146,7 @@ void main() {
       await setScreen(tester, width: 390, height: 844);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await settle(tester, frames: 10);
       expect(_argb(_pill(tester, 'chat')), 0xFFFFC90A);
 
@@ -156,7 +156,7 @@ void main() {
       ConnectBrandThemes.instance.clear();
       await ConnectBrandThemes.instance.init();
       ConnectBrandThemes.instance.fetcher = (_) async => null;
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
       await tester.pump();
       expect(_argb(_pill(tester, 'chat')), 0xFF8ECEFF, reason: 'không nháy mặc định');
       await settle(tester, frames: 10);
