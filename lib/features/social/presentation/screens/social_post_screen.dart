@@ -65,7 +65,12 @@ class _SocialPostScreenState extends State<SocialPostScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text('social.post_unavailable'.tr(), textAlign: TextAlign.center),
+                    // Nhật ký (vùng Cá nhân): bài đã xoá / không còn quyền xem (kể cả bài được chia sẻ vào chat).
+                    child: Text(
+                      SocialScope.of(context).personal ? 'Bài viết không còn xem được' : 'social.post_unavailable'.tr(),
+                      key: const Key('socialPostGone'),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 )
               : RefreshIndicator(

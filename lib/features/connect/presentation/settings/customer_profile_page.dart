@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +13,8 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/account/connect_settings_api.dart';
 import '../../domain/connect_account_models.dart';
 import '../../domain/connect_phone.dart';
+import '../../personal/data/personal_space_controller.dart';
+import '../../personal/presentation/personal_photo_sheet.dart';
 import '../customer/cx_theme.dart';
 import 'customer_settings_tab.dart';
 import 'cx_page.dart';
@@ -221,35 +222,22 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
   }
 }
 
-/// Đổi ảnh đại diện tài khoản khách (Cài đặt › ảnh ở đầu trang, Hồ sơ cá nhân): Chụp ảnh · Chọn từ thư viện · Xoá ảnh; JPG/PNG ≤ 5MB, cắt tròn,
-/// tải lên `account/me/avatar`. Trả null khi bỏ; `url` = ảnh mới (null khi xoá); `error` = câu lỗi ngắn.
-Future<({String? url, String? error})?> changeCustomerAvatar(BuildContext context, {required bool hasAvatar, void Function(bool busy)? onBusy}) async {
-  final choice = await showModalBottomSheet<String>(
-    context: context,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: Cx.surface,
-    builder: (ctx) => cxThemed(
-      ctx,
-      SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(key: const Key('cxPhotoCamera'), minTileHeight: 52, leading: const Icon(LucideIcons.camera, color: Cx.n600), title: Text('connect.account.profile.take_photo'.tr()), onTap: () => Navigator.pop(ctx, 'camera')),
-            ListTile(key: const Key('cxPhotoLibrary'), minTileHeight: 52, leading: const Icon(LucideIcons.image, color: Cx.n600), title: Text('connect.account.profile.pick_photo'.tr()), onTap: () => Navigator.pop(ctx, 'library')),
-            if (hasAvatar)
-              ListTile(
-                key: const Key('cxPhotoRemove'),
-                minTileHeight: 52,
-                leading: const Icon(LucideIcons.trash2, color: Cx.danger),
-                title: Text('connect.account.profile.remove_photo'.tr(), style: const TextStyle(color: Cx.danger)),
-                onTap: () => Navigator.pop(ctx, 'remove'),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
+/// Đổi ảnh đại diện tài khoản khách (Cài đặt › ảnh ở đầu trang, Hồ sơ cá nhân, trang cá nhân): Chụp ảnh · Chọn từ thư viện · Xoá ảnh; JPG/PNG ≤ 5MB,
+/// cắt tròn, tải lên `account/me/avatar`. [offerPostToFeed]: ô "Đăng lên Nhật ký" (mặc định bật, gửi `postToFeed`). Trả null khi bỏ; `url` = ảnh mới
+/// (null khi xoá); `error` = câu lỗi ngắn.
+Future<({String? url, String? error})?> changeCustomerAvatar(
+  BuildContext context, {
+  required bool hasAvatar,
+  void Function(bool busy)? onBusy,
+  bool? offerPostToFeed,
+}) async {
+  final pick = await showPersonalPhotoSheet(context, canRemove: hasAvatar, offerPostToFeed: offerPostToFeed ?? PersonalSpaceController.instance?.socialEnabled == true);
+  final choice = switch (pick?.action) {
+    PersonalPhotoAction.camera => 'camera',
+    PersonalPhotoAction.library => 'library',
+    PersonalPhotoAction.remove => 'remove',
+    null => null,
+  };
   if (!context.mounted || choice == null) return null;
   if (choice == 'remove') {
     onBusy?.call(true);
@@ -275,7 +263,7 @@ Future<({String? url, String? error})?> changeCustomerAvatar(BuildContext contex
   if (!context.mounted || jpeg == null) return null;
   onBusy?.call(true);
   try {
-    final url = await ConnectSettingsApis.current.uploadAvatar(jpeg);
+    final url = await ConnectSettingsApis.current.uploadAvatar(jpeg, postToFeed: pick?.postToFeed ?? true);
     return (url: url, error: null);
   } catch (e) {
     return (url: null, error: cxErrorText(e));

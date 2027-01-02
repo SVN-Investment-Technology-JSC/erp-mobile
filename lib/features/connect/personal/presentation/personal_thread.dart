@@ -21,6 +21,9 @@ import '../../presentation/connect_style.dart';
 import '../../presentation/customer/cx_theme.dart' show cxRoute, kCxThreadLook;
 import '../data/personal_space_controller.dart';
 import 'personal_friendship_bar.dart';
+import 'personal_profile.dart';
+import 'personal_share_post.dart';
+import 'personal_social.dart' show PersonalFeedLook;
 import 'personal_sheets.dart' show CreatePersonalGroupSheet;
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 
@@ -114,7 +117,12 @@ Future<void> openPersonalConversation(
   ConnectInfoExtras extras(BuildContext ctx, ConnectConversation conv) {
     final peer = conv.isGroup ? null : conv.peerId;
     if (peer == null || peer.isEmpty) return ConnectInfoExtras.none;
+    // Trang cá nhân của người kia (Nhật ký bật): bấm ảnh đầu màn hoặc nút "Trang cá nhân".
+    void profile() => unawaited(openPersonalProfile(ctx, controller, peer, name: title, look: zalo ? PersonalFeedLook.customer : PersonalFeedLook.staffErp));
+    final profileOn = controller.socialEnabled;
     return ConnectInfoExtras(
+      onAvatarTap: profileOn ? profile : null,
+      quickActions: [if (profileOn) personalProfileQuickAction(profile)],
       rows: [
         if (zalo)
           ChatInfoTile(
@@ -157,6 +165,8 @@ Future<void> openPersonalConversation(
     onLeftGroup: () => navigator.maybePop(),
     infoExtras: extras,
     customerLayout: zalo,
+    // Tin chia sẻ bài Nhật ký: thẻ bài, bấm mở bài.
+    inlineCard: (ctx, m, {required isMe}) => PersonalSharedPostCard.maybe(ctx, controller, m, isMe: isMe, look: zalo ? PersonalFeedLook.customer : PersonalFeedLook.staffErp),
     onDirectInfo: c.isGroup
         ? null
         : (ctx, b) async {

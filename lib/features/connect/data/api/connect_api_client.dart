@@ -86,7 +86,8 @@ class ConnectApiClient {
         _failedToken = s.accessToken;
         rethrow;
       }
-      return withToken(method, path, fresh.accessToken, data: data, query: query);
+      // Thân multipart chỉ gửi được một lần: gửi lại bằng bản sao.
+      return withToken(method, path, fresh.accessToken, data: data is FormData ? data.clone() : data, query: query);
     }
   }
 

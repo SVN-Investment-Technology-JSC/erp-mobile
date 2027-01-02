@@ -33,7 +33,7 @@ class CustomerSettingsContext {
     required this.onLeave,
     this.onCalendar,
     this.onCalls,
-    this.onDiary,
+    this.onProfile,
   });
 
   /// Phiên tài khoản (null: khách vãng lai chỉ có phiên doanh nghiệp).
@@ -63,8 +63,8 @@ class CustomerSettingsContext {
   /// Nhật ký cuộc gọi.
   final VoidCallback? onCalls;
 
-  /// Nhật ký (chỉ khi máy chủ bật `diaryEnabled`; mặc định ẩn).
-  final VoidCallback? onDiary;
+  /// Trang cá nhân của mình (Nhật ký bật); null = ẩn dòng.
+  final VoidCallback? onProfile;
 
   bool get hasAccount => account != null;
   String get displayName => account?.account.displayName ?? session?.displayName ?? '';
@@ -277,8 +277,8 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                 if (s.onCalls != null)
                   CxRow(key: const Key('cxSet_callLog'), iconData: LucideIcons.history, slot: MobileIconSlots.connectPortalSettingsRecentCalls, label: 'connect.shell.calls'.tr(), onTap: s.onCalls),
                 CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
-                if (s.onDiary != null)
-                  CxRow(key: const Key('cxSet_diary'), iconData: LucideIcons.notebook, slot: MobileIconSlots.connectPortalPersonalDiary, label: 'Nhật ký', onTap: s.onDiary),
+                if (s.onProfile != null)
+                  CxRow(key: const Key('cxSet_myProfile'), iconData: LucideIcons.circleUser, slot: MobileIconSlots.connectPortalContactsDiary, label: 'Trang cá nhân', onTap: s.onProfile),
                 CxRow(key: const Key('cxSet_profile'), iconData: LucideIcons.userRound, slot: MobileIconSlots.connectPortalSettingsProfile, label: 'connect.account.settings.profile'.tr(), onTap: () => _open(const CustomerProfilePage())),
                 if (account != null)
                   CxRow(

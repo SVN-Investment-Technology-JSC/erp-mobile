@@ -659,3 +659,90 @@ class PersonalBirthdays {
     );
   }
 }
+
+// ---------------------------------------------------------------- Trang cá nhân (docs/connect-mang-xa-hoi.md mục 14)
+
+/// Giới thiệu ngắn tối đa (`CONNECT_PERSONAL_BIO_MAX`).
+const int kPersonalBioMax = 100;
+
+/// Ảnh bìa tối đa (`CONNECT_PERSONAL_COVER_MAX_BYTES`): JPG / PNG / WebP.
+const int kPersonalCoverMaxBytes = 8 * 1024 * 1024;
+
+/// Quan hệ của người xem với chủ trang (`relation`): [self] trang của mình; còn lại như `friendship` của chat 1-1.
+enum PersonalProfileRelation { self, friend, none, outgoing, incoming }
+
+PersonalProfileRelation _relationOf(Object? raw) => switch (raw?.toString()) {
+  'self' => PersonalProfileRelation.self,
+  'friend' => PersonalProfileRelation.friend,
+  'outgoing' => PersonalProfileRelation.outgoing,
+  'incoming' => PersonalProfileRelation.incoming,
+  _ => PersonalProfileRelation.none,
+};
+
+/// `GET personal/profiles/:id|me` (`ConnectPersonalProfileView`): người lạ chỉ thấy tên + ảnh ([bio], [coverUrl] null); bạn bè / chính chủ thấy thêm.
+class PersonalProfile {
+  const PersonalProfile({
+    required this.id,
+    required this.displayName,
+    this.avatarUrl,
+    this.relation = PersonalProfileRelation.none,
+    this.friendRequestId,
+    this.conversationId,
+    this.bio,
+    this.coverUrl,
+    this.coverVersion = 0,
+  });
+
+  final String id;
+  final String displayName;
+  final String? avatarUrl;
+  final PersonalProfileRelation relation;
+  final String? friendRequestId;
+
+  /// Chat 1-1 đã có (nút Nhắn tin mở thẳng).
+  final String? conversationId;
+  final String? bio;
+  final String? coverUrl;
+
+  /// Tăng mỗi lần đổi ảnh bìa (gắn `?v=`).
+  final int coverVersion;
+
+  bool get isSelf => relation == PersonalProfileRelation.self;
+
+  /// Ảnh bìa kèm `v=` để không dùng ảnh cũ trong bộ nhớ đệm; null = ảnh bìa mặc định.
+  String? get coverSrc {
+    final u = coverUrl;
+    if (u == null || u.isEmpty) return null;
+    if (coverVersion <= 0) return u;
+    return '$u${u.contains('?') ? '&' : '?'}v=$coverVersion';
+  }
+
+  static PersonalProfile? tryParse(Object? raw) {
+    final j = asMap(raw);
+    final id = str(j['id']);
+    if (id == null) return null;
+    return PersonalProfile(
+      id: id,
+      displayName: str(j['displayName']) ?? '',
+      avatarUrl: str(j['avatarUrl']),
+      relation: _relationOf(j['relation']),
+      friendRequestId: str(j['friendRequestId']),
+      conversationId: str(j['conversationId']),
+      bio: str(j['bio']),
+      coverUrl: str(j['coverUrl']),
+      coverVersion: (j['coverVersion'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  PersonalProfile copyWith({PersonalProfileRelation? relation, String? friendRequestId, bool clearFriendRequest = false, String? conversationId}) => PersonalProfile(
+    id: id,
+    displayName: displayName,
+    avatarUrl: avatarUrl,
+    relation: relation ?? this.relation,
+    friendRequestId: clearFriendRequest ? null : (friendRequestId ?? this.friendRequestId),
+    conversationId: conversationId ?? this.conversationId,
+    bio: bio,
+    coverUrl: coverUrl,
+    coverVersion: coverVersion,
+  );
+}

@@ -18,6 +18,8 @@ import '../../../social/presentation/widgets/sheets/social_comments_sheet.dart';
 import '../../../social/presentation/widgets/sheets/social_create_post_sheet.dart';
 import '../../presentation/customer/cx_theme.dart';
 import '../data/personal_space_controller.dart';
+import 'personal_profile.dart';
+import 'personal_share_post.dart';
 
 /// Màu nhấn của Nhật ký: màu chủ đạo của vỏ khách / doanh nghiệp (nút Đăng, gửi bình luận, người xem đang chọn), chữ nhấn trên nền trắng
 /// theo `primary-900` của công ty — không dùng xanh của Mạng nội bộ.
@@ -37,6 +39,7 @@ const Map<String, String> kPersonalSocialSlots = {
   SocialSlot.audienceFriends: MobileIconSlots.connectPortalFeedAudienceFriends,
   SocialSlot.audiencePrivate: MobileIconSlots.connectPortalFeedAudiencePrivate,
   SocialSlot.saved: MobileIconSlots.connectPortalFeedSaved,
+  SocialSlot.share: MobileIconSlots.connectPortalMessageForward,
 };
 
 /// Giao diện của Nhật ký theo nơi mở: vỏ khách ([customer], màu doanh nghiệp, thanh `CxTopBar`) hoặc app ERP của nhân viên ([staff], màu ERP,
@@ -97,12 +100,27 @@ class PersonalFeedLook {
 
   Widget scope(SocialService service, Widget child) =>
       SocialScope(service: service, accent: accent, slots: kPersonalSocialSlots, personalTitle: personalTitle, child: child);
+
+  /// Scope của Nhật ký kèm thao tác của vùng Cá nhân: bấm tác giả → trang cá nhân, "Chia sẻ" → chọn chat ([controller]). [currentAuthorId]: đang ở
+  /// trang của người này (bấm tên họ không mở lại).
+  Widget personalScope(PersonalSpaceController controller, Widget child, {String? currentAuthorId}) => SocialScope(
+    service: controller.social,
+    accent: accent,
+    slots: kPersonalSocialSlots,
+    personalTitle: personalTitle,
+    onAuthorTap: (ctx, author) {
+      if (author.id.isEmpty || author.id == currentAuthorId) return;
+      unawaited(openPersonalProfile(ctx, controller, author.id, name: author.name, avatarUrl: author.avatarUrl, look: this));
+    },
+    onShare: (ctx, post) => unawaited(sharePersonalPost(ctx, controller, post, look: this)),
+    child: child,
+  );
 }
 
 /// "Nhật ký" của khách ERP Connect (như Nhật ký của Zalo) trên nền Mạng nội bộ của vùng Cá nhân (docs/connect-mang-xa-hoi.md): bài của mình
 /// + bài "Bạn bè" của bạn bè, đăng bài (chữ, ảnh, video; người xem Bạn bè / Chỉ mình tôi), cảm xúc, bình luận 2 cấp, lưu bài. Dùng lại thẻ bài,
 /// bảng bình luận, ô soạn và trang bài của Mạng nội bộ qua [SocialScope] (đường `personal/social/*`, thẻ cá nhân).
-/// [authorId]: trang Nhật ký của một người (Danh bạ › "Xem nhật ký"); [bookmarked]: bài đã lưu.
+/// [authorId]: bài của một người (trang cá nhân, [header]); [bookmarked]: bài đã lưu.
 class PersonalSocialFeed extends StatefulWidget {
   const PersonalSocialFeed({
     super.key,
@@ -113,7 +131,19 @@ class PersonalSocialFeed extends StatefulWidget {
     this.look = PersonalFeedLook.customer,
     this.embedded = false,
     this.selfName,
+    this.header,
+    this.onRefresh,
+    this.own,
   });
+
+  /// Phần đầu danh sách, tràn hết bề ngang (trang cá nhân: ảnh bìa, ảnh, tên, nút). Có thì không vẽ thanh tiêu đề riêng.
+  final Widget? header;
+
+  /// Kéo để tải lại: chạy thêm việc này (trang cá nhân tải lại thông tin người đó).
+  final Future<void> Function()? onRefresh;
+
+  /// Bài của chính mình (ô đăng bài); null = tự suy từ [authorId].
+  final bool? own;
 
   final PersonalSpaceController controller;
   final String? authorId;
@@ -208,7 +238,7 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
 
   PersonalFeedLook get _look => widget.look;
 
-  Widget _scoped(Widget child) => _look.scope(_svc, child);
+  Widget _scoped(Widget child) => _look.personalScope(widget.controller, child, currentAuthorId: widget.authorId);
 
   Future<void> _compose() => showAppModalBottomSheet<void>(
     context: context,
@@ -225,6 +255,7 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
   );
 
   bool get _mine {
+    if (widget.own != null) return widget.own!;
     final me = widget.controller.session?.accountId;
     return widget.isTab || (me != null && me == widget.authorId);
   }
@@ -246,7 +277,7 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.embedded) return _scoped(ColoredBox(color: _look.background, child: _body()));
+    if (widget.embedded || widget.header != null) return _scoped(ColoredBox(color: _look.background, child: _body()));
     final actions = [if (widget.isTab) _savedButton()];
     return _scoped(
       Scaffold(
@@ -266,8 +297,17 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
     );
   }
 
+  Future<void> _refresh() async {
+    await Future.wait([_load(quiet: true), ?widget.onRefresh?.call()]);
+  }
+
   Widget _body() {
-    if (_loading && _posts.isEmpty) return Center(child: CircularProgressIndicator(color: _look.spinner));
+    final header = widget.header;
+    if (_loading && _posts.isEmpty) {
+      final spinner = Center(child: CircularProgressIndicator(color: _look.spinner));
+      if (header == null) return spinner;
+      return ListView(children: [header, const SizedBox(height: 40), spinner]);
+    }
     if (_failed && _posts.isEmpty) {
       final text = switch (_errorCode) {
         // Nhân viên: công ty tắt Nhật ký (404 `feature_disabled`) / đã nghỉ việc (403 `staff_left`).
@@ -280,7 +320,8 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
       return ListView(
         key: const Key('socialFeedError'),
         children: [
-          const SizedBox(height: 120),
+          ?header,
+          SizedBox(height: header == null ? 120 : 32),
           Center(child: Text(text, key: const Key('socialFeedErrorText'), style: TextStyle(fontSize: 15, color: _look.textSub))),
           if (!terminal) ...[
             const SizedBox(height: 12),
@@ -297,21 +338,25 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
       );
     }
     final composer = widget.bookmarked || !_mine ? null : _composerCard();
+    // Có phần đầu tràn bề ngang (trang cá nhân): lề ngang đặt cho từng phần còn lại.
+    Widget pad(Widget child) => header == null ? child : Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: child);
     return RefreshIndicator(
       color: _look.spinner,
-      onRefresh: () => _load(quiet: true),
+      onRefresh: _refresh,
       child: ListView(
         key: const Key('socialFeedList'),
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 24),
+        padding: header == null ? const EdgeInsets.fromLTRB(10, 10, 10, 24) : const EdgeInsets.only(bottom: 24),
         children: [
+          ?header,
+          if (header != null) const SizedBox(height: 10),
           if (widget.embedded && widget.isTab) _embeddedHeader(),
-          ?composer,
+          if (composer != null) pad(composer),
           if (_posts.isEmpty)
             Padding(
               key: const Key('socialFeedEmpty'),
-              padding: const EdgeInsets.only(top: 48),
+              padding: EdgeInsets.only(top: header == null ? 48 : 24, bottom: 24),
               child: Center(
                 child: Text(
                   widget.bookmarked ? 'Chưa lưu bài nào' : (_mine ? 'Chưa có bài viết' : 'Chưa có bài viết nào bạn xem được'),
@@ -320,12 +365,14 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
               ),
             ),
           for (final p in _posts)
-            SocialPostCard(
-              key: ValueKey('socialPost_${p.id}'),
-              post: p,
-              onCommentTap: () => unawaited(_comments(p)),
-              onPostDeleted: () => setState(() => _posts.removeWhere((x) => x.id == p.id)),
-              onPostUpdated: widget.bookmarked ? () => unawaited(_load(quiet: true)) : null,
+            pad(
+              SocialPostCard(
+                key: ValueKey('socialPost_${p.id}'),
+                post: p,
+                onCommentTap: () => unawaited(_comments(p)),
+                onPostDeleted: () => setState(() => _posts.removeWhere((x) => x.id == p.id)),
+                onPostUpdated: widget.bookmarked ? () => unawaited(_load(quiet: true)) : null,
+              ),
             ),
           if (_loadingMore) Padding(padding: const EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: _look.spinner))),
         ],
@@ -367,7 +414,12 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
         onTap: () => unawaited(_compose()),
         child: Row(
           children: [
-            SocialUserAvatar(user: SocialUserRef(id: s?.accountId ?? '', name: name), radius: 20),
+            // Ảnh của mình: mở trang cá nhân (không có khi đang ở đó).
+            GestureDetector(
+              key: const Key('socialComposerAvatar'),
+              onTap: widget.header != null ? null : () => unawaited(openPersonalProfile(context, widget.controller, 'me', name: name, look: _look)),
+              child: SocialUserAvatar(user: SocialUserRef(id: s?.accountId ?? '', name: name), radius: 20),
+            ),
             const SizedBox(width: 10),
             BrandSlotIcon.lucide(MobileIconSlots.connectPortalFeedCompose, LucideIcons.penLine, size: 16, color: _look.muted),
             const SizedBox(width: 6),
@@ -389,14 +441,5 @@ Future<void> openPersonalSocialPost(
   String? commentId,
   PersonalFeedLook look = PersonalFeedLook.customer,
 }) => Navigator.of(context).push<void>(
-  look.route((_) => look.scope(controller.social, SocialPostScreen(postId: postId, openComments: commentId != null && commentId.isNotEmpty))),
+  look.route((_) => look.personalScope(controller, SocialPostScreen(postId: postId, openComments: commentId != null && commentId.isNotEmpty))),
 );
-
-/// Trang Nhật ký của một người (Danh bạ › menu ⋯ › "Xem nhật ký").
-Future<void> openPersonalSocialOf(
-  BuildContext context,
-  PersonalSpaceController controller, {
-  required String authorId,
-  required String name,
-  PersonalFeedLook look = PersonalFeedLook.customer,
-}) => Navigator.of(context).push<void>(look.route((_) => PersonalSocialFeed(controller: controller, authorId: authorId, authorName: name, look: look)));

@@ -18,6 +18,9 @@ import '../../domain/connect_partner.dart';
 import '../../personal/data/personal_space_controller.dart';
 import '../../personal/presentation/personal_contacts.dart';
 import '../connect_style.dart';
+import '../../personal/presentation/personal_profile.dart' show openPersonalProfile;
+import '../../personal/presentation/personal_social.dart' show PersonalFeedLook;
+import '../../personal/presentation/staff_feed.dart' show StaffFeedAccess;
 import 'connect_partner_merge.dart';
 import 'connect_partner_thread.dart';
 
@@ -109,6 +112,11 @@ class _ConnectPartnerContactsScreenState extends State<ConnectPartnerContactsScr
       widget.onChanged?.call();
       if (mounted) await _loadProfile();
     }
+  }
+
+  bool get _feedOn {
+    final auth = AuthProvider.instance;
+    return auth != null && StaffFeedAccess.cached(auth) == true;
   }
 
   Future<void> _openChat(String conversationId) async {
@@ -219,6 +227,8 @@ class _ConnectPartnerContactsScreenState extends State<ConnectPartnerContactsScr
           header: [_myNumber(p)],
           onOpenChat: (id, _) => _openChat(id),
           onCall: _call,
+          // Nhật ký của nhân viên bật (`capabilities.staffFeed`): "Xem nhật ký" mở trang cá nhân của người đó.
+          onViewDiary: _feedOn ? (f) => unawaited(openPersonalProfile(context, _c, f.id, name: f.displayName, avatarUrl: f.avatarUrl, look: PersonalFeedLook.staffErp)) : null,
           syncOwner: () => 'erp:${AuthProvider.instance?.tenantId ?? AuthProvider.instance?.tenantSlug ?? ''}:${AuthProvider.instance?.userId ?? ''}',
         ),
       ),

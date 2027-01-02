@@ -1,7 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
+import '../data/models/social_models.dart';
 import '../data/services/social_service.dart';
+
+/// Bấm tên / ảnh tác giả của bài (Nhật ký: mở trang cá nhân).
+typedef SocialAuthorTap = void Function(BuildContext context, SocialUserRef author);
+
+/// "Chia sẻ" ở menu bài (Nhật ký: chia sẻ bài vào một chat).
+typedef SocialShareTap = void Function(BuildContext context, SocialPost post);
 
 /// Màu nhấn của các màn Mạng nội bộ: [fill] nền nút chính (Đăng, gửi bình luận) với chữ [onFill]; [text] chữ / icon nhấn trên nền trắng
 /// (Trả lời, nhắc tên, đã Thích); [soft] / [onSoft] ô chọn đang bật (người xem). Mặc định màu của Mạng nội bộ; Nhật ký của khách truyền màu
@@ -28,7 +35,28 @@ class SocialAccent {
 /// `PersonalSpaceController.social` để CÙNG màn (thẻ bài, bình luận, soạn bài, trang bài) gọi `personal/social/*`.
 /// Bảng dưới / màn đẩy lên Navigator không thừa kế scope: bọc lại bằng [SocialScope.wrap].
 class SocialScope extends InheritedWidget {
-  const SocialScope({super.key, required this.service, this.accent = SocialAccent.erp, this.slots = const {}, this.personalTitle, required super.child});
+  const SocialScope({
+    super.key,
+    required this.service,
+    this.accent = SocialAccent.erp,
+    this.slots = const {},
+    this.personalTitle,
+    this.onAuthorTap,
+    this.onShare,
+    required super.child,
+  });
+
+  /// Bấm tên / ảnh tác giả ở thẻ bài; null = không bấm được.
+  final SocialAuthorTap? onAuthorTap;
+
+  /// Mục "Chia sẻ" ở menu bài; null = không có mục.
+  final SocialShareTap? onShare;
+
+  /// Hàm bấm tác giả của nhánh (xem [onAuthorTap]).
+  static SocialAuthorTap? authorTapOf(BuildContext context) => context.getInheritedWidgetOfExactType<SocialScope>()?.onAuthorTap;
+
+  /// Hàm "Chia sẻ" của nhánh (xem [onShare]).
+  static SocialShareTap? shareOf(BuildContext context) => context.getInheritedWidgetOfExactType<SocialScope>()?.onShare;
 
   final SocialService service;
 
@@ -62,7 +90,9 @@ class SocialScope extends InheritedWidget {
   /// Bọc [child] (bảng dưới, màn mới) bằng scope của [context]; ngoài scope trả nguyên [child].
   static Widget wrap(BuildContext context, Widget child) {
     final s = context.getInheritedWidgetOfExactType<SocialScope>();
-    return s == null ? child : SocialScope(service: s.service, accent: s.accent, slots: s.slots, personalTitle: s.personalTitle, child: child);
+    return s == null
+        ? child
+        : SocialScope(service: s.service, accent: s.accent, slots: s.slots, personalTitle: s.personalTitle, onAuthorTap: s.onAuthorTap, onShare: s.onShare, child: child);
   }
 
   @override
@@ -70,7 +100,7 @@ class SocialScope extends InheritedWidget {
 }
 
 /// Khoá của [SocialScope.slots]: nút dưới bài ([like], [comment], [bookmark]), menu bài / bình luận ([more]), gửi bình luận ([send]), ô soạn
-/// ([compose], [image], [video], [remove] gỡ tệp, người xem [audienceFriends] / [audiencePrivate]), bài đã lưu ([saved]).
+/// ([compose], [image], [video], [remove] gỡ tệp, người xem [audienceFriends] / [audiencePrivate]), bài đã lưu ([saved]), chia sẻ bài ([share]).
 abstract final class SocialSlot {
   static const like = 'like';
   static const comment = 'comment';
@@ -84,4 +114,5 @@ abstract final class SocialSlot {
   static const audienceFriends = 'audienceFriends';
   static const audiencePrivate = 'audiencePrivate';
   static const saved = 'saved';
+  static const share = 'share';
 }

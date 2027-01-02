@@ -250,6 +250,10 @@ class _SocialPostCardState extends State<SocialPostCard> {
         widget.onCommentTap?.call();
         break;
 
+      case 'share':
+        SocialScope.shareOf(context)?.call(context, _post);
+        break;
+
       case 'pin':
         final nextPinned = !_post.pinned;
         setState(() => _post = _post.copyWith(pinned: nextPinned));
@@ -427,15 +431,18 @@ class _SocialPostCardState extends State<SocialPostCard> {
     required IconData icon,
     required String title,
     bool isDanger = false,
+    String? slot,
   }) {
     return PopupMenuItem<String>(
+      key: Key('socialPostMenu_$value'),
       value: value,
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          BrandSlotIcon.lucide(
+            slot,
             icon,
             size: 18,
             color: isDanger ? WebPalette.danger500 : WebPalette.neutral600,
@@ -676,6 +683,8 @@ class _SocialPostCardState extends State<SocialPostCard> {
     final author = _post.author;
     // Nhật ký của khách (vùng Cá nhân): không ghim, báo cáo, hẹn giờ, chuyên mục; dòng phụ ghi quyền xem "Bạn bè" / "Chỉ mình tôi".
     final personal = SocialScope.of(context).personal;
+    final authorTap = SocialScope.authorTapOf(context);
+    final share = SocialScope.shareOf(context);
     final topic = personal ? null : (_post.topic ?? (_post.topics.isNotEmpty ? _post.topics.first : null));
     final cleanText = _stripHtml(_post.bodyHtml);
     final isLongText = cleanText.length > 250;
@@ -707,9 +716,13 @@ class _SocialPostCardState extends State<SocialPostCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                SocialUserAvatar(
-                  user: author,
-                  radius: 20,
+                GestureDetector(
+                  key: Key('socialAuthorAvatar_${_post.id}'),
+                  onTap: authorTap == null ? null : () => authorTap(context, author),
+                  child: SocialUserAvatar(
+                    user: author,
+                    radius: 20,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -719,12 +732,16 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(
-                              author.name,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: WebPalette.neutral900,
+                            child: GestureDetector(
+                              key: Key('socialAuthorName_${_post.id}'),
+                              onTap: authorTap == null ? null : () => authorTap(context, author),
+                              child: Text(
+                                author.name,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: WebPalette.neutral900,
+                                ),
                               ),
                             ),
                           ),
@@ -774,6 +791,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
                   ),
                 ),
                 PopupMenuButton<String>(
+                  key: Key('socialPostMenuButton_${_post.id}'),
                   icon: BrandSlotIcon.lucide(SocialScope.slotOf(context, SocialSlot.more), LucideIcons.ellipsis, color: WebPalette.neutral400, size: 20),
                   splashRadius: 20,
                   padding: EdgeInsets.zero,
@@ -795,6 +813,16 @@ class _SocialPostCardState extends State<SocialPostCard> {
                       icon: LucideIcons.eye,
                       title: 'Xem chi tiết',
                     ));
+
+                    // 1b. Chia sẻ vào chat (Nhật ký của vùng Cá nhân).
+                    if (share != null && _post.status != 'scheduled' && _post.status != 'pending') {
+                      items.add(_buildMenuItem(
+                        value: 'share',
+                        icon: LucideIcons.forward,
+                        slot: SocialScope.slotOf(context, SocialSlot.share),
+                        title: 'Chia sẻ',
+                      ));
+                    }
 
                     // 2. Ghim bài viết (khi canPin)
                     if (_post.canPin && !personal) {

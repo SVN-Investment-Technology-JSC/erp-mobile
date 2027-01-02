@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../call/presentation/call_service.dart';
+import '../../../chat/data/models/chat_models.dart' show ChatMessage;
 import '../../../chat/presentation/screens/chat_thread_screen.dart';
 import '../../../notifications/data/services/push_notification_service.dart';
 import '../../../chat/presentation/thread/chat_composer_trigger.dart';
@@ -38,6 +39,7 @@ import '../auth/connect_email_gate.dart';
 import '../auth/connect_recovery_email.dart' show openConnectRecoveryEmail;
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
+import '../chat/connect_conversation_info_parts.dart' show ConnectInfoExtrasBuilder;
 import '../chat/connect_conversation_menu.dart' show ConnectConversationActions;
 import '../chat/connect_direct_info_screen.dart';
 import '../chat/connect_saved_messages.dart';
@@ -58,8 +60,8 @@ import '../../personal/data/personal_space_controller.dart';
 import '../../personal/domain/personal_models.dart' show PersonalFriend, kPersonalTenantCode, kPersonalTenantName;
 import '../../personal/presentation/personal_calendar.dart';
 import '../../personal/presentation/personal_contacts.dart';
-import '../../personal/presentation/personal_diary.dart';
 import '../../personal/presentation/personal_invite_landing.dart';
+import '../../personal/presentation/personal_profile.dart' show openPersonalProfile;
 import '../../personal/presentation/personal_sheets.dart' show CreatePersonalGroupSheet;
 import '../../personal/presentation/personal_social.dart';
 import '../../personal/presentation/personal_thread.dart';
@@ -805,7 +807,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       onLeave: _confirmLeave,
       onCalendar: personal == null ? null : _openCalendar,
       onCalls: _openCalls,
-      onDiary: personal != null && personal.diaryEnabled ? () => Navigator.of(context).push<void>(cxRoute((_) => PersonalDiary(controller: personal))) : null,
+      // Trang cá nhân của mình (ảnh bìa, giới thiệu, bài của mình) khi Nhật ký bật.
+      onProfile: personal != null && personal.socialEnabled ? () => unawaited(openPersonalProfile(context, personal, 'me')) : null,
     );
     final visible = _visibleTabs;
     _socialShown = visible.contains(CustomerTab.feed);
@@ -831,7 +834,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         groups: _personalGroups,
         onOpenGroup: _open,
         onCreateGroup: personal == null ? null : _newGroup,
-        onViewDiary: personal != null && personal.socialEnabled ? (f) => unawaited(openPersonalSocialOf(context, personal, authorId: f.id, name: f.displayName)) : null,
+        onViewDiary: personal != null && personal.socialEnabled
+            ? (f) => unawaited(openPersonalProfile(context, personal, f.id, name: f.displayName, avatarUrl: f.avatarUrl))
+            : null,
       ),
       // Nhật ký dựng lần đầu khi mở tab (không tải bảng tin lúc mở app).
       if (personal != null && visible.contains(CustomerTab.feed) && (_feedOpened || tab == CustomerTab.feed))
@@ -1002,8 +1007,14 @@ class _CxRail extends StatelessWidget {
 /// Cùng màn/backend với app khách; khác: [repository] riêng, thẻ ERP qua [cards] (null = không có), menu "⋯" riêng ([menuActions]), nút gọi riêng
 /// ([callActions], gọi qua cầu nối), màu mặc định (không theo màu doanh nghiệp).
 class CustomerThreadSource {
-  const CustomerThreadSource({required this.repository, this.cards, this.menuActions, this.onOpenMessage, this.callActions, this.wrap});
+  const CustomerThreadSource({required this.repository, this.cards, this.menuActions, this.onOpenMessage, this.callActions, this.wrap, this.inlineCard, this.infoExtras});
   final ConnectChatRepository repository;
+
+  /// Thẻ trong bong bóng (vùng Cá nhân qua cầu nối: tin chia sẻ bài Nhật ký).
+  final Widget? Function(BuildContext context, ChatMessage message, {required bool isMe})? inlineCard;
+
+  /// Phần thêm của màn thông tin 1-1 (vùng Cá nhân qua cầu nối: "Trang cá nhân").
+  final ConnectInfoExtrasBuilder? infoExtras;
   final ConnectErpCardRepository? cards;
   final Future<List<ChatThreadMenuAction>> Function()? menuActions;
 
@@ -1054,6 +1065,8 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
           ),
     onLeftGroup: () => navigator.maybePop(),
     customerLayout: true,
+    inlineCard: source?.inlineCard,
+    infoExtras: source?.infoExtras,
     onDirectInfo: (ctx, b) async {
       final closed = await Navigator.of(ctx).push<bool>(
         cxRoute(
@@ -1070,6 +1083,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             },
             onConversationChanged: b.applyConversation,
             control: b.threadControl,
+            extras: source?.infoExtras,
             // Màn "Tuỳ chọn" kiểu Zalo (Gọi / Video ở đầu khung chat, không lặp ở đây).
             zalo: true,
           ),

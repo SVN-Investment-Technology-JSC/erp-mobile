@@ -492,6 +492,10 @@ String chatRecalledText(ChatMessage m, {required bool isMe}) {
   return isMe ? kChatRecalledByMeText : kChatRecalledText;
 }
 
+/// `kind` của tin chia sẻ bài Nhật ký (vùng Cá nhân ERP Connect): bong bóng vẽ thẻ ([ChatMessage.socialPost]) qua `ChatThreadCardHooks.buildInlineCard`,
+/// không sửa / chuyển tiếp / sao chép (chia sẻ lại từ bài).
+const String kChatSocialPostKind = 'social_post';
+
 class ChatMessage {
   final String id;
   final String conversationId;
@@ -507,6 +511,9 @@ class ChatMessage {
 
   /// Thẻ nghiệp vụ ERP của kênh khách ERP Connect (`kind: erp_card`): JSON thô, nguồn chat tự vẽ qua `ChatThreadCardHooks`. Null với tin thường.
   final Map<String, dynamic>? erpCard;
+
+  /// Thẻ chia sẻ bài Nhật ký ([kChatSocialPostKind]): JSON thô của `ConnectSocialPostCard`; null với tin thường.
+  final Map<String, dynamic>? socialPost;
 
   /// Vị trí / hành trình chia sẻ kèm tin (tin vẫn là `kind: text`, `body` là chữ + link bản đồ cho bản cũ); null với tin thường.
   final ChatLocation? location;
@@ -537,6 +544,7 @@ class ChatMessage {
     this.systemEvent,
     this.call,
     this.erpCard,
+    this.socialPost,
     this.location,
     this.sticker,
     this.replyTo,
@@ -582,6 +590,7 @@ class ChatMessage {
       mentions: mentionsList,
       systemEvent: sysEvent,
       call: json['call'] is Map ? Map<String, dynamic>.from(json['call'] as Map) : null,
+      socialPost: json['socialPost'] is Map ? Map<String, dynamic>.from(json['socialPost'] as Map) : null,
       location: ChatLocation.tryParse(json['location']),
       sticker: _stickerOf(json['sticker']),
       replyTo: replyObj,

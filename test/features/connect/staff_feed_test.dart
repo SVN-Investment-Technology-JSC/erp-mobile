@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:power_quality_analysis/features/chat/data/models/chat_models.dart';
@@ -8,6 +11,7 @@ import 'package:power_quality_analysis/features/connect/data/connect_inbox_acces
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_partner.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_partner.dart';
 import 'package:power_quality_analysis/features/connect/personal/data/personal_space_controller.dart';
+import 'package:power_quality_analysis/features/connect/personal/presentation/personal_profile.dart';
 import 'package:power_quality_analysis/features/connect/personal/presentation/staff_feed.dart';
 import 'package:power_quality_analysis/features/notifications/data/services/notification_target.dart';
 import 'package:power_quality_analysis/features/social/presentation/screens/social_post_screen.dart';
@@ -43,6 +47,13 @@ class _Bridge {
       if (path == 'personal/social/bookmarks') return {'items': <Object>[], 'nextCursor': null};
       if (path == 'personal/social/people') return {'items': <Object>[]};
       if (path == 'personal/social/me') return {'user': {'id': 'pa-me', 'name': 'Nguyễn Văn Nhân'}};
+      // Trang cá nhân qua cầu nối (mục 14): chính mình / bạn; ảnh bìa multipart.
+      if (path == 'personal/profiles/me') return {'id': 'pa-me', 'displayName': 'Nguyễn Văn Nhân', 'relation': 'self', 'coverVersion': 0};
+      if (path == 'personal/profiles/pa-lan') return {'id': 'pa-lan', 'displayName': 'Trần Thị Lan', 'relation': 'friend', 'conversationId': 'pc-lan', 'bio': 'Xin chào', 'coverVersion': 0};
+      if (method == 'POST' && path == 'personal/profile/cover') {
+        uploads.add(data);
+        return {'profile': {'id': 'pa-me', 'displayName': 'Nguyễn Văn Nhân', 'relation': 'self', 'coverUrl': 'https://kho.test/bia.jpg', 'coverVersion': 1}, 'postToFeed': true};
+      }
       if (method == 'POST' && path == 'personal/social/posts') {
         final body = Map<String, dynamic>.from(data as Map);
         bodies.add(body);
@@ -60,6 +71,7 @@ class _Bridge {
   final MockConnectPartnerRepository repo = MockConnectPartnerRepository();
   final List<String> calls = [];
   final List<Map<String, dynamic>> bodies = [];
+  final List<Object?> uploads = [];
   final List<Map<String, dynamic>> posts = [_post('sp-lan')];
   ConnectApiException? failWith;
 
@@ -170,6 +182,39 @@ void main() {
       expect(bridge.calls, contains('POST personal/social/posts'));
       expect(bridge.bodies.single['visibility'], 'company');
       expect(find.byKey(const Key('socialPost_sp-new')), findsOneWidget);
+    });
+
+    testWidgets('trang cá nhân qua cầu nối: bấm tên tác giả → profiles/pa-lan; trang của mình chỉ đổi ảnh bìa (ảnh đại diện theo ERP), có ô "Đăng lên Nhật ký"', (tester) async {
+      final bridge = await pumpHub(tester, width: 390);
+      await openFeed(tester);
+      await tester.tap(find.byKey(const Key('socialAuthorName_sp-lan')));
+      await settle(tester, frames: 15);
+      expect(find.byKey(const Key('personalProfile')), findsOneWidget);
+      expect(bridge.repo.calls, contains('call ca-nhan GET personal/profiles/pa-lan'));
+      expect(find.text('Xin chào'), findsOneWidget);
+      expect(bridge.calls, contains('GET personal/social/feed'));
+      await tester.tap(find.byKey(const Key('profileBack')));
+      await settle(tester, frames: 10);
+
+      PersonalProfileScreen.pickCover = (context, {required camera}) async => (bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 1]), name: 'bia.jpg', type: 'image/jpeg');
+      addTearDown(() => PersonalProfileScreen.pickCover = (context, {required camera}) async => null);
+      await tester.tap(find.byKey(const Key('socialComposerAvatar')));
+      await settle(tester, frames: 15);
+      expect(bridge.repo.calls, contains('call ca-nhan GET personal/profiles/me'));
+      expect(find.byKey(const Key('profileCoverChange')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('profileAvatar')));
+      await settle(tester);
+      expect(find.byKey(const Key('cxPhotoCamera')), findsNothing, reason: 'ảnh đại diện nhân viên theo hồ sơ ERP');
+      await tester.tap(find.byKey(const Key('profileCoverChange')));
+      await settle(tester);
+      expect(find.byKey(const Key('photoPostToFeed')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cxPhotoLibrary')));
+      await settle(tester, frames: 10);
+      final form = bridge.uploads.single as FormData;
+      expect({for (final f in form.fields) f.key: f.value}['postToFeed'], 'true');
+      expect(form.files.single.key, 'file');
+      expect(find.byKey(const Key('profileCover')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('màn 320: bốn tab vừa một hàng, không tràn', (tester) async {

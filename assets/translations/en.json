@@ -12883,6 +12883,7 @@
   "connect.account.profile.take_photo": "Take photo",
   "connect.account.profile.pick_photo": "Choose from library",
   "connect.account.profile.remove_photo": "Remove photo",
+  "connect.account.profile.post_to_feed": "Post to Timeline",
   "connect.account.profile.name": "Display name",
   "connect.account.profile.job_title": "Job title",
   "connect.account.profile.phone": "Phone number",

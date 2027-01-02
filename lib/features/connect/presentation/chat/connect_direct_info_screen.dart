@@ -106,6 +106,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
       children: [
         ChatInfoHero(
           avatar: ConnectAvatar(name: widget.personName, size: 84),
+          onAvatarTap: extras.onAvatarTap,
           title: c.hasAlias ? c.alias!.trim() : widget.personName,
           titleTextKey: const Key('directTitle'),
           titleKey: const Key('directAlias'),
@@ -123,6 +124,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
               onPin: _busy ? null : () => _do(() => _actions.togglePin(context, c), (x) => x.copyWith(pinned: !x.pinned, pinnedAt: x.pinned ? null : DateTime.now())),
             ),
             ?connectSearchQuickAction(widget.control),
+            ...extras.quickActions,
           ],
         ),
         ?muteNote,
@@ -166,6 +168,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
       children: [
         ChatInfoHero(
           avatar: ConnectAvatar(name: widget.personName, size: 84),
+          onAvatarTap: extras.onAvatarTap,
           title: c.hasAlias ? c.alias!.trim() : widget.personName,
           titleTextKey: const Key('directTitle'),
           titleKey: const Key('directAlias'),
@@ -178,6 +181,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
         ChatInfoQuickActions(
           children: [
             ?connectSearchQuickAction(widget.control, customer: true),
+            ...extras.quickActions,
             ...connectPrefsQuickActions(
               c,
               customer: true,

@@ -141,7 +141,8 @@ void main() {
     for (final k in ['cxSettingsAvatarEdit', 'cxSettingsName', 'cxSet_calendar', 'cxSet_callLog', 'cxSet_companies', 'cxSet_profile', 'cxSet_notify', 'logoutButton']) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: k);
     }
-    expect(find.byKey(const Key('cxSet_diary')), findsNothing, reason: 'diaryEnabled mặc định tắt');
+    expect(find.byKey(const Key('cxSet_diary')), findsNothing, reason: 'Nhật ký cũ đã bỏ');
+    expect(find.byKey(const Key('cxSet_myProfile')), findsNothing, reason: 'Nhật ký tắt: không có trang cá nhân');
     double y(String k) => tester.getTopLeft(find.byKey(Key(k))).dy;
     expect(y('cxSet_calendar'), lessThan(y('cxSet_callLog')));
     expect(y('cxSet_callLog'), lessThan(y('cxSet_companies')));
@@ -161,11 +162,12 @@ void main() {
     expect(find.textContaining(RegExp('[\u{1F300}-\u{1FAFF}]', unicode: true)), findsNothing, reason: 'không emoji');
   });
 
-  testWidgets('máy chủ bật lại Nhật ký (diaryEnabled): Cài đặt có dòng Nhật ký', (tester) async {
-    await pumpShell(tester, settings: {'callsEnabled': false, 'filesAutoDelete': false, 'diaryEnabled': true});
+  testWidgets('Nhật ký bật (socialEnabled): Cài đặt có dòng "Trang cá nhân"; Nhật ký cũ (diaryEnabled) không còn lối vào', (tester) async {
+    await pumpShell(tester, settings: {'callsEnabled': false, 'filesAutoDelete': false, 'diaryEnabled': true, 'socialEnabled': true});
     await tester.tap(find.byKey(const Key('customerTab_settings')));
     await settle(tester, frames: 8);
-    expect(find.byKey(const Key('cxSet_diary')), findsOneWidget);
+    expect(find.byKey(const Key('cxSet_myProfile')), findsOneWidget);
+    expect(find.byKey(const Key('cxSet_diary')), findsNothing);
   });
 
   testWidgets('màn thông tin nhóm cá nhân: Lịch (sự kiện của nhóm), thành viên, tệp, rời nhóm; không lặp dòng "Lịch nhóm & sự kiện"', (tester) async {

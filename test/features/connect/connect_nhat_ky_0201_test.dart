@@ -15,116 +15,10 @@ import 'package:power_quality_analysis/features/social/presentation/widgets/shee
 
 import 'connect_test_support.dart';
 import 'fake_connect_server.dart';
+import 'personal_social_support.dart';
 import 'personal_test_support.dart';
 
-const _p = '/api/connect/v1/personal/social';
-
-Map<String, dynamic> _user(String id, String name) => {'id': id, 'name': name};
-
-/// Nhật ký giả của vùng Cá nhân (`personal/social/*`, docs/connect-mang-xa-hoi.md): bài, bình luận, cảm xúc, lưu bài, tải tệp.
-class FakeSocial {
-  FakeSocial(this.server) {
-    _install();
-  }
-
-  final FakeConnectServer server;
-  final List<Map<String, dynamic>> posts = [
-    {
-      'id': 'sp-lan',
-      'author': _user('pa-lan', 'Trần Thị Lan'),
-      'kind': 'post',
-      'bodyHtml': '<p>Cuối tuần đi Đà Lạt nè</p>',
-      'visibility': 'company',
-      'pinned': false,
-      'attachments': <Object>[],
-      'mentions': <Object>[],
-      'mentionsAll': false,
-      'reactionCounts': {'like': 2},
-      'reactionTotal': 2,
-      'commentCount': 1,
-      'publishedAt': DateTime.now().subtract(const Duration(hours: 2)).toUtc().toIso8601String(),
-      'capabilities': {'canEdit': false, 'canDelete': false, 'canComment': true, 'canReport': true, 'canPin': true},
-    },
-  ];
-  final Map<String, List<Map<String, dynamic>>> comments = {
-    'sp-lan': [
-      {
-        'id': 'sc-1',
-        'author': _user('pa-tuan', 'Lê Tuấn'),
-        'body': 'Đẹp quá',
-        'createdAt': DateTime.now().subtract(const Duration(hours: 1)).toUtc().toIso8601String(),
-        'replyCount': 0,
-        'capabilities': {'canDelete': false},
-      },
-    ],
-  };
-  int _seq = 0;
-
-  void _registerPost(String id) {
-    server.on('GET $_p/posts/$id', (_) {
-      final post = posts.where((x) => x['id'] == id).firstOrNull;
-      return post == null ? const FakeReply(404, {'statusCode': 404, 'code': 'POST_NOT_FOUND', 'message': 'Không thấy bài.'}) : FakeReply(200, post);
-    });
-    server.on('PUT $_p/posts/$id/reaction', (r) => const FakeReply(200, {'reactionCounts': {'like': 3}, 'reactionTotal': 3, 'myReaction': 'like'}));
-    server.on('PUT $_p/posts/$id/bookmark', (r) => FakeReply(200, {'bookmarked': (r.body as Map)['bookmarked']}));
-    server.on('GET $_p/posts/$id/comments', (r) {
-      final parent = r.uri.queryParameters['parentId'];
-      return FakeReply(200, {'items': [for (final c in comments[id] ?? const <Map<String, dynamic>>[]) if (c['parentId'] == parent) c], 'nextCursor': null});
-    });
-    server.on('POST $_p/posts/$id/comments', (r) {
-      final body = r.body as Map;
-      final c = {
-        'id': 'sc-${++_seq}',
-        'author': _user('pa-me', 'Phạm Quốc Khách'),
-        'body': body['body'],
-        'parentId': body['parentId'],
-        'createdAt': DateTime.now().toUtc().toIso8601String(),
-        'capabilities': {'canDelete': true, 'canEdit': true},
-      };
-      (comments[id] ??= []).add(c);
-      return FakeReply(201, c);
-    });
-  }
-
-  void _install() {
-    for (final p in posts) {
-      _registerPost(p['id'] as String);
-    }
-    server.on('GET $_p/feed', (r) {
-      final author = r.uri.queryParameters['authorId'];
-      return FakeReply(200, {'items': [for (final p in posts) if (author == null || (p['author'] as Map)['id'] == author) p], 'nextCursor': null});
-    });
-    server.on('GET $_p/bookmarks', (_) => const FakeReply(200, {'items': <Object>[], 'nextCursor': null}));
-    server.on('GET $_p/people', (_) => FakeReply(200, {'items': [_user('pa-lan', 'Trần Thị Lan')]}));
-    server.on('POST $_p/posts', (r) {
-      final body = Map<String, dynamic>.from(r.body as Map);
-      final id = 'sp-new-${++_seq}';
-      final ids = (body['attachmentIds'] as List?)?.cast<String>() ?? const [];
-      final post = {
-        'id': id,
-        'author': _user('pa-me', 'Phạm Quốc Khách'),
-        'kind': 'post',
-        'bodyHtml': body['bodyHtml'],
-        'visibility': body['visibility'] ?? 'company',
-        'attachments': [for (final a in ids) {'id': a, 'fileName': 'anh.jpg', 'contentType': 'image/jpeg', 'sizeBytes': 4, 'isImage': true, 'url': 'https://kho.test/xem/$a'}],
-        'reactionCounts': <String, int>{},
-        'reactionTotal': 0,
-        'commentCount': 0,
-        'publishedAt': DateTime.now().toUtc().toIso8601String(),
-        'capabilities': {'canEdit': true, 'canDelete': true, 'canComment': true},
-      };
-      posts.insert(0, post);
-      _registerPost(id);
-      return FakeReply(201, post);
-    });
-    server.on('POST $_p/attachments/uploads', (r) {
-      final id = 'att-${++_seq}';
-      server.on('PUT /put/$id', (_) => const FakeReply(200));
-      server.on('POST $_p/attachments/$id/complete', (_) => FakeReply(201, {'id': id, 'fileName': 'anh.jpg', 'contentType': 'image/jpeg', 'sizeBytes': 4, 'isImage': true}));
-      return FakeReply(201, {'attachmentId': id, 'uploadUrl': 'https://kho.test/put/$id', 'expiresInSeconds': 600});
-    });
-  }
-}
+const _p = kSocialPath;
 
 void main() {
   connectTestSetUpAll();
@@ -252,7 +146,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Danh bạ › ⋯ của một bạn › "Xem nhật ký": bảng tin authorId của người đó', (tester) async {
+  testWidgets('Danh bạ › ⋯ của một bạn › "Xem nhật ký": trang cá nhân + bài (authorId) của người đó', (tester) async {
     final s = await pumpShell(tester);
     await tester.tap(find.byKey(const Key('customerTab_contacts')));
     await settle(tester, frames: 10);

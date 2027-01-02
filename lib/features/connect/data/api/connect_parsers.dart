@@ -94,6 +94,8 @@ ConnectMessage parseMessage(Object? raw) {
     systemEvent: j['systemEvent'] is Map ? asMap(j['systemEvent']) : null,
     // Thẻ nghiệp vụ ERP (web `isErpCardMessage`: `kind == 'erp_card'` hoặc có `erpCard`).
     erpCard: j['erpCard'] is Map ? asMap(j['erpCard']) : null,
+    // Thẻ chia sẻ bài Nhật ký (vùng Cá nhân, `kind: social_post`).
+    socialPost: j['socialPost'] is Map ? asMap(j['socialPost']) : null,
   );
 }
 

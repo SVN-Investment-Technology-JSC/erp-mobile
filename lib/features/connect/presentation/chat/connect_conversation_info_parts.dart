@@ -69,7 +69,13 @@ List<Widget> connectPrefsTiles({required VoidCallback? onHide, required VoidCall
 /// Phần THÊM của màn Tuỳ chọn (thông tin hội thoại) do nơi mở khung chat gắn (vùng Cá nhân: "Tạo nhóm với …", Chặn). Nguồn không gắn thì
 /// màn như cũ. Gọi / Video ở thanh đầu khung chat (như Zalo), không lặp ở đây.
 class ConnectInfoExtras {
-  const ConnectInfoExtras({this.rows = const [], this.dangerTiles = const []});
+  const ConnectInfoExtras({this.rows = const [], this.dangerTiles = const [], this.quickActions = const [], this.onAvatarTap});
+
+  /// Nút tròn thêm ở hàng nút nhanh (chat 1-1 cá nhân: "Trang cá nhân").
+  final List<Widget> quickActions;
+
+  /// Bấm ảnh đầu màn (chat 1-1 cá nhân: mở trang cá nhân); null = không bấm được.
+  final VoidCallback? onAvatarTap;
 
   /// Dòng thêm trong thẻ chức năng ("Tạo nhóm với …").
   final List<Widget> rows;

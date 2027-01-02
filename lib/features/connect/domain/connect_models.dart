@@ -452,7 +452,11 @@ class ConnectMessage {
     this.senderName,
     this.systemEvent,
     this.erpCard,
+    this.socialPost,
   });
+
+  /// Thẻ "chia sẻ bài Nhật ký" (tin `kind: social_post`, `ConnectMessageView.socialPost`): JSON thô, đọc bằng [ConnectSocialPostCard.tryParse].
+  final Map<String, dynamic>? socialPost;
 
   /// Hạn tự xoá của tin (khách bật "Tự xoá tin nhắn sau…" lúc gửi); null = không tự xoá.
   final DateTime? expiresAt;
@@ -532,7 +536,58 @@ class ConnectMessage {
     senderName: senderName,
     systemEvent: systemEvent,
     erpCard: erpCard,
+    socialPost: socialPost,
   );
+}
+
+/// Chữ khi bài được chia sẻ không còn xem được (`CONNECT_SOCIAL_POST_GONE_TEXT`).
+const String kSocialPostGoneText = 'Bài viết không còn xem được';
+
+/// Tiêu đề thẻ / chữ dự phòng của tin chia sẻ bài (`socialPostCardTitle`).
+String socialPostCardTitle(String authorName) => 'Bài viết của ${authorName.trim().isEmpty ? 'một người bạn' : authorName.trim()}';
+
+/// Ảnh chụp bài Nhật ký trong tin chia sẻ (`ConnectSocialPostCard`, docs/connect-mang-xa-hoi.md mục 14): [restricted] = chỉ ghi `Bài viết của <tên>`.
+class ConnectSocialPostCard {
+  const ConnectSocialPostCard({
+    required this.postId,
+    required this.authorId,
+    required this.authorName,
+    this.authorAvatarUrl,
+    this.excerpt,
+    this.restricted = false,
+    this.hasMedia = false,
+    this.createdAt,
+  });
+
+  final String postId;
+  final String authorId;
+  final String authorName;
+  final String? authorAvatarUrl;
+  final String? excerpt;
+  final bool restricted;
+  final bool hasMedia;
+  final DateTime? createdAt;
+
+  /// Dòng chính của thẻ: đoạn trích (không bị giới hạn) hoặc `Bài viết của <tên>`.
+  String get title => socialPostCardTitle(authorName);
+
+  static ConnectSocialPostCard? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    String? s(Object? v) => v == null || v.toString().isEmpty ? null : v.toString();
+    final postId = s(raw['postId']);
+    if (postId == null) return null;
+    final restricted = raw['restricted'] == true;
+    return ConnectSocialPostCard(
+      postId: postId,
+      authorId: s(raw['authorId']) ?? '',
+      authorName: s(raw['authorName']) ?? '',
+      authorAvatarUrl: s(raw['authorAvatarUrl']),
+      excerpt: restricted ? null : s(raw['excerpt'])?.trim(),
+      restricted: restricted,
+      hasMedia: raw['hasMedia'] == true,
+      createdAt: raw['createdAt'] == null ? null : DateTime.tryParse(raw['createdAt'].toString()),
+    );
+  }
 }
 
 /// Mốc đã đọc / đã nhận của một thành viên (để vẽ "Đã nhận / Đã xem").

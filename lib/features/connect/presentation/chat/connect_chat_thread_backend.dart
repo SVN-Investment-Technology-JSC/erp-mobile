@@ -124,6 +124,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     this.subtitleOf,
     this.infoExtras,
     this.customerLayout = false,
+    this.inlineCard,
   }) : _picker = picker ?? _defaultPicker,
        _w3Api = w3Api,
        _participants = List.of(participants),
@@ -181,6 +182,12 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   @override
   Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) =>
       erp?.buildCard(context, conversationId, message, isMe: isMe, refresh: refresh);
+
+  /// Thẻ trong bong bóng (vùng Cá nhân: tin chia sẻ bài Nhật ký `kind: social_post`); null = vẽ chữ dự phòng.
+  final Widget? Function(BuildContext context, ChatMessage message, {required bool isMe})? inlineCard;
+
+  @override
+  Widget? buildInlineCard(BuildContext context, ChatMessage message, {required bool isMe}) => inlineCard?.call(context, message, isMe: isMe);
 
   /// "#" gắn đơn / chứng từ: chỉ phía nhân viên ERP. Phía khách (02/01/2027, user: "bỏ chức năng dấu # đơn hàng") không có nút / gõ "#";
   /// thẻ đơn nhân viên đã gửi vẫn vẽ và mở được ([buildMessageCard]).

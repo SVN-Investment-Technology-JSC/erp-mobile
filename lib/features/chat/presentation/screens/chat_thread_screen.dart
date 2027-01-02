@@ -1575,7 +1575,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   static const int chatEditWindowMinutes = 15;
 
   bool _canEditMessage(ChatMessage msg, bool isMe) {
-    if (!isMe || msg.isDeleted || msg.sticker != null) return false;
+    if (!isMe || msg.isDeleted || msg.sticker != null || msg.kind == kChatSocialPostKind) return false;
     try {
       final createdAt = DateTime.parse(msg.createdAt).toUtc();
       final now = DateTime.now().toUtc();
@@ -1720,6 +1720,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           systemEvent: oldMsg.systemEvent,
           call: oldMsg.call,
           erpCard: oldMsg.erpCard,
+          socialPost: oldMsg.socialPost,
           replyTo: oldMsg.replyTo,
           attachments: oldMsg.attachments,
           reactions: newReactions,
@@ -2753,6 +2754,9 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       );
     }
 
+    // Thẻ trong bong bóng của nguồn (chia sẻ bài Nhật ký của vùng Cá nhân): thay chữ dự phòng "Bài viết của …".
+    final inlineCard = msg.kind == kChatSocialPostKind && msg.socialPost != null ? cardHooks?.buildInlineCard(context, msg, isMe: isMe) : null;
+
     // Nguồn có chỗ cắm cho từng tin (kênh khách phía nhân viên: "⚡ Biến thành…", viền gợi ý, chip bản ghi).
     final msgHooks = _backend is ChatThreadMessageHooks ? _backend as ChatThreadMessageHooks : null;
     final highlighted = msgHooks?.highlightMessage(msg) ?? false;
@@ -2895,6 +2899,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                             ),
                           ChatLocationCard(message: msg, isMe: isMe, source: _backend.locationSource),
                         ]
+                        else if (inlineCard != null)
+                          inlineCard
                         else if (msg.body.trim().isNotEmpty && ChatContactCard.tryParse(msg.body) != null)
                           ChatContactCardView(card: ChatContactCard.tryParse(msg.body)!, isMe: isMe)
                         else if (msg.body.trim().isNotEmpty)

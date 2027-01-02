@@ -1,6 +1,10 @@
+import 'package:dio/dio.dart';
+
 import '../../../../core/utils/vn_phone.dart';
 import '../../data/api/connect_api_client.dart';
 import '../../data/api/connect_http.dart';
+import '../../data/api/connect_parsers.dart' show parseMessage;
+import '../../domain/connect_models.dart' show ConnectMessage;
 import '../domain/personal_models.dart';
 import 'personal_contact_sync.dart' show PersonalContactMatch;
 
@@ -254,6 +258,47 @@ class PersonalApi {
 
   /// Sinh nhật bạn bè (hôm nay + 30 ngày tới, chỉ người đang chia sẻ).
   Future<PersonalBirthdays> birthdays() async => PersonalBirthdays.parse(await _call('GET', '$_r/birthdays'));
+
+  // ---- Trang cá nhân, chia sẻ bài (docs/connect-mang-xa-hoi.md mục 14; nhân viên cùng đường qua cầu nối) ----
+
+  PersonalProfile _profileOf(Object? raw) {
+    final j = asMap(raw);
+    final parsed = PersonalProfile.tryParse(j['profile'] is Map ? j['profile'] : j);
+    if (parsed == null) throw const ConnectApiException(code: 'bad_response', message: 'Không tải được trang cá nhân.');
+    return parsed;
+  }
+
+  /// `GET personal/profiles/:id` ([id] = `me` là trang của mình). 404 = người đã chặn mình / tài khoản không còn.
+  Future<PersonalProfile> profile(String id) async => _profileOf(await _call('GET', '$_r/profiles/${Uri.encodeComponent(id)}'));
+
+  /// `PATCH personal/profile { bio }` (≤ [kPersonalBioMax] ký tự; rỗng = xoá).
+  Future<PersonalProfile> updateBio(String? bio) async {
+    final clean = (bio ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return _profileOf(await _call('PATCH', '$_r/profile', data: {'bio': clean.isEmpty ? null : clean}));
+  }
+
+  /// `POST personal/profile/cover` (multipart `file` + `postToFeed`): [postToFeed] false = không đăng "Đã cập nhật ảnh bìa." lên Nhật ký.
+  Future<PersonalProfile> setCover(List<int> bytes, {required String fileName, required String contentType, bool postToFeed = true}) async {
+    final slash = contentType.indexOf('/');
+    final form = FormData.fromMap({
+      'postToFeed': postToFeed ? 'true' : 'false',
+      'file': MultipartFile.fromBytes(
+        bytes,
+        filename: fileName,
+        contentType: slash > 0 ? DioMediaType(contentType.substring(0, slash), contentType.substring(slash + 1)) : DioMediaType('image', 'jpeg'),
+      ),
+    });
+    return _profileOf(await _call('POST', '$_r/profile/cover', data: form));
+  }
+
+  /// `DELETE personal/profile/cover` → trang cá nhân (ảnh bìa mặc định).
+  Future<PersonalProfile> removeCover() async => _profileOf(await _call('DELETE', '$_r/profile/cover'));
+
+  /// Chia sẻ bài Nhật ký vào một chat của vùng Cá nhân (`POST personal/share-post`) → tin `kind: social_post`. 404 = không chia sẻ được bài này.
+  Future<ConnectMessage?> sharePost(String postId, String conversationId, {String? clientId}) async {
+    final res = await _call('POST', '$_r/share-post', data: {'postId': postId, 'conversationId': conversationId, 'clientId': ?clientId});
+    return res is Map && str(res['id']) != null ? parseMessage(res) : null;
+  }
 
   // ---- Nhật ký (Mạng nội bộ của vùng Cá nhân, docs/connect-mang-xa-hoi.md) ----
 

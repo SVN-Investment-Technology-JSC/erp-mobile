@@ -74,10 +74,13 @@ ChatMessage connectMessageToChat(ConnectMessage m) => m.autoDeleted ? _autoDelet
   id: m.id,
   conversationId: m.conversationId,
   senderId: m.senderId,
-  kind: m.call != null ? 'call' : (m.erpCard != null ? 'erp_card' : (m.isSystem ? 'system' : 'text')),
+  kind: m.call != null
+      ? 'call'
+      : (m.erpCard != null ? 'erp_card' : (m.socialPost != null ? kChatSocialPostKind : (m.isSystem ? 'system' : 'text'))),
   call: m.call,
   systemEvent: m.systemEvent,
   erpCard: m.erpCard,
+  socialPost: m.socialPost,
   body: m.body,
   mentions: m.mentions,
   sticker: m.sticker,
