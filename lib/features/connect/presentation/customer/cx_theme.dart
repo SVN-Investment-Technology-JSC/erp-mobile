@@ -222,7 +222,10 @@ class CxBrandTile extends StatelessWidget {
     );
     final url = (imageUrl ?? '').trim();
     if (!url.startsWith('https://')) return fallback;
-    return ClipRRect(borderRadius: radius, child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback));
+    return ClipRRect(
+      borderRadius: radius,
+      child: Image.network(url, width: size, height: size, cacheWidth: connectCachePx(context, size, max: 256), fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+    );
   }
 }
 
@@ -280,7 +283,8 @@ class CxAvatar extends StatelessWidget {
     if (image != null) return ClipOval(child: SizedBox(width: size, height: size, child: image));
     final url = (imageUrl ?? '').trim();
     if (!url.startsWith('https://')) return fallback;
-    return ClipOval(child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback));
+    final px = connectCachePx(context, size, max: 256);
+    return ClipOval(child: Image.network(url, width: size, height: size, cacheWidth: px, cacheHeight: px, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback));
   }
 }
 

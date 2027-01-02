@@ -191,6 +191,17 @@ class ConnectRealtime {
   /// Socket đang mở (mỗi luồng một socket); gửi tín hiệu lên máy chủ qua socket còn nối.
   final Set<ConnectRealtimeSocket> _open = {};
 
+  /// Socket đã nối (sự kiện `connect`, chưa `disconnect`).
+  final Set<ConnectRealtimeSocket> _live = {};
+
+  /// Có socket nào đang nối không: danh sách chat chỉ hỏi định kỳ khi socket rớt (realtime lo phần còn lại).
+  final ValueNotifier<bool> live = ValueNotifier<bool>(false);
+
+  void _setLive(ConnectRealtimeSocket s, bool on) {
+    on ? _live.add(s) : _live.remove(s);
+    live.value = _live.isNotEmpty;
+  }
+
   /// Gửi tín hiệu (vd. `connect.typing`) qua socket đang mở; chưa có socket nào nối thì bỏ qua (tín hiệu tạm).
   void emit(String event, Object data) {
     for (final s in _open) {
@@ -231,6 +242,7 @@ class ConnectRealtime {
         if (controller.isClosed || !identical(socket, old)) return;
         if (fresh == null || fresh.isEmpty) return;
         _open.remove(old);
+        _setLive(old, false);
         old.dispose();
         attach(fresh);
         return;
@@ -249,10 +261,12 @@ class ConnectRealtime {
       }
       s.onConnectError((e) => debugPrint('[ConnectRealtime] connect error: $e'));
       s.onConnect(() {
+        _setLive(s, true);
         connectedAt = DateTime.now();
         if (gate.connected() && !controller.isClosed) controller.add(connectResyncEvent(tenantCode: tenant));
       });
       s.onDisconnect((reason) {
+        _setLive(s, false);
         if (reason != kSocketServerDisconnect) return;
         // Đã nối ổn một lúc rồi mới bị ngắt (thẻ hết hạn giữa chừng) thì đếm lại; vừa nối đã bị ngắt thì tính tiếp (tránh vòng lặp nối-ngắt).
         final at = connectedAt;
@@ -275,7 +289,10 @@ class ConnectRealtime {
       },
       onCancel: () {
         final s = socket;
-        if (s != null) _open.remove(s);
+        if (s != null) {
+          _open.remove(s);
+          _setLive(s, false);
+        }
         s?.dispose();
         socket = null;
       },

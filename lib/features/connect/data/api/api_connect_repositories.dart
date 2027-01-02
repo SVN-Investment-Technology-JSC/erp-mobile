@@ -434,13 +434,20 @@ class _NoSession implements ConnectSessionAccess {
   Future<CustomerSession?> refresh(CustomerSession expired) async => null;
 }
 
-class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectChatRepository {
+class ApiConnectChatRepository with ApiConnectMessageActions implements ConnectChatRepository, ConnectLiveSource {
   ApiConnectChatRepository(this.t, {ConnectGroupLinkStore? linkStore}) : _links = linkStore ?? ConnectGroupLinkStore();
   @override
   final ConnectChatTransport t;
 
   /// Chữ link mời nhóm đã tạo trên máy (mã gốc chỉ trả một lần).
   final ConnectGroupLinkStore _links;
+
+  /// Socket của khách (thẻ doanh nghiệp / thẻ cá nhân) đang nối không; nhân viên (socket ERP chung) thì không biết.
+  @override
+  ValueListenable<bool>? get live {
+    final transport = t;
+    return transport is CustomerChatTransport ? transport.realtime?.live : null;
+  }
 
   /// Nhắc hẹn (4.3.16, "Cả cuộc" chỉ nhân viên), nhãn dán, vị trí (tĩnh + trực tiếp), vai trò nhóm, đổi tên nhóm đã có route (4.3.5-4.3.6); thêm/bớt
   /// thành viên và link nhóm chỉ nhân viên; "Gọi" chỉ nhân viên (họp bằng link, 4.3.7).

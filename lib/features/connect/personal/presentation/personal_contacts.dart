@@ -834,10 +834,11 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
     final blocked = data?.blocked ?? const <PersonalFriend>[];
     final sync = _sync;
     final total = (data?.friends.length ?? 0) + (sync == null ? 0 : personalNewMatches(data?.friends ?? const [], sync.matches).length);
-    final rows = <Widget>[
-      ...widget.header,
+    // Dựng LƯỜI từng dòng (danh bạ vài trăm người chỉ dựng phần đang thấy): mỗi phần tử là hàm dựng một dòng.
+    final rows = <Widget Function()>[
+      for (final h in widget.header) () => h,
       if (widget.query == null)
-        Padding(
+        () => Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
           child: TextField(
             key: const Key('contactsSearch'),
@@ -848,30 +849,36 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
             decoration: p.search('Tìm kiếm'),
           ),
         ),
-      if (sync != null && sync.access != null && sync.access != PersonalBookAccess.granted) _allowRow(p, sync),
-      if (sync != null && sync.syncing) LinearProgressIndicator(key: const Key('contactsSyncing'), minHeight: 2, color: p.brand, backgroundColor: p.field),
-      if (sync?.error != null) Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: Text(sync!.error!, key: const Key('contactsSyncError'), style: TextStyle(color: p.muted, fontSize: 13))),
+      if (sync != null && sync.access != null && sync.access != PersonalBookAccess.granted) () => _allowRow(p, sync),
+      if (sync != null && sync.syncing) () => LinearProgressIndicator(key: const Key('contactsSyncing'), minHeight: 2, color: p.brand, backgroundColor: p.field),
+      if (sync?.error != null) () => Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: Text(sync!.error!, key: const Key('contactsSyncError'), style: TextStyle(color: p.muted, fontSize: 13))),
       if (incoming.isNotEmpty) ...[
-        _head(p, 'Lời mời (${incoming.length})'),
-        for (final r in incoming) _requestRow(p, r),
+        () => _head(p, 'Lời mời (${incoming.length})'),
+        for (final r in incoming) () => _requestRow(p, r),
       ],
       if (data == null)
-        const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+        () => const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
       else if (total == 0)
-        Padding(key: const Key('contactsEmpty'), padding: const EdgeInsets.fromLTRB(24, 28, 24, 12), child: Text('Chưa có ai trong danh bạ', textAlign: TextAlign.center, style: TextStyle(color: p.muted)))
+        () => Padding(key: const Key('contactsEmpty'), padding: const EdgeInsets.fromLTRB(24, 28, 24, 12), child: Text('Chưa có ai trong danh bạ', textAlign: TextAlign.center, style: TextStyle(color: p.muted)))
       else if (shown.isEmpty)
-        Padding(key: const Key('contactsNoMatch'), padding: const EdgeInsets.fromLTRB(24, 28, 24, 12), child: Text('Không tìm thấy', textAlign: TextAlign.center, style: TextStyle(color: p.muted)))
+        () => Padding(key: const Key('contactsNoMatch'), padding: const EdgeInsets.fromLTRB(24, 28, 24, 12), child: Text('Không tìm thấy', textAlign: TextAlign.center, style: TextStyle(color: p.muted)))
       else
         ..._grouped(p, shown),
       if (blocked.isNotEmpty && _q.trim().isEmpty) ...[
-        _head(p, 'Đã chặn (${blocked.length})'),
-        for (final b in blocked) _blockedRow(p, b),
+        () => _head(p, 'Đã chặn (${blocked.length})'),
+        for (final b in blocked) () => _blockedRow(p, b),
       ],
-      const SizedBox(height: 24),
+      () => const SizedBox(height: 24),
     ];
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView(key: const Key('personalContacts'), physics: const AlwaysScrollableScrollPhysics(), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: rows),
+      child: ListView.builder(
+        key: const Key('personalContacts'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        itemCount: rows.length,
+        itemBuilder: (_, i) => rows[i](),
+      ),
     );
   }
 
@@ -902,16 +909,17 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
         ),
       );
 
-  List<Widget> _grouped(ConnectPalette p, List<_ContactEntry> list) {
-    final out = <Widget>[];
+  /// Dòng chữ cái + dòng người, dựng lười (xem `build`).
+  List<Widget Function()> _grouped(ConnectPalette p, List<_ContactEntry> list) {
+    final out = <Widget Function()>[];
     String? letter;
     for (final e in list) {
       final l = personalContactLetter(e.name);
       if (l != letter) {
         letter = l;
-        out.add(Padding(key: Key('contactsLetter_$l'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 2), child: Text(l, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.muted))));
+        out.add(() => Padding(key: Key('contactsLetter_$l'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 2), child: Text(l, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.muted))));
       }
-      out.add(_contactRow(p, e));
+      out.add(() => _contactRow(p, e));
     }
     return out;
   }

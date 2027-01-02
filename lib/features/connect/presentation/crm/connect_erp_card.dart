@@ -7,6 +7,7 @@ import '../../domain/connect_crm_models.dart';
 import '../connect_icon_names.dart';
 import 'connect_cx_colors.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
+import '../connect_style.dart' show connectCachePx;
 
 /// Nguồn hiện thông tin đầu tiên ngay trên dòng tên như mẫu ("🧾 INV-2210 · 45.600.000đ", "📊 Công nợ T11 · 128.400.000đ").
 const _inlineFirst = {'crm.payment_term', 'crm.receivable_statement'};
@@ -227,7 +228,7 @@ class _ConnectErpCardState extends State<ConnectErpCard> {
                         borderRadius: BorderRadius.circular(8),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxHeight: 180),
-                          child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                          child: Image.network(image, fit: BoxFit.cover, cacheWidth: connectCachePx(context, 300, max: 900), errorBuilder: (_, _, _) => const SizedBox.shrink()),
                         ),
                       ),
                     ),

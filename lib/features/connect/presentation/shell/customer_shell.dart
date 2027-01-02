@@ -236,9 +236,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     unawaited(_loadAccount());
   }
 
+  /// Danh sách chat đổi: KHÔNG dựng lại cả vỏ — chỉ phần nghe [_inbox] (tab Chat, Cài đặt), số chưa đọc ([CustomerInboxController.unreadListenable])
+  /// và nhóm cá nhân ([CustomerInboxController.personalGroupsListenable]) tự dựng lại.
   void _onInbox() {
     if (!mounted) return;
-    setState(() {});
     // Số chưa đọc theo doanh nghiệp (thông báo, danh sách doanh nghiệp) lấy luôn từ danh sách, không gọi thêm máy chủ.
     if (!_inbox.loading) unawaited(_auth.updateCustomerWallet(unread: _inbox.unreadByTenant));
   }
@@ -773,10 +774,6 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (res.saved) await _inbox.reload(silent: true);
   }
 
-  /// Nhóm cá nhân (Danh bạ › Nhóm), theo tên.
-  List<CustomerThread> get _personalGroups =>
-      [for (final t in _inbox.personalItems) if (t.conversation.isGroup) t]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-
   void _openCalls() => Navigator.of(context).push<void>(
     cxRoute<void>((ctx) => Scaffold(backgroundColor: Cx.surface, appBar: CxTopBar(key: const Key('cxCallsBar'), title: 'connect.shell.calls'.tr()), body: const CustomerCallsTab(showHeader: false))),
   );
@@ -786,14 +783,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (personal != null) Navigator.of(context).push<void>(cxRoute((_) => PersonalCalendar(controller: personal)));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final rows = _companies;
-    // Cài đặt theo doanh nghiệp đang mở (thẻ mặc định); một doanh nghiệp thì theo màu doanh nghiệp đó.
-    final single = _auth.customerWallet.length == 1 ? _auth.customerWallet.single.tenantCode : null;
-    final session = _auth.customerSession ?? (_auth.customerWallet.isEmpty ? null : _auth.customerWallet.first);
+  /// Cài đặt theo doanh nghiệp đang mở (thẻ mặc định): dựng lại khi danh sách chat đổi (số chưa đọc, hội thoại của doanh nghiệp).
+  CustomerSettingsContext _settingsContext(CustomerSession? session, List<CustomerCompanyRow> rows) {
     final personal = _personal;
-    final settings = CustomerSettingsContext(
+    return CustomerSettingsContext(
       account: _account,
       session: session,
       threads: [for (final t in _inbox.items) if (t.tenantCode == session?.tenantCode) t],
@@ -810,41 +803,54 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       // Trang cá nhân của mình (ảnh bìa, giới thiệu, bài của mình) khi Nhật ký bật.
       onProfile: personal != null && personal.socialEnabled ? () => unawaited(openPersonalProfile(context, personal, 'me')) : null,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Một doanh nghiệp thì theo màu doanh nghiệp đó.
+    final single = _auth.customerWallet.length == 1 ? _auth.customerWallet.single.tenantCode : null;
+    final session = _auth.customerSession ?? (_auth.customerWallet.isEmpty ? null : _auth.customerWallet.first);
+    final personal = _personal;
     final visible = _visibleTabs;
     _socialShown = visible.contains(CustomerTab.feed);
     final tab = visible.contains(_tab) ? _tab : CustomerTab.chat;
     if (tab == CustomerTab.feed) _feedOpened = true;
     final pages = <CustomerTab, Widget>{
-      CustomerTab.chat: CustomerChatTab(
-        inbox: _inbox,
-        companies: rows,
-        onOpenThread: _open,
-        onAddBusiness: _addBusiness,
-        onSearchOpen: _onSearchOpen,
-        newMenu: _newMenu(),
-        searchSources: _searchSources(),
-        topBanner: personal == null || personal.isBridge ? null : PersonalBirthdayBanner(controller: personal),
+      CustomerTab.chat: ListenableBuilder(
+        listenable: _inbox,
+        builder: (context, _) => CustomerChatTab(
+          inbox: _inbox,
+          companies: _companies,
+          onOpenThread: _open,
+          onAddBusiness: _addBusiness,
+          onSearchOpen: _onSearchOpen,
+          newMenu: _newMenu(),
+          searchSources: _searchSources(),
+          topBanner: personal == null || personal.isBridge ? null : PersonalBirthdayBanner(controller: personal),
+        ),
       ),
-      CustomerTab.contacts: CustomerContactsTab(
-        personal: personal,
-        onOpenChat: (id, f) => _openPersonal(id, title: f?.displayName),
-        onCall: (id, name, media) => _openPersonal(id, title: name, startCall: media),
-        aliasOf: _aliasOf,
-        onAlias: _setAlias,
-        groups: _personalGroups,
-        onOpenGroup: _open,
-        onCreateGroup: personal == null ? null : _newGroup,
-        onViewDiary: personal != null && personal.socialEnabled
-            ? (f) => unawaited(openPersonalProfile(context, personal, f.id, name: f.displayName, avatarUrl: f.avatarUrl))
-            : null,
+      CustomerTab.contacts: ValueListenableBuilder<List<CustomerThread>>(
+        valueListenable: _inbox.personalGroupsListenable,
+        builder: (context, groups, _) => CustomerContactsTab(
+          personal: personal,
+          onOpenChat: (id, f) => _openPersonal(id, title: f?.displayName),
+          onCall: (id, name, media) => _openPersonal(id, title: name, startCall: media),
+          aliasOf: _aliasOf,
+          onAlias: _setAlias,
+          groups: groups,
+          onOpenGroup: _open,
+          onCreateGroup: personal == null ? null : _newGroup,
+          onViewDiary: personal != null && personal.socialEnabled
+              ? (f) => unawaited(openPersonalProfile(context, personal, f.id, name: f.displayName, avatarUrl: f.avatarUrl))
+              : null,
+        ),
       ),
       // Nhật ký dựng lần đầu khi mở tab (không tải bảng tin lúc mở app).
       if (personal != null && visible.contains(CustomerTab.feed) && (_feedOpened || tab == CustomerTab.feed))
         CustomerTab.feed: PersonalSocialFeed(key: const Key('cxFeedTab'), controller: personal),
-      CustomerTab.settings: CustomerSettingsTab(settings: settings),
+      CustomerTab.settings: ListenableBuilder(listenable: _inbox, builder: (context, _) => CustomerSettingsTab(settings: _settingsContext(session, _companies))),
     };
     final tabs = [for (final t in visible) pages[t] ?? const SizedBox.shrink()];
-    final unread = _inbox.unreadTotal;
     return CxBrand(
       tenantCode: single,
       child: cxThemed(
@@ -856,13 +862,24 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             if (wide) {
               return Scaffold(
                 backgroundColor: Cx.surface,
-                body: Row(children: [_CxRail(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
+                body: Row(
+                  children: [
+                    ValueListenableBuilder<int>(
+                      valueListenable: _inbox.unreadListenable,
+                      builder: (context, unread, _) => _CxRail(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)),
+                    ),
+                    Expanded(child: body),
+                  ],
+                ),
               );
             }
             return Scaffold(
               backgroundColor: Cx.surface,
               body: body,
-              bottomNavigationBar: _CxTabBar(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)),
+              bottomNavigationBar: ValueListenableBuilder<int>(
+                valueListenable: _inbox.unreadListenable,
+                builder: (context, unread, _) => _CxTabBar(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)),
+              ),
             );
           },
         ),

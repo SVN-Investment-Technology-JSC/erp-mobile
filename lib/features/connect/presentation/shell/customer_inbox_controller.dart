@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -72,8 +73,11 @@ class CustomerPersonalSource {
   final ConnectChatRepository Function() repository;
 }
 
-/// Danh sách tin nhắn GỘP mọi doanh nghiệp trong ví của khách (Zalo-style): mỗi doanh nghiệp một repository/thẻ riêng, gộp lại sắp theo
-/// ghim rồi thời gian. Lỗi của một doanh nghiệp không làm mất danh sách của doanh nghiệp khác.
+/// Danh sách tin nhắn GỘP mọi doanh nghiệp trong ví của khách: mỗi doanh nghiệp một repository/thẻ riêng, gộp lại sắp theo ghim rồi thời
+/// gian. Lỗi của một doanh nghiệp không làm mất danh sách của doanh nghiệp khác.
+///
+/// Tải lại: tín hiệu realtime của một doanh nghiệp chỉ tải lại ĐÚNG doanh nghiệp đó; hỏi định kỳ ([pollInterval], giãn dần tới ×8) chỉ khi có
+/// socket chưa nối / đã rớt ([ConnectLiveSource.live]); mọi socket đang nối thì không hỏi định kỳ.
 class CustomerInboxController extends ChangeNotifier {
   CustomerInboxController({required this.wallet, required ConnectChatRepository Function(String tenantCode) repositoryFor, this.personal, this.pollInterval = const Duration(seconds: 45)})
       : _repositoryFor = repositoryFor;
@@ -98,6 +102,22 @@ class CustomerInboxController extends ChangeNotifier {
 
   final Map<String, List<ConnectConversation>> _byTenant = {};
   final Map<String, StreamSubscription<ConnectEvent>> _subs = {};
+
+  /// Trạng thái socket theo doanh nghiệp (nguồn có [ConnectLiveSource]).
+  final Map<String, ValueListenable<bool>> _live = {};
+
+  /// Doanh nghiệp có tín hiệu realtime đang chờ tải lại (gom trong 250 ms).
+  final Set<String> _dirty = {};
+
+  /// Số lần hỏi định kỳ liên tiếp từ khi socket rớt: chu kỳ giãn ×2 mỗi lần, tối đa ×8.
+  int _downTicks = 0;
+
+  /// Tổng chưa đọc (thanh dưới / thanh bên) — chỉ báo khi số đổi, không dựng lại cả vỏ.
+  final ValueNotifier<int> unreadListenable = ValueNotifier<int>(0);
+
+  /// Nhóm cá nhân (Danh bạ › Nhóm) — chỉ báo khi danh sách / tên nhóm đổi.
+  final ValueNotifier<List<CustomerThread>> personalGroupsListenable = ValueNotifier<List<CustomerThread>>(const []);
+  String _groupsKey = '';
   List<CustomerThread> _items = const [];
   bool _loading = true;
   bool _failed = false;
@@ -143,9 +163,43 @@ class CustomerInboxController extends ChangeNotifier {
 
   void start() {
     AppIconBadge.addReloader(_badgeReloader);
+    _poll ??= PollingController(
+      name: 'connect_customer_inbox',
+      interval: pollInterval,
+      intervalResolver: () => pollInterval * (1 << math.min(_downTicks, 3)),
+      onTick: () async {
+        _downTicks++;
+        await reload(silent: true);
+      },
+    );
     _syncSubscriptions();
-    _poll ??= PollingController(name: 'connect_customer_inbox', interval: pollInterval, onTick: () => reload(silent: true))..start();
+    _syncPolling();
     unawaited(reload());
+  }
+
+  /// Mọi nguồn đều có socket và đang nối (không cần hỏi định kỳ).
+  @visibleForTesting
+  bool get realtimeUp {
+    if (_subs.isEmpty) return false;
+    for (final code in _subs.keys) {
+      if (_live[code]?.value != true) return false;
+    }
+    return true;
+  }
+
+  /// Đang hỏi định kỳ không (socket rớt / chưa nối / nguồn không có socket).
+  @visibleForTesting
+  bool get polling => _poll?.isStarted ?? false;
+
+  void _syncPolling() {
+    final poll = _poll;
+    if (poll == null || _disposed) return;
+    if (realtimeUp) {
+      poll.stop();
+      _downTicks = 0;
+    } else if (!poll.isStarted) {
+      poll.start();
+    }
   }
 
   /// Ví đổi (thêm / rời doanh nghiệp): nghe realtime đúng các doanh nghiệp còn lại, bỏ dữ liệu doanh nghiệp đã rời rồi tải lại.
@@ -161,20 +215,35 @@ class CustomerInboxController extends ChangeNotifier {
     final codes = {for (final s in wallet()) s.tenantCode, if (_personalSession != null) kConnectPersonalTenant};
     for (final k in _subs.keys.where((k) => !codes.contains(k)).toList()) {
       _subs.remove(k)?.cancel();
+      _live.remove(k)?.removeListener(_syncPolling);
     }
     for (final code in codes) {
-      // "Đang nhập" không đổi danh sách: không tải lại theo từng nhịp gõ.
-      _subs[code] ??= repositoryFor(code).events().where((e) => e.kind != ConnectEventKind.typing).listen((_) => _scheduleReload());
+      final repo = repositoryFor(code);
+      // "Đang nhập" không đổi danh sách: không tải lại theo từng nhịp gõ. Tín hiệu của doanh nghiệp nào chỉ tải lại doanh nghiệp đó.
+      _subs[code] ??= repo.events().where((e) => e.kind != ConnectEventKind.typing).listen((_) => _scheduleReload(code));
+      final live = repo is ConnectLiveSource ? (repo as ConnectLiveSource).live : null;
+      if (!identical(_live[code], live)) {
+        _live.remove(code)?.removeListener(_syncPolling);
+        if (live != null) _live[code] = live..addListener(_syncPolling);
+      }
     }
+    _syncPolling();
   }
 
-  void _scheduleReload() {
+  void _scheduleReload(String tenantCode) {
+    _dirty.add(tenantCode);
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), () => reload(silent: true));
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      final only = {..._dirty};
+      _dirty.clear();
+      unawaited(reload(silent: true, only: only));
+    });
   }
 
-  Future<void> reload({bool silent = false}) async {
-    final sessions = wallet();
+  /// Tải lại danh sách; [only] = chỉ các doanh nghiệp này (tín hiệu realtime), giữ nguyên phần của doanh nghiệp khác.
+  Future<void> reload({bool silent = false, Set<String>? only}) async {
+    final sessions = [for (final s in wallet()) if (only == null || only.contains(s.tenantCode)) s];
+    final withPersonal = personal != null && (only == null || only.contains(kConnectPersonalTenant));
     if (!silent) {
       _loading = _items.isEmpty;
       _failed = false;
@@ -188,14 +257,16 @@ class CustomerInboxController extends ChangeNotifier {
           _byTenant[s.tenantCode] = list;
           okCount++;
         }).catchError((Object _) {}),
-      if (personal != null) _reloadPersonal().then((ok) => ok ? okCount++ : null),
+      if (withPersonal) _reloadPersonal().then((ok) => ok ? okCount++ : null),
     ]);
     if (_disposed) return;
-    _failed = sessions.isNotEmpty && okCount == 0 && _byTenant.isEmpty;
+    if (only == null) _failed = sessions.isNotEmpty && okCount == 0 && _byTenant.isEmpty;
     _loading = false;
     _rebuild();
-    // Hội thoại đã đọc hết (ở cổng web / máy khác) mà thông báo `connect:<mã-dn>:<id>` còn treo trên máy: gỡ.
-    if (okCount > 0) ChatNotices.sweep({for (final t in _items) t.conversation.id: t.conversation.unreadCount}, fetchedAt);
+    // Hội thoại đã đọc hết (ở cổng web / máy khác) mà thông báo `connect:<mã-dn>:<id>` còn treo trên máy: gỡ (chỉ phần vừa tải).
+    if (okCount > 0) {
+      ChatNotices.sweep({for (final t in _items) if (only == null || only.contains(t.tenantCode)) t.conversation.id: t.conversation.unreadCount}, fetchedAt);
+    }
   }
 
   /// Hội thoại vùng Cá nhân bằng thẻ cá nhân (`chat/conversations` của `ca-nhan`). Lần đầu có thẻ thì nghe realtime luôn.
@@ -227,7 +298,17 @@ class CustomerInboxController extends ChangeNotifier {
     // Như chat nội bộ: ghim lên đầu (ghim sau đứng trên), còn lại theo tin mới nhất.
     _items = connectSortPinnedFirst(list, (t) => t.conversation, (t) => t.conversation.lastMessageAt ?? t.conversation.lastMessage?.createdAt);
     // Số trên icon app khách = tổng tin chưa đọc mọi doanh nghiệp (như huy hiệu tab Tin nhắn).
-    if (!_disposed) AppIconBadge.customerApp.value = unreadTotal;
+    if (!_disposed) {
+      final total = unreadTotal;
+      AppIconBadge.customerApp.value = total;
+      unreadListenable.value = total;
+      final groups = [for (final t in _items) if (t.isPersonal && t.conversation.isGroup) t]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+      final key = [for (final g in groups) '${g.conversation.id}|${g.title}|${g.conversation.avatarVersion}'].join(',');
+      if (key != _groupsKey) {
+        _groupsKey = key;
+        personalGroupsListenable.value = groups;
+      }
+    }
     _safeNotify();
   }
 
@@ -263,7 +344,7 @@ class CustomerInboxController extends ChangeNotifier {
     try {
       await call(repositoryFor(t.tenantCode));
     } catch (_) {}
-    await reload(silent: true);
+    await reload(silent: true, only: {t.tenantCode});
   }
 
   void _safeNotify() {
@@ -279,8 +360,14 @@ class CustomerInboxController extends ChangeNotifier {
       s.cancel();
     }
     _subs.clear();
+    for (final l in _live.values) {
+      l.removeListener(_syncPolling);
+    }
+    _live.clear();
     _poll?.dispose();
     _debounce?.cancel();
+    unreadListenable.dispose();
+    personalGroupsListenable.dispose();
     super.dispose();
   }
 }

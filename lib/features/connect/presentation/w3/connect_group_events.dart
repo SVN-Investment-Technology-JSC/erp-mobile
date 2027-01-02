@@ -147,14 +147,52 @@ class ConnectGroupEventCardView extends StatelessWidget {
 
 /// Thẻ sự kiện trong khung chat (tin hệ thống `{type: 'group.event', eventId}`): tự tải, RSVP, góp quà; làm mới mỗi phút (người khác trả lời).
 /// Chưa tải được thì hiện chữ dự phòng của tin ([fallback]).
+/// MỘT nhịp làm mới chung cho mọi thẻ sự kiện đang hiện (thay cho mỗi thẻ một hẹn giờ): chạy khi có ít nhất một thẻ, dừng khi hết thẻ; app ở nền
+/// thì tạm dừng ([PollingController]).
+class ConnectEventCardTicker {
+  ConnectEventCardTicker._();
+
+  static Duration interval = const Duration(minutes: 1);
+  static final Set<VoidCallback> _cards = {};
+  static PollingController? _poll;
+
+  /// Số thẻ đang nghe (test).
+  @visibleForTesting
+  static int get listeners => _cards.length;
+
+  /// Có hẹn giờ đang chạy không (test).
+  @visibleForTesting
+  static bool get running => _poll != null;
+
+  static void add(VoidCallback onTick) {
+    _cards.add(onTick);
+    _poll ??= PollingController(
+      name: 'connect_w3_event_card',
+      interval: interval,
+      onTick: () {
+        for (final f in List.of(_cards)) {
+          f();
+        }
+      },
+    )..start();
+  }
+
+  static void remove(VoidCallback onTick) {
+    _cards.remove(onTick);
+    if (_cards.isEmpty) {
+      _poll?.dispose();
+      _poll = null;
+    }
+  }
+}
+
 class ConnectGroupEventCard extends StatefulWidget {
-  const ConnectGroupEventCard({super.key, required this.api, required this.conversationId, required this.eventId, required this.fallback, this.refreshEvery = const Duration(minutes: 1)});
+  const ConnectGroupEventCard({super.key, required this.api, required this.conversationId, required this.eventId, required this.fallback});
 
   final ConnectGroupW3Api api;
   final String conversationId;
   final String eventId;
   final String fallback;
-  final Duration refreshEvery;
 
   @override
   State<ConnectGroupEventCard> createState() => _ConnectGroupEventCardState();
@@ -164,18 +202,18 @@ class _ConnectGroupEventCardState extends State<ConnectGroupEventCard> {
   ConnectGroupEventView? _event;
   String? _error;
   bool _busy = false;
-  PollingController? _timer;
-
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = PollingController(name: 'connect_w3_event_card', interval: widget.refreshEvery, onTick: () => _load())..start();
+    ConnectEventCardTicker.add(_tick);
   }
+
+  void _tick() => unawaited(_load());
 
   @override
   void dispose() {
-    _timer?.dispose();
+    ConnectEventCardTicker.remove(_tick);
     super.dispose();
   }
 

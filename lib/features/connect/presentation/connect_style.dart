@@ -8,6 +8,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 
+/// Cỡ giải mã ảnh mạng (px) cho ô [logical] điểm ảnh trên màn này: ảnh đại diện / ảnh nhỏ không giải mã cả ảnh gốc vào bộ nhớ.
+int connectCachePx(BuildContext context, double logical, {int max = 1024}) => (logical * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, max);
+
 /// Màu và kích thước dùng chung của giao diện kênh khách (gọn, tối thiểu, vùng chạm >= 44).
 class ConnectStyle {
   ConnectStyle._();
@@ -250,7 +253,8 @@ class ConnectTenantLogo extends StatelessWidget {
     if (!url.startsWith('https://')) return fallback;
     return ClipRRect(
       borderRadius: radius,
-      child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+      // Logo có thể không vuông: chỉ giới hạn bề ngang (giữ tỉ lệ).
+      child: Image.network(url, width: size, height: size, cacheWidth: connectCachePx(context, size, max: 256), fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
     );
   }
 }

@@ -11,6 +11,7 @@ import '../../data/connect_chat_mapper.dart';
 import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import 'connect_group_avatar.dart';
+import '../connect_style.dart' show connectCachePx;
 
 /// Mở màn "Ảnh/Video, File, Link" của chat nội bộ cho hội thoại kênh khách: nạp trang mục chia sẻ và URL tệp qua API Connect, ảnh mở
 /// bằng màn xem ảnh của chat nội bộ (vừa khung, chụm/chạm đúp để phóng). [tab]: 0 Ảnh/Video, 1 Tệp, 2 Liên kết.
@@ -202,7 +203,14 @@ class _ConnectSharedMediaStripState extends State<ConnectSharedMediaStrip> {
                         borderRadius: BorderRadius.circular(8),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.network(u, fit: BoxFit.cover, errorBuilder: (_, _, _) => const ColoredBox(color: WebPalette.neutral100)),
+                          child: LayoutBuilder(
+                            builder: (context, c) => Image.network(
+                              u,
+                              fit: BoxFit.cover,
+                              cacheWidth: connectCachePx(context, c.maxWidth.isFinite ? c.maxWidth : 120, max: 512),
+                              errorBuilder: (_, _, _) => const ColoredBox(color: WebPalette.neutral100),
+                            ),
+                          ),
                         ),
                       ),
                     ),

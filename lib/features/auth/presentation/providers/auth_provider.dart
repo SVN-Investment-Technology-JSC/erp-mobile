@@ -3,6 +3,7 @@ import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import '../../../../core/permissions/hrm_permissions.dart';
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
@@ -83,6 +84,13 @@ class AuthProvider extends ChangeNotifier {
 
   /// Số tin chưa đọc của từng doanh nghiệp trong ví.
   Map<String, int> get customerUnread => Map.unmodifiable(_unread);
+
+  /// [customerUnread] để nghe riêng: đổi số chưa đọc KHÔNG báo cho mọi người nghe của [AuthProvider] (cả app dựng lại theo từng tin mới).
+  final ValueNotifier<Map<String, int>> customerUnreadListenable = ValueNotifier<Map<String, int>>(const {});
+
+  void _publishUnread() {
+    if (!mapEquals(customerUnreadListenable.value, _unread)) customerUnreadListenable.value = Map.unmodifiable(_unread);
+  }
   bool get hasSession => _isLoggedIn || isCustomerSession;
   String? get kind => _kind;
   String? get userId => _userId;
@@ -312,6 +320,7 @@ class AuthProvider extends ChangeNotifier {
     for (final code in removed) {
       _unread.remove(code);
     }
+    _publishUnread();
     await SessionVault.clearCustomerBiometric();
     await _persistWallet();
     notifyListeners();
@@ -363,19 +372,24 @@ class AuthProvider extends ChangeNotifier {
     _wallet = [..._wallet.where((s) => s.tenantCode != tenantCode)];
     if (_activeTenant == tenantCode) _activeTenant = null;
     _unread.remove(tenantCode);
+    _publishUnread();
     await _persistWallet();
     notifyListeners();
   }
 
-  /// Ghi thẻ danh tính đã xác minh số (OTP Zalo) và/hoặc số tin chưa đọc từng doanh nghiệp.
+  /// Ghi thẻ danh tính đã xác minh số và/hoặc số tin chưa đọc từng doanh nghiệp. Chỉ đổi số chưa đọc thì chỉ báo [customerUnreadListenable]
+  /// (không dựng lại mọi màn nghe [AuthProvider] theo từng tin mới); số không đổi thì không báo gì.
   Future<void> updateCustomerWallet({CustomerIdentity? verifiedIdentity, Map<String, int>? unread}) async {
     if (_wallet.isEmpty) return;
+    if (unread != null && !mapEquals(unread, _unread)) {
+      _unread = Map.of(unread);
+      _publishUnread();
+    }
     if (verifiedIdentity != null) {
       _verifiedIdentity = verifiedIdentity;
       await _persistWallet();
+      notifyListeners();
     }
-    if (unread != null) _unread = Map.of(unread);
-    notifyListeners();
   }
 
   /// Phiên khách hết hạn / bị thu hồi: xoá sạch cục bộ (không gọi máy chủ), quay về màn đầu.
@@ -386,6 +400,7 @@ class AuthProvider extends ChangeNotifier {
     _verifiedIdentity = null;
     _account = null;
     _unread = {};
+    _publishUnread();
     await SessionVault.clearAllCustomer();
     notifyListeners();
   }
@@ -407,6 +422,7 @@ class AuthProvider extends ChangeNotifier {
     _verifiedIdentity = null;
     _account = null;
     _unread = {};
+    _publishUnread();
     await SessionVault.clearAllCustomer();
     _isLoading = false;
     _errorMessage = null;

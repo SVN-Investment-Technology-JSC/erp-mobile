@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
+
 import '../../chat/data/models/chat_location.dart' show ChatLocationTrail;
 import '../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../chat/data/services/group_board_api.dart';
@@ -69,6 +71,11 @@ abstract class ConnectAuthRepository {
   // ---- Thiết bị đang đăng nhập
   Future<List<ConnectDevice>> listDevices(CustomerSession session);
   Future<void> revokeDevice(CustomerSession session, String deviceId);
+}
+
+/// Nguồn chat có socket realtime riêng: [live] true khi socket đang nối (danh sách không cần hỏi định kỳ); null = không biết (vẫn hỏi định kỳ).
+abstract interface class ConnectLiveSource {
+  ValueListenable<bool>? get live;
 }
 
 /// Chat qua kênh khách, NGANG BẰNG chat nội bộ ERP (trả lời, sửa/thu hồi, reaction, ghim, chuyển tiếp trong kênh khách, @nhắc,

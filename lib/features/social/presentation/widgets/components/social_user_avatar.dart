@@ -95,6 +95,9 @@ class SocialUserAvatar extends StatelessWidget {
         avatarUrl,
         width: radius * 2,
         height: radius * 2,
+        // Ảnh đại diện (vuông): giải mã đúng cỡ hiện, không cả ảnh gốc.
+        cacheWidth: (radius * 2 * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, 384),
+        cacheHeight: (radius * 2 * MediaQuery.devicePixelRatioOf(context)).round().clamp(32, 384),
         fit: BoxFit.cover,
         headers: authHeaders(service: service),
         errorBuilder: (context, error, stackTrace) {
