@@ -23,7 +23,7 @@ import 'personal_thread.dart' show openPersonalConversation;
 /// Nút tròn "Trang cá nhân" ở màn thông tin chat 1-1 cá nhân.
 Widget personalProfileQuickAction(VoidCallback onTap) => ChatInfoQuickAction(
   key: const Key('quickProfile'),
-  slot: MobileIconSlots.connectPortalContactsDiary,
+  slot: MobileIconSlots.connectPortalProfileOpen,
   icon: LucideIcons.circleUser,
   label: 'Trang cá nhân',
   onTap: onTap,
@@ -202,7 +202,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
   Future<void> _changeCover() async {
     final p = _profile;
     if (p == null || _busy) return;
-    final pick = await showPersonalPhotoSheet(context, canRemove: p.coverUrl != null, removeLabel: 'Xoá ảnh bìa', offerPostToFeed: _c.isBridge || _c.socialEnabled);
+    final pick = await showPersonalPhotoSheet(context, canRemove: p.coverUrl != null, removeLabel: 'Xoá ảnh bìa', removeSlot: MobileIconSlots.connectPortalProfileRemoveCover, offerPostToFeed: _c.isBridge || _c.socialEnabled);
     if (pick == null || !mounted) return;
     if (pick.action == PersonalPhotoAction.remove) {
       await _run(() async {
@@ -352,7 +352,7 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
                   Positioned(
                     right: 6,
                     top: coverH - 52,
-                    child: _roundButton(const Key('profileCoverChange'), MobileIconSlots.connectPortalSettingsAvatarCamera, LucideIcons.camera, _busy ? null : () => unawaited(_changeCover()), size: 36),
+                    child: _roundButton(const Key('profileCoverChange'), MobileIconSlots.connectPortalProfileCover, LucideIcons.camera, _busy ? null : () => unawaited(_changeCover()), size: 36),
                   ),
                 Positioned(
                   left: 0,
@@ -413,9 +413,9 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
     final req = p.friendRequestId;
     final buttons = <Widget>[
       if (p.isSelf)
-        _button(pal, 'profileEditBio', MobileIconSlots.connectPortalRename, LucideIcons.pencil, (p.bio ?? '').isEmpty ? 'Thêm giới thiệu' : 'Sửa giới thiệu', onTap: () => unawaited(_editBio()))
+        _button(pal, 'profileEditBio', MobileIconSlots.connectPortalProfileEdit, LucideIcons.pencil, (p.bio ?? '').isEmpty ? 'Thêm giới thiệu' : 'Sửa giới thiệu', onTap: () => unawaited(_editBio()))
       else ...[
-        _button(pal, 'profileMessage', MobileIconSlots.connectPortalContactsMessage, LucideIcons.messageCircle, 'Nhắn tin', primary: p.relation == PersonalProfileRelation.friend, onTap: () => unawaited(_message())),
+        _button(pal, 'profileMessage', MobileIconSlots.connectPortalProfileMessage, LucideIcons.messageCircle, 'Nhắn tin', primary: p.relation == PersonalProfileRelation.friend, onTap: () => unawaited(_message())),
         if (p.relation == PersonalProfileRelation.none)
           _button(pal, 'profileAddFriend', MobileIconSlots.connectPortalFriendAdd, LucideIcons.userPlus, 'Kết bạn', primary: true, onTap: () => unawaited(_addFriend())),
         if (p.relation == PersonalProfileRelation.outgoing && req != null)

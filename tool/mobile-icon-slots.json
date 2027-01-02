@@ -1374,6 +1374,10 @@
       "kind": "shared"
     },
     {
+      "id": "connect.portal.feed.share",
+      "kind": "shared"
+    },
+    {
       "id": "connect.portal.feed.video",
       "kind": "shared"
     },
@@ -1591,6 +1595,26 @@
     },
     {
       "id": "connect.portal.pin.unpin",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.cover",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.edit",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.message",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.open",
+      "kind": "shared"
+    },
+    {
+      "id": "connect.portal.profile.remove-cover",
       "kind": "shared"
     },
     {

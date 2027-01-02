@@ -54,15 +54,6 @@ void main() {
     return (controller: p.controller, server: p.server, social: fake, backend: backend);
   }
 
-  Future<void> openProfileFromContacts(WidgetTester tester, String id) async {
-    await tester.tap(find.byKey(const Key('customerTab_contacts')));
-    await settle(tester, frames: 10);
-    await tester.tap(find.byKey(Key('contactMenu_$id')));
-    await settle(tester);
-    await tester.tap(find.byKey(const Key('contactMenuDiary')));
-    await settle(tester, frames: 12);
-  }
-
   group('hợp đồng', () {
     test('PersonalProfile: quan hệ, ảnh bìa kèm v=, người lạ không bio / ảnh bìa', () {
       final p = PersonalProfile.tryParse({
@@ -119,9 +110,16 @@ void main() {
     });
   });
 
-  testWidgets('Danh bạ › "Xem nhật ký" mở trang cá nhân của bạn: ảnh bìa, tên, giới thiệu, Nhắn tin; bài của người đó, không ô đăng', (tester) async {
+  testWidgets('Danh bạ › "Trang cá nhân" của bạn: ảnh bìa, tên, giới thiệu, Nhắn tin; bài của người đó, không ô đăng', (tester) async {
     final s = await pumpShell(tester);
-    await openProfileFromContacts(tester, 'pa-lan');
+    await tester.tap(find.byKey(const Key('customerTab_contacts')));
+    await settle(tester, frames: 10);
+    await tester.tap(find.byKey(const Key('contactMenu_pa-lan')));
+    await settle(tester);
+    expect(find.text('Trang cá nhân'), findsOneWidget, reason: 'nhãn như web');
+    expect(find.text('Xem nhật ký'), findsNothing);
+    await tester.tap(find.byKey(const Key('contactMenuDiary')));
+    await settle(tester, frames: 12);
     expect(find.byKey(const Key('personalProfile')), findsOneWidget);
     expect(s.server.requests.any((r) => r.method == 'GET' && r.path == '$_p/profiles/pa-lan'), isTrue);
     expect(find.byKey(const Key('profileCover')), findsOneWidget, reason: 'bạn bè thấy ảnh bìa');

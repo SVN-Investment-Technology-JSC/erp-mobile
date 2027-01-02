@@ -227,7 +227,7 @@ class _ConnectPartnerContactsScreenState extends State<ConnectPartnerContactsScr
           header: [_myNumber(p)],
           onOpenChat: (id, _) => _openChat(id),
           onCall: _call,
-          // Nhật ký của nhân viên bật (`capabilities.staffFeed`): "Xem nhật ký" mở trang cá nhân của người đó.
+          // Nhật ký của nhân viên bật (`capabilities.staffFeed`): "Trang cá nhân" mở trang cá nhân của người đó.
           onViewDiary: _feedOn ? (f) => unawaited(openPersonalProfile(context, _c, f.id, name: f.displayName, avatarUrl: f.avatarUrl, look: PersonalFeedLook.staffErp)) : null,
           syncOwner: () => 'erp:${AuthProvider.instance?.tenantId ?? AuthProvider.instance?.tenantSlug ?? ''}:${AuthProvider.instance?.userId ?? ''}',
         ),

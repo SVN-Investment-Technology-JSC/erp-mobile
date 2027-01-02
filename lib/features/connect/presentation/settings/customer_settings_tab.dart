@@ -278,7 +278,7 @@ class _CustomerSettingsTabState extends State<CustomerSettingsTab> {
                   CxRow(key: const Key('cxSet_callLog'), iconData: LucideIcons.history, slot: MobileIconSlots.connectPortalSettingsRecentCalls, label: 'connect.shell.calls'.tr(), onTap: s.onCalls),
                 CxRow(key: const Key('cxSet_companies'), iconData: LucideIcons.building2, slot: MobileIconSlots.connectPortalSettingsCompanies, label: 'connect.account.settings.other_company'.tr(), onTap: () => _open(const CustomerCompaniesPage())),
                 if (s.onProfile != null)
-                  CxRow(key: const Key('cxSet_myProfile'), iconData: LucideIcons.circleUser, slot: MobileIconSlots.connectPortalContactsDiary, label: 'Trang cá nhân', onTap: s.onProfile),
+                  CxRow(key: const Key('cxSet_myProfile'), iconData: LucideIcons.circleUser, slot: MobileIconSlots.connectPortalProfileOpen, label: 'Trang cá nhân', onTap: s.onProfile),
                 CxRow(key: const Key('cxSet_profile'), iconData: LucideIcons.userRound, slot: MobileIconSlots.connectPortalSettingsProfile, label: 'connect.account.settings.profile'.tr(), onTap: () => _open(const CustomerProfilePage())),
                 if (account != null)
                   CxRow(

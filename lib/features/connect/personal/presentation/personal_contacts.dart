@@ -599,7 +599,7 @@ class PersonalContactsView extends StatefulWidget {
   });
   final PersonalSpaceController controller;
 
-  /// "Xem nhật ký" ở menu của một người bạn (Nhật ký bật); null = ẩn mục đó.
+  /// "Trang cá nhân" ở menu của một người bạn (Nhật ký bật); null = ẩn mục đó.
   final void Function(PersonalFriend friend)? onViewDiary;
 
   /// Phần hiện (mặc định bản gộp cũ).
@@ -759,7 +759,7 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
           children: [
             ListTile(key: const Key('contactMenuChat'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsMessage, LucideIcons.messageCircle, color: p.ink), title: const Text('Nhắn tin'), onTap: () => Navigator.pop(ctx, 'chat')),
             if (widget.onViewDiary != null)
-              ListTile(key: const Key('contactMenuDiary'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsDiary, LucideIcons.clock3, color: p.ink), title: const Text('Xem nhật ký'), onTap: () => Navigator.pop(ctx, 'diary')),
+              ListTile(key: const Key('contactMenuDiary'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsDiary, LucideIcons.clock3, color: p.ink), title: const Text('Trang cá nhân'), onTap: () => Navigator.pop(ctx, 'diary')),
             if (widget.onAlias != null)
               ListTile(key: const Key('contactMenuAlias'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalRename, LucideIcons.idCard, color: p.ink), title: const Text('Đặt tên gợi nhớ'), onTap: () => Navigator.pop(ctx, 'alias')),
             ListTile(

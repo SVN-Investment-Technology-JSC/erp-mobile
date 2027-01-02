@@ -20,6 +20,7 @@ Future<PersonalPhotoChoice?> showPersonalPhotoSheet(
   BuildContext context, {
   required bool canRemove,
   String? removeLabel,
+  String removeSlot = MobileIconSlots.connectPortalInfoDelete,
   bool offerPostToFeed = false,
 }) {
   final customer = CxScope.of(context);
@@ -29,16 +30,17 @@ Future<PersonalPhotoChoice?> showPersonalPhotoSheet(
     showDragHandle: true,
     backgroundColor: ConnectPalette.of(context).card,
     builder: (ctx) {
-      final sheet = _PhotoSheet(canRemove: canRemove, removeLabel: removeLabel ?? 'connect.account.profile.remove_photo'.tr(), offerPostToFeed: offerPostToFeed);
+      final sheet = _PhotoSheet(canRemove: canRemove, removeLabel: removeLabel ?? 'connect.account.profile.remove_photo'.tr(), removeSlot: removeSlot, offerPostToFeed: offerPostToFeed);
       return customer ? cxThemed(ctx, sheet) : sheet;
     },
   );
 }
 
 class _PhotoSheet extends StatefulWidget {
-  const _PhotoSheet({required this.canRemove, required this.removeLabel, required this.offerPostToFeed});
+  const _PhotoSheet({required this.canRemove, required this.removeLabel, required this.removeSlot, required this.offerPostToFeed});
   final bool canRemove;
   final String removeLabel;
+  final String removeSlot;
   final bool offerPostToFeed;
 
   @override
@@ -77,7 +79,7 @@ class _PhotoSheetState extends State<_PhotoSheet> {
           if (widget.offerPostToFeed) Divider(height: 1, color: p.line),
           tile('cxPhotoCamera', MobileIconSlots.connectPortalSettingsAvatarCamera, LucideIcons.camera, 'connect.account.profile.take_photo'.tr(), PersonalPhotoAction.camera),
           tile('cxPhotoLibrary', MobileIconSlots.connectPortalComposerImage, LucideIcons.image, 'connect.account.profile.pick_photo'.tr(), PersonalPhotoAction.library),
-          if (widget.canRemove) tile('cxPhotoRemove', MobileIconSlots.connectPortalInfoDelete, LucideIcons.trash2, widget.removeLabel, PersonalPhotoAction.remove, danger: true),
+          if (widget.canRemove) tile('cxPhotoRemove', widget.removeSlot, LucideIcons.trash2, widget.removeLabel, PersonalPhotoAction.remove, danger: true),
         ],
       ),
     );

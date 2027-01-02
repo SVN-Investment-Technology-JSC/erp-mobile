@@ -40,7 +40,7 @@ class CustomerContactsTab extends StatefulWidget {
     this.onViewDiary,
   });
 
-  /// "Xem nhật ký" của một người bạn (tab Nhật ký bật).
+  /// "Trang cá nhân" của một người bạn (tab Nhật ký bật).
   final void Function(PersonalFriend friend)? onViewDiary;
 
   /// Vùng Cá nhân (null: chưa có tài khoản / chưa gắn).

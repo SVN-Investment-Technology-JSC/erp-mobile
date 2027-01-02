@@ -146,7 +146,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Danh bạ › ⋯ của một bạn › "Xem nhật ký": trang cá nhân + bài (authorId) của người đó', (tester) async {
+  testWidgets('Danh bạ › ⋯ của một bạn › "Trang cá nhân": trang cá nhân + bài (authorId) của người đó', (tester) async {
     final s = await pumpShell(tester);
     await tester.tap(find.byKey(const Key('customerTab_contacts')));
     await settle(tester, frames: 10);

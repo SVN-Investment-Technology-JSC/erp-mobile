@@ -212,6 +212,13 @@ abstract final class MobileIconSlots {
   static const connectPortalSettingsEmail = 'connect.portal.settings.email';
   static const connectPortalTabFeed = 'connect.portal.tab.feed';
   static const connectPortalThreadJumpLatest = 'connect.portal.thread.jump-latest';
+  // Trang cá nhân + chia sẻ bài Nhật ký (02/01/2027).
+  static const connectPortalFeedShare = 'connect.portal.feed.share';
+  static const connectPortalProfileOpen = 'connect.portal.profile.open';
+  static const connectPortalProfileCover = 'connect.portal.profile.cover';
+  static const connectPortalProfileRemoveCover = 'connect.portal.profile.remove-cover';
+  static const connectPortalProfileEdit = 'connect.portal.profile.edit';
+  static const connectPortalProfileMessage = 'connect.portal.profile.message';
   static const connectPortalAdd = 'connect.portal.add';
   static const connectPortalBack = 'connect.portal.back';
   static const connectPortalBlock = 'connect.portal.block';
@@ -882,6 +889,12 @@ abstract final class MobileIconSlots {
     connectPortalSettingsEmail,
     connectPortalTabFeed,
     connectPortalThreadJumpLatest,
+    connectPortalFeedShare,
+    connectPortalProfileOpen,
+    connectPortalProfileCover,
+    connectPortalProfileRemoveCover,
+    connectPortalProfileEdit,
+    connectPortalProfileMessage,
     connectPortalAdd,
     connectPortalBack,
     connectPortalBlock,
@@ -1376,7 +1389,16 @@ abstract final class MobileIconSlots {
   /// Mã còn khai (cấu hình cũ có thể đã lưu) nhưng app không vẽ nữa.
   /// Đợt 01/01/2027 (docs/connect-chat-nhu-zalo.md): vỏ khách bỏ tab Đơn hàng và "Công việc | Cá nhân" — còn khai (cấu hình cũ của web) nhưng
   /// không chỗ nào vẽ.
-  static const Set<String> retired = {connectInvite, connectPortalTabOrders, connectPortalSpaceWork, connectPortalSpacePersonal, connectPortalMore};
+  static const Set<String> retired = {
+    connectInvite,
+    connectPortalTabOrders,
+    connectPortalSpaceWork,
+    connectPortalSpacePersonal,
+    connectPortalMore,
+    // Kênh nhắn ngoài cũ đã bỏ (02/01/2027): không còn nút gửi / chip trạng thái.
+    connectActionSendZalo,
+    connectProfileReachZalo,
+  };
 
   /// Vị trí icon của phân hệ theo `moduleKey` (như web `moduleSlotId`); null nếu web không có vị trí riêng.
   static String? forModuleKey(String key) => _moduleSlots[key.toLowerCase().replaceAll('_', '-').trim()];

@@ -39,7 +39,7 @@ const Map<String, String> kPersonalSocialSlots = {
   SocialSlot.audienceFriends: MobileIconSlots.connectPortalFeedAudienceFriends,
   SocialSlot.audiencePrivate: MobileIconSlots.connectPortalFeedAudiencePrivate,
   SocialSlot.saved: MobileIconSlots.connectPortalFeedSaved,
-  SocialSlot.share: MobileIconSlots.connectPortalMessageForward,
+  SocialSlot.share: MobileIconSlots.connectPortalFeedShare,
 };
 
 /// Giao diện của Nhật ký theo nơi mở: vỏ khách ([customer], màu doanh nghiệp, thanh `CxTopBar`) hoặc app ERP của nhân viên ([staff], màu ERP,

@@ -165,7 +165,7 @@ class _PersonalShareSheetState extends State<PersonalShareSheet> {
                             title: Text(c.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.ink, fontSize: 15, fontWeight: FontWeight.w500)),
                             trailing: _sending == c.id
                                 ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: p.brand))
-                                : BrandSlotIcon.lucide(MobileIconSlots.connectPortalMessageForward, LucideIcons.forward, size: 18, color: p.muted),
+                                : BrandSlotIcon.lucide(MobileIconSlots.connectPortalFeedShare, LucideIcons.forward, size: 18, color: p.muted),
                             onTap: _sending == null ? () => unawaited(_send(c)) : null,
                           );
                         },
