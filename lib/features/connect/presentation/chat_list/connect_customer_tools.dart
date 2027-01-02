@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/i18n/app_i18n.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/connect_crm_services.dart';
+import '../../data/connect_extensions.dart';
 import '../../data/connect_inbox_access.dart';
 import '../../data/connect_services.dart';
 import '../../data/connect_work_api.dart';
@@ -53,9 +54,13 @@ class ConnectCustomerTools {
     await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => ConnectSettingsScreen(inbox: (ConnectServices.instance..ensureReady()).inbox)));
   }
 
-  static Future<void> workHub(BuildContext context, {VoidCallback? onChanged}) => Navigator.of(context).push<void>(MaterialPageRoute(
-    builder: (ctx) => ConnectWorkHubScreen(onOpen: (link) => _open(ctx, link.conversationId, onChanged: onChanged, messageId: link.messageId)),
-  ));
+  /// Hub "Liên kết từ chat": công ty tắt phần Nghiệp vụ (`capabilities.work`) / không có quyền thì không mở (kể cả từ liên kết cũ).
+  static Future<void> workHub(BuildContext context, {VoidCallback? onChanged}) async {
+    if (await ConnectWork.capabilities() == null || !context.mounted) return;
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (ctx) => ConnectWorkHubScreen(onOpen: (link) => _open(ctx, link.conversationId, onChanged: onChanged, messageId: link.messageId)),
+    ));
+  }
 
   /// Mở đúng công cụ của liên kết cũ `/customers?view=` (người gọi đã mở danh sách khách); [ConnectStaffView.inbox] không làm gì thêm.
   static Future<void> openView(BuildContext context, ConnectStaffView view, {VoidCallback? onChanged}) async {
@@ -68,8 +73,8 @@ class ConnectCustomerTools {
       case ConnectStaffView.settings:
         await settings(context);
       case ConnectStaffView.promotions:
-        // Màn tự kiểm quyền `connect.promotion.send`.
-        await openConnectPromotionComposer(context);
+        // Màn tự kiểm quyền `connect.promotion.send`; công ty tắt phần Bán hàng thì không mở.
+        if ((await ConnectExtensions.flags()).sales && context.mounted) await openConnectPromotionComposer(context);
       case ConnectStaffView.links:
         await workHub(context, onChanged: onChanged);
       case ConnectStaffView.inbox:

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../domain/connect_work.dart';
 import 'api/connect_http.dart';
 import 'api/staff_connect_api.dart';
+import 'connect_extensions.dart';
 import 'connect_services.dart';
 
 /// Nguồn dữ liệu "⚡ Biến thành…" và Hub "Liên kết từ chat" của NHÂN VIÊN (`/api/platform/v1/connect`, cùng hợp đồng với web `work-api.ts`).
@@ -127,13 +128,22 @@ class ConnectWork {
   static DateTime? _at;
   static Future<ConnectWorkCapabilities?>? _caps;
 
-  /// Quyền "Biến thành…": không có quyền / lỗi → null (ẩn hết).
+  /// Quyền "Biến thành…": không có quyền / lỗi / công ty tắt phần Nghiệp vụ (`capabilities.work` không phải true) → null (ẩn hết: mục menu,
+  /// chip gợi ý, Hub "Liên kết từ chat").
   static Future<ConnectWorkCapabilities?> capabilities({bool force = false}) {
     final at = _at;
     final cached = _caps;
     if (!force && cached != null && at != null && DateTime.now().difference(at) < _ttl) return cached;
     _at = DateTime.now();
-    return _caps = Future<ConnectWorkCapabilities>(() => repository.capabilities()).then<ConnectWorkCapabilities?>((c) => c.enabled ? c : null).catchError((Object _) => null);
+    return _caps = () async {
+      try {
+        if (!(await ConnectExtensions.flags(force: force)).work) return null;
+        final c = await repository.capabilities();
+        return c.enabled ? c : null;
+      } catch (_) {
+        return null;
+      }
+    }();
   }
 
   /// Tăng mỗi khi vừa tạo bản ghi từ chat.

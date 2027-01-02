@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../../core/config/app_environment.dart';
+import '../connect_extensions.dart' show ConnectExtensionFlags;
 import '../../../chat/data/models/chat_location.dart';
 import '../../../chat/data/models/chat_models.dart' show ChatReminder;
 import '../../../chat/data/models/chat_group_models.dart';
@@ -68,6 +69,9 @@ class MockConnectBackend {
 
   final Duration latency;
   final DateTime Function() _now;
+
+  /// `capabilities.sales` / `capabilities.work` của công ty giả (mặc định bật để thử đủ chức năng; test tắt để kiểm phần ẩn).
+  ConnectExtensionFlags extensions = const ConnectExtensionFlags(sales: true, work: true);
 
   static const String validOtp = '123456';
   static const String identityId = 'ident-1';

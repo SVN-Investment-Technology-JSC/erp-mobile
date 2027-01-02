@@ -20,6 +20,7 @@ import 'connect_work_flow.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
 import 'connect_work_style.dart';
+import '../../data/connect_extensions.dart';
 
 /// Mở một bản ghi tạo từ chat (chip dưới tin, mục Hồ sơ ERP): có chat phiếu khác hội thoại đang mở → mở chat phiếu; sự cố → chi tiết phiếu
 /// Bảo trì; loại khác → đường dẫn ERP của bản ghi (`/modules/...`, cùng bộ định tuyến với thông báo).
@@ -87,6 +88,8 @@ class ConnectStaffWorkThreadBackend extends ConnectChatThreadBackend with ChatTh
     if (dir != null) {
       unawaited(dir.refreshCaps().then((_) => _bump()).catchError((Object _) {}));
     }
+    // Cờ Bán hàng / Nghiệp vụ của công ty (thẻ tĩnh, "#"): biết xong thì vẽ lại.
+    await ConnectExtensions.flags();
     final caps = await ConnectWork.capabilities();
     if (_disposed) return;
     _caps = caps;

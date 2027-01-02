@@ -185,7 +185,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
   /// "#" gắn đơn / chứng từ: chỉ phía nhân viên ERP. Phía khách (02/01/2027, user: "bỏ chức năng dấu # đơn hàng") không có nút / gõ "#";
   /// thẻ đơn nhân viên đã gửi vẫn vẽ và mở được ([buildMessageCard]).
   @override
-  bool get supportsHashRefs => erp != null && !erp!.customerSide && composerLockedReason == null;
+  bool get supportsHashRefs => erp != null && erp!.hashRefsEnabled && composerLockedReason == null;
 
   @override
   Future<bool> openHashPicker(BuildContext context, {String query = ''}) async => erp == null ? false : erp!.openPicker(context, conversationId, query: query);
