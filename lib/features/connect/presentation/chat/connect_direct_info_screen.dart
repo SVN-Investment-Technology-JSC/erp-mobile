@@ -27,7 +27,11 @@ class ConnectDirectInfoScreen extends StatefulWidget {
     this.reload,
     this.onConversationChanged,
     this.control,
+    this.extras,
   });
+
+  /// Phần thêm của nơi mở (Gọi / Video, Việc cần làm, Chặn).
+  final ConnectInfoExtrasBuilder? extras;
 
   /// Khung chat đang mở phía sau: có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
   final ChatThreadControl? control;
@@ -90,6 +94,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
   Widget build(BuildContext context) {
     final c = _c;
     final muteNote = connectMuteNote(c);
+    final extras = widget.extras?.call(context, c) ?? ConnectInfoExtras.none;
     return ChatInfoScaffold(
       title: 'connect.chat.info_title'.tr(),
       children: [
@@ -106,6 +111,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
         const SizedBox(height: 18),
         ChatInfoQuickActions(
           children: [
+            ...extras.quickActions,
             ...connectPrefsQuickActions(
               c,
               onMute: _busy ? null : () => _do(() => _actions.toggleMute(context, c), (x) => x.copyWith(muted: !x.isMutedNow)),
@@ -115,6 +121,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
           ],
         ),
         ?muteNote,
+        ...extras.sections,
         const SizedBox(height: 8),
         if (widget.control != null)
           ChatInfoPinnedSection(
@@ -135,6 +142,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
               title: c.hasAlias ? 'connect.chat.alias_edit'.tr() : 'connect.chat.alias_set'.tr(),
               onTap: _busy ? null : _alias,
             ),
+            ...extras.settingsTiles,
             ...connectPrefsTiles(
               onHide: _busy ? null : () => _do(() => _actions.hide(context, c, confirm: true), (x) => x, close: true),
               onClear: _busy ? null : () => _do(() => _actions.clearHistory(context, c), (x) => x),

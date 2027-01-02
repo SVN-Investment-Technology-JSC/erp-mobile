@@ -266,11 +266,9 @@ void main() {
     await auth.addWalletSession(kTestSession);
     await ConnectCallLog.instance.add(ConnectCallLogEntry(callId: 'c1', tenantCode: 'demo', conversationId: 'conv-direct', name: 'Nguyễn Văn An', businessName: 'Công ty Demo', video: false, outgoing: false, answered: false, at: DateTime.now()));
     await ConnectCallLog.instance.add(ConnectCallLogEntry(callId: 'c2', tenantCode: 'demo', conversationId: 'conv-direct', name: 'Nguyễn Văn An', businessName: 'Công ty Demo', video: true, outgoing: true, answered: true, at: DateTime.now(), durationSeconds: 75));
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('customerTab_contacts')));
-    await settle(tester);
-    await tester.tap(find.byKey(const Key('cxCallLog')));
+    await openCustomerCalls(tester);
     await settle(tester);
     expect(find.text('Thoại · Nhỡ'), findsOneWidget);
     expect(find.text('Video · 01:15'), findsOneWidget);
@@ -299,7 +297,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester);
       ConnectLinkInbox.pending.value = ConnectLink.tryParse('https://connect.svndts.com/demo/moi/KH-ANH');
       await settle(tester, frames: 10);
@@ -311,7 +309,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester);
       // Nút quét QR cạnh "+" (như Zalo) › Thêm doanh nghiệp (quét QR / nhập link).
       await tester.tap(find.byKey(const Key('cxScan')));
@@ -372,7 +370,7 @@ void main() {
       attachFakeCalls(me: 'cust-1');
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester);
       await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
       await settle(tester, frames: 10);
@@ -392,7 +390,7 @@ void main() {
       attachFakeCalls(me: 'cust-1', enabled: false);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester);
       await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
       await settle(tester, frames: 10);

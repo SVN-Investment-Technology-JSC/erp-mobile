@@ -103,8 +103,18 @@ class CustomerChatMenuItem {
   final FutureOr<void> Function() onSelected;
 }
 
+/// Nhãn chip lọc của tab Chat: Tất cả | Nhóm (nhóm cá nhân + nhóm của doanh nghiệp) | Kênh (hội thoại với doanh nghiệp trong ERP).
+const List<String> kCustomerChatFilters = ['Tất cả', 'Nhóm', 'Kênh'];
+
+/// Lọc danh sách chat theo chip: 0 = tất cả, 1 = nhóm, 2 = kênh doanh nghiệp.
+List<CustomerThread> customerChatFilter(List<CustomerThread> list, int filter) => switch (filter) {
+  1 => [for (final t in list) if (t.conversation.isGroup) t],
+  2 => [for (final t in list) if (!t.isPersonal) t],
+  _ => list,
+};
+
 /// Tab Chat của vỏ khách: MỘT danh sách gộp mọi doanh nghiệp trong ví + chat người quen / nhóm cá nhân (vùng Cá nhân), ghim trước rồi mới
-/// nhất; ô tìm lọc cả hai. Không còn "Công việc | Cá nhân", không bước chọn doanh nghiệp. Dòng kiểu Zalo ([ConnectThreadTile]): ảnh tròn, tên
+/// nhất; chip Tất cả | Nhóm | Kênh; ô tìm lọc cả hai. Lịch, sự kiện nằm trong màn thông tin hội thoại (không giữa danh sách). Không còn "Công việc | Cá nhân", không bước chọn doanh nghiệp. Dòng kiểu Zalo ([ConnectThreadTile]): ảnh tròn, tên
 /// NGƯỜI (hoặc tên gợi nhớ), tin cuối một dòng, giờ bên phải, số chưa đọc, ghim / tắt thông báo.
 class CustomerChatTab extends StatefulWidget {
   const CustomerChatTab({
@@ -128,7 +138,7 @@ class CustomerChatTab extends StatefulWidget {
   /// Bấm tin / tệp ở kết quả tìm: mở đúng hội thoại của nguồn đó tại tin đó.
   final void Function(ConnectSearchSource source, String conversationId, String messageId) onSearchOpen;
 
-  /// Menu "+": Thêm bạn, Tạo nhóm, Lịch, Nhật ký, Tin nhắn đã lưu, mục của doanh nghiệp. Nút quét QR ([onAddBusiness]) đứng riêng.
+  /// Menu "+": Thêm bạn, Tạo nhóm, Tin nhắn đã lưu, mục của doanh nghiệp. Nút quét QR ([onAddBusiness]) đứng riêng.
   final List<CustomerChatMenuItem> newMenu;
 
   /// Nguồn tìm tin / tệp (mọi doanh nghiệp trong ví + vùng Cá nhân).
@@ -144,6 +154,9 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
 
   /// Dòng đang vuốt trái lộ nút "Xoá" (như danh sách chat nội bộ).
   String? _swipedKey;
+
+  /// Chip lọc đang chọn ([kCustomerChatFilters]).
+  int _filter = 0;
 
   CustomerInboxController get _c => widget.inbox;
 
@@ -250,7 +263,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
 
   @override
   Widget build(BuildContext context) {
-    // Thanh đầu kiểu Zalo: ô "Tìm kiếm" chiếm cả hàng, bên phải nút quét QR và "+" (Thêm bạn, Tạo nhóm, Lịch, Nhật ký…).
+    // Thanh đầu kiểu Zalo: ô "Tìm kiếm" chiếm cả hàng, bên phải nút quét QR và "+" (Thêm bạn, Tạo nhóm, Tin nhắn đã lưu…).
     return Scaffold(
       backgroundColor: Cx.surface,
       appBar: CxTopBar(
@@ -320,22 +333,36 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         ),
       );
     }
-    return RefreshIndicator(
-      color: Cx.accentStrong,
-      onRefresh: () => _c.reload(silent: true),
-      child: list.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [Padding(padding: const EdgeInsets.all(32), child: CxNote('connect.shell.no_match'.tr(args: {'q': _query}), center: true))],
-            )
-          : ListView.separated(
-              key: const Key('customerThreads'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              itemCount: list.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, indent: 76, color: Cx.border),
-              itemBuilder: (context, i) => _threadTile(list[i]),
-            ),
+    final shown = customerChatFilter(list, _filter);
+    return Column(
+      children: [
+        CxChips(key: const Key('chatFilters'), keyPrefix: 'chatFilter_', labels: kCustomerChatFilters, index: _filter, onChanged: (i) => setState(() => _filter = i)),
+        Expanded(
+          child: RefreshIndicator(
+            color: Cx.accentStrong,
+            onRefresh: () => _c.reload(silent: true),
+            child: shown.isEmpty
+                ? ListView(
+                    key: const Key('customerThreadsEmpty'),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: CxNote(list.isEmpty ? 'connect.shell.no_match'.tr(args: {'q': _query}) : 'Chưa có', center: true),
+                      ),
+                    ],
+                  )
+                : ListView.separated(
+                    key: const Key('customerThreads'),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    itemCount: shown.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1, indent: 76, color: Cx.border),
+                    itemBuilder: (context, i) => _threadTile(shown[i]),
+                  ),
+          ),
+        ),
+      ],
     );
   }
 

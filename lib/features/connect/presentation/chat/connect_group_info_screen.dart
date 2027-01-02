@@ -17,6 +17,7 @@ import 'connect_group_avatar.dart';
 import 'connect_group_manage_screen.dart';
 import 'connect_shared_media.dart';
 import '../../data/api/connect_w3_api.dart';
+import '../w3/connect_group_events.dart' show ConnectGroupEventsInfoCard;
 import '../w3/connect_group_w3_sections.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -31,8 +32,11 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// - Nhóm đã giải tán: chỉ xem lại (không đổi tên/ảnh/thành viên).
 /// Dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`). Trả `true` khi đã rời / giải tán (màn chat đóng).
 class ConnectGroupInfoScreen extends StatefulWidget {
-  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control});
+  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control, this.extras});
   final ConnectChatRepository repository;
+
+  /// Phần thêm của nơi mở (vùng Cá nhân: Gọi / Video, Việc cần làm).
+  final ConnectInfoExtrasBuilder? extras;
 
   /// Khung chat đang mở phía sau (mở từ khung chat): có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
   final ChatThreadControl? control;
@@ -294,6 +298,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     final link = info.inviteLink ?? info.invite?.link;
     final muteNote = connectMuteNote(conv);
     final staffSide = info.members.any((m) => m.id == widget.selfId && m.isStaff);
+    final extras = widget.extras?.call(context, conv) ?? ConnectInfoExtras.none;
     return ChatInfoScaffold(
       title: 'connect.group.title'.tr(),
       children: [
@@ -311,6 +316,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         const SizedBox(height: 18),
         ChatInfoQuickActions(
           children: [
+            ...extras.quickActions,
             ...connectPrefsQuickActions(conv, onMute: _busy ? null : () => _pref((c) => _actions.toggleMute(context, c)), onPin: _busy ? null : () => _pref((c) => _actions.togglePin(context, c))),
             if (canMembers) ChatInfoQuickAction(key: const Key('addMembersButton'), slot: MobileIconSlots.connectGroupAddMember, icon: LucideIcons.userPlus, label: 'connect.group.add'.tr(), onTap: _addMembers),
             ?connectSearchQuickAction(widget.control),
@@ -319,6 +325,16 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
         ),
         ?muteNote,
         if (info.isDissolved) ...[const SizedBox(height: 14), ChatInfoNotice('connect.group.dissolved_notice'.tr(), key: const Key('groupDissolvedNotice'), alert: true)],
+        ...extras.sections,
+        // Lịch của nhóm: sự kiện sắp tới (RSVP), tạo sự kiện, xem lịch nhóm — trong màn thông tin, không giữa khung chat.
+        if (_w3 != null)
+          ConnectGroupEventsInfoCard(
+            key: ValueKey('groupEvents_${info.id}'),
+            api: _w3,
+            conversationId: info.id,
+            groupTitle: info.title,
+            canCreate: live && connectMayPin(info.myRole, info.settings),
+          ),
         if (canManage && info.joinRequests.isNotEmpty) ...[
           const SizedBox(height: 14),
           ChatInfoCard(
@@ -353,6 +369,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
             meName: info.members.where((m) => m.id == widget.selfId).map((m) => m.displayName).firstOrNull ?? 'Bạn',
             dissolved: info.isDissolved,
             canCreateEvent: connectMayPin(info.myRole, info.settings),
+            showCalendar: false,
             onChanged: _load,
           ),
         ],

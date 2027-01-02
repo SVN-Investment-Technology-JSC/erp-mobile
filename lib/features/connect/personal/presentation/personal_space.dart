@@ -15,7 +15,8 @@ import 'personal_thread.dart';
 /// Câu cam kết đúng chữ mẫu (màn 19).
 const String kPersonalPrivacyNote = 'Nhóm cá nhân tách biệt hoàn toàn với dữ liệu công ty: không ai trong ERP xem được, không bị gắn nghiệp vụ.';
 
-/// Khe `personalSpace` của vỏ W1 (dưới "Công việc | Cá nhân"): danh sách nhóm cá nhân + chat bạn bè, lối vào Bạn bè / Lịch / Nhật ký.
+/// Khe `personalSpace` của vỏ W1 (dưới "Công việc | Cá nhân"): danh sách nhóm cá nhân + chat bạn bè, lối vào Bạn bè / Lịch (Nhật ký chỉ khi máy
+/// chủ bật `diaryEnabled`).
 ///
 /// Màn 19 của mẫu. [query] lọc theo ô tìm của cổng/vỏ.
 class PersonalSpace extends StatefulWidget {
@@ -146,7 +147,8 @@ class _PersonalSpaceState extends State<PersonalSpace> {
       children: [
         chip(const Key('chipFriends'), LucideIcons.users, 'Bạn bè', () => _openChips(FriendsSection(controller: _c)), badge: _c.incomingCount, slot: MobileIconSlots.connectPortalPersonalFriends),
         chip(const Key('chipCalendar'), LucideIcons.calendar, 'Lịch', () => _openChips(PersonalCalendar(controller: _c)), slot: MobileIconSlots.connectPortalPersonalCalendar),
-        chip(const Key('chipDiary'), LucideIcons.notebook, 'Nhật ký', () => _openChips(PersonalDiary(controller: _c)), slot: MobileIconSlots.connectPortalPersonalDiary),
+        // Nhật ký đã bỏ (02/01/2027, thay bằng To do): chỉ hiện khi máy chủ bật lại `diaryEnabled`.
+        if (_c.diaryEnabled) chip(const Key('chipDiary'), LucideIcons.notebook, 'Nhật ký', () => _openChips(PersonalDiary(controller: _c)), slot: MobileIconSlots.connectPortalPersonalDiary),
       ],
     );
   }

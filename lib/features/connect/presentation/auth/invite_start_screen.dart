@@ -188,6 +188,12 @@ class _InviteStartScreenState extends State<InviteStartScreen> {
     _run(() async {
       final checked = await service.invitePhone(tenantCode: widget.tenantCode, invitationCode: _code, phone: _phoneParam);
       if (!mounted) return;
+      // Số chưa có tài khoản mà hệ thống đang chặn đăng ký mới: báo ngay ở bước nhập số, không sang bước đặt mật khẩu.
+      final blocked = checked.hasAccount ? null : checked.signupBlocked;
+      if (blocked != null) {
+        setState(() => _error = connectSignupBlockedText(blocked));
+        return;
+      }
       setState(() {
         _checked = checked;
         _otpRequestId = null;

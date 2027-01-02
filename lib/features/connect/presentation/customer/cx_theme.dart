@@ -555,6 +555,59 @@ class CxSegmented extends StatelessWidget {
   );
 }
 
+/// Hàng chip lọc dạng viên (Chat: Tất cả | Nhóm | Kênh; To do: Tất cả | Hôm nay | Nhóm | Đã xong): cuộn ngang khi hẹp, chip đang chọn nền
+/// `primary-100` chữ `primary-900` của công ty. Khoá test `<keyPrefix><i>`.
+class CxChips extends StatelessWidget {
+  const CxChips({super.key, required this.labels, required this.index, required this.onChanged, required this.keyPrefix, this.badges = const []});
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final String keyPrefix;
+  final List<int> badges;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+    child: Row(
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Semantics(
+            selected: i == index,
+            button: true,
+            child: Material(
+              color: i == index ? Cx.tileBg : Cx.n100,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                key: Key('$keyPrefix$i'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onChanged(i),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 34, minWidth: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        labels[i],
+                        maxLines: 1,
+                        style: TextStyle(fontSize: 13.5, color: i == index ? Cx.tileInk : Cx.textSub, fontWeight: i == index ? FontWeight.w700 : FontWeight.w600),
+                      ),
+                      if (i < badges.length && badges[i] > 0) ...[const SizedBox(width: 6), CxBadge(badges[i])],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
 /// Trang trống có lời giải thích (Cá nhân / Đơn hàng khi phần đó chưa cắm vào).
 class CxEmpty extends StatelessWidget {
   const CxEmpty({super.key, required this.icon, required this.text, this.action});

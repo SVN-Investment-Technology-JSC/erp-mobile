@@ -123,10 +123,13 @@ abstract final class MobileIconSlots {
   static const connectProfileErp = 'connect.profile.erp';
   static const connectProfileCallHistory = 'connect.profile.call-history';
   static const connectMemberMenu = 'connect.member.menu';
+  static const connectPortalTabHome = 'connect.portal.tab.home';
   static const connectPortalTabChat = 'connect.portal.tab.chat';
   static const connectPortalTabOrders = 'connect.portal.tab.orders';
   static const connectPortalTabContacts = 'connect.portal.tab.contacts';
   static const connectPortalTabSettings = 'connect.portal.tab.settings';
+  static const connectPortalTabTodo = 'connect.portal.tab.todo';
+  static const connectPortalTabMore = 'connect.portal.tab.more';
   static const connectPortalSpaceWork = 'connect.portal.space.work';
   static const connectPortalSpacePersonal = 'connect.portal.space.personal';
   static const connectPortalCall = 'connect.portal.call';
@@ -728,10 +731,13 @@ abstract final class MobileIconSlots {
     connectProfileErp,
     connectProfileCallHistory,
     connectMemberMenu,
+    connectPortalTabHome,
     connectPortalTabChat,
     connectPortalTabOrders,
     connectPortalTabContacts,
     connectPortalTabSettings,
+    connectPortalTabTodo,
+    connectPortalTabMore,
     connectPortalSpaceWork,
     connectPortalSpacePersonal,
     connectPortalCall,

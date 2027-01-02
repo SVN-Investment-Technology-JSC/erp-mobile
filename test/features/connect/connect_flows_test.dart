@@ -313,7 +313,10 @@ void main() {
     expect(clipboardReads, 1, reason: 'chỉ đọc khi khách bấm Dán mã');
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(auth.customerWallet.map((s) => s.tenantCode).toSet(), {'demo', 'abc'});
-    // Hai doanh nghiệp: MỘT danh sách chat gộp (01/01/2027, không bước chọn doanh nghiệp).
+    // Hai doanh nghiệp: MỘT danh sách chat gộp (01/01/2027, không bước chọn doanh nghiệp). Vào app ở Trang chủ (Gần đây), tab Chat có đủ.
+    expect(find.byKey(const Key('cxHome')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('customerTab_chat')));
+    await settle(tester);
     expect(find.byKey(const Key('thread_demo/conv-direct')), findsOneWidget);
     expect(find.byKey(const Key('thread_abc/conv-abc-1')), findsOneWidget);
     expect(backend.calls, contains('auth.confirmLogin'));
@@ -325,9 +328,9 @@ void main() {
     backend.verificationAvailable = false;
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('customerTab_settings')));
+    await openCustomerSettings(tester);
     await settle(tester);
     await tester.tap(find.byKey(const Key('cxSet_security')));
     await settle(tester);

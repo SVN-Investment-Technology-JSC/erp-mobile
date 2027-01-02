@@ -393,7 +393,7 @@ void main() {
       await setScreen(tester, width: 420, height: 1000);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester);
       // Vỏ khách gộp (M1) dùng CxSearchField (có tiền tố 🔍); tìm ô bằng khoá cho bền.
       expect(find.byKey(const Key('convSearch')), findsOneWidget);

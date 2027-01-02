@@ -386,6 +386,135 @@ class _PersonalNewChatSheetState extends State<PersonalNewChatSheet> {
   );
 }
 
+/// "Mời" một số trong danh bạ máy chưa dùng ERP Connect: link mời dùng MỘT lần (hạn 7 ngày) gửi bằng SMS / Chia sẻ / Sao chép.
+class PersonalInviteSheet extends StatefulWidget {
+  const PersonalInviteSheet({super.key, required this.controller, required this.phone, this.name = ''});
+  final PersonalSpaceController controller;
+  final String phone;
+  final String name;
+
+  static Future<void> show(BuildContext context, PersonalSpaceController controller, {required String phone, String name = ''}) => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => PersonalInviteSheet(controller: controller, phone: phone, name: name),
+  );
+
+  @override
+  State<PersonalInviteSheet> createState() => _PersonalInviteSheetState();
+}
+
+class _PersonalInviteSheetState extends State<PersonalInviteSheet> {
+  ConnectFriendInviteLink? _link;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensure();
+  }
+
+  Future<ConnectFriendInviteLink?> _ensure() async {
+    if (_link != null) return _link;
+    if (_loading) return null;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      if (!await widget.controller.ensureSession()) throw const ConnectApiException(code: 'no-session', message: 'Chưa mở được danh bạ');
+      final link = await widget.controller.api.createFriendInviteLink(expiresInHours: 168, maxUses: 1);
+      if (mounted) setState(() => _link = link);
+      return link;
+    } on ConnectApiException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Không tạo được lời mời');
+      return null;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String _body(ConnectFriendInviteLink link) => personalInviteText(
+    name: widget.name == widget.phone ? '' : widget.name,
+    shareText: (link.shareText ?? '').trim().isEmpty ? kPersonalInviteFallback : link.shareText!,
+    url: personalInviteUrl(link.path),
+  );
+
+  Future<void> _with(Future<void> Function(String body) run) async {
+    final link = _link ?? await _ensure();
+    if (link == null || !mounted) return;
+    await run(_body(link));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ConnectPalette.of(context);
+    final who = widget.name.trim().isEmpty ? vnPhoneLabel(widget.phone) : widget.name.trim();
+    return Container(
+      decoration: BoxDecoration(color: p.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(18))),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          key: const Key('personalInvite'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 12),
+            Text('Mời $who', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.ink)),
+            const SizedBox(height: 14),
+            ChatInfoQuickActions(
+              children: [
+                ChatInfoQuickAction(
+                  key: const Key('inviteSms'),
+                  icon: LucideIcons.messageSquareText,
+                  label: 'Gửi SMS',
+                  onTap: () => unawaited(_with((body) async {
+                    final ok = await PersonalInviteActions.launchSms(personalSmsUri(widget.phone, body, ios: PersonalInviteActions.isIos()));
+                    if (!ok && mounted) setState(() => _error = 'Không mở được Tin nhắn');
+                  })),
+                ),
+                ChatInfoQuickAction(
+                  key: const Key('inviteShare'),
+                  icon: LucideIcons.share2,
+                  slot: MobileIconSlots.connectPortalPersonalShareLink,
+                  label: 'Chia sẻ',
+                  onTap: () => unawaited(_with(PersonalInviteActions.share)),
+                ),
+                ChatInfoQuickAction(
+                  key: const Key('inviteCopy'),
+                  icon: LucideIcons.copy,
+                  slot: MobileIconSlots.connectActionCopyLink,
+                  label: 'Sao chép lời mời',
+                  onTap: () {
+                    final messenger = ScaffoldMessenger.maybeOf(context);
+                    unawaited(_with((body) async {
+                      await Clipboard.setData(ClipboardData(text: body));
+                      messenger?.showSnackBar(const SnackBar(content: Text('Đã sao chép lời mời')));
+                    }));
+                  },
+                ),
+              ],
+            ),
+            if (_loading)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: p.muted))),
+              ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(_error!, key: const Key('inviteError'), textAlign: TextAlign.center, style: TextStyle(color: p.danger, fontSize: 13)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Chữ cái đầu để gom nhóm danh bạ (bỏ dấu; không phải chữ → `#`).
 String personalContactLetter(String name) {
   final f = foldSearchText(name.trim());
@@ -445,6 +574,10 @@ class _ContactEntry {
   }
 }
 
+/// Phần hiện của [PersonalContactsView]: [all] = người quen + người trong danh bạ máy đang dùng ERP Connect (phía nhân viên, bản cũ); [friends] =
+/// "Bạn bè" (người đã kết nối, lời mời, đã chặn); [phoneBook] = "Danh bạ máy" (mọi số trong máy: đang dùng ERP Connect → Nhắn tin, chưa → Mời).
+enum PersonalContactsMode { all, friends, phoneBook }
+
 /// Danh bạ vùng Cá nhân kiểu Zalo: người đã kết nối + người trong danh bạ máy đang dùng ERP Connect (đồng bộ danh bạ), theo chữ cái; mỗi dòng ảnh
 /// tròn + tên, bên phải nút gọi thoại / video (khi gọi được). Bấm là mở chat. Lời mời cũ (app cũ) Đồng ý / Từ chối, Đã chặn (Bỏ chặn).
 /// Chưa cho phép đọc danh bạ máy: dòng "Cho phép truy cập danh bạ". Không ghi công ty, không mục nhân viên / đồng nghiệp.
@@ -459,8 +592,16 @@ class PersonalContactsView extends StatefulWidget {
     this.onCall,
     this.syncContacts = true,
     this.syncOwner,
+    this.mode = PersonalContactsMode.all,
+    this.onAlias,
   });
   final PersonalSpaceController controller;
+
+  /// Phần hiện (mặc định bản gộp cũ).
+  final PersonalContactsMode mode;
+
+  /// "Đặt tên gợi nhớ" ở menu của một người (Bạn bè); null = ẩn mục đó.
+  final Future<void> Function(PersonalFriend friend)? onAlias;
 
   /// Mở chat 1-1 (mã hội thoại đã có / vừa mở qua `friends/:id/chat` hoặc `contacts/open`).
   final Future<void> Function(String conversationId, PersonalFriend? friend) onOpenChat;
@@ -504,11 +645,12 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
   void initState() {
     super.initState();
     _c.addListener(_onChange);
-    if (widget.syncContacts) {
+    if (widget.syncContacts && widget.mode != PersonalContactsMode.friends) {
       _sync = PersonalContactSync(
         api: () => _c.api,
         ensure: _c.ensureSession,
         owner: widget.syncOwner ?? () => _c.session?.accountId,
+        keepBook: widget.mode == PersonalContactsMode.phoneBook,
       )..addListener(_onChange);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -584,8 +726,24 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
     await call(target.id, e.name, media);
   }
 
+  /// Hỏi lại trước khi xoá kết nối / chặn (mục "Bạn bè").
+  Future<bool> _confirm(String title, String action, Key key) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
+          TextButton(key: key, onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _menu(PersonalFriend f) async {
     final p = ConnectPalette.of(context);
+    final friendsMode = widget.mode == PersonalContactsMode.friends;
     final pick = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: p.bg,
@@ -595,10 +753,12 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(key: const Key('contactMenuChat'), leading: Icon(LucideIcons.messageCircle, color: p.ink), title: const Text('Nhắn tin'), onTap: () => Navigator.pop(ctx, 'chat')),
+            if (widget.onAlias != null)
+              ListTile(key: const Key('contactMenuAlias'), leading: Icon(LucideIcons.idCard, color: p.ink), title: const Text('Đặt tên gợi nhớ'), onTap: () => Navigator.pop(ctx, 'alias')),
             ListTile(
               key: const Key('contactMenuRemove'),
               leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalPersonalUnfriend, LucideIcons.userMinus, color: p.danger),
-              title: Text('Xoá khỏi danh bạ', style: TextStyle(color: p.danger)),
+              title: Text(friendsMode ? 'Xoá kết nối' : 'Xoá khỏi danh bạ', style: TextStyle(color: p.danger)),
               onTap: () => Navigator.pop(ctx, 'remove'),
             ),
             ListTile(
@@ -612,12 +772,17 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
       ),
     );
     if (!mounted || pick == null) return;
+    final name = _nameOf(f);
     switch (pick) {
       case 'chat':
-        await _open(_ContactEntry.friend(f, name: _nameOf(f)));
+        await _open(_ContactEntry.friend(f, name: name));
+      case 'alias':
+        await widget.onAlias?.call(f);
       case 'remove':
+        if (friendsMode && !await _confirm('Xoá kết nối với $name?', 'Xoá', const Key('confirmUnfriend'))) return;
         await _run(() => _c.api.unfriend(f.id).then((_) => _c.loadFriends()));
       case 'block':
+        if (friendsMode && !await _confirm('Chặn $name?', 'Chặn', const Key('confirmBlock'))) return;
         await _run(() => _c.api.block(f.id).then((_) => _c.loadFriends()));
     }
   }
@@ -633,8 +798,9 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
     final out = <_ContactEntry>[
       for (final f in friends)
         if (personalContactMatches(f, q, alias: widget.aliasOf?.call(f))) _ContactEntry.friend(f, name: _nameOf(f)),
-      for (final m in personalNewMatches(friends, _sync?.matches ?? const []))
-        if (personalContactMatches(PersonalFriend(id: m.phone, displayName: m.displayName, phone: m.phone), q, alias: m.bookName)) _ContactEntry.match(m),
+      if (widget.mode == PersonalContactsMode.all)
+        for (final m in personalNewMatches(friends, _sync?.matches ?? const []))
+          if (personalContactMatches(PersonalFriend(id: m.phone, displayName: m.displayName, phone: m.phone), q, alias: m.bookName)) _ContactEntry.match(m),
     ];
     out.sort((a, b) {
       final la = personalContactLetter(a.name);
@@ -652,6 +818,7 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
   @override
   Widget build(BuildContext context) {
     final p = ConnectPalette.of(context);
+    if (widget.mode == PersonalContactsMode.phoneBook) return _phoneBook(p);
     final data = _c.friends;
     final shown = _entries();
     final incoming = data?.incoming ?? const <PersonalFriendRequest>[];
@@ -748,6 +915,8 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
   Widget _contactRow(ConnectPalette p, _ContactEntry e) {
     final secondary = e.secondary;
     final f = e.friend;
+    // "Bạn bè": Nhắn tin / Gọi / Video / ⋯ — nút hẹp hơn để tên đủ chỗ ở 320px.
+    final btn = widget.mode == PersonalContactsMode.friends ? 38.0 : 44.0;
     return Material(
       color: p.card,
       child: InkWell(
@@ -772,24 +941,167 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
                 ),
               ),
               if ((f?.unreadCount ?? 0) > 0) Padding(padding: const EdgeInsets.only(right: 4), child: ConnectCountBadge(f!.unreadCount)),
+              if (widget.mode == PersonalContactsMode.friends)
+                IconButton(
+                  key: Key('contactChat_${e.id}'),
+                  tooltip: 'Nhắn tin',
+                  constraints: BoxConstraints(minWidth: btn, minHeight: 44),
+                  padding: EdgeInsets.zero,
+                  onPressed: _busy ? null : () => unawaited(_open(e)),
+                  icon: Icon(LucideIcons.messageCircle, size: 21, color: p.muted),
+                ),
               if (widget.onCall != null) ...[
                 IconButton(
                   key: Key('contactCall_${e.id}'),
                   tooltip: 'Gọi thoại',
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  constraints: BoxConstraints(minWidth: btn, minHeight: 44),
+                  padding: btn < 44 ? EdgeInsets.zero : null,
                   onPressed: _busy ? null : () => unawaited(_call(e, CallMedia.audio)),
                   icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalCall, LucideIcons.phone, size: 21, color: p.muted),
                 ),
                 IconButton(
                   key: Key('contactVideo_${e.id}'),
                   tooltip: 'Gọi video',
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  constraints: BoxConstraints(minWidth: btn, minHeight: 44),
+                  padding: btn < 44 ? EdgeInsets.zero : null,
                   onPressed: _busy ? null : () => unawaited(_call(e, CallMedia.video)),
                   icon: BrandSlotIcon.lucide(MobileIconSlots.connectPortalVideo, LucideIcons.video, size: 22, color: p.muted),
                 ),
               ],
+              if (widget.mode == PersonalContactsMode.friends && f != null)
+                IconButton(
+                  key: Key('contactMenu_${e.id}'),
+                  tooltip: 'Thêm',
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
+                  padding: EdgeInsets.zero,
+                  onPressed: _busy ? null : () => unawaited(_menu(f)),
+                  icon: Icon(LucideIcons.ellipsisVertical, size: 20, color: p.muted),
+                ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Một dòng "Danh bạ máy": số trong máy + tên danh bạ; [match] khác null = đang dùng ERP Connect.
+  List<({String phone, String name, PersonalContactMatch? match})> _bookEntries() {
+    final sync = _sync;
+    if (sync == null) return const [];
+    final byPhone = {for (final m in sync.matches) m.phone: m};
+    final q = _q.trim();
+    final out = <({String phone, String name, PersonalContactMatch? match})>[
+      for (final e in sync.book.entries)
+        if (personalContactMatches(PersonalFriend(id: e.key, displayName: e.value.isEmpty ? e.key : e.value, phone: e.key), q, alias: byPhone[e.key]?.displayName))
+          (phone: e.key, name: e.value.isEmpty ? (byPhone[e.key]?.displayName ?? e.key) : e.value, match: byPhone[e.key]),
+    ];
+    out.sort((a, b) {
+      final la = personalContactLetter(a.name);
+      final lb = personalContactLetter(b.name);
+      if (la != lb) {
+        if (la == '#') return 1;
+        if (lb == '#') return -1;
+        return la.compareTo(lb);
+      }
+      return foldSearchText(a.name).compareTo(foldSearchText(b.name));
+    });
+    return out;
+  }
+
+  /// "Danh bạ máy": cho phép truy cập (chưa có quyền), rồi mọi số trong máy theo chữ cái; đang dùng ERP Connect → "Nhắn tin", chưa → "Mời"
+  /// (link mời dùng một lần qua SMS / Chia sẻ / Sao chép).
+  Widget _phoneBook(ConnectPalette p) {
+    final sync = _sync;
+    final entries = _bookEntries();
+    final head = <Widget>[
+      if (widget.query == null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+          child: TextField(
+            key: const Key('contactsSearch'),
+            controller: _search,
+            onChanged: (v) => setState(() => _query = v),
+            textInputAction: TextInputAction.search,
+            style: TextStyle(color: p.ink, fontSize: 15),
+            decoration: p.search('Tìm kiếm'),
+          ),
+        ),
+      if (sync != null && sync.access != null && sync.access != PersonalBookAccess.granted) _allowRow(p, sync),
+      if (sync != null && sync.syncing) LinearProgressIndicator(key: const Key('contactsSyncing'), minHeight: 2, color: p.brand, backgroundColor: p.field),
+      if (sync?.error != null) Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: Text(sync!.error!, key: const Key('contactsSyncError'), style: TextStyle(color: p.muted, fontSize: 13))),
+      if (sync?.access == PersonalBookAccess.granted && entries.isEmpty && !(sync?.syncing ?? false))
+        Padding(
+          key: const Key('bookEmpty'),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
+          child: Text(_q.trim().isEmpty ? 'Danh bạ máy trống' : 'Không tìm thấy', textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
+        ),
+    ];
+    return RefreshIndicator(
+      onRefresh: () async => _sync?.sync(force: true),
+      child: ListView.builder(
+        key: const Key('personalPhoneBook'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.only(bottom: 24),
+        itemCount: head.length + entries.length,
+        itemBuilder: (context, i) => i < head.length ? head[i] : _bookRow(p, entries[i - head.length]),
+      ),
+    );
+  }
+
+  Widget _bookRow(ConnectPalette p, ({String phone, String name, PersonalContactMatch? match}) e) {
+    final m = e.match;
+    final secondary = m != null && m.displayName.trim().toLowerCase() != e.name.trim().toLowerCase() ? m.displayName : vnPhoneLabel(e.phone);
+    return Material(
+      color: p.card,
+      child: Container(
+        key: Key('bookRow_${e.phone}'),
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        child: Row(
+          children: [
+            CxAvatar(seed: e.phone, name: e.name, imageUrl: m?.avatarUrl, size: 42),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, color: p.ink, fontSize: 15)),
+                  Text(secondary, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 12.5)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (m != null)
+              FilledButton(
+                key: Key('bookChat_${e.phone}'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.brand,
+                  foregroundColor: p.onBrand,
+                  minimumSize: const Size(76, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+                onPressed: _busy ? null : () => unawaited(_open(_ContactEntry.match(m))),
+                child: const Text('Nhắn tin'),
+              )
+            else
+              OutlinedButton(
+                key: Key('bookInvite_${e.phone}'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: p.ink,
+                  side: BorderSide(color: p.line),
+                  minimumSize: const Size(64, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+                onPressed: () => unawaited(PersonalInviteSheet.show(context, _c, phone: e.phone, name: e.name)),
+                child: const Text('Mời'),
+              ),
+          ],
         ),
       ),
     );

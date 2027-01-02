@@ -226,7 +226,7 @@ class ConnectAccountAuthResult {
 
 /// POST `account/invite/phone` — bước "Xác nhận số điện thoại" của trang mời.
 class ConnectInvitePhoneCheck {
-  const ConnectInvitePhoneCheck({required this.phoneMasked, this.fixed = false, this.hasAccount = false, this.otpRequired = false, this.canReset = false});
+  const ConnectInvitePhoneCheck({required this.phoneMasked, this.fixed = false, this.hasAccount = false, this.otpRequired = false, this.canReset = false, this.signupBlocked});
 
   /// Số sẽ dùng, dạng che.
   final String phoneMasked;
@@ -242,7 +242,19 @@ class ConnectInvitePhoneCheck {
 
   /// Link do doanh nghiệp cấp cho đúng tài khoản này: "Quên mật khẩu" đặt lại ngay được.
   final bool canReset;
+
+  /// Số CHƯA có tài khoản mà hệ thống đang chặn tạo tài khoản mới (`signup_closed` / `signup_limit`): báo ngay ở bước nhập số, không đi tiếp.
+  final String? signupBlocked;
 }
+
+/// Câu báo khi chặn tạo tài khoản mới (khớp web `CONNECT_SIGNUP_MESSAGES`).
+const Map<String, String> kConnectSignupMessages = {
+  'signup_closed': 'Hệ thống tạm ngừng đăng ký tài khoản mới',
+  'signup_limit': 'Đã đủ số tài khoản đăng ký hôm nay, vui lòng thử lại sau',
+};
+
+/// Câu báo của một mã chặn đăng ký (mã lạ: câu "tạm ngừng").
+String connectSignupBlockedText(String code) => kConnectSignupMessages[code] ?? kConnectSignupMessages['signup_closed']!;
 
 /// GET `account/me`.
 class ConnectAccountMe {
@@ -305,6 +317,12 @@ enum ConnectAccountError {
 
   /// 403 `password_required`: tài khoản đã gắn nhưng chưa có mật khẩu (vd. tạo qua OTP cũ) — phải đặt mật khẩu trước khi chat.
   passwordRequired,
+
+  /// 403 `signup_closed`: hệ thống tạm ngừng đăng ký tài khoản mới (hoặc đủ tổng số tài khoản).
+  signupClosed,
+
+  /// 403 `signup_limit`: đã đủ số tài khoản đăng ký hôm nay.
+  signupLimit,
 }
 
 class ConnectAccountException implements Exception {

@@ -65,9 +65,9 @@ void main() {
     await setScreen(tester, width: 360, height: 1200);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('customerTab_settings')));
+    await openCustomerSettings(tester);
     await settle(tester);
     await tester.tap(find.byKey(const Key('cxSet_notify')));
     await settle(tester);
@@ -153,6 +153,8 @@ void main() {
       expect(find.byKey(const Key('addMembersButton')), findsOneWidget);
       // Mỗi thành viên một nút "⋯" gom các thao tác (không còn 3 nút chữ cạnh tên).
       expect(find.byKey(const Key('transfer_cust-1')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('memberMenu_cust-1')));
+      await settle(tester);
       await tester.tap(find.byKey(const Key('memberMenu_cust-1')));
       await settle(tester, frames: 8);
       expect(find.byKey(const Key('role_cust-1')), findsOneWidget);

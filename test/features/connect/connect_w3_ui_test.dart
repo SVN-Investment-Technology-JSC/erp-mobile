@@ -334,7 +334,7 @@ void main() {
     expect(find.text('Huỷ sự kiện'), findsWidgets);
   });
 
-  testWidgets('khung chat: tin hệ thống group.event vẽ thẻ sự kiện; nhóm có nút 📅', (tester) async {
+  testWidgets('khung chat: tin hệ thống group.event vẽ thẻ sự kiện; phía khách lịch nhóm ở màn thông tin (không ở "⋯")', (tester) async {
     final repo = ConnectServices.instance.customerChat;
     final backendChat = ConnectChatThreadBackend(repository: repo, conversationId: 'g1', title: 'Lớp 12A', selfId: 'me', isGroup: true, w3Api: groupCustomer);
     late BuildContext ctx;
@@ -346,8 +346,8 @@ void main() {
     expect(backendChat.systemCard(ctx, msg), isA<ConnectGroupEventCard>());
     final plain = ChatMessage(id: 'm2', conversationId: 'g1', senderId: '', kind: 'system', body: 'x', systemEvent: const {'type': 'group.dissolved'}, createdAt: '2026-12-20T00:00:00Z', updatedAt: '2026-12-20T00:00:00Z');
     expect(backendChat.systemCard(ctx, plain), isNull);
-    // 📅 Lịch nhóm nằm trong "⋯" của thanh đầu (thanh đầu chỉ còn tên + Gọi + Video + ⋯).
-    expect(backendChat.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isTrue);
+    // 02/01/2027: phía khách lịch, sự kiện nằm trong màn thông tin nhóm (khối "Lịch"), không ở "⋯" của thanh đầu.
+    expect(backendChat.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isFalse);
     expect(backendChat.headerActions(ctx), isEmpty);
     final direct = ConnectChatThreadBackend(repository: repo, conversationId: 'd1', title: 'Lan', selfId: 'me', w3Api: groupCustomer);
     expect(direct.threadMenuActions(ctx).any((a) => a.id == 'calendar'), isFalse);

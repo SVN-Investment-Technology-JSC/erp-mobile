@@ -35,6 +35,8 @@ import '../auth/customer_entry_screen.dart';
 import '../auth/connect_recovery_email.dart' show openConnectRecoveryEmail;
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
+import '../chat/connect_conversation_info_parts.dart' show ConnectInfoExtras;
+import '../chat/connect_conversation_menu.dart' show ConnectConversationActions;
 import '../chat/connect_direct_info_screen.dart';
 import '../chat/connect_saved_messages.dart';
 import '../chat/connect_message_search.dart' show ConnectSearchSource;
@@ -45,10 +47,14 @@ import '../customer/cx_theme.dart';
 import '../settings/customer_settings_tab.dart';
 import '../settings/customer_terms_gate.dart';
 import 'connect_device_approval.dart';
+import 'customer_calls_tab.dart';
 import 'customer_chat_tab.dart';
 import 'customer_contacts_tab.dart';
+import 'customer_home_tab.dart';
 import 'customer_inbox_controller.dart';
+import 'customer_more_tab.dart';
 import 'customer_shell_slots.dart';
+import 'customer_todo_tab.dart';
 import '../../personal/data/personal_space_controller.dart';
 import '../../personal/domain/personal_models.dart' show PersonalFriend, kPersonalTenantCode, kPersonalTenantName;
 import '../../personal/presentation/personal_calendar.dart';
@@ -63,13 +69,17 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// Nút gọi thoại/video trên đầu khung chat của KHÁCH (nối ở `features/connect/call`); null = chưa có gọi.
 typedef CustomerCallActions = List<Widget> Function(BuildContext context, CustomerThread thread);
 
-/// Vỏ app cho phiên KHÁCH kiểu ERP: thanh tab dưới Chat / Danh bạ / Cài đặt (docs/connect-chat-nhu-zalo.md mục 5). Phiên khách luôn vào đây,
-/// KHÔNG BAO GIỜ dựng `HomeScreen` ERP. Không dùng provider/dịch vụ ERP nào.
+/// Vỏ app cho phiên KHÁCH kiểu ERP: thanh tab dưới Trang chủ | Chat | Danh bạ | To do | Thêm (02/01/2027, mẫu của sếp). Phiên khách luôn vào
+/// đây, KHÔNG BAO GIỜ dựng `HomeScreen` ERP. Không dùng provider/dịch vụ ERP nào.
 ///
 /// Chat: MỘT danh sách gộp mọi doanh nghiệp trong ví + chat người quen / nhóm cá nhân (vùng Cá nhân, thẻ cá nhân); mỗi hội thoại mở bằng thẻ
-/// của đúng nơi chứa nó, dữ liệu không lẫn. Danh bạ: người đã kết nối (vùng Cá nhân). Nhật ký cuộc gọi ở nút gọi của tab Danh bạ.
+/// của đúng nơi chứa nó, dữ liệu không lẫn. Danh bạ: Bạn bè | Nhóm | Danh bạ máy. To do: việc cần làm (thay Nhật ký). Thêm: Lịch, Cuộc gọi,
+/// Doanh nghiệp, Cài đặt, Đăng xuất.
 class CustomerShell extends StatefulWidget {
-  const CustomerShell({super.key, this.pushTokenProvider, this.pollInterval = const Duration(seconds: 45), this.personal});
+  const CustomerShell({super.key, this.pushTokenProvider, this.pollInterval = const Duration(seconds: 45), this.personal, this.initialTab = CustomerTab.home});
+
+  /// Tab mở đầu (mặc định Trang chủ).
+  final CustomerTab initialTab;
 
   final Future<String?> Function()? pushTokenProvider;
   final Duration pollInterval;
@@ -90,8 +100,8 @@ class CustomerShell extends StatefulWidget {
   State<CustomerShell> createState() => _CustomerShellState();
 }
 
-/// Ba tab của vỏ khách (web `CONNECT_CUSTOMER_TABS`): không còn tab Đơn hàng (thẻ đơn hàng vẫn ở trong chat).
-enum CustomerTab { chat, contacts, settings }
+/// Năm tab của vỏ khách: Trang chủ | Chat | Danh bạ | To do | Thêm (Cài đặt nằm trong Thêm; không còn tab Đơn hàng — thẻ đơn hàng ở trong chat).
+enum CustomerTab { home, chat, contacts, todo, more }
 
 class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserver {
   late final CustomerInboxController _inbox;
@@ -99,7 +109,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   late final ConnectMediaAutoSave _autoSave;
   PersonalSpaceController? _personal;
   String _walletKey = '';
-  CustomerTab _tab = CustomerTab.chat;
+  late CustomerTab _tab = widget.initialTab;
   bool _handlingLink = false;
   bool _opening = false;
   ConnectAccountMe? _account;
@@ -135,6 +145,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     );
     _inbox.start();
     _inbox.addListener(_onInbox);
+    personal?.todos.addListener(_onTodos);
     _autoSave = ConnectMediaAutoSave(wallet: () => _auth.customerWallet, repositoryFor: services.customerChatFor)..sync();
     _auth.addListener(_onAuth);
     ConnectBrandThemes.instance.addListener(_onBrand);
@@ -162,6 +173,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     ConnectBrandThemes.instance.removeListener(_onBrand);
     ConnectLinkInbox.pending.removeListener(_onLink);
     _inbox.removeListener(_onInbox);
+    _personal?.todos.removeListener(_onTodos);
     _inbox.dispose();
     _autoSave.dispose();
     super.dispose();
@@ -196,6 +208,11 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _ensureActive();
     unawaited(_registerPush());
     unawaited(_loadAccount());
+  }
+
+  /// Việc cần làm đổi: huy hiệu tab To do.
+  void _onTodos() {
+    if (mounted) setState(() {});
   }
 
   void _onInbox() {
@@ -593,8 +610,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (picked != null && mounted) await _open(picked);
   }
 
-  /// Menu "+" của tab Chat (như Zalo): Thêm bạn, Tạo nhóm, Lịch, Nhật ký, Tin nhắn đã lưu, rồi mục của doanh nghiệp. Quét QR (thêm doanh
-  /// nghiệp bằng link / QR) là nút riêng cạnh "+".
+  /// Menu "+" của tab Chat (như Zalo): Thêm bạn, Tạo nhóm, Tin nhắn đã lưu, rồi mục của doanh nghiệp. Quét QR (thêm doanh nghiệp bằng
+  /// link / QR) là nút riêng cạnh "+". Lịch ở Trang chủ / Thêm; Nhật ký đã bỏ (thay bằng To do).
   List<CustomerChatMenuItem> _newMenu() {
     final personal = _personal;
     final hasCompany = _auth.customerWallet.isNotEmpty;
@@ -602,20 +619,6 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       if (personal != null) ...[
         CustomerChatMenuItem(id: 'new-chat', label: 'Thêm bạn', icon: LucideIcons.userPlus, slot: MobileIconSlots.connectPortalPersonalAddFriend, onSelected: _newChat),
         CustomerChatMenuItem(id: 'new-group', label: 'Tạo nhóm', icon: LucideIcons.usersRound, slot: MobileIconSlots.connectPortalPersonalCreateGroup, onSelected: _newGroup),
-        CustomerChatMenuItem(
-          id: 'calendar',
-          label: 'Lịch',
-          icon: LucideIcons.calendar,
-          slot: MobileIconSlots.connectPortalPersonalCalendar,
-          onSelected: () => Navigator.of(context).push<void>(cxRoute((_) => PersonalCalendar(controller: personal))),
-        ),
-        CustomerChatMenuItem(
-          id: 'diary',
-          label: 'Nhật ký',
-          icon: LucideIcons.notebook,
-          slot: MobileIconSlots.connectPortalPersonalDiary,
-          onSelected: () => Navigator.of(context).push<void>(cxRoute((_) => PersonalDiary(controller: personal))),
-        ),
       ],
       CustomerChatMenuItem(
         id: 'saved',
@@ -674,6 +677,67 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     return c != null && c.hasAlias ? c.alias!.trim() : null;
   }
 
+  /// "Đặt tên gợi nhớ" cho một người bạn (Danh bạ › Bạn bè): tên gợi nhớ nằm trên hội thoại 1-1 (chưa mở thì mở trước).
+  Future<void> _setAlias(PersonalFriend f) async {
+    final personal = _personal;
+    if (personal == null) return;
+    var id = f.conversationId;
+    try {
+      if ((id ?? '').isEmpty) id = await personal.api.friendChat(f.id);
+    } catch (_) {
+      return;
+    }
+    var t = _inbox.find(kPersonalTenantCode, id!);
+    if (t == null) {
+      await _inbox.reload(silent: true);
+      t = _inbox.find(kPersonalTenantCode, id);
+    }
+    if (t == null || !mounted) return;
+    final res = await ConnectConversationActions(_inbox.repositoryOf(t)).editAlias(context, t.conversation, personName: t.realName);
+    if (res.saved) await _inbox.reload(silent: true);
+  }
+
+  /// Hội thoại vùng Cá nhân [id] là nhóm (null = chưa thấy trong danh sách).
+  bool? _isPersonalGroup(String id) => _inbox.find(kPersonalTenantCode, id)?.conversation.isGroup;
+
+  /// Nhóm cá nhân (Danh bạ › Nhóm), theo tên.
+  List<CustomerThread> get _personalGroups =>
+      [for (final t in _inbox.personalItems) if (t.conversation.isGroup) t]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
+  void _openCalls() => Navigator.of(context).push<void>(
+    cxRoute<void>((ctx) => Scaffold(backgroundColor: Cx.surface, appBar: CxTopBar(key: const Key('cxCallsBar'), title: 'connect.shell.calls'.tr()), body: const CustomerCallsTab(showHeader: false))),
+  );
+
+  void _openCalendar() {
+    final personal = _personal;
+    if (personal != null) Navigator.of(context).push<void>(cxRoute((_) => PersonalCalendar(controller: personal)));
+  }
+
+  /// Số việc quá hạn + hạn hôm nay (huy hiệu tab To do).
+  int get _todoBadge {
+    final store = _personal?.todos;
+    final open = store?.open;
+    if (store == null || open == null) return 0;
+    final now = store.clock();
+    return open.where((t) => t.isOverdue(now) || t.isDueToday(now)).length;
+  }
+
+  CustomerHomeBrand _homeBrand(List<CustomerCompanyRow> rows) {
+    final wallet = _auth.customerWallet;
+    final account = _account?.account;
+    final me = _auth.customerSession ?? (wallet.isEmpty ? null : wallet.first);
+    final name = account?.displayName ?? me?.displayName ?? '';
+    final seed = account?.id ?? me?.accountId ?? name;
+    if (wallet.length == 1) {
+      final s = wallet.single;
+      final row = rows.where((r) => r.tenantCode == s.tenantCode).firstOrNull;
+      return CustomerHomeBrand(title: s.tenantName, logoUrl: s.logoUrl ?? row?.logoUrl, accent: row?.accent, company: true, avatarSeed: seed, avatarName: name, avatarUrl: account?.avatarUrl);
+    }
+    return CustomerHomeBrand(title: 'ERP Connect', avatarSeed: seed, avatarName: name, avatarUrl: account?.avatarUrl);
+  }
+
+  void _go(CustomerTab t) => setState(() => _tab = t);
+
   @override
   Widget build(BuildContext context) {
     final rows = _companies;
@@ -693,7 +757,20 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       onAddBusiness: _addBusiness,
       onLeave: _confirmLeave,
     );
+    final personal = _personal;
     final tabs = <Widget>[
+      CustomerHomeTab(
+        inbox: _inbox,
+        brand: _homeBrand(rows),
+        personal: personal,
+        onChat: () => _go(CustomerTab.chat),
+        onTodo: () => _go(CustomerTab.todo),
+        onMore: () => _go(CustomerTab.more),
+        onCalls: _openCalls,
+        onCalendar: personal == null ? () => _go(CustomerTab.more) : _openCalendar,
+        onOpenThread: _open,
+        onOpenConversation: (id, title) => _openPersonal(id, title: title),
+      ),
       CustomerChatTab(
         inbox: _inbox,
         companies: rows,
@@ -704,14 +781,25 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         searchSources: _searchSources(),
       ),
       CustomerContactsTab(
-        personal: _personal,
+        personal: personal,
         onOpenChat: (id, f) => _openPersonal(id, title: f?.displayName),
         onCall: (id, name, media) => _openPersonal(id, title: name, startCall: media),
         aliasOf: _aliasOf,
+        onAlias: _setAlias,
+        groups: _personalGroups,
+        onOpenGroup: _open,
+        onCreateGroup: personal == null ? null : _newGroup,
       ),
-      CustomerSettingsTab(settings: settings),
+      CustomerTodoTab(personal: personal, isGroup: _isPersonalGroup, onOpenChat: (id, title) => _openPersonal(id, title: title)),
+      CustomerMoreTab(
+        settings: settings,
+        onCalls: _openCalls,
+        onCalendar: personal == null ? null : _openCalendar,
+        onDiary: personal != null && personal.diaryEnabled ? () => Navigator.of(context).push<void>(cxRoute((_) => PersonalDiary(controller: personal))) : null,
+      ),
     ];
     final unread = _inbox.unreadTotal;
+    final badges = {CustomerTab.chat: unread, CustomerTab.todo: _todoBadge};
     return CxBrand(
       tenantCode: single,
       child: cxThemed(
@@ -723,10 +811,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             if (wide) {
               return Scaffold(
                 backgroundColor: Cx.surface,
-                body: Row(children: [_CxRail(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
+                body: Row(children: [_CxRail(tab: _tab, badges: badges, onTab: _go), Expanded(child: body)]),
               );
             }
-            return Scaffold(backgroundColor: Cx.surface, body: body, bottomNavigationBar: _CxTabBar(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)));
+            return Scaffold(backgroundColor: Cx.surface, body: body, bottomNavigationBar: _CxTabBar(tab: _tab, badges: badges, onTab: _go));
           },
         ),
       ),
@@ -736,27 +824,34 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
 
 /// Vị trí icon web gán được của từng tab (cổng khách, nhóm ERP Connect).
 const Map<CustomerTab, String> _tabSlot = {
+  CustomerTab.home: MobileIconSlots.connectPortalTabHome,
   CustomerTab.chat: MobileIconSlots.connectPortalTabChat,
   CustomerTab.contacts: MobileIconSlots.connectPortalTabContacts,
-  CustomerTab.settings: MobileIconSlots.connectPortalTabSettings,
+  CustomerTab.todo: MobileIconSlots.connectPortalTabTodo,
+  CustomerTab.more: MobileIconSlots.connectPortalTabMore,
 };
 const Map<CustomerTab, IconData> _tabIcon = {
+  CustomerTab.home: LucideIcons.house,
   CustomerTab.chat: LucideIcons.messageCircle,
-  CustomerTab.contacts: LucideIcons.users,
-  CustomerTab.settings: LucideIcons.settings,
+  CustomerTab.contacts: LucideIcons.bookUser,
+  CustomerTab.todo: LucideIcons.listTodo,
+  CustomerTab.more: LucideIcons.layoutGrid,
 };
 const Map<CustomerTab, String> _tabLabel = {
+  CustomerTab.home: 'connect.shell.tab_home',
   CustomerTab.chat: 'connect.shell.tab_chat',
   CustomerTab.contacts: 'connect.shell.tab_contacts',
-  CustomerTab.settings: 'connect.shell.tab_settings',
+  CustomerTab.todo: 'connect.shell.tab_todo',
+  CustomerTab.more: 'connect.shell.tab_more',
 };
 
-/// Một nút tab kiểu ERP (mẫu `.navbtn`): biểu tượng trong "viên" 44×28, đang chọn nền màu nhấn chữ tối; nhãn dưới; số chưa đọc đỏ trên Chat.
+/// Một nút tab kiểu ERP (mẫu `.navbtn`): biểu tượng trong "viên" 44×28, đang chọn nền màu nhấn chữ tối; nhãn dưới; số đỏ (chưa đọc trên Chat,
+/// việc hôm nay trên To do).
 class _CxNavButton extends StatelessWidget {
-  const _CxNavButton({required this.tab, required this.selected, required this.unread, required this.onTap, this.fontSize = 11.5});
+  const _CxNavButton({required this.tab, required this.selected, required this.badge, required this.onTap, this.fontSize = 11.5});
   final CustomerTab tab;
   final bool selected;
-  final int unread;
+  final int badge;
   final VoidCallback onTap;
   final double fontSize;
 
@@ -787,7 +882,7 @@ class _CxNavButton extends StatelessWidget {
                     alignment: Alignment.center,
                     child: BrandSlotIcon.lucide(_tabSlot[tab], _tabIcon[tab]!, size: 19, color: selected ? Cx.onAccent : Cx.textSub),
                   ),
-                  if (tab == CustomerTab.chat && unread > 0) Positioned(right: -8, top: -5, child: CxBadge(unread)),
+                  if (badge > 0) Positioned(right: -8, top: -5, child: CxBadge(badge)),
                 ],
               ),
               const SizedBox(height: 3),
@@ -807,9 +902,9 @@ class _CxNavButton extends StatelessWidget {
 
 /// Thanh tab dưới kiểu ERP (mẫu `.tabbar`): nền trắng, gạch trên mảnh, tab đang chọn có "viên" màu nhấn của công ty.
 class _CxTabBar extends StatelessWidget {
-  const _CxTabBar({required this.tab, required this.unread, required this.onTab});
+  const _CxTabBar({required this.tab, required this.badges, required this.onTab});
   final CustomerTab tab;
-  final int unread;
+  final Map<CustomerTab, int> badges;
   final ValueChanged<CustomerTab> onTab;
 
   @override
@@ -822,7 +917,7 @@ class _CxTabBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
         child: Row(
           children: [
-            for (final t in CustomerTab.values) Expanded(child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t))),
+            for (final t in CustomerTab.values) Expanded(child: _CxNavButton(tab: t, selected: t == tab, badge: badges[t] ?? 0, onTap: () => onTab(t))),
           ],
         ),
       ),
@@ -832,9 +927,9 @@ class _CxTabBar extends StatelessWidget {
 
 /// Máy tính bảng / màn rộng (mẫu `.rail`): cột trắng 72px gạch phải mảnh, nút tab như thanh dưới.
 class _CxRail extends StatelessWidget {
-  const _CxRail({required this.tab, required this.unread, required this.onTab});
+  const _CxRail({required this.tab, required this.badges, required this.onTab});
   final CustomerTab tab;
-  final int unread;
+  final Map<CustomerTab, int> badges;
   final ValueChanged<CustomerTab> onTab;
 
   @override
@@ -852,7 +947,7 @@ class _CxRail extends StatelessWidget {
               message: _tabLabel[t]!.tr(),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t), fontSize: 10.5),
+                child: _CxNavButton(tab: t, selected: t == tab, badge: badges[t] ?? 0, onTap: () => onTab(t), fontSize: 10.5),
               ),
             ),
         ],
@@ -932,6 +1027,12 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             },
             onConversationChanged: b.applyConversation,
             control: b.threadControl,
+            // Gọi / Video ở đầu hàng nút (1-1 với doanh nghiệp, khi gọi bật).
+            extras: source != null || CustomerShell.callActions == null
+                ? null
+                : (ctx, conv) => ConnectInfoExtras(
+                    quickActions: conv.isGroup ? const [] : connectCallQuickActions(conversationId: c.id, title: staff?.displayName ?? t.session.tenantName, expectMe: t.session.accountId),
+                  ),
           ),
         ),
       );

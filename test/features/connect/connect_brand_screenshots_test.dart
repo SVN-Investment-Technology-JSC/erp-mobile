@@ -143,7 +143,7 @@ void main() {
     final auth = TestAuth();
     await auth.addWalletSession(_savina);
     await auth.addWalletSession(_posotec, activate: false);
-    await tester.pumpWidget(_app(auth, const CustomerShell()));
+    await tester.pumpWidget(_app(auth, const CustomerShell(initialTab: CustomerTab.chat)));
     await shot('01_danh_sach_doanh_nghiep');
 
     Future<void> openChat(String tenant, String staffName, String prefix) async {

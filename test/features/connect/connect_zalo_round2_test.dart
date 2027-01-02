@@ -87,15 +87,16 @@ void main() {
     await setScreen(tester, width: 360, height: 800);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
     await settle(tester, frames: 10);
     expect(find.text('Bật thông báo để nhận tin nhắn'), findsOneWidget);
     expect(find.textContaining('Công ty Demo'), findsNothing);
-    final widths = [for (final t in ['chat', 'contacts', 'settings']) tester.getSize(find.byKey(Key('customerTab_$t'))).width];
-    expect(widths.toSet().length, 1, reason: 'ba ô bằng nhau: $widths');
-    expect(widths.first, closeTo((360 - 8) / 3, 1), reason: 'chia đều cả chiều ngang (không chừa chỗ ô thứ tư)');
-    final centers = [for (final t in ['chat', 'contacts', 'settings']) tester.getCenter(find.byKey(Key('customerTab_$t'))).dx];
-    expect(centers[1], closeTo(180, 1), reason: 'Danh bạ nằm giữa');
+    const tabs = ['home', 'chat', 'contacts', 'todo', 'more'];
+    final widths = [for (final t in tabs) tester.getSize(find.byKey(Key('customerTab_$t'))).width];
+    expect(widths.toSet().length, 1, reason: 'năm ô bằng nhau: $widths');
+    expect(widths.first, closeTo((360 - 8) / 5, 1), reason: 'chia đều cả chiều ngang');
+    final centers = [for (final t in tabs) tester.getCenter(find.byKey(Key('customerTab_$t'))).dx];
+    expect(centers[2], closeTo(180, 1), reason: 'Danh bạ nằm giữa');
   });
 
   group('đồng bộ danh bạ máy', () {
@@ -151,7 +152,7 @@ void main() {
       expect(again.error, 'Thử lại sau ít phút');
     });
 
-    testWidgets('Danh bạ: "Cho phép truy cập danh bạ" → xin quyền → người trong danh bạ máy đang dùng ERP Connect hiện cùng người quen; bấm là mở chat (contacts/open)', (tester) async {
+    testWidgets('Danh bạ › Danh bạ máy: "Cho phép truy cập danh bạ" → xin quyền → mọi số trong máy; đang dùng ERP Connect → Nhắn tin (contacts/open), chưa → Mời', (tester) async {
       final backend = await setUpConnectEnv();
       final p = personalTestController(backend);
       p.server.reply('POST /api/connect/v1/personal/contacts/match', {
@@ -170,26 +171,42 @@ void main() {
         granted = true;
         return PersonalBookAccess.granted;
       };
-      PersonalContactBook.read = () async => [(name: 'Mai Bán Hàng', phone: '0988 777 666'), (name: 'Lan', phone: '0366820736')];
+      PersonalContactBook.read = () async => [(name: 'Mai Bán Hàng', phone: '0988 777 666'), (name: 'Lan', phone: '0366820736'), (name: 'Bác Hùng', phone: '0903 111 222')];
       await setScreen(tester, width: 320, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('customerTab_contacts')));
+      await settle(tester, frames: 8);
+      expect(find.byKey(const Key('contactsAllow')), findsNothing, reason: 'Bạn bè: chỉ người đã kết nối');
+      expect(find.byKey(const Key('contactRow_m:0988777666')), findsNothing);
+      await tester.tap(find.byKey(const Key('cxSegment_2')));
       await settle(tester, frames: 8);
       expect(find.byKey(const Key('contactsAllow')), findsOneWidget);
       expect(find.text('Cho phép truy cập danh bạ'), findsOneWidget);
       await tester.tap(find.byKey(const Key('contactsAllow')));
       await settle(tester, frames: 8);
       expect(find.byKey(const Key('contactsAllow')), findsNothing);
-      expect(find.byKey(const Key('contactRow_m:0988777666')), findsOneWidget, reason: 'người mới trong danh bạ máy');
-      expect(find.byKey(const Key('contactRow_m:0366820736')), findsNothing, reason: 'Lan đã kết nối: không lặp');
-      expect(find.text('Mai Bán Hàng'), findsOneWidget, reason: 'tên trong danh bạ máy (khác tên trên ERP Connect) ở dòng phụ');
-      expect(find.byKey(const Key('contactsLetter_C')), findsOneWidget);
+      expect(find.byKey(const Key('bookChat_0988777666')), findsOneWidget, reason: 'đang dùng ERP Connect: Nhắn tin');
+      expect(find.byKey(const Key('bookChat_0366820736')), findsOneWidget, reason: 'Lan (đã kết nối): Nhắn tin');
+      expect(find.byKey(const Key('bookInvite_0903111222')), findsOneWidget, reason: 'chưa dùng: Mời');
+      expect(find.text('Mai Bán Hàng'), findsOneWidget, reason: 'tên trong danh bạ máy');
+      expect(find.text('Chị Mai'), findsOneWidget, reason: 'tên trên ERP Connect ở dòng phụ');
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byKey(const Key('contactRow_m:0988777666')));
+      await tester.tap(find.byKey(const Key('bookInvite_0903111222')));
+      await settle(tester, frames: 8);
+      expect(find.byKey(const Key('personalInvite')), findsOneWidget);
+      expect(find.byKey(const Key('inviteSms')), findsOneWidget);
+      expect(find.byKey(const Key('inviteShare')), findsOneWidget);
+      expect(find.byKey(const Key('inviteCopy')), findsOneWidget);
+      final link = p.server.requests.lastWhere((r) => r.uri.path.endsWith('/friends/invite-link'));
+      expect(link.body, {'expiresInHours': 168, 'maxUses': 1}, reason: 'link mời dùng một lần');
+      await tester.tapAt(const Offset(160, 40));
+      await settle(tester, frames: 8);
+
+      await tester.tap(find.byKey(const Key('bookChat_0988777666')));
       await settle(tester, frames: 12);
       final open = p.server.requests.lastWhere((r) => r.uri.path.endsWith('/contacts/open'));
       expect(open.body, {'phone': '0988777666'});
@@ -204,7 +221,7 @@ void main() {
       await setScreen(tester, width: 320, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('customerTab_contacts')));
       await settle(tester, frames: 8);
@@ -230,7 +247,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester, frames: 12);
       expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
       expect(find.byKey(const Key('cxBack')), findsNothing, reason: 'bắt buộc');
@@ -264,7 +281,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester, frames: 12);
       await tester.enterText(find.descendant(of: find.byKey(const Key('recoveryEmail')), matching: find.byType(TextField), matchRoot: true), 'hung@example.com');
       await tester.tap(find.byKey(const Key('recoveryEmailSend')));
@@ -287,7 +304,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester, frames: 12);
       expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
     });
@@ -311,9 +328,9 @@ void main() {
     await setScreen(tester, width: 360, height: 900);
     final auth = TestAuth();
     await auth.addWalletSession(kTestSession);
-    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+    await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
     await settle(tester, frames: 10);
-    await tester.tap(find.byKey(const Key('customerTab_settings')));
+    await openCustomerSettings(tester);
     await settle(tester);
     expect(find.byKey(const Key('cxSettingsAvatarBadge')), findsOneWidget, reason: 'dễ thấy là đổi được');
     final calls = gw.meCalls;
@@ -347,7 +364,7 @@ void main() {
       await setScreen(tester, width: 320, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       if (homeFlag != null) {
         unawaited(p.controller.loadHome());

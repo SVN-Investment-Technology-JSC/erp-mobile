@@ -65,3 +65,23 @@ List<Widget> connectPrefsTiles({required VoidCallback? onHide, required VoidCall
   ChatInfoTile(key: const Key('infoClear'), slot: MobileIconSlots.connectConversationClearHistory, icon: LucideIcons.trash2, title: 'connect.chat.clear'.tr(), isDanger: true, showChevron: false, onTap: onClear),
   ChatInfoTile(key: const Key('infoDelete'), slot: MobileIconSlots.connectConversationDelete, icon: LucideIcons.messageSquareX, title: 'connect.chat.delete'.tr(), isDanger: true, showChevron: false, onTap: onDelete),
 ];
+
+/// Phần THÊM của màn thông tin hội thoại do nơi mở khung chat gắn (vùng Cá nhân: Gọi / Video, "Việc cần làm", Chặn; khách của doanh nghiệp:
+/// Gọi / Video). Nguồn không gắn thì màn như cũ.
+class ConnectInfoExtras {
+  const ConnectInfoExtras({this.quickActions = const [], this.sections = const [], this.settingsTiles = const []});
+
+  /// Nút nhanh đứng ĐẦU hàng (Gọi, Video).
+  final List<Widget> quickActions;
+
+  /// Khối ngay dưới hàng nút nhanh (Việc cần làm).
+  final List<Widget> sections;
+
+  /// Dòng thêm trong thẻ thiết lập (Chặn).
+  final List<Widget> settingsTiles;
+
+  static const ConnectInfoExtras none = ConnectInfoExtras();
+}
+
+/// Dựng [ConnectInfoExtras] theo trạng thái hội thoại mới nhất (màn thông tin dựng lại sau mỗi thao tác).
+typedef ConnectInfoExtrasBuilder = ConnectInfoExtras Function(BuildContext context, ConnectConversation conversation);

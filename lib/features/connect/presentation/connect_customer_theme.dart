@@ -389,6 +389,8 @@ String connectAccountErrorText(Object error) {
     ConnectAccountError.otpRequired => 'connect.account.auth.otp_needed'.tr(),
     ConnectAccountError.resetNotAllowed => 'connect.account.auth.reset_not_allowed'.tr(),
     ConnectAccountError.passwordRequired => 'connect.account.claim.password_hint'.tr(),
+    ConnectAccountError.signupClosed => connectSignupBlockedText('signup_closed'),
+    ConnectAccountError.signupLimit => connectSignupBlockedText('signup_limit'),
   };
 }
 

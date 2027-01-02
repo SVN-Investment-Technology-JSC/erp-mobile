@@ -7,6 +7,7 @@ import 'package:power_quality_analysis/features/auth/presentation/providers/auth
 import 'package:power_quality_analysis/features/auth/presentation/screens/login_screen.dart';
 import 'package:power_quality_analysis/features/chat/presentation/screens/chat_thread_screen.dart';
 import 'package:power_quality_analysis/features/connect/data/api/connect_account_api.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_http.dart' show ConnectApiException;
 import 'package:power_quality_analysis/features/connect/data/connect_account_service.dart';
 import 'package:power_quality_analysis/features/connect/data/connect_biometric.dart';
 import 'package:power_quality_analysis/features/connect/data/mock/mock_connect_backend.dart';
@@ -265,6 +266,31 @@ void main() {
     });
   });
 
+  group('chặn đăng ký tài khoản mới (02/01/2027)', () {
+    for (final code in ['signup_closed', 'signup_limit']) {
+      testWidgets('$code: số CHƯA có tài khoản → báo ngay ở bước nhập số, không sang bước đặt mật khẩu', (tester) async {
+        await env(tester);
+        api.signupBlocked = code;
+        final auth = TestAuth();
+        AuthProvider.instance = auth;
+        await tester.pumpWidget(wrapApp(auth: auth, home: const InviteStartScreen(tenantCode: 'demo', inviteCode: 'KH-ANH')));
+        await settle(tester);
+        await _tap(tester, 'inviteContinue');
+        await tester.enterText(_field('invitePhone'), '0901234567');
+        await _tap(tester, 'invitePhoneSubmit');
+        expect(find.text(kConnectSignupMessages[code]!), findsOneWidget);
+        expect(find.byKey(const Key('regPassword')), findsNothing, reason: 'không đi tiếp');
+        expect(find.byKey(const Key('invitePhoneSubmit')), findsOneWidget);
+        expect(api.calls, isNot(contains('register')));
+      });
+    }
+
+    test('máy chủ trả 403 signup_closed / signup_limit → câu báo đúng', () {
+      expect(connectAccountErrorText(mapAccountError(const ConnectApiException(status: 403, code: 'signup_closed', message: 'x'))), 'Hệ thống tạm ngừng đăng ký tài khoản mới');
+      expect(connectAccountErrorText(mapAccountError(const ConnectApiException(status: 403, code: 'signup_limit'))), 'Đã đủ số tài khoản đăng ký hôm nay, vui lòng thử lại sau');
+    });
+  });
+
   group('mã mời gõ tay', () {
     testWidgets('màn kết nối: "Nhập mã mời" → invite-code/resolve → màn 1 của đúng lời mời; mã sai → lỗi chung', (tester) async {
       await env(tester);
@@ -296,7 +322,7 @@ void main() {
       AuthProvider.instance = auth;
       await auth.addWalletSession(kTestSession);
       api.createAccount(phone: '0912345678', password: 'matkhau456', displayName: 'Lan').companies.add('abc');
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('claimBanner')), findsOneWidget);
       expect(find.text('Đặt mật khẩu để tiếp tục trò chuyện'), findsOneWidget);
@@ -330,7 +356,7 @@ void main() {
       AuthProvider.instance = auth;
       await auth.addWalletSession(kTestSession);
       api.passwordlessCompanyAccounts.add('demo|${kTestSession.accountId}');
-      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('claimBanner')), findsOneWidget);
       expect(find.text('Chào chị, anh gửi báo giá trong chiều nay nhé.'), findsNothing);
@@ -352,7 +378,7 @@ void main() {
       AuthProvider.instance = other;
       await other.addWalletSession(kTestSessionAbc);
       api.linkedCompanyAccounts['abc|${kTestSessionAbc.accountId}'] = 'acct-x';
-      await tester.pumpWidget(wrapApp(auth: other, home: const CustomerShell()));
+      await tester.pumpWidget(wrapApp(auth: other, home: const CustomerShell(initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('claimBanner')), findsNothing);
     });

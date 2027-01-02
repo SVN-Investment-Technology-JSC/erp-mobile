@@ -27,6 +27,7 @@ import '../../domain/connect_repositories.dart';
 import '../crm/connect_erp_chat_binding.dart';
 import 'connect_chat_sheets.dart';
 import 'connect_composer_triggers.dart';
+import 'connect_conversation_info_parts.dart' show ConnectInfoExtrasBuilder;
 import 'connect_quick_replies.dart';
 import 'connect_saved_messages.dart';
 import 'connect_group_avatar.dart';
@@ -120,6 +121,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     this.erp,
     this.onOpenMemberDirect,
     this.subtitleOf,
+    this.infoExtras,
   }) : _picker = picker ?? _defaultPicker,
        _w3Api = w3Api,
        _participants = List.of(participants),
@@ -167,6 +169,9 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   /// Dòng phụ ở đầu khung theo trạng thái hội thoại mới nhất (phía nhân viên: "Nhóm khách · 5 thành viên", "Chưa xác minh SĐT"...).
   final String? Function(ConnectConversation conversation)? subtitleOf;
+
+  /// Phần thêm của màn thông tin (nhóm: truyền vào [ConnectGroupInfoScreen]; 1-1: nơi mở tự truyền vào màn của [onDirectInfo]).
+  final ConnectInfoExtrasBuilder? infoExtras;
 
   @override
   Widget? buildMessageCard(BuildContext context, ChatMessage message, {required bool isMe, required VoidCallback refresh}) =>
@@ -332,6 +337,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
                 selfId: selfId,
                 onConversationChanged: applyConversation,
                 control: threadControl,
+                extras: infoExtras,
               ),
             ),
           );
@@ -729,8 +735,8 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
     return ConnectGroupEventCard(key: ValueKey('groupEvent_$eventId'), api: api, conversationId: conversationId, eventId: eventId, fallback: message.body);
   }
 
-  /// 📅 Lịch nhóm ở đầu khung chat nhóm (hai phía, mẫu màn 22).
-  /// 📅 "Lịch nhóm & sự kiện" (nhóm, hai phía): mục trong menu "⋯" của thanh đầu.
+  /// 📅 "Lịch nhóm & sự kiện" (nhóm, phía NHÂN VIÊN): mục trong menu "⋯" của thanh đầu. Phía khách (02/01/2027): lịch, sự kiện nằm trong màn
+  /// thông tin nhóm (khối "Lịch"), không ở thanh đầu.
   ChatThreadMenuAction _calendarAction(ConnectGroupW3Api api) => ChatThreadMenuAction(
     id: 'calendar',
     label: 'Lịch nhóm & sự kiện',
@@ -1006,7 +1012,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
 
   @override
   List<ChatThreadMenuAction> threadMenuActions(BuildContext context) {
-    final calendar = isGroup && w3Api != null ? _calendarAction(w3Api!) : null;
+    final calendar = isGroup && staffSide && w3Api != null ? _calendarAction(w3Api!) : null;
     final a = messageActions;
     if (a == null) return [?calendar];
     return [

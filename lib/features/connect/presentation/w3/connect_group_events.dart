@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+
+import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 
 import '../../data/api/connect_w3_api.dart';
 import '../../domain/connect_w3_models.dart';
@@ -481,6 +486,113 @@ class _ConnectGroupCalendarScreenState extends State<ConnectGroupCalendarScreen>
         if (_error != null) W3Message(side: _side, text: _error!, error: true),
         if (canCreate) W3Button(key: const Key('calendarCreate'), side: _side, label: '＋ Tạo sự kiện mới', onPressed: () => _edit()),
       ],
+    );
+  }
+}
+
+/// Khối "Lịch" trong màn thông tin nhóm (02/01/2027: lịch, sự kiện đưa vào màn thông tin, không để giữa khung chat): sự kiện sắp tới của nhóm
+/// (RSVP ngay trên thẻ, tối đa [max] thẻ), "Tạo sự kiện", "Xem tất cả" (màn lịch nhóm). Nguồn chưa có sự kiện nhóm: ẩn cả khối.
+class ConnectGroupEventsInfoCard extends StatefulWidget {
+  const ConnectGroupEventsInfoCard({super.key, required this.api, required this.conversationId, required this.groupTitle, this.canCreate = true, this.max = 3});
+
+  final ConnectGroupW3Api api;
+  final String conversationId;
+  final String groupTitle;
+  final bool canCreate;
+  final int max;
+
+  @override
+  State<ConnectGroupEventsInfoCard> createState() => _ConnectGroupEventsInfoCardState();
+}
+
+class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard> {
+  List<ConnectGroupEventView>? _events;
+  bool _hidden = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final list = await widget.api.events(widget.conversationId, upcoming: true);
+      if (mounted) {
+        setState(() {
+          _events = [for (final e in list) if (!e.isCancelled) e];
+          _error = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _hidden = true);
+    }
+  }
+
+  Future<void> _rsvp(ConnectGroupEventView e, String? r) async {
+    setState(() => _busy = true);
+    try {
+      final next = await widget.api.rsvp(widget.conversationId, e.id, r);
+      if (mounted) setState(() => _events = [for (final x in _events ?? const <ConnectGroupEventView>[]) x.id == next.id ? next : x]);
+    } catch (err) {
+      if (mounted) setState(() => _error = connectW3ErrorText(err, 'Không lưu được.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _create() async {
+    final saved = await showConnectGroupEventForm(context, api: widget.api, conversationId: widget.conversationId);
+    if (saved != null) await _load();
+  }
+
+  Future<void> _all() async {
+    await showConnectGroupCalendar(context, api: widget.api, conversationId: widget.conversationId, groupTitle: widget.groupTitle, canCreate: widget.canCreate);
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hidden) return const SizedBox.shrink();
+    final side = widget.api.side;
+    final events = _events ?? const <ConnectGroupEventView>[];
+    final shown = events.take(widget.max).toList();
+    return Padding(
+      key: const Key('groupEventsInfo'),
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ChatInfoSectionLabel(events.isEmpty ? 'Lịch' : 'Lịch (${events.length})'),
+          for (final e in shown)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ConnectGroupEventCardView(side: side, event: e, busy: _busy, onRsvp: (r) => _rsvp(e, r)),
+            ),
+          if (_error != null) W3Message(side: side, text: _error!, error: true),
+          ChatInfoCard(
+            children: [
+              if (widget.canCreate)
+                ChatInfoTile(
+                  key: const Key('groupEventCreate'),
+                  slot: MobileIconSlots.connectGroupCalendar,
+                  icon: LucideIcons.calendarPlus,
+                  title: 'Tạo sự kiện',
+                  onTap: () => unawaited(_create()),
+                ),
+              ChatInfoTile(
+                key: const Key('groupEventsAll'),
+                icon: LucideIcons.calendarDays,
+                title: 'Xem lịch nhóm',
+                trailingText: events.length > shown.length ? '+${events.length - shown.length}' : null,
+                onTap: () => unawaited(_all()),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

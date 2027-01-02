@@ -156,6 +156,10 @@ ConnectAccountException mapAccountError(ConnectApiException e, {bool login = fal
       return ConnectAccountException(ConnectAccountError.resetNotAllowed, message: message);
     case 'password_required':
       return ConnectAccountException(ConnectAccountError.passwordRequired, message: message);
+    case 'signup_closed':
+      return ConnectAccountException(ConnectAccountError.signupClosed, message: message);
+    case 'signup_limit':
+      return ConnectAccountException(ConnectAccountError.signupLimit, message: message);
   }
   if (status == 429) return const ConnectAccountException(ConnectAccountError.rateLimited);
   if (status >= 500) return const ConnectAccountException(ConnectAccountError.unavailable);
@@ -241,6 +245,7 @@ class ApiConnectAccountApi implements ConnectAccountApi {
       hasAccount: j['hasAccount'] == true,
       otpRequired: j['otpRequired'] == true,
       canReset: j['canReset'] == true,
+      signupBlocked: j['hasAccount'] == true ? null : str(j['signupBlocked']),
     );
   });
 
@@ -452,6 +457,9 @@ class MockConnectAccountApi implements ConnectAccountApi {
 
   /// Bật OTP giả (nền tảng bật Zalo OA): đăng ký phải kèm mã [otpCodeForTest].
   bool otpRequired = false;
+
+  /// Chặn tạo tài khoản mới giả (`signup_closed` / `signup_limit`): `invite/phone` báo, `register` trả 403.
+  String? signupBlocked;
   static const String otpCodeForTest = '123456';
 
   /// Mã ngắn → đường dẫn cổng.
@@ -540,6 +548,10 @@ class MockConnectAccountApi implements ConnectAccountApi {
     final p = fixed ?? typed;
     if (p == null || password.length < kConnectPasswordMinLength) throw const ConnectAccountException(ConnectAccountError.invalid);
     if (accounts.containsKey(p)) throw const ConnectAccountException(ConnectAccountError.phoneTaken);
+    final blocked = signupBlocked;
+    if (blocked != null) {
+      throw ConnectAccountException(blocked == 'signup_limit' ? ConnectAccountError.signupLimit : ConnectAccountError.signupClosed, message: connectSignupBlockedText(blocked));
+    }
     if (acceptTermsVersion != termsVersion) throw const ConnectAccountException(ConnectAccountError.termsOutdated);
     if (otpRequired && (otpRequestId == null || otpCode?.trim() != otpCodeForTest)) throw const ConnectAccountException(ConnectAccountError.otpRequired);
     CustomerSession joined;
@@ -583,6 +595,7 @@ class MockConnectAccountApi implements ConnectAccountApi {
       hasAccount: a != null,
       otpRequired: a == null && otpRequired,
       canReset: a != null && resetInvites[invitationCode] == a.id,
+      signupBlocked: a == null ? signupBlocked : null,
     );
   });
 

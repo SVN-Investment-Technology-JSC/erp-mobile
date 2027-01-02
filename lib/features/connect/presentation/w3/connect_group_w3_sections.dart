@@ -25,6 +25,7 @@ class ConnectGroupW3Sections extends StatefulWidget {
     required this.meName,
     this.dissolved = false,
     this.canCreateEvent = true,
+    this.showCalendar = true,
     this.onChanged,
   });
 
@@ -37,6 +38,9 @@ class ConnectGroupW3Sections extends StatefulWidget {
 
   /// Tạo sự kiện được (trưởng/phó, hoặc thành viên khi nhóm cho ghim/tạo bình chọn); nhân viên quản lý nhóm luôn được (đọc từ `group-meta`).
   final bool canCreateEvent;
+
+  /// Dòng "Lịch nhóm & sự kiện" (false khi màn thông tin đã có khối "Lịch" riêng: [ConnectGroupEventsInfoCard]).
+  final bool showCalendar;
   final VoidCallback? onChanged;
 
   @override
@@ -132,13 +136,14 @@ class _ConnectGroupW3SectionsState extends State<ConnectGroupW3Sections> {
                 title: 'Mời vào nhóm (QR / link)',
                 onTap: () => showConnectGroupInviteLink(context, api: api, conversationId: id, groupTitle: widget.groupTitle, meName: widget.meName),
               ),
-            ChatInfoTile(
-              key: const Key('infoGroupCalendar'),
-              slot: MobileIconSlots.connectGroupCalendar,
-              icon: LucideIcons.calendarDays,
-              title: 'Lịch nhóm & sự kiện',
-              onTap: () => showConnectGroupCalendar(context, api: api, conversationId: id, groupTitle: widget.groupTitle, canCreate: !widget.dissolved && widget.canCreateEvent),
-            ),
+            if (widget.showCalendar)
+              ChatInfoTile(
+                key: const Key('infoGroupCalendar'),
+                slot: MobileIconSlots.connectGroupCalendar,
+                icon: LucideIcons.calendarDays,
+                title: 'Lịch nhóm & sự kiện',
+                onTap: () => showConnectGroupCalendar(context, api: api, conversationId: id, groupTitle: widget.groupTitle, canCreate: !widget.dissolved && widget.canCreateEvent),
+              ),
           ],
         ),
         if (m != null && m.canManage && !widget.dissolved && m.archivedAt == null) ...[

@@ -86,7 +86,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 12);
 
       expect(find.byKey(const Key('thread_demo/conv-direct')), findsOneWidget);
@@ -121,7 +121,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 12);
       await tester.longPress(find.byKey(const Key('thread_ca-nhan/pc-lan')));
       await settle(tester);
@@ -129,13 +129,13 @@ void main() {
       expect(find.byKey(const Key('convMenu_renameGroup')), findsNothing);
     });
 
-    testWidgets('thanh đầu kiểu Zalo: ô "Tìm kiếm" + quét QR + "+" (Thêm bạn, Tạo nhóm, Lịch, Nhật ký); Lucide, không emoji', (tester) async {
+    testWidgets('thanh đầu kiểu Zalo: ô "Tìm kiếm" + quét QR + "+" (Thêm bạn, Tạo nhóm; không còn Lịch / Nhật ký); Lucide, không emoji', (tester) async {
       final backend = await setUpConnectEnv();
       final p = personalTestController(backend);
       await setScreen(tester, width: 320, height: 760);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       final bar = find.byKey(const Key('cxChatBar'));
       expect(find.descendant(of: bar, matching: find.byKey(const Key('convSearch'))), findsOneWidget);
@@ -145,11 +145,15 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
-      for (final id in ['new-chat', 'new-group', 'calendar', 'diary', 'saved', 'staff']) {
+      for (final id in ['new-chat', 'new-group', 'saved', 'staff']) {
         expect(find.byKey(Key('cxNewMenu_$id')), findsOneWidget, reason: id);
       }
-      for (final label in ['Thêm bạn', 'Tạo nhóm', 'Lịch', 'Nhật ký']) {
+      for (final label in ['Thêm bạn', 'Tạo nhóm']) {
         expect(find.text(label), findsOneWidget, reason: label);
+      }
+      // 02/01/2027: Lịch, sự kiện vào màn thông tin / Trang chủ; Nhật ký bỏ (thay bằng To do).
+      for (final id in ['calendar', 'diary']) {
+        expect(find.byKey(Key('cxNewMenu_$id')), findsNothing, reason: id);
       }
       await tester.tap(find.byKey(const Key('cxNewMenu_new-chat')));
       await settle(tester);
@@ -163,12 +167,13 @@ void main() {
       await setScreen(tester, width: 390, height: 900);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('customerTab_contacts')));
       await settle(tester, frames: 8);
 
-      expect(find.byKey(const Key('cxCallLog')), findsOneWidget, reason: 'giữ nút nhật ký cuộc gọi');
+      expect(find.byKey(const Key('cxCallLog')), findsNothing, reason: 'nhật ký cuộc gọi ở Thêm › Cuộc gọi');
+      expect(find.byKey(const Key('contactsSegments')), findsOneWidget, reason: 'Bạn bè | Nhóm | Danh bạ máy');
       final contacts = find.byKey(const Key('cxContacts'));
       expect(find.descendant(of: contacts, matching: find.textContaining('Nhân viên')), findsNothing);
       expect(find.descendant(of: contacts, matching: find.textContaining('Đồng nghiệp')), findsNothing);
@@ -209,7 +214,7 @@ void main() {
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('cxNewMenu')));
       await settle(tester);
@@ -252,7 +257,7 @@ void main() {
       await setScreen(tester, width: 320, height: 760);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       await tester.tap(find.byKey(const Key('customerTab_contacts')));
       await settle(tester, frames: 6);
@@ -304,7 +309,7 @@ void main() {
       await setScreen(tester, width: 390, height: 860);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: p.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       ConnectLinkInbox.pending.value = ConnectLink.fromPushData({'type': 'connect.message', 'tenantCode': kPersonalTenantCode, 'conversationId': 'pc-lan'});
       await settle(tester, frames: 14);

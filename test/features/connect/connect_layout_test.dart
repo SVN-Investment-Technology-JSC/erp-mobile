@@ -76,7 +76,7 @@ void main() {
         await auth.addWalletSession(kTestSession, activate: false);
         await auth.addWalletSession(kTestSessionAbc, activate: false);
 
-        await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: personal.controller)));
+        await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: personal.controller, initialTab: CustomerTab.chat)));
         await settle(tester, frames: 10);
         await check(tester, 'Chats $tag');
         await tester.tap(find.byKey(const Key('cxNewMenu')));
@@ -91,11 +91,20 @@ void main() {
         await check(tester, 'NewChatInvite $tag');
         await tester.tapAt(const Offset(4, 4));
         await settle(tester);
-        for (final tab in ['contacts', 'settings']) {
+        for (final tab in ['home', 'contacts', 'todo', 'more']) {
           await tester.tap(find.byKey(Key('customerTab_$tab')));
           await settle(tester);
           await check(tester, '$tab $tag');
         }
+        for (final seg in [1, 2, 0]) {
+          await tester.tap(find.byKey(const Key('customerTab_contacts')));
+          await settle(tester);
+          await tester.tap(find.byKey(Key('cxSegment_$seg')));
+          await settle(tester);
+          await check(tester, 'contacts-$seg $tag');
+        }
+        await openCustomerSettings(tester);
+        await check(tester, 'settings $tag');
         for (final page in ['cxSet_profile', 'cxSet_security', 'cxSet_privacy', 'cxSet_calls', 'cxSet_notify', 'cxSet_storage', 'cxSet_language', 'cxSet_companies']) {
           await tester.ensureVisible(find.byKey(Key(page)));
           await tester.tap(find.byKey(Key(page)));
@@ -104,6 +113,8 @@ void main() {
           await tester.tap(find.byKey(const Key('cxBack')).last);
           await settle(tester, frames: 12);
         }
+        await tester.tap(find.byKey(const Key('cxBack')).last);
+        await settle(tester, frames: 12);
         await tester.tap(find.byKey(const Key('customerTab_chat')));
         await settle(tester);
         await tester.tap(find.descendant(of: find.byKey(const Key('customerThreads')), matching: find.text('Nguyễn Văn An')));
@@ -181,14 +192,15 @@ void main() {
       await auth.addWalletSession(kTestSession);
       await auth.addWalletSession(kTestSessionAbc, activate: false);
       final personal = personalTestController(ConnectServices.instance.mockBackend!);
-      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: personal.controller)));
+      await tester.pumpWidget(wrapApp(auth: auth, home: CustomerShell(personal: personal.controller, initialTab: CustomerTab.chat)));
       await settle(tester, frames: 10);
       await check(tester, 'Shell ${scale}x');
-      for (final tab in ['contacts', 'settings']) {
+      for (final tab in ['home', 'contacts', 'todo', 'more']) {
         await tester.tap(find.byKey(Key('customerTab_$tab')));
         await settle(tester);
         await check(tester, '$tab ${scale}x');
       }
+      await openCustomerSettings(tester);
       for (final page in ['cxSet_security', 'cxSet_privacy']) {
         await tester.ensureVisible(find.byKey(Key(page)));
         await tester.tap(find.byKey(Key(page)));

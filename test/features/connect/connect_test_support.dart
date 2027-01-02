@@ -264,6 +264,22 @@ Future<void> settle(WidgetTester tester, {int frames = 6}) async {
   }
 }
 
+/// Vỏ khách (02/01/2027): Cài đặt nằm ở Thêm › Cài đặt.
+Future<void> openCustomerSettings(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('customerTab_more')));
+  await settle(tester);
+  await tester.tap(find.byKey(const Key('moreSettings')));
+  await settle(tester);
+}
+
+/// Vỏ khách (02/01/2027): nhật ký cuộc gọi nằm ở Thêm › Cuộc gọi.
+Future<void> openCustomerCalls(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('customerTab_more')));
+  await settle(tester);
+  await tester.tap(find.byKey(const Key('moreCalls')));
+  await settle(tester);
+}
+
 class _NoCallApi implements CallApi {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

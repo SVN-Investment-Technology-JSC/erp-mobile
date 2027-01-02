@@ -132,8 +132,12 @@ class PersonalContactSync extends ChangeNotifier {
     required this.owner,
     this.ensure,
     this.maxAge = const Duration(hours: 6),
+    this.keepBook = false,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
+
+  /// Giữ cả danh bạ máy trong bộ nhớ ([book]) cho mục "Danh bạ máy" (mời người chưa dùng). Chỉ trong bộ nhớ, không lưu xuống máy.
+  final bool keepBook;
 
   final PersonalApi Function() api;
 
@@ -158,6 +162,10 @@ class PersonalContactSync extends ChangeNotifier {
   String? get error => _error;
   bool _disposed = false;
   Future<void>? _running;
+  Map<String, String> _book = const {};
+
+  /// Danh bạ máy đã chuẩn hoá (số `0xxxxxxxxx` → tên), khi [keepBook] và đã có quyền.
+  Map<String, String> get book => _book;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -171,8 +179,19 @@ class PersonalContactSync extends ChangeNotifier {
     _notify();
     if (_access == PersonalBookAccess.granted) {
       final at = _syncedAt;
-      if (at == null || _clock().difference(at) >= maxAge) await sync();
+      if (at == null || _clock().difference(at) >= maxAge) {
+        await sync();
+      } else if (keepBook) {
+        await _readBook();
+      }
     }
+  }
+
+  Future<void> _readBook() async {
+    try {
+      _book = normalizePhoneBook(await PersonalContactBook.read());
+    } catch (_) {}
+    _notify();
   }
 
   /// "Cho phép truy cập danh bạ": xin quyền (hoặc mở Cài đặt nếu đã từ chối hẳn) rồi đồng bộ.
@@ -201,6 +220,7 @@ class PersonalContactSync extends ChangeNotifier {
       if (ensure != null && !await ensure!()) return;
       final key = owner();
       final book = normalizePhoneBook(await PersonalContactBook.read());
+      if (keepBook) _book = book;
       final phones = book.keys.toList();
       final out = <String, PersonalContactMatch>{};
       for (var i = 0; i < phones.length; i += kPersonalContactMatchBatch) {
