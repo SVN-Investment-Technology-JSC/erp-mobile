@@ -167,6 +167,26 @@ class ConnectPrivacyState {
 }
 
 /// `ConnectAccountProfile` (chính chủ xem). [phone] dạng +84….
+/// Cờ `emailVerificationRequired` đầu tiên có trong [maps] (theo thứ tự); null = không có (máy chủ cũ).
+bool? emailVerificationFlagOf(List<Map<String, dynamic>> maps) {
+  for (final m in maps) {
+    final v = m['emailVerificationRequired'];
+    if (v is bool) return v;
+  }
+  return null;
+}
+
+/// Cờ nhắc xác thực email đọc từ phản hồi PHIÊN tài khoản (đăng nhập / đăng ký / làm mới), dùng khi `account/me` không có trường này.
+abstract final class ConnectEmailVerificationHint {
+  static bool? session;
+
+  /// Đọc từ thân phản hồi phiên (gốc hoặc `account`); không có thì giữ giá trị cũ.
+  static void readSession(Map<String, dynamic> body) {
+    final v = emailVerificationFlagOf([body, asMap(body['account'])]);
+    if (v != null) session = v;
+  }
+}
+
 class ConnectAccountProfile {
   const ConnectAccountProfile({
     required this.id,
@@ -180,7 +200,7 @@ class ConnectAccountProfile {
     this.email,
     this.emailVerified = false,
     this.emailSupported = false,
-    this.emailVerificationRequired = true,
+    this.emailVerificationRequired,
     this.fullName,
     this.dateOfBirth,
   });
@@ -205,15 +225,15 @@ class ConnectAccountProfile {
   /// Máy chủ đã có email khôi phục (trả `email` / `emailVerified` trong `account/me`); máy chủ cũ thì không hỏi email.
   final bool emailSupported;
 
-  /// Máy chủ muốn NHẮC xác thực email (Super admin bật + có thư hệ thống; `emailVerificationRequired` trong hồ sơ). Vắng = bật. Chỉ để nhắc:
-  /// không chặn tin nhắn, cuộc gọi, thông báo.
-  final bool emailVerificationRequired;
+  /// Máy chủ muốn NHẮC xác thực email (Super admin bật + có thư hệ thống; `emailVerificationRequired` trong hồ sơ). null = hồ sơ không có trường
+  /// (máy chủ cũ: không nhắc; có thể lấy cờ từ phản hồi phiên, [ConnectEmailVerificationHint]). Chỉ để nhắc: không chặn tin nhắn, cuộc gọi, thông báo.
+  final bool? emailVerificationRequired;
 
   /// Có email khôi phục đã xác nhận.
   bool get hasRecoveryEmail => (email ?? '').trim().isNotEmpty && emailVerified;
 
   /// Cần màn "Cập nhật email" (tài khoản cũ chưa có email đã xác nhận, máy chủ bật nhắc).
-  bool get needsRecoveryEmail => emailSupported && emailVerificationRequired && !hasRecoveryEmail;
+  bool get needsRecoveryEmail => emailSupported && (emailVerificationRequired ?? ConnectEmailVerificationHint.session ?? false) && !hasRecoveryEmail;
 
   factory ConnectAccountProfile.fromJson(Object? raw) {
     // Máy chủ có thể bọc `{ account }` hoặc trả thẳng (như web `unwrap`).
@@ -231,7 +251,7 @@ class ConnectAccountProfile {
       email: str(j['email']) ?? str(asMap(outer['profile'])['email']),
       emailVerified: j['emailVerified'] == true || asMap(outer['profile'])['emailVerified'] == true,
       emailSupported: j['emailSupported'] == true || j.containsKey('emailVerified') || asMap(outer['profile']).containsKey('emailVerified'),
-      emailVerificationRequired: j['emailVerificationRequired'] != false && asMap(outer['profile'])['emailVerificationRequired'] != false,
+      emailVerificationRequired: emailVerificationFlagOf([j, asMap(outer['profile'])]),
       fullName: str(j['fullName']),
       dateOfBirth: str(j['dateOfBirth']),
     );
@@ -370,15 +390,15 @@ class ConnectAccountMe {
     final email = str(acc['email']) ?? str(profile['email']) ?? str(j['email']);
     final emailVerified = acc['emailVerified'] == true || profile['emailVerified'] == true || j['emailVerified'] == true;
     final emailSupported = acc.containsKey('emailVerified') || profile.containsKey('emailVerified') || j.containsKey('emailVerified');
-    // Nhắc xác thực email: cờ ở hồ sơ tài khoản (hoặc `profile` / gốc); vắng = bật, false ở bất kỳ chỗ nào = tắt.
-    final verificationRequired = acc['emailVerificationRequired'] != false && profile['emailVerificationRequired'] != false && j['emailVerificationRequired'] != false;
+    // Nhắc xác thực email: cờ ở hồ sơ tài khoản (hoặc `profile` / gốc); vắng = máy chủ cũ (không nhắc).
+    final verificationRequired = emailVerificationFlagOf([acc, profile, j]);
     return ConnectAccountMe(
       account: ConnectAccountProfile.fromJson({
         ...acc,
         'email': ?email,
         'emailVerified': emailVerified,
         'emailSupported': emailSupported,
-        'emailVerificationRequired': verificationRequired,
+        'emailVerificationRequired': ?verificationRequired,
       }),
       companies: ConnectAccountCompany.listFrom(j['companies']),
       privacy: ConnectAccountPrivacy.fromJson(j['privacy']),

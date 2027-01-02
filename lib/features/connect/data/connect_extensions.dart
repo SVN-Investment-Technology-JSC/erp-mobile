@@ -9,7 +9,7 @@ import 'connect_services.dart';
 /// web `ConnectFeatureFlags`). Connect trước hết là app chat; phần mở rộng tắt thì app ẩn hết lối vào:
 /// - [work] (Nghiệp vụ): "⚡ Biến thành…" (mục menu của tin, chip gợi ý dưới tin), Hub "Liên kết từ chat", thẻ phiếu sự cố / công việc chỉ còn tĩnh;
 /// - [sales] (Bán hàng): hồ sơ CRM, bảng đơn, khuyến mãi, "#" gắn chứng từ, thẻ đơn / hợp đồng chỉ còn tĩnh.
-/// Vắng trường (máy chủ chưa báo) coi như TẮT.
+/// Vắng trường = máy chủ cũ (các phần đó vẫn có) → BẬT; máy chủ mới luôn gửi đủ. Chưa hỏi xong / lỗi mạng chưa có kết quả → tắt.
 @immutable
 class ConnectExtensionFlags {
   const ConnectExtensionFlags({required this.sales, required this.work});
@@ -21,7 +21,7 @@ class ConnectExtensionFlags {
 
   factory ConnectExtensionFlags.fromCapabilities(Object? raw) {
     final j = asMap(raw);
-    return ConnectExtensionFlags(sales: j['sales'] == true, work: j['work'] == true);
+    return ConnectExtensionFlags(sales: j['sales'] != false, work: j['work'] != false);
   }
 
   /// Phần sở hữu một nguồn thẻ ERP (`crm.*` → Bán hàng; `maintenance.*`, `workspace.*`… → Nghiệp vụ), như web `erpCardFeature`.

@@ -19,6 +19,7 @@ import 'package:power_quality_analysis/features/connect/presentation/shell/custo
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:power_quality_analysis/features/connect/presentation/auth/connect_email_gate.dart';
+import 'package:power_quality_analysis/features/connect/data/api/connect_account_api.dart' show parseAccountSessionResponse;
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
 import 'package:power_quality_analysis/features/call/domain/call_models.dart';
@@ -39,7 +40,7 @@ class _Gateway implements ConnectAccountGateway {
   String? email;
   bool emailVerified;
   final bool emailSupported;
-  bool emailVerificationRequired;
+  bool? emailVerificationRequired;
   int meCalls = 0;
 
   @override
@@ -321,13 +322,14 @@ void main() {
       'startedAt': DateTime.now().toUtc().toIso8601String(),
     };
 
-    Future<_Gateway> pumpOld(WidgetTester tester, {bool required = true, bool verified = false, Future<String?> Function()? push, bool overlay = false}) async {
+    Future<_Gateway> pumpOld(WidgetTester tester, {bool? required = true, bool verified = false, Future<String?> Function()? push, bool overlay = false, bool? sessionFlag}) async {
       await setUpConnectEnv();
       final settings = MockConnectSettingsApi();
       ConnectSettingsApis.debugOverride = settings;
       final gw = _Gateway(settings, email: verified ? 'hung@example.com' : null, emailVerified: verified, emailVerificationRequired: required);
       ConnectAccountGateways.current = gw;
       ConnectRecoveryApis.debugOverride = MockConnectRecoveryApi();
+      ConnectEmailVerificationHint.session = sessionFlag;
       await setScreen(tester, width: 360, height: 800);
       final auth = TestAuth();
       await auth.addWalletSession(kTestSession);
@@ -354,7 +356,20 @@ void main() {
       await pumpOld(tester, required: false);
       expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
       expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false, 'emailVerificationRequired': false}}).account.needsRecoveryEmail, isFalse);
-      expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false}}).account.needsRecoveryEmail, isTrue, reason: 'vắng cờ = bật');
+      expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false}}).account.needsRecoveryEmail, isFalse, reason: 'vắng cờ = máy chủ cũ, không nhắc');
+      expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false, 'emailVerificationRequired': true}}).account.needsRecoveryEmail, isTrue);
+    });
+
+    testWidgets('hồ sơ không có cờ (máy chủ cũ): không nhắc; phản hồi phiên có cờ true thì theo phiên', (tester) async {
+      await pumpOld(tester, required: null);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+
+      parseAccountSessionResponse({'accessToken': 'cid1.x', 'account': {'id': 'acc-1', 'displayName': 'Nguyễn Hùng', 'emailVerificationRequired': true}});
+      expect(ConnectEmailVerificationHint.session, isTrue);
+      expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false}}).account.needsRecoveryEmail, isTrue);
+      expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false, 'emailVerificationRequired': false}}).account.needsRecoveryEmail, isFalse, reason: 'hồ sơ có cờ thì theo hồ sơ');
+      await pumpOld(tester, required: null, sessionFlag: true);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
     });
 
     testWidgets('không chặn thông báo đẩy: màn email mở mà app vẫn đăng ký nhận đẩy; tiêu đề "Cập nhật email"', (tester) async {

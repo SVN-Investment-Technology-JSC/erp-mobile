@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import '../../domain/connect_account.dart';
+import '../../domain/connect_account_models.dart' show ConnectEmailVerificationHint;
 import '../../domain/connect_models.dart';
 import '../../domain/connect_phone.dart';
 import '../connect_services.dart';
@@ -110,6 +111,8 @@ ConnectAccountAuthResult parseAccountSessionResponse(Object? raw) {
   final j = asMap(raw);
   final token = str(j['accessToken']) ?? '';
   if (token.isEmpty) throw const ConnectAccountException(ConnectAccountError.unavailable);
+  // Nhắc xác thực email (nếu phản hồi phiên có cờ): dùng khi `account/me` không mang trường này.
+  ConnectEmailVerificationHint.readSession(j);
   final profile = parseAccountProfile(j['account']);
   final identity = asMap(j['identity']);
   final id = profile.id.isNotEmpty ? profile.id : (str(identity['id']) ?? '');

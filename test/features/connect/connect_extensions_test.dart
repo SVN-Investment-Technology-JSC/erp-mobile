@@ -17,7 +17,7 @@ import 'connect_test_support.dart';
 import 'connect_work_ui_test.dart' show FakeWorkRepository;
 
 /// Phần mở rộng của Connect (02/01/2027, mặc định TẮT): `capabilities.work` (⚡ Biến thành…, Hub "Liên kết từ chat", thẻ phiếu) và
-/// `capabilities.sales` (hồ sơ CRM, bảng đơn, khuyến mãi, "#", thẻ đơn). Không phải true (kể cả vắng) → ẩn hết, thẻ cũ chỉ còn tĩnh.
+/// `capabilities.sales` (hồ sơ CRM, bảng đơn, khuyến mãi, "#", thẻ đơn). false → ẩn hết, thẻ cũ chỉ còn tĩnh; vắng = máy chủ cũ → bật.
 void main() {
   connectTestSetUpAll();
   late MockConnectBackend backend;
@@ -32,14 +32,14 @@ void main() {
   });
   tearDown(() => ConnectWork.debugRepository = null);
 
-  test('capabilities: chỉ true mới bật; vắng trường = tắt; thẻ crm.* theo Bán hàng, còn lại theo Nghiệp vụ', () async {
-    expect(ConnectExtensionFlags.fromCapabilities({'enabled': true}), ConnectExtensionFlags.off);
-    final f = ConnectExtensionFlags.fromCapabilities({'sales': true, 'work': 'true'});
+  test('capabilities: false mới tắt; vắng trường (máy chủ cũ) = bật; thẻ crm.* theo Bán hàng, còn lại theo Nghiệp vụ', () async {
+    expect(ConnectExtensionFlags.fromCapabilities({'enabled': true}), const ConnectExtensionFlags(sales: true, work: true));
+    final f = ConnectExtensionFlags.fromCapabilities({'sales': true, 'work': false});
     expect((f.sales, f.work), (true, false));
     expect(f.allowsCard('crm.order'), isTrue);
     expect(f.allowsCard('maintenance.occurrence'), isFalse);
     expect(ConnectExtensions.known, ConnectExtensionFlags.off, reason: 'chưa hỏi xong = tắt');
-    ConnectExtensions.debugCapabilities = () async => {'enabled': true, 'work': true};
+    ConnectExtensions.debugCapabilities = () async => {'enabled': true, 'sales': false, 'work': true};
     final got = await ConnectExtensions.flags(force: true);
     expect((got.sales, got.work), (false, true));
     expect(ConnectExtensions.known, got);
@@ -82,7 +82,7 @@ void main() {
   });
 
   group('Bán hàng (sales)', () {
-    testWidgets('sales vắng: không "#", hồ sơ CRM ẩn, thẻ đơn cũ chỉ còn tĩnh (không "Xem chi tiết")', (tester) async {
+    testWidgets('sales: false: không "#", hồ sơ CRM ẩn, thẻ đơn cũ chỉ còn tĩnh (không "Xem chi tiết")', (tester) async {
       backend.extensions = const ConnectExtensionFlags(sales: false, work: true);
       await crm.cards(staff: true).send('conv-direct', source: 'crm.order', recordId: 'o-1042');
       await openThread(tester);

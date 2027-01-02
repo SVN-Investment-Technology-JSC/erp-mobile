@@ -230,12 +230,13 @@ void main() {
       server.reply('POST $base/promotions', {'id': 'p', 'recipients': 40, 'skipped': 2});
       server.reply('POST $base/promotions/preview', {'recipients': 42, 'skipped': 2});
 
-      // Công ty tắt phần Bán hàng (capabilities.sales vắng / false): CRM coi như chưa bật, không hỏi crm/capabilities.
-      ConnectExtensions.debugCapabilities = () async => {'enabled': true};
+      // Công ty tắt phần Bán hàng (capabilities.sales: false): CRM coi như chưa bật, không hỏi crm/capabilities.
+      ConnectExtensions.debugCapabilities = () async => {'enabled': true, 'sales': false};
       await ConnectExtensions.flags(force: true);
       expect((await staff.capabilities()).crmAvailable, isFalse);
       expect(server.requests.where((r) => r.uri.path.endsWith('/crm/capabilities')), isEmpty);
-      ConnectExtensions.debugCapabilities = () async => {'enabled': true, 'sales': true};
+      // Máy chủ cũ (không có trường): vẫn có Bán hàng.
+      ConnectExtensions.debugCapabilities = () async => {'enabled': true};
       await ConnectExtensions.flags(force: true);
       final caps = await staff.capabilities();
       expect(caps.canLink, isTrue);

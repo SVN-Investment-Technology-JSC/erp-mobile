@@ -8,8 +8,8 @@ import '../../domain/connect_account_models.dart';
 /// (CallKit / ConnectionService, socket) chạy bình thường bên dưới; cuộc gọi đến hiện ĐÈ lên màn này (lớp cuộc gọi của app nằm trên mọi route).
 /// - Chỉ mở khi MỞ / VÀO LẠI app (không mở giữa chừng khi đổi doanh nghiệp, tải lại hồ sơ…).
 /// - Đang gọi / đang đổ chuông: chờ cuộc gọi xong mới mở.
-/// - Máy chủ tắt nhắc (`emailVerificationRequired: false`) hoặc báo chưa gửi được thư (409 `mail_not_configured`): không mở
-///   (nhớ [mailRetryAfter] rồi mới thử lại).
+/// - Máy chủ tắt nhắc (`emailVerificationRequired: false`; hồ sơ lẫn phản hồi phiên đều không có trường = máy chủ cũ, không nhắc) hoặc báo
+///   chưa gửi được thư (409 `mail_not_configured`): không mở (nhớ [mailRetryAfter] rồi mới thử lại).
 /// - Xác minh xong: hồ sơ có email đã xác minh, không mở lại.
 class ConnectEmailGate {
   ConnectEmailGate._();
@@ -55,5 +55,6 @@ class ConnectEmailGate {
   static void reset() {
     _mailUnavailableAt = null;
     _loaded = false;
+    ConnectEmailVerificationHint.session = null;
   }
 }
