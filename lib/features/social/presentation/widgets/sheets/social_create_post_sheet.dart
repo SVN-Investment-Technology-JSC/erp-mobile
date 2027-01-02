@@ -521,19 +521,21 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
   /// Ô soạn Nhật ký (vùng Cá nhân, như Zalo): chọn người xem, ô "Bạn đang nghĩ gì?", ảnh/video đã chọn, nút Ảnh · Video, nút Đăng.
   Widget _buildPersonal(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final cs = Theme.of(context).colorScheme;
+    // Màu nhấn của vỏ khách / doanh nghiệp (không phải xanh của Mạng nội bộ).
+    final accent = SocialScope.accentOf(context);
     Widget audience(String value, IconData icon, String label) {
       final on = _visibility == value;
       return ChoiceChip(
         key: Key('socialAudience_$value'),
-        avatar: Icon(icon, size: 15, color: on ? cs.onPrimaryContainer : WebPalette.neutral600),
+        avatar: Icon(icon, size: 15, color: on ? accent.onSoft : WebPalette.neutral600),
         label: Text(label),
         selected: on,
         showCheckmark: false,
         onSelected: (_) => setState(() => _visibility = value),
-        selectedColor: cs.primaryContainer,
-        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? cs.onPrimaryContainer : WebPalette.neutral700),
-        side: BorderSide(color: on ? cs.primaryContainer : WebPalette.neutral200),
+        selectedColor: accent.soft,
+        backgroundColor: Colors.white,
+        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? accent.onSoft : WebPalette.neutral700),
+        side: BorderSide(color: on ? accent.soft : WebPalette.neutral200),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       );
     }
@@ -647,9 +649,16 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
                   FilledButton(
                     key: const Key('socialComposeSubmit'),
                     onPressed: _isSubmitting || _mediaBusy ? null : _submit,
-                    style: FilledButton.styleFrom(minimumSize: const Size(84, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent.fill,
+                      foregroundColor: accent.onFill,
+                      disabledBackgroundColor: accent.fill.withValues(alpha: 0.45),
+                      disabledForegroundColor: accent.onFill.withValues(alpha: 0.7),
+                      minimumSize: const Size(84, 44),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
                     child: _isSubmitting
-                        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
+                        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: accent.onFill))
                         : Text(_isEdit ? 'Lưu' : 'Đăng', style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ],

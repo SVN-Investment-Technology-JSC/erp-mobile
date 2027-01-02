@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/features/connect/domain/connect_links.dart';
 import 'package:power_quality_analysis/features/connect/personal/data/personal_contact_sync.dart';
 import 'package:power_quality_analysis/features/connect/personal/data/personal_space_controller.dart';
+import 'package:power_quality_analysis/features/connect/presentation/customer/cx_theme.dart';
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:power_quality_analysis/features/social/presentation/screens/social_post_screen.dart';
 import 'package:power_quality_analysis/features/social/presentation/widgets/sheets/social_comments_sheet.dart';
@@ -205,6 +206,12 @@ void main() {
     expect(find.text('Chuyên mục'), findsNothing);
     await tester.tap(find.byKey(const Key('socialAudience_private')));
     await tester.enterText(find.byKey(const Key('socialComposeBody')), 'Ghi chú riêng');
+    await settle(tester);
+    // Màu nhấn theo vỏ khách (không xanh của Mạng nội bộ).
+    final submit = tester.widget<FilledButton>(find.byKey(const Key('socialComposeSubmit')));
+    expect(submit.style!.backgroundColor!.resolve(const {}), Cx.accent);
+    final chip = tester.widget<ChoiceChip>(find.byKey(const Key('socialAudience_private')));
+    expect(chip.selectedColor, Cx.tileBg);
     // Đọc tệp thật: chạy ngoài đồng hồ giả của test.
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('socialComposeImage')));
@@ -236,6 +243,7 @@ void main() {
     await settle(tester, frames: 10);
     expect(find.byType(SocialCommentsSheet), findsOneWidget);
     expect(find.textContaining('Đẹp quá', findRichText: true), findsOneWidget);
+    expect((tester.widget<Container>(find.byKey(const Key('socialCommentSend'))).decoration! as BoxDecoration).color, Cx.accent, reason: 'nút gửi theo màu vỏ khách');
     await tester.enterText(find.descendant(of: find.byType(SocialCommentsSheet), matching: find.byType(TextField)).last, 'Cho đi với');
     await tester.tap(find.byIcon(LucideIcons.send));
     await settle(tester, frames: 10);

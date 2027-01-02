@@ -554,8 +554,8 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
           if (p.isMention) {
             return TextSpan(
               text: p.text,
-              style: const TextStyle(
-                color: WebPalette.info500,
+              style: TextStyle(
+                color: SocialScope.accentOf(context).text,
                 fontWeight: FontWeight.w600,
               ),
             );
@@ -587,7 +587,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
             padding: const EdgeInsets.fromLTRB(14, 6, 8, 4),
             child: Row(
               children: [
-                const Icon(LucideIcons.atSign, size: 14, color: WebPalette.info500),
+                Icon(LucideIcons.atSign, size: 14, color: SocialScope.accentOf(context).text),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
@@ -772,7 +772,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _startReply(comment),
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                           child: Text(
                             'Trả lời',
@@ -781,7 +781,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: WebPalette.info500,
+                              color: SocialScope.accentOf(context).text,
                             ),
                           ),
                         ),
@@ -986,18 +986,18 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
           if (_replyingTo != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              color: WebPalette.neutral100Xeff6ff,
+              color: SocialScope.accentOf(context).soft,
               child: Row(
                 children: [
-                  const Icon(LucideIcons.reply, size: 16, color: WebPalette.info500),
+                  Icon(LucideIcons.reply, size: 16, color: SocialScope.accentOf(context).onSoft),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Đang trả lời ${_replyingTo!.author.name}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: WebPalette.info500,
+                        color: SocialScope.accentOf(context).onSoft,
                       ),
                     ),
                   ),
@@ -1052,10 +1052,11 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                     onTap: _isSending ? null : _sendComment,
                     borderRadius: BorderRadius.circular(20),
                     child: Container(
+                      key: const Key('socialCommentSend'),
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: _isSending ? WebPalette.neutral400 : WebPalette.info500,
+                        color: _isSending ? WebPalette.neutral400 : SocialScope.accentOf(context).fill,
                         shape: BoxShape.circle,
                       ),
                       child: _isSending
@@ -1066,7 +1067,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               ),
                             )
-                          : const Icon(LucideIcons.send, color: Colors.white, size: 18),
+                          : Icon(LucideIcons.send, color: SocialScope.accentOf(context).onFill, size: 18),
                     ),
                   ),
                 ],

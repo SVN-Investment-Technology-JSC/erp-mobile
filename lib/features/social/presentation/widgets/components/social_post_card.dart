@@ -518,14 +518,15 @@ class _SocialPostCardState extends State<SocialPostCard> {
     });
 
     Widget badgeIcon;
+    final accent = SocialScope.accentOf(context);
     if (topReaction == 'like') {
       badgeIcon = Container(
         padding: const EdgeInsets.all(3),
-        decoration: const BoxDecoration(
-          color: WebPalette.info500,
+        decoration: BoxDecoration(
+          color: accent.fill,
           shape: BoxShape.circle,
         ),
-        child: const Icon(LucideIcons.thumbsUp, size: 9, color: Colors.white),
+        child: Icon(LucideIcons.thumbsUp, size: 9, color: accent.onFill),
       );
     } else if (topReaction == 'love') {
       badgeIcon = Container(
@@ -574,13 +575,14 @@ class _SocialPostCardState extends State<SocialPostCard> {
         color: WebPalette.neutral500,
       );
     } else if (myReaction == 'like') {
-      iconWidget = const Icon(
+      final accent = SocialScope.accentOf(context).text;
+      iconWidget = Icon(
         LucideIcons.thumbsUp,
         size: 17,
-        color: WebPalette.info500,
+        color: accent,
       );
       label = 'Thích';
-      textColor = WebPalette.info500;
+      textColor = accent;
       fontWeight = FontWeight.w600;
     } else {
       final (emoji, l, color) = switch (myReaction) {
@@ -589,7 +591,7 @@ class _SocialPostCardState extends State<SocialPostCard> {
         'wow' => ('😮', 'Wow', WebPalette.warning500),
         'sad' => ('😢', 'Buồn', WebPalette.warning500),
         'angry' => ('😡', 'Phẫn nộ', WebPalette.warning500Xea580c),
-        _ => ('👍', 'Thích', WebPalette.info500),
+        _ => ('👍', 'Thích', SocialScope.accentOf(context).text),
       };
       iconWidget = Text(emoji, style: const TextStyle(fontSize: 16));
       label = l;
@@ -960,10 +962,10 @@ class _SocialPostCardState extends State<SocialPostCard> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           _isExpanded ? 'Thu gọn' : 'Xem thêm',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: WebPalette.info500,
+                            color: SocialScope.accentOf(context).text,
                           ),
                         ),
                       ),

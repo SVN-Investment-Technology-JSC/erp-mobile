@@ -1,14 +1,42 @@
 import 'package:flutter/widgets.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
 import '../data/services/social_service.dart';
+
+/// Màu nhấn của các màn Mạng nội bộ: [fill] nền nút chính (Đăng, gửi bình luận) với chữ [onFill]; [text] chữ / icon nhấn trên nền trắng
+/// (Trả lời, nhắc tên, đã Thích); [soft] / [onSoft] ô chọn đang bật (người xem). Mặc định màu của Mạng nội bộ; Nhật ký của khách truyền màu
+/// chủ đạo của vỏ khách / doanh nghiệp.
+class SocialAccent {
+  const SocialAccent({required this.fill, required this.onFill, required this.text, required this.soft, required this.onSoft});
+
+  final Color fill;
+  final Color onFill;
+  final Color text;
+  final Color soft;
+  final Color onSoft;
+
+  static const SocialAccent erp = SocialAccent(
+    fill: WebPalette.info500,
+    onFill: Color(0xFFFFFFFF),
+    text: WebPalette.info500,
+    soft: WebPalette.neutral100Xeff6ff,
+    onSoft: WebPalette.info500,
+  );
+}
 
 /// [SocialService] của nhánh cây: mặc định Mạng nội bộ của nhân viên (Dio ERP); Nhật ký của khách ERP Connect bọc [SocialScope] với
 /// `PersonalSpaceController.social` để CÙNG màn (thẻ bài, bình luận, soạn bài, trang bài) gọi `personal/social/*`.
 /// Bảng dưới / màn đẩy lên Navigator không thừa kế scope: bọc lại bằng [SocialScope.wrap].
 class SocialScope extends InheritedWidget {
-  const SocialScope({super.key, required this.service, required super.child});
+  const SocialScope({super.key, required this.service, this.accent = SocialAccent.erp, required super.child});
 
   final SocialService service;
+
+  /// Màu nhấn của nhánh (Nhật ký của khách: màu chủ đạo của vỏ khách).
+  final SocialAccent accent;
+
+  /// Màu nhấn của nhánh; ngoài scope là màu Mạng nội bộ.
+  static SocialAccent accentOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SocialScope>()?.accent ?? SocialAccent.erp;
 
   /// Dịch vụ của nhánh (đăng ký phụ thuộc, dùng trong `build`).
   static SocialService of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SocialScope>()?.service ?? SocialService();
@@ -21,10 +49,10 @@ class SocialScope extends InheritedWidget {
 
   /// Bọc [child] (bảng dưới, màn mới) bằng scope của [context]; ngoài scope trả nguyên [child].
   static Widget wrap(BuildContext context, Widget child) {
-    final s = context.getInheritedWidgetOfExactType<SocialScope>()?.service;
-    return s == null ? child : SocialScope(service: s, child: child);
+    final s = context.getInheritedWidgetOfExactType<SocialScope>();
+    return s == null ? child : SocialScope(service: s.service, accent: s.accent, child: child);
   }
 
   @override
-  bool updateShouldNotify(SocialScope oldWidget) => !identical(oldWidget.service, service);
+  bool updateShouldNotify(SocialScope oldWidget) => !identical(oldWidget.service, service) || !identical(oldWidget.accent, accent);
 }

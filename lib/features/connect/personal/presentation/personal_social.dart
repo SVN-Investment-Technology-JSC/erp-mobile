@@ -15,6 +15,10 @@ import '../../../social/presentation/widgets/sheets/social_create_post_sheet.dar
 import '../../presentation/customer/cx_theme.dart';
 import '../data/personal_space_controller.dart';
 
+/// Màu nhấn của Nhật ký: màu chủ đạo của vỏ khách / doanh nghiệp (nút Đăng, gửi bình luận, người xem đang chọn), chữ nhấn trên nền trắng
+/// theo `primary-900` của công ty — không dùng xanh của Mạng nội bộ.
+const SocialAccent kPersonalSocialAccent = SocialAccent(fill: Cx.accent, onFill: Cx.onAccent, text: Cx.tileInk, soft: Cx.tileBg, onSoft: Cx.tileInk);
+
 /// "Nhật ký" của khách ERP Connect (như Nhật ký của Zalo) trên nền Mạng nội bộ của vùng Cá nhân (docs/connect-mang-xa-hoi.md): bài của mình
 /// + bài "Bạn bè" của bạn bè, đăng bài (chữ, ảnh, video; người xem Bạn bè / Chỉ mình tôi), cảm xúc, bình luận 2 cấp, lưu bài. Dùng lại thẻ bài,
 /// bảng bình luận, ô soạn và trang bài của Mạng nội bộ qua [SocialScope] (đường `personal/social/*`, thẻ cá nhân).
@@ -106,7 +110,7 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
     }
   }
 
-  Widget _scoped(Widget child) => SocialScope(service: _svc, child: child);
+  Widget _scoped(Widget child) => SocialScope(service: _svc, accent: kPersonalSocialAccent, child: child);
 
   Future<void> _compose() => showAppModalBottomSheet<void>(
     context: context,
@@ -244,7 +248,13 @@ class _PersonalSocialFeedState extends State<PersonalSocialFeed> {
 /// mở luôn bảng bình luận.
 Future<void> openPersonalSocialPost(BuildContext context, PersonalSpaceController controller, String postId, {String? commentId}) =>
     Navigator.of(context).push<void>(
-      cxRoute((_) => SocialScope(service: controller.social, child: SocialPostScreen(postId: postId, openComments: commentId != null && commentId.isNotEmpty))),
+      cxRoute(
+        (_) => SocialScope(
+          service: controller.social,
+          accent: kPersonalSocialAccent,
+          child: SocialPostScreen(postId: postId, openComments: commentId != null && commentId.isNotEmpty),
+        ),
+      ),
     );
 
 /// Trang Nhật ký của một người (Danh bạ › menu ⋯ › "Xem nhật ký").
