@@ -85,7 +85,6 @@ class ConnectReachRow extends StatelessWidget {
           if (pending) chip(LucideIcons.hourglass, 'connect.reach.pending'.tr(), false, slot: MobileIconSlots.connectProfileReachPending),
           chip(LucideIcons.smartphone, 'connect.reach.app'.tr(), reach.app, slot: MobileIconSlots.connectProfileReachApp),
           chip(LucideIcons.bell, 'connect.reach.browser'.tr(), reach.browser, slot: MobileIconSlots.connectProfileReachBrowser),
-          chip(LucideIcons.messageCircle, 'connect.reach.zalo'.tr(), reach.zalo, slot: MobileIconSlots.connectProfileReachZalo),
           if (reach.lastSeenAt != null) Text(connectShortTime(reach.lastSeenAt), key: const Key('reachLastSeen'), style: const TextStyle(fontSize: 11.5, color: ConnectStyle.muted)),
         ]),
         if (warn)

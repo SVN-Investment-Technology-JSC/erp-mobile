@@ -97,7 +97,7 @@ const ChatThreadLook kCxThreadLook = ChatThreadLook(
   // Ô soạn kiểu Zalo: ô "Tin nhắn" nền xám nhạt bo tròn, không viền; nút gửi tròn màu nhấn.
   composerField: Cx.n100,
   composerRadius: 20,
-  zalo: true,
+  compact: true,
   slots: {
     ChatThreadLookSlot.back: MobileIconSlots.connectPortalBack,
     ChatThreadLookSlot.options: MobileIconSlots.connectPortalThreadInfo,

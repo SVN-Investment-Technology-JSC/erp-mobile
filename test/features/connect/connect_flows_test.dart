@@ -332,8 +332,8 @@ void main() {
     await tester.tap(find.byKey(const Key('cxSet_security')));
     await settle(tester);
     expect(find.byKey(const Key('verifyPhoneButton')), findsNothing);
-    expect(find.text('Cần Zalo OA'), findsNothing, reason: 'bỏ câu giải thích');
-    expect(tester.widget<CxSwitch>(find.descendant(of: find.byKey(const Key('cxOtpRow')), matching: find.byType(CxSwitch))).onChanged, isNull, reason: 'OTP chưa có (chưa mua Zalo OA)');
+    expect(find.textContaining('Zalo'), findsNothing, reason: 'không nhắc kênh nhắn ngoài');
+    expect(tester.widget<CxSwitch>(find.descendant(of: find.byKey(const Key('cxOtpRow')), matching: find.byType(CxSwitch))).onChanged, isNull, reason: 'OTP chưa có kênh gửi mã');
     await tester.tap(find.byKey(const Key('cxDevicesRow')));
     await settle(tester);
     expect(find.text('Máy này (máy này)'), findsOneWidget);
@@ -347,7 +347,9 @@ void main() {
     await settle(tester, frames: 12);
     await tester.tap(find.byKey(const Key('cxSet_notify')));
     await settle(tester);
-    expect(tester.widget<CxSwitch>(find.byKey(const Key('notifyZalo'))).onChanged, isNull, reason: 'chưa xác minh số thì không bật Zalo');
+    expect(find.byKey(const Key('notifyZalo')), findsNothing, reason: 'kênh nhắn ngoài đã bỏ');
+    expect(find.byKey(const Key('notifyApp')), findsOneWidget);
+    expect(find.textContaining('Zalo'), findsNothing);
   });
 }
 

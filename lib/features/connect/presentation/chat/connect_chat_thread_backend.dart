@@ -356,7 +356,7 @@ class ConnectChatThreadBackend extends ChatThreadBackend with ChatThreadCardHook
             onConversationChanged: applyConversation,
             control: threadControl,
             extras: infoExtras,
-            zalo: customerLayout,
+            customer: customerLayout,
           );
           final left = await Navigator.of(context).push<bool>(customerLayout ? cxRoute(info) : MaterialPageRoute(builder: info));
           if (left == true) onLeftGroup?.call();

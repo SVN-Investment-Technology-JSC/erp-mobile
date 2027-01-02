@@ -225,7 +225,6 @@ void main() {
 
   testWidgets('Mời khách từ tab Khách hàng: nhập SĐT -> QR; khách mới hiện ngay trong danh sách (chưa mở link)', (tester) async {
     await setScreen(tester, width: 390, height: 900);
-    backend.zaloAutoAvailable = false;
     await pumpList(tester, {'connect.invite.manage'});
     await tapTab(tester, CommunicationHubTab.customers);
     await tester.tap(find.byKey(const Key('chatInviteCustomerButton')));

@@ -112,19 +112,19 @@ Future<void> openPersonalConversation(
     CallService.instance.attachCustomer(personalBinding, navigatorKey: NotificationRouter.navigatorKey);
   }
   // Khách (thẻ cá nhân, không qua cầu nối nhân viên): khung + màn Tuỳ chọn kiểu Zalo như chat với doanh nghiệp.
-  final zalo = !controller.isBridge;
+  final customer = !controller.isBridge;
   // Màn Tuỳ chọn (1-1): "Tạo nhóm với …", vùng đỏ "Chặn". Gọi / Video ở đầu khung chat, lịch nhóm màn nhóm tự có.
   ConnectInfoExtras extras(BuildContext ctx, ConnectConversation conv) {
     final peer = conv.isGroup ? null : conv.peerId;
     if (peer == null || peer.isEmpty) return ConnectInfoExtras.none;
     // Trang cá nhân của người kia (Nhật ký bật): bấm ảnh đầu màn hoặc nút "Trang cá nhân".
-    void profile() => unawaited(openPersonalProfile(ctx, controller, peer, name: title, look: zalo ? PersonalFeedLook.customer : PersonalFeedLook.staffErp));
+    void profile() => unawaited(openPersonalProfile(ctx, controller, peer, name: title, look: customer ? PersonalFeedLook.customer : PersonalFeedLook.staffErp));
     final profileOn = controller.socialEnabled;
     return ConnectInfoExtras(
       onAvatarTap: profileOn ? profile : null,
       quickActions: [if (profileOn) personalProfileQuickAction(profile)],
       rows: [
-        if (zalo)
+        if (customer)
           ChatInfoTile(
             key: const Key('infoCreateGroup'),
             slot: MobileIconSlots.connectPortalListNewGroup,
@@ -144,7 +144,7 @@ Future<void> openPersonalConversation(
       dangerTiles: [
         ChatInfoTile(
           key: const Key('infoBlock'),
-          slot: zalo ? MobileIconSlots.connectPortalBlock : MobileIconSlots.connectPortalPersonalBlock,
+          slot: customer ? MobileIconSlots.connectPortalBlock : MobileIconSlots.connectPortalPersonalBlock,
           icon: LucideIcons.ban,
           title: 'Chặn',
           isDanger: true,
@@ -164,9 +164,9 @@ Future<void> openPersonalConversation(
     initialConversation: c,
     onLeftGroup: () => navigator.maybePop(),
     infoExtras: extras,
-    customerLayout: zalo,
+    customerLayout: customer,
     // Tin chia sẻ bài Nhật ký: thẻ bài, bấm mở bài.
-    inlineCard: (ctx, m, {required isMe}) => PersonalSharedPostCard.maybe(ctx, controller, m, isMe: isMe, look: zalo ? PersonalFeedLook.customer : PersonalFeedLook.staffErp),
+    inlineCard: (ctx, m, {required isMe}) => PersonalSharedPostCard.maybe(ctx, controller, m, isMe: isMe, look: customer ? PersonalFeedLook.customer : PersonalFeedLook.staffErp),
     onDirectInfo: c.isGroup
         ? null
         : (ctx, b) async {
@@ -183,9 +183,9 @@ Future<void> openPersonalConversation(
                   onConversationChanged: b.applyConversation,
                   control: b.threadControl,
                   extras: extras,
-                  zalo: zalo,
+                  customer: customer,
                 );
-            final closed = await Navigator.of(ctx).push<bool>(zalo ? cxRoute(info) : MaterialPageRoute(builder: info));
+            final closed = await Navigator.of(ctx).push<bool>(customer ? cxRoute(info) : MaterialPageRoute(builder: info));
             if (closed == true) await navigator.maybePop();
           },
   );
@@ -197,7 +197,7 @@ Future<void> openPersonalConversation(
         subtitle: c.isGroup ? '${c.participants.length} thành viên' : null,
         backend: backend,
         toolsInMenu: true,
-        look: zalo ? kCxThreadLook : null,
+        look: customer ? kCxThreadLook : null,
         initialMessageId: initialMessageId,
         initialText: initialText,
         // Đầu khung: dải Kết bạn của chat người lạ (như Zalo) + nhắc "chỉ lưu trên điện thoại" khi máy chủ còn tự xoá ảnh/tệp.
@@ -213,7 +213,7 @@ Future<void> openPersonalConversation(
             ? personalConnectCallActions(conversationId: c.id, title: title, isGroup: c.isGroup, expectMe: session.accountId)
             : const [],
       );
-  await navigator.push<void>(zalo ? cxRoute(thread) : MaterialPageRoute(builder: thread));
+  await navigator.push<void>(customer ? cxRoute(thread) : MaterialPageRoute(builder: thread));
   // Đóng khung chat cá nhân: trả phiên gọi về doanh nghiệp đang mở (giữ nguyên nếu đang dở cuộc gọi — attachCustomer tự bỏ qua).
   if (callsOn) {
     CallService.instance.attachCustomer(CallService.customerBindingFactory?.call(), navigatorKey: NotificationRouter.navigatorKey);

@@ -12,7 +12,7 @@ import '../shell/connect_device_approval.dart';
 import 'customer_settings_tab.dart';
 import 'cx_page.dart';
 
-/// Màn 10 "‹ Bảo mật": Đổi mật khẩu (hiện tại, mới + thanh độ mạnh, nhập lại, "Cập nhật mật khẩu") · 🔐 OTP khoá "Cần Zalo OA" ·
+/// Màn 10 "‹ Bảo mật": Đổi mật khẩu (hiện tại, mới + thanh độ mạnh, nhập lại, "Cập nhật mật khẩu") · OTP (khoá khi máy chủ chưa có kênh gửi mã) ·
 /// 🧬 Face ID / vân tay (qua [BiometricUnlockService] của M0) · 📱 Thiết bị đăng nhập (n) › · "Sau khi đổi, các thiết bị khác sẽ bị đăng xuất."
 /// Khách vãng lai không có mật khẩu (mật khẩu thuộc tài khoản): dòng "Tạo tài khoản" (nếu M0 đã cắm).
 class CustomerSecurityPage extends StatefulWidget {
@@ -343,7 +343,7 @@ class _CustomerLoginMethodsPageState extends State<CustomerLoginMethodsPage> {
         CxStatus(error: _error),
         if (m != null) ...[
           CxRow(label: 'connect.account.methods.password'.tr(), value: state(m.password)),
-          CxRow(label: 'connect.account.methods.otp'.tr(), hint: m.otpAvailable ? null : 'connect.account.security.otp_unavailable'.tr(), value: state(m.otpAvailable)),
+          CxRow(label: 'connect.account.methods.otp'.tr(), value: state(m.otpAvailable)),
           CxRow(label: 'connect.account.methods.qr'.tr(), value: state(m.qrPairing)),
           CxRow(label: 'connect.account.methods.biometric'.tr(), value: state(m.biometricDevices.isNotEmpty)),
           for (final d in m.biometricDevices)

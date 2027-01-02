@@ -59,8 +59,8 @@ void main() {
       );
 
   group('quyền từng thao tác (khớp web)', () {
-    const all = ConnectDirectoryCaps(zalo: false);
-    const none = ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, zalo: false);
+    const all = ConnectDirectoryCaps();
+    const none = ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false);
 
     test('được chia sẻ khách: giao trao đổi, chuyển phụ trách, tạo nhóm, cấp lại link vào', () {
       expect(connectStaffActionsFor(item(canShare: true, assignee: 'u1'), all, canManage: false),

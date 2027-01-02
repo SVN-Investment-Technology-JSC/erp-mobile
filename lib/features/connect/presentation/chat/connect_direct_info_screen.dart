@@ -28,7 +28,7 @@ class ConnectDirectInfoScreen extends StatefulWidget {
     this.onConversationChanged,
     this.control,
     this.extras,
-    this.zalo = false,
+    this.customer = false,
   });
 
   /// Phần thêm của nơi mở ("Tạo nhóm với …", Chặn).
@@ -36,7 +36,7 @@ class ConnectDirectInfoScreen extends StatefulWidget {
 
   /// Màn "Tuỳ chọn" kiểu Zalo của vỏ khách: ảnh, tên (bút sửa tên gợi nhớ), nút tròn Tìm tin nhắn · Tắt thông báo · Ghim, dòng Ảnh, file, link
   /// (dải ảnh), Nhắc hẹn, mục menu khung chat (Tin nhắn đã lưu, Họp online), Ẩn hội thoại, rồi vùng đỏ Chặn · Xoá lịch sử · Xoá hội thoại.
-  final bool zalo;
+  final bool customer;
 
   /// Khung chat đang mở phía sau: có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
   final ChatThreadControl? control;
@@ -100,7 +100,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
     final c = _c;
     final muteNote = connectMuteNote(c);
     final extras = widget.extras?.call(context, c) ?? ConnectInfoExtras.none;
-    if (widget.zalo) return _zaloBuild(c, muteNote, extras);
+    if (widget.customer) return _customerBuild(c, muteNote, extras);
     return ChatInfoScaffold(
       title: 'connect.chat.info_title'.tr(),
       children: [
@@ -160,7 +160,7 @@ class _ConnectDirectInfoScreenState extends State<ConnectDirectInfoScreen> {
     );
   }
 
-  Widget _zaloBuild(ConnectConversation c, Widget? muteNote, ConnectInfoExtras extras) {
+  Widget _customerBuild(ConnectConversation c, Widget? muteNote, ConnectInfoExtras extras) {
     final menuTiles = connectMenuActionTiles(widget.control);
     final reminders = widget.repository.capabilities.reminders;
     return ChatInfoScaffold(

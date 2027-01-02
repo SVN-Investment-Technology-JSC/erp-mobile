@@ -32,7 +32,7 @@ import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.da
 /// - Nhóm đã giải tán: chỉ xem lại (không đổi tên/ảnh/thành viên).
 /// Dựng bằng khối giao diện của "Thông tin hội thoại" chat nội bộ (`chat_info_kit.dart`). Trả `true` khi đã rời / giải tán (màn chat đóng).
 class ConnectGroupInfoScreen extends StatefulWidget {
-  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control, this.extras, this.zalo = false});
+  const ConnectGroupInfoScreen({super.key, required this.repository, required this.conversationId, required this.selfId, this.onConversationChanged, this.w3Api, this.control, this.extras, this.customer = false});
   final ConnectChatRepository repository;
 
   /// Phần thêm của nơi mở (dòng chức năng, dòng đỏ).
@@ -40,7 +40,7 @@ class ConnectGroupInfoScreen extends StatefulWidget {
 
   /// Màn "Tuỳ chọn" kiểu Zalo của vỏ khách: nút tròn Tìm tin nhắn · Tắt thông báo · Ghim · Thêm thành viên, dòng Ảnh, file, link (dải ảnh),
   /// Lịch nhóm, Quản lý nhóm, Nhắc hẹn, Thành viên…, rồi vùng đỏ Xoá lịch sử · Xoá hội thoại · Rời nhóm · Giải tán.
-  final bool zalo;
+  final bool customer;
 
   /// Khung chat đang mở phía sau (mở từ khung chat): có thì thêm "Tìm tin nhắn" và mục "Tin đã ghim" (tới tin, bỏ ghim).
   final ChatThreadControl? control;
@@ -303,8 +303,8 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
     final muteNote = connectMuteNote(conv);
     final staffSide = info.members.any((m) => m.id == widget.selfId && m.isStaff);
     final extras = widget.extras?.call(context, conv) ?? ConnectInfoExtras.none;
-    if (widget.zalo) {
-      return _zaloBuild(info, conv, live: live, isOwnerCan: isOwnerCan, canDissolve: canDissolve, canManage: canManage, canEditInfo: canEditInfo, canAvatar: canAvatar, canMembers: canMembers, canLink: canLink, link: link, muteNote: muteNote, staffSide: staffSide, extras: extras);
+    if (widget.customer) {
+      return _customerBuild(info, conv, live: live, isOwnerCan: isOwnerCan, canDissolve: canDissolve, canManage: canManage, canEditInfo: canEditInfo, canAvatar: canAvatar, canMembers: canMembers, canLink: canLink, link: link, muteNote: muteNote, staffSide: staffSide, extras: extras);
     }
     return ChatInfoScaffold(
       title: 'connect.group.title'.tr(),
@@ -500,7 +500,7 @@ class _ConnectGroupInfoScreenState extends State<ConnectGroupInfoScreen> {
 
   /// Kiểu Zalo (vỏ khách): ảnh + tên, nút tròn có nhãn, dòng có icon, vùng đỏ cuối. Icon qua vị trí `connect.portal.info.*` (nút tròn, dòng
   /// riêng của màn Tuỳ chọn) hoặc vị trí sẵn có của nhóm (ghi chú, bình chọn, link mời…).
-  Widget _zaloBuild(
+  Widget _customerBuild(
     ConnectGroupInfo info,
     ConnectConversation conv, {
     required bool live,

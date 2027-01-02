@@ -7,11 +7,11 @@ import 'connect_models.dart';
 export '../../chat/data/services/group_board_api.dart' show GroupBoardApi;
 
 /// Vào kênh khách. CÁCH CHÍNH: mở link / quét QR mời -> tên điền sẵn -> "Bắt đầu" -> chat ngay, KHÔNG OTP. Mỗi lời mời của một doanh nghiệp
-/// cho một thẻ THEO DOANH NGHIỆP ([CustomerSession]) cất trong "ví phiên" trên máy. Tuỳ chọn: xác minh số điện thoại bằng OTP Zalo (khi OA đã
-/// cấu hình) để giữ lịch sử, đổi máy và gom doanh nghiệp. Đăng nhập thiết bị mới bằng QR (kiểu Zalo Web). KHÔNG có kênh email.
+/// cho một thẻ THEO DOANH NGHIỆP ([CustomerSession]) cất trong "ví phiên" trên máy. Tuỳ chọn: xác minh số điện thoại bằng mã OTP (khi máy chủ
+/// có kênh gửi mã) để giữ lịch sử, đổi máy và gom doanh nghiệp. Đăng nhập thiết bị mới bằng QR.
 /// Bản thật gọi API cổng khách (`/api/connect/v1/auth/...`); bản mock dùng cho phát triển/test.
 abstract class ConnectAuthRepository {
-  /// Tuỳ chọn (OA Zalo đã cấu hình chưa -> hiện/ẩn "Xác minh số điện thoại").
+  /// Tuỳ chọn (có kênh gửi mã xác minh chưa -> hiện/ẩn "Xác minh số điện thoại").
   Future<ConnectLoginOptions> loginOptions({String? tenantCode});
 
   /// Cấu hình giao diện (màu ERP) của doanh nghiệp cho màn khách: `theme.vars` của `GET portal/:mã` (`{"--ept-accent": "#8eceff", ...}`).
@@ -35,13 +35,13 @@ abstract class ConnectAuthRepository {
   /// Rời một doanh nghiệp: thu hồi thẻ phía máy chủ (lỗi mạng được bỏ qua).
   Future<void> leaveWorkspace(CustomerSession session);
 
-  // ---- Đăng nhập bằng số điện thoại đã xác minh trước đó (TUỲ CHỌN, chỉ khi OA Zalo đã cấu hình): lấy lại các doanh nghiệp trên máy mới
+  // ---- Đăng nhập bằng số điện thoại đã xác minh trước đó (TUỲ CHỌN, chỉ khi có kênh gửi mã): lấy lại các doanh nghiệp trên máy mới
   Future<ConnectOtpChallenge> requestLoginOtp({required String phone});
 
   /// Xác nhận mã đăng nhập: trả thẻ DANH TÍNH (kèm các doanh nghiệp của số này). Lỗi luôn là [ConnectAuthError.otpRejected].
   Future<CustomerIdentity> confirmLoginOtp({required String challengeId, required String code});
 
-  // ---- Xác minh số điện thoại bằng OTP Zalo (TUỲ CHỌN)
+  // ---- Xác minh số điện thoại bằng mã OTP (TUỲ CHỌN)
   Future<ConnectOtpChallenge> requestPhoneVerification(CustomerSession session, String phone);
 
   Future<ConnectOtpChallenge> resendPhoneVerification(String challengeId);
@@ -55,7 +55,7 @@ abstract class ConnectAuthRepository {
   Future<ConnectProfile> getProfile(CustomerSession session);
   Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels, {bool? hidePreview});
 
-  // ---- Đăng nhập thiết bị mới bằng QR (kiểu Zalo Web)
+  // ---- Đăng nhập thiết bị mới bằng QR
   /// THIẾT BỊ MỚI: tạo yêu cầu, hiện QR + mã ngắn; rồi hỏi [pollDeviceLogin] tới khi được duyệt.
   Future<ConnectDeviceLoginRequest> startDeviceLogin({required String deviceName});
   Future<ConnectDeviceLoginStatus> pollDeviceLogin(String requestId);
@@ -296,16 +296,10 @@ abstract class ConnectInviteRepository {
   /// Tạo lời mời cá nhân (tên + số điện thoại tuỳ chọn).
   Future<ConnectInvite> createInvite({required String name, String? phone});
 
-  /// "Mời khách nhanh" (`POST customers/quick-invite`): SĐT và/hoặc tên -> khách do mình phụ trách + link 1 lần. Zalo OA tự gửi khi đã cấu hình.
+  /// "Mời khách nhanh" (`POST customers/quick-invite`): SĐT và/hoặc tên -> khách do mình phụ trách + link 1 lần.
   /// SĐT đã là khách: chưa vào -> link mới; đã vào -> chỉ mở trò chuyện; của đồng nghiệp khác -> lỗi 409 (thông báo của máy chủ).
   /// [crm]: gắn sẵn khách hàng CRM + quyền cổng (mẫu màn 1 "Mã mời gắn sẵn với khách hàng trong ERP"; cần `connect.crm.link`).
   Future<ConnectQuickInvite> quickInvite({String? phone, String? name, ConnectCrmLinkInput? crm});
-
-  /// "Gửi qua Zalo tự động" có dùng được không (false khi OA chưa cấu hình / hết hạn mức): nút bị khoá/ẩn.
-  Future<bool> isZaloAutoAvailable();
-
-  /// Gửi lời mời qua tin Zalo từ OA SVN (cần số điện thoại). Tính vào hạn mức tin của tenant.
-  Future<void> sendInviteViaZalo(String inviteId);
 
   /// Thu hồi lời mời.
   Future<void> revokeInvite(String inviteId);
@@ -321,7 +315,7 @@ abstract class ConnectInviteRepository {
 /// Các thao tác cần quyền tương ứng; giao diện ẩn nút khi `canShare`/quyền không có. KHÔNG bao giờ dùng cho phía khách.
 /// Thao tác danh bạ khách mà nguồn hỗ trợ (bản API thật bật dần theo hợp đồng backend; giao diện ẩn nút chưa có).
 class ConnectDirectoryCaps {
-  const ConnectDirectoryCaps({this.create = true, this.message = true, this.share = true, this.group = true, this.transfer = true, this.zalo = true, this.configure = false, this.moderate = true});
+  const ConnectDirectoryCaps({this.create = true, this.message = true, this.share = true, this.group = true, this.transfer = true, this.configure = false, this.moderate = true});
 
   /// Kiểm duyệt (`capabilities.canModerate`, quyền `connect.moderate`): gỡ tin khách, khoá / mở khoá tài khoản khách, xem nhật ký truy cập.
   final bool moderate;
@@ -329,8 +323,6 @@ class ConnectDirectoryCaps {
   /// Quản trị công ty: chỉnh cấu hình Khách hàng (`capabilities.canConfigure`).
   final bool configure;
 
-  /// Gửi link mời qua Zalo (OA đã cấu hình + mẫu ZNS; `capabilities.canSendZalo`).
-  final bool zalo;
   final bool create;
   final bool message;
   final bool share;
@@ -352,9 +344,6 @@ abstract class ConnectCustomerDirectoryRepository {
 
   /// Tạo lại link cá nhân (khách chưa vào / mất link).
   Future<String> resendLink(String customerId);
-
-  /// Gửi link mời mới tới số của khách qua Zalo (tối đa một lần/5 phút). Trả `true` nếu đã gửi; `false` thì chia sẻ link cách khác.
-  Future<bool> sendZaloInvite(String customerId);
 
   /// Nhắn chủ động: mở (hoặc tạo) hội thoại 1-1 với khách, trả mã hội thoại.
   Future<String> messageCustomer(String customerId);
@@ -394,8 +383,8 @@ abstract class ConnectCustomerDirectoryRepository {
   /// Thu hồi một lượt giao trao đổi (`DELETE customers/:id/shares/:shareId`).
   Future<void> unshare(String customerId, String shareId);
 
-  /// "Cấp lại link vào" (`POST customers/:id/reentry-link`): khách đã vào mất phiên/đổi máy; [sendZalo] gửi luôn qua Zalo OA tới số của khách.
-  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false});
+  /// "Cấp lại link vào" (`POST customers/:id/reentry-link`): khách đã vào mất phiên/đổi máy.
+  Future<ConnectReentryLink> reentryLink(String customerId);
 }
 
 /// Một dòng nhật ký truy cập của khách (`ConnectAccessLogEntry`): đăng nhập / đăng xuất / hết phiên / thu hồi phiên, thiết bị, IP.

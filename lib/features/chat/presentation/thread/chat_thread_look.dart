@@ -19,14 +19,14 @@ class ChatThreadLook {
     this.composerBorder,
     this.composerRadius,
     this.sendRadius,
-    this.zalo = false,
+    this.compact = false,
     this.slots = const {},
   });
 
-  /// Bố cục kiểu Zalo (vỏ khách ERP Connect): không nút "⋯" cạnh từng tin (nhấn giữ mở menu), tin liên tiếp cùng người gộp cụm (ảnh 1 lần,
+  /// Bố cục gọn của vỏ khách ERP Connect: không nút "⋯" cạnh từng tin (nhấn giữ mở menu), tin liên tiếp cùng người gộp cụm (ảnh 1 lần,
   /// tên người chỉ ở nhóm, giờ ở tin cuối cụm), ô soạn: cảm xúc bên trái, bên phải khi trống "⋯" + mic + ảnh / có chữ thì nút gửi, thanh
   /// đầu: nút danh sách mở màn Tuỳ chọn thay menu "⋯". Chat nội bộ nhân viên không đặt (giữ nguyên).
-  final bool zalo;
+  final bool compact;
 
   /// Vị trí icon riêng của khung (khoá: [ChatThreadLookSlot]) để quản trị gán icon; vắng khoá nào thì dùng vị trí chung của chat.
   final Map<String, String> slots;

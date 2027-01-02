@@ -201,8 +201,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
   String get _draftScope => chatDraftScope('chat', widget.conversation.id);
   String get _editDraftScope => chatDraftScope('chat', widget.conversation.id, edit: true);
 
-  /// Khung kiểu Zalo (vỏ khách ERP Connect, [ChatThreadLook.zalo]).
-  bool get _zalo => widget.look?.zalo ?? false;
+  /// Khung kiểu Zalo (vỏ khách ERP Connect, [ChatThreadLook.compact]).
+  bool get _compact => widget.look?.compact ?? false;
 
   /// Vị trí icon của khung ([ChatThreadLook.slots]); vắng thì vị trí chung [fallback].
   String? _slot(String key, String? fallback) => widget.look?.slots[key] ?? fallback;
@@ -2230,7 +2230,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
         toolbarHeight: kToolbarHeight * math.min(textScaleOf(context), _headerMaxTextScale),
         leading: IconButton(
           key: const Key('chatThreadBack'),
-          icon: _zalo
+          icon: _compact
               ? BrandSlotIcon.lucide(_slot(ChatThreadLookSlot.back, null), LucideIcons.chevronLeft, size: 22, color: barFg ?? WebPalette.neutral900)
               : Icon(LucideIcons.chevronLeft, size: 18, color: barFg ?? WebPalette.neutral900),
           onPressed: () => Navigator.pop(context),
@@ -2243,7 +2243,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
           ...?ChatThreadScreen.headerActionsHook?.call(context, _conv),
           ..._backend.headerActions(context),
           // Kiểu Zalo: nút danh sách mở màn Tuỳ chọn (thông tin hội thoại), các mục menu nằm trong màn đó.
-          if (_zalo && (_backend.hasInfoScreen || _backend.onHeaderTap != null))
+          if (_compact && (_backend.hasInfoScreen || _backend.onHeaderTap != null))
             IconButton(
               key: const Key('chatThreadOptions'),
               tooltip: 'Tuỳ chọn',
@@ -2599,7 +2599,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
     final avatarColor = chatSenderColor(msg.senderId);
     // Kiểu Zalo: giờ chỉ ở tin CUỐI của cụm (tin sau đổi người, cách >= 5 phút, sang mốc ngày / 30 phút, hoặc là tin hệ thống).
     var showTime = true;
-    if (_zalo && nextMsg != null && currentDate != null) {
+    if (_compact && nextMsg != null && currentDate != null) {
       DateTime? nextDate;
       try {
         final parsed = DateTime.parse(nextMsg.createdAt);
@@ -2706,7 +2706,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
       final canMenu = _backend.supportsHideForMe;
       void openRecalledMenu() => unawaited(_openMessageMenu(msg, isMe: isMe, myUserId: myUserId));
       final cs = Theme.of(context).colorScheme;
-      final more = canMenu && !_zalo ? _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openRecalledMenu) : null;
+      final more = canMenu && !_compact ? _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openRecalledMenu) : null;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Align(
@@ -2802,7 +2802,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
             child: Column(
               crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                if (!isMe && showSenderHeader && (!_zalo || _backend.isGroupThread))
+                if (!isMe && showSenderHeader && (!_compact || _backend.isGroupThread))
                   GestureDetector(
                     key: Key('senderName-${msg.id}'),
                     onTap: canOpenSender ? () => _openDirectChat(msg.senderId, senderName) : null,
@@ -2820,7 +2820,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    if (isMe && interactive && !_zalo) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
+                    if (isMe && interactive && !_compact) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
                     Flexible(
                       child: GestureDetector(
                   onLongPress: interactive ? openActions : null,
@@ -2940,7 +2940,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
                   ),
                 ),
                     ),
-                    if (!isMe && !_zalo) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
+                    if (!isMe && !_compact) _MessageMoreButton(key: Key('msgMore-${msg.id}'), onTap: openActions),
                   ],
                 ),
                 // Tin gửi lỗi: "Gửi lỗi · Gửi lại · Bỏ" ngay dưới tin (tin nào lỗi cũng gửi lại được).
@@ -3046,7 +3046,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
 
   /// Ô soạn kiểu Zalo: cảm xúc bên trái, ô "Tin nhắn"; bên phải khi trống: "⋯" (ảnh, tệp, vị trí…), mic, ảnh; có chữ / có tệp chờ gửi / đang
   /// sửa: nút gửi. Mọi icon qua vị trí icon của khung ([ChatThreadLook.slots]).
-  Widget _zaloInputRow({required bool hasEdit, required bool recording, required VoiceRecorderController? voice}) {
+  Widget _compactInputRow({required bool hasEdit, required bool recording, required VoiceRecorderController? voice}) {
     Widget icon(String key, String? slotKey, String? fallback, IconData data, VoidCallback? onTap, {String? tooltip, Color? color}) => IconButton(
       key: Key(key),
       tooltip: tooltip,
@@ -3320,8 +3320,8 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> with WidgetsBinding
               top: 10,
               bottom: (_showEmoji ? 0 : MediaQuery.of(context).padding.bottom) + 10,
             ),
-            child: _zalo
-                ? _zaloInputRow(hasEdit: hasEdit, recording: recording, voice: voice)
+            child: _compact
+                ? _compactInputRow(hasEdit: hasEdit, recording: recording, voice: voice)
                 : Row(
               children: [
                 // Ảnh / tệp / danh thiếp gom vào MỘT nút ba chấm (như Zalo): bấm mới hiện các chức năng, ô soạn tin gọn.

@@ -114,7 +114,6 @@ class _CustomerNotifyPageState extends State<CustomerNotifyPage> {
     if (p == null) return;
     final next = {...p.channels};
     on ? next.add(ch) : next.remove(ch);
-    if (next.isEmpty) return;
     await _apply((s) => ConnectServices.instance.auth.setNotificationChannels(s, next));
   }
 
@@ -133,17 +132,6 @@ class _CustomerNotifyPageState extends State<CustomerNotifyPage> {
           CxRow(
             label: 'connect.account.notify_app'.tr(),
             trailing: CxSwitch(key: const Key('notifyApp'), value: p.channels.contains(ConnectNotifyChannel.app), onChanged: (v) => _channel(ConnectNotifyChannel.app, v), onLabel: _on(), offLabel: _off()),
-          ),
-          CxRow(
-            label: 'connect.account.notify_zalo'.tr(),
-            hint: p.verified ? null : 'connect.account.notify_zalo_need'.tr(),
-            trailing: CxSwitch(
-              key: const Key('notifyZalo'),
-              value: p.channels.contains(ConnectNotifyChannel.zalo),
-              onChanged: p.verified ? (v) => _channel(ConnectNotifyChannel.zalo, v) : null,
-              onLabel: _on(),
-              offLabel: _off(),
-            ),
           ),
           CxRow(
             label: 'connect.account.hide_preview'.tr(),

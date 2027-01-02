@@ -1085,7 +1085,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
             control: b.threadControl,
             extras: source?.infoExtras,
             // Màn "Tuỳ chọn" kiểu Zalo (Gọi / Video ở đầu khung chat, không lặp ở đây).
-            zalo: true,
+            customer: true,
           ),
         ),
       );

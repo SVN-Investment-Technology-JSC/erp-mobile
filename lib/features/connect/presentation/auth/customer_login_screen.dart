@@ -215,7 +215,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       children: [
         Text('connect.login.otp.heading'.tr(), style: _h1),
         const SizedBox(height: 6),
-        Text('connect.login.otp.sent_zalo'.tr(args: {'target': ch.maskedTarget}), style: _sub),
+        Text('connect.login.otp.sent_to'.tr(args: {'target': ch.maskedTarget}), style: _sub),
         const SizedBox(height: 20),
         OtpInputField(controller: _otpCtl, enabled: !_c.busy, hasError: _c.error == CustomerLoginError.otp, onCompleted: _verify),
         const SizedBox(height: 4),

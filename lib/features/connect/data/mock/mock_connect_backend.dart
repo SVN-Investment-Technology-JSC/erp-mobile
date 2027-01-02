@@ -115,14 +115,13 @@ class MockConnectBackend {
   final Map<String, String> invitePhones = {};
   final Map<String, String> inviteCrmLabels = {'KH-ANH': 'KH0123 – Cty Minh Phát'};
 
-  /// OA Zalo đã cấu hình (cho phép xác minh số điện thoại) và yêu cầu đăng nhập QR / thiết bị.
+  /// Có kênh gửi mã (cho phép xác minh số điện thoại) và yêu cầu đăng nhập QR / thiết bị.
   bool verificationAvailable = true;
   final Map<String, MockDeviceRequest> deviceRequests = {};
   final List<ConnectDevice> devices = [
     const ConnectDevice(id: 'dev-1', name: 'Máy này', current: true),
     const ConnectDevice(id: 'dev-2', name: 'iPhone của Khách'),
   ];
-  bool zaloAutoAvailable = true;
   ConnectProfile profile = const ConnectProfile(displayName: 'Phạm Quốc Khách');
   bool orgInviteEnabled = true;
 
@@ -133,7 +132,6 @@ class MockConnectBackend {
   String orgInviteCode = 'ORG1';
   String? orgInviteShortCode = 'QRC-7K2Q';
   bool orgInviteCanRotate = false;
-  final List<String> zaloSent = [];
 
   /// Giả lập máy chủ: link cá nhân đã gắn máy khác (409) và Turnstile bắt buộc.
   bool deviceBound = false;
@@ -422,7 +420,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     }
     final id = backend.nextId('otp');
     backend.challenges[id] = clean;
-    return ConnectOtpChallenge(id: id, channel: ConnectOtpChannel.zalo, maskedTarget: _maskPhone(clean));
+    return ConnectOtpChallenge(id: id, maskedTarget: _maskPhone(clean));
   });
 
   @override
@@ -449,7 +447,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     }
     final id = backend.nextId('otp');
     backend.challenges[id] = clean;
-    return ConnectOtpChallenge(id: id, channel: ConnectOtpChannel.zalo, maskedTarget: _maskPhone(clean));
+    return ConnectOtpChallenge(id: id, maskedTarget: _maskPhone(clean));
   });
 
   @override
@@ -459,7 +457,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
     if (++backend.otpRequests > backend.maxOtpRequests) {
       throw const ConnectAuthException(ConnectAuthError.rateLimited, retryAfter: Duration(minutes: 10));
     }
-    return ConnectOtpChallenge(id: challengeId, channel: ConnectOtpChannel.zalo, maskedTarget: _maskPhone(phone));
+    return ConnectOtpChallenge(id: challengeId, maskedTarget: _maskPhone(phone));
   });
 
   @override
@@ -472,7 +470,7 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
         backend.profile = ConnectProfile(
           displayName: p.displayName,
           verifiedPhones: [...p.verifiedPhones, phone],
-          channels: {...p.channels, ConnectNotifyChannel.zalo},
+          channels: p.channels,
         );
         return CustomerIdentity(
           identityId: MockConnectBackend.identityId,
@@ -495,9 +493,6 @@ class MockConnectAuthRepository implements ConnectAuthRepository {
 
   @override
   Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels, {bool? hidePreview}) => backend.run('auth.setChannels', () {
-    if (channels.isEmpty || (channels.contains(ConnectNotifyChannel.zalo) && !backend.profile.verified)) {
-      throw const ConnectAuthException(ConnectAuthError.invalidRequest);
-    }
     final p = backend.profile;
     backend.profile = ConnectProfile(displayName: p.displayName, verifiedPhones: p.verifiedPhones, channels: channels, hidePreview: hidePreview ?? p.hidePreview);
     return backend.profile;
@@ -1544,7 +1539,6 @@ class MockConnectInboxRepository implements ConnectInboxRepository {
       'allowGroupDm': _settings.allowGroupDm,
       'notifyOwnerOnDm': _settings.notifyOwnerOnDm,
       'customerPushPreview': _settings.customerPushPreview,
-      'zaloNoticeDailyMax': _settings.zaloNoticeDailyMax,
       ConnectCompanySettings.inviteExpiryField: _settings.inviteExpiryHours,
       ...patch,
     });
@@ -1674,7 +1668,6 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
             title: i.conversation.title,
             item: i,
             link: pending ? newLink(i.conversation.title) : null,
-            zalo: pending && backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.off,
             phone: local,
           );
         }
@@ -1705,19 +1698,8 @@ class MockConnectInviteRepository implements ConnectInviteRepository {
       title: title,
       item: item,
       link: link,
-      zalo: local.isNotEmpty && backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.off,
       phone: local.isEmpty ? null : local,
     );
-  });
-
-  @override
-  Future<bool> isZaloAutoAvailable() => backend.run('invite.zaloAvailable', () => backend.zaloAutoAvailable);
-
-  @override
-  Future<void> sendInviteViaZalo(String inviteId) => backend.run('invite.sendZalo', () {
-    final inv = backend.invites[inviteId];
-    if (inv == null || inv.phone == null || !backend.zaloAutoAvailable) throw StateError('unavailable');
-    backend.zaloSent.add(inviteId);
   });
 
   @override
@@ -1834,13 +1816,6 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
   });
 
   @override
-  Future<bool> sendZaloInvite(String customerId) => backend.run('dir.zalo', () {
-    if (!backend.zaloAutoAvailable) return false;
-    backend.zaloSent.add(customerId);
-    return true;
-  });
-
-  @override
   Future<String> messageCustomer(String customerId) => backend.run('dir.message', () {
     for (final i in _t.inbox.values) {
       if (i.customer?.id == customerId) return i.conversation.id;
@@ -1913,15 +1888,13 @@ class MockConnectDirectoryRepository implements ConnectCustomerDirectoryReposito
   });
 
   @override
-  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false}) => backend.run('dir.reentry', () {
+  Future<ConnectReentryLink> reentryLink(String customerId) => backend.run('dir.reentry', () {
     final code = backend.nextId('VL');
     backend.inviteTenant[code] = MockConnectBackend.staffTenant;
-    if (sendZalo && backend.zaloAutoAvailable) backend.zaloSent.add(customerId);
     return ConnectReentryLink(
       link: '${AppEnvironment.connectBaseUrl}/${MockConnectBackend.staffTenant}/moi/$code',
       // Mặc định công ty: không hết hạn (vẫn dùng 1 lần); công ty chọn hạn thì máy chủ trả expiresAt.
       expiresAt: backend.inviteExpiryHours == null ? null : DateTime.now().add(Duration(hours: backend.inviteExpiryHours!)),
-      zalo: !sendZalo ? ConnectZaloSend.off : (backend.zaloAutoAvailable ? ConnectZaloSend.sent : ConnectZaloSend.failed),
     );
   });
 

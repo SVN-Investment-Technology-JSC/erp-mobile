@@ -435,8 +435,6 @@ void main() {
       expect((q.expiresAt, q.shortCode), (DateTime.utc(2026, 12, 31), 'ABC-7K2Q'));
       expect(parseQuickInvite({'outcome': 'created', 'path': '/abc/moi/K9'}, selfId: 's', linkOf: ApiConnectInviteRepository.linkOf).expiresAt, isNull, reason: 'không hết hạn');
       expect(inv.link, 'https://connect.svndts.com/abc/moi/KH123');
-      expect(await invite.isZaloAutoAvailable(), isFalse);
-      await expectLater(invite.sendInviteViaZalo('i1'), throwsA(isA<ConnectApiNotReady>()));
     });
 
     test('QR công ty: GET company-link (cùng link với web, không tạo lời mời shared mới); Đổi mã khi quản trị; 403 / không quyền → ẩn', () async {
@@ -484,7 +482,6 @@ void main() {
       expect(erp.requests.last.body, {'phone': '0912 345 678'});
       expect(q.outcome, ConnectQuickInviteOutcome.created);
       expect(q.link, 'https://connect.svndts.com/abc/moi/KH9');
-      expect(q.zalo, ConnectZaloSend.sent);
       expect(q.title, '0912 345 678');
       expect(q.phone, '+84912345678');
       expect(q.item!.customer!.pending, isTrue);
@@ -566,18 +563,14 @@ void main() {
       expect(erp.requests.last.uri.queryParameters, {'customerId': 'cu9', 'limit': '100'});
     });
 
-    test('Zalo mời tự động: bật theo canSendZalo; POST customers/:id/zalo-invite trả sent', () async {
+    test('máy chủ còn trả cờ kênh nhắn ngoài cũ (canSendZalo, reach.zalo, zalo của lời mời): app bỏ qua, không lỗi', () async {
       final dir = ApiConnectDirectoryRepository(api);
       erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canManage': true, 'canInvite': true, 'canSendZalo': true});
       await dir.refreshCaps();
-      expect(dir.caps.zalo, isTrue);
-      erp.reply('POST /api/platform/v1/connect/customers/cu1/zalo-invite', {'sent': true, 'path': '/abc/moi/N'});
-      expect(await dir.sendZaloInvite('cu1'), isTrue);
-      erp.reply('POST /api/platform/v1/connect/customers/cu1/zalo-invite', {'sent': false, 'path': '/abc/moi/N'});
-      expect(await dir.sendZaloInvite('cu1'), isFalse, reason: 'Zalo lỗi: chia sẻ link cách khác');
-      erp.reply('GET /api/platform/v1/connect/capabilities', {'enabled': true, 'canView': true, 'canManage': true, 'canInvite': true, 'canSendZalo': false});
-      await dir.refreshCaps();
-      expect(dir.caps.zalo, isFalse);
+      expect(dir.caps.create, isTrue);
+      expect(parseReach({'app': false, 'browser': false, 'zalo': true}).canNotify, isFalse, reason: 'kênh cũ không còn tính');
+      final q = parseQuickInvite({'outcome': 'created', 'conversationId': 'k1', 'path': '/abc/moi/K1', 'zalo': 'sent'}, selfId: 's', linkOf: ApiConnectInviteRepository.linkOf);
+      expect(q.link, 'https://connect.svndts.com/abc/moi/K1');
     });
 
     test('giao trao đổi, mời đồng nghiệp, chuyển phụ trách, mức chia sẻ: mỗi thao tác MỘT lời gọi đúng route', () async {
@@ -624,12 +617,8 @@ void main() {
 
       erp.reply('POST /api/platform/v1/connect/customers/cu1/reentry-link', {'code': 'R1', 'path': '/abc/moi/R1', 'expiresAt': '2026-12-29T00:00:00.000Z', 'zalo': 'off'});
       final r = await dir.reentryLink('cu1');
-      expect(erp.requests.last.body, {'sendZalo': false});
-      expect((r.link, r.zalo, r.expiresAt?.toUtc().day), ('https://connect.svndts.com/abc/moi/R1', ConnectZaloSend.off, 29));
-      erp.reply('POST /api/platform/v1/connect/customers/cu1/reentry-link', {'code': 'R2', 'path': '/abc/moi/R2', 'expiresAt': '', 'zalo': 'sent'});
-      final sent = await dir.reentryLink('cu1', sendZalo: true);
-      expect(erp.requests.last.body, {'sendZalo': true});
-      expect(sent.zalo, ConnectZaloSend.sent);
+      expect(erp.requests.last.body, isEmpty, reason: 'không còn gửi kèm kênh nhắn ngoài');
+      expect((r.link, r.expiresAt?.toUtc().day), ('https://connect.svndts.com/abc/moi/R1', 29));
     });
 
     test('realtime nhân viên: connect.staff.changed (không mã hội thoại) thành sự kiện "tải lại"; nối lười, huỷ khi hết người nghe', () async {
@@ -734,7 +723,7 @@ void syncTests() {
     expect((await repo.getProfile(session)).hidePreview, isTrue);
     server.reply('PUT /api/connect/v1/me/notifications', {'app': true, 'zalo': false, 'preview': true});
     final p = await repo.setNotificationChannels(session, {ConnectNotifyChannel.app}, hidePreview: false);
-    expect(server.requests.last.body, {'app': true, 'zalo': false, 'preview': true});
+    expect(server.requests.last.body, {'app': true, 'preview': true}, reason: 'không đổi trường kênh cũ máy chủ còn lưu');
     expect(p.hidePreview, isFalse);
   });
 

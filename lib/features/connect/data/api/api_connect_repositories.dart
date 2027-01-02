@@ -68,7 +68,8 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
       final path = tenantCode == null || tenantCode.isEmpty ? '/api/connect/v1/auth/options' : '/api/connect/v1/portal/${Uri.encodeComponent(tenantCode)}';
       final j = asMap(await client.publicCall('GET', path));
       // Máy chủ bật captcha (khoá site) vẫn cho app xin mã: app không giải được captcha nên máy chủ áp hạn mức chặt hơn cho yêu cầu của app.
-      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels'])['zalo'] == true);
+      // Kênh gửi mã bật: mọi kênh trong `channels` (kênh cũ đã bỏ thì máy chủ trả false).
+      return ConnectLoginOptions(phoneVerificationAvailable: asMap(j['channels']).values.any((v) => v == true));
     } on ConnectApiException {
       return const ConnectLoginOptions();
     }
@@ -165,7 +166,6 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
     final m = asMap(j);
     return ConnectOtpChallenge(
       id: str(m['requestId']) ?? '',
-      channel: ConnectOtpChannel.zalo,
       maskedTarget: _maskPhone(phone),
       resendAfter: Duration(seconds: m['resendAfterSeconds'] is num ? (m['resendAfterSeconds'] as num).toInt() : 45),
       expiresIn: Duration(seconds: m['expiresInSeconds'] is num ? (m['expiresInSeconds'] as num).toInt() : 300),
@@ -236,12 +236,11 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
     );
   }
 
-  /// `CustomerNotifyPrefs {browser, app, zalo}`; thiếu khoá = bật. Zalo chỉ tính khi đã xác minh số.
+  /// `CustomerNotifyPrefs {browser, app, …}`; thiếu khoá = bật. Trường kênh cũ máy chủ vẫn lưu, app không đọc / đổi.
   static Set<ConnectNotifyChannel> _channelsOf(Object? raw, bool verified) {
     final j = asMap(raw);
     return {
       if (j['app'] != false) ConnectNotifyChannel.app,
-      if (verified && j['zalo'] != false) ConnectNotifyChannel.zalo,
     };
   }
 
@@ -249,7 +248,6 @@ class ApiConnectAuthRepository implements ConnectAuthRepository {
   Future<ConnectProfile> setNotificationChannels(CustomerSession session, Set<ConnectNotifyChannel> channels, {bool? hidePreview}) async {
     final j = await client.call('PUT', '/api/connect/v1/me/notifications', data: {
       'app': channels.contains(ConnectNotifyChannel.app),
-      'zalo': channels.contains(ConnectNotifyChannel.zalo),
       if (hidePreview != null) 'preview': !hidePreview,
     }, session: session);
     return ConnectProfile(displayName: session.displayName, verifiedPhones: session.verified ? const ['✓'] : const [], channels: _channelsOf(j, session.verified), hidePreview: asMap(j)['preview'] == false);
@@ -1181,13 +1179,6 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
     );
   }
 
-  /// Backend chưa có gửi tin Zalo mời tự động (cần mẫu giao dịch được duyệt): khoá nút.
-  @override
-  Future<bool> isZaloAutoAvailable() async => false;
-
-  @override
-  Future<void> sendInviteViaZalo(String inviteId) async => throw const ConnectApiNotReady('invite.sendZalo');
-
   @override
   Future<void> revokeInvite(String inviteId) => api.call('DELETE', 'invitations/${Uri.encodeComponent(inviteId)}');
 
@@ -1227,7 +1218,7 @@ class ApiConnectInviteRepository implements ConnectInviteRepository {
 class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepository {
   ApiConnectDirectoryRepository(this.api);
   final StaffConnectApi api;
-  ConnectDirectoryCaps _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, zalo: false, moderate: false);
+  ConnectDirectoryCaps _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, moderate: false);
 
   @override
   ConnectDirectoryCaps get caps => _caps;
@@ -1246,12 +1237,11 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
         share: manage,
         group: on && c['canManageGroups'] == true,
         transfer: manage,
-        zalo: on && c['canSendZalo'] == true,
         configure: on && c['canConfigure'] == true,
         moderate: on && c['canModerate'] == true,
       );
     } on ConnectApiException {
-      _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, zalo: false, moderate: false);
+      _caps = const ConnectDirectoryCaps(create: false, message: false, share: false, group: false, transfer: false, moderate: false);
     }
   }
 
@@ -1283,11 +1273,7 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
     return ApiConnectInviteRepository.linkOf(str(j['path']) ?? '');
   }
 
-  /// "Nhắn tin" / "Nhắn riêng": mở hoặc tạo hội thoại 1-1; máy chủ tự xét quyền (cùng nhóm, `connect.customer.message`, được giao).
-  /// `POST customers/:id/zalo-invite` cấp link mới và gửi tới số của khách; Zalo lỗi vẫn trả `{sent:false, path}` để gửi cách khác.
-  @override
-  Future<bool> sendZaloInvite(String customerId) async => asMap(await api.call('POST', 'customers/${_id(customerId)}/zalo-invite'))['sent'] == true;
-
+  /// "Nhắn tin" / "Nhắn riêng": mở hoặc tạo hội thoại 1-1; máy chủ tự xét quyền (cùng nhóm, được giao).
   @override
   Future<String> messageCustomer(String customerId) async => str(asMap(await api.call('POST', 'customers/${_id(customerId)}/conversation'))['id']) ?? '';
 
@@ -1346,9 +1332,9 @@ class ApiConnectDirectoryRepository implements ConnectCustomerDirectoryRepositor
   Future<void> unshare(String customerId, String shareId) => api.call('DELETE', 'customers/${_id(customerId)}/shares/${_id(shareId)}');
 
   @override
-  Future<ConnectReentryLink> reentryLink(String customerId, {bool sendZalo = false}) async {
-    final j = asMap(await api.call('POST', 'customers/${_id(customerId)}/reentry-link', data: {'sendZalo': sendZalo}));
-    return ConnectReentryLink(link: ApiConnectInviteRepository.linkOf(str(j['path']) ?? ''), expiresAt: date(j['expiresAt']), zalo: zaloSendOf(j['zalo']));
+  Future<ConnectReentryLink> reentryLink(String customerId) async {
+    final j = asMap(await api.call('POST', 'customers/${_id(customerId)}/reentry-link', data: const <String, Object>{}));
+    return ConnectReentryLink(link: ApiConnectInviteRepository.linkOf(str(j['path']) ?? ''), expiresAt: date(j['expiresAt']));
   }
 }
 

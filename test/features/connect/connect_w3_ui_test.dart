@@ -51,7 +51,7 @@ void main() {
     expect(find.text('Mời đồng nghiệp'), findsOneWidget);
     expect(find.textContaining('Minh Phát'), findsWidgets);
     expect(find.text('🔗 Sao chép link'), findsOneWidget);
-    expect(find.text('📤 Chia sẻ Zalo / Email'), findsOneWidget);
+    expect(find.text('Chia sẻ'), findsOneWidget);
     expect(find.textContaining('connect.test/${backend.activeTenant()}/moi/'), findsOneWidget);
     expect(server.calls.where((c) => c.method == 'POST' && c.path == 'colleague-invites').length, 1);
     // Khách không có quyền phê duyệt: ô bị khoá kèm ghi chú.
@@ -173,7 +173,7 @@ void main() {
     await tester.pumpWidget(_app(ConnectGroupInviteLinkScreen(api: groupCustomer, conversationId: 'g1', groupTitle: 'Lớp 12A', meName: 'Nguyễn Hùng', share: (_, _) async {})));
     await tester.pumpAndSettle();
     expect(find.text('Mời vào “Lớp 12A”'), findsOneWidget);
-    expect(find.text('📤 Chia sẻ Zalo / Messenger / SMS'), findsOneWidget);
+    expect(find.text('Chia sẻ'), findsOneWidget);
     expect(find.text('🔎 Truy vết người mời'), findsOneWidget);
     expect(find.textContaining('“Mời bởi '), findsOneWidget);
     expect(find.text('7 ngày ▾'), findsOneWidget);

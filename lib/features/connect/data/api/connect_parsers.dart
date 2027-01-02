@@ -243,7 +243,7 @@ ConnectPinned parsePinned(Object? raw) {
 
 ConnectReach parseReach(Object? raw) {
   final j = asMap(raw);
-  return ConnectReach(app: j['app'] == true, browser: j['browser'] == true, zalo: j['zalo'] == true, joined: j['joined'] == true, lastSeenAt: date(j['lastSeenAt']));
+  return ConnectReach(app: j['app'] == true, browser: j['browser'] == true, joined: j['joined'] == true, lastSeenAt: date(j['lastSeenAt']));
 }
 
 ConnectShareLevel shareLevelOf(Object? v) => switch (v?.toString()) {
@@ -343,11 +343,6 @@ ConnectCustomerAccess parseCustomerAccess(Object? raw) {
   );
 }
 
-ConnectZaloSend zaloSendOf(Object? v) => switch (str(v)) {
-  'sent' => ConnectZaloSend.sent,
-  'failed' => ConnectZaloSend.failed,
-  _ => ConnectZaloSend.off,
-};
 
 ConnectInboxStatus statusOf(Object? v) => switch (v?.toString()) {
   'pending' => ConnectInboxStatus.pending,
@@ -384,7 +379,6 @@ ConnectQuickInvite parseQuickInvite(Object? raw, {required String selfId, requir
     title: item?.conversation.title ?? '',
     item: item,
     link: path == null || path.isEmpty ? null : linkOf(path),
-    zalo: zaloSendOf(j['zalo']),
     phone: item?.customer?.phone,
     expiresAt: date(j['expiresAt']),
     shortCode: (str(j['shortCode']) ?? '').isEmpty ? null : str(j['shortCode']),

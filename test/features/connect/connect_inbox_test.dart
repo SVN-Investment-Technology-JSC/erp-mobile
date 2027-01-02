@@ -184,8 +184,7 @@ void main() {
       return saved;
     }
 
-    testWidgets('SĐT sai hoặc trống cả hai thì báo; máy chủ tự gửi thì màn QR báo "Đã gửi lời mời tới …"; "Mở trò chuyện" mở đúng khách vừa mời', (tester) async {
-      backend.zaloAutoAvailable = true;
+    testWidgets('SĐT sai hoặc trống cả hai thì báo; màn QR không nhắc kênh nhắn ngoài; "Mở trò chuyện" mở đúng khách vừa mời', (tester) async {
       await pumpHost(tester);
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester);
@@ -201,7 +200,8 @@ void main() {
       await settle(tester, frames: 10);
       expect(find.byKey(const Key('inviteQr')), findsOneWidget);
       expect(find.text('Mời 0912345678'), findsOneWidget, reason: 'mời chỉ bằng SĐT: tên tạm là số');
-      expect(tester.widget<Text>(find.byKey(const Key('inviteZaloStatus'))).data, 'Đã gửi lời mời tới 0912345678');
+      expect(find.byKey(const Key('inviteZaloStatus')), findsNothing);
+      expect(find.textContaining('Zalo'), findsNothing);
       final created = backend.tenant('demo').inbox.values.last;
       expect(created.assigneeId, 'staff-1', reason: 'người mời là người phụ trách');
       await tester.ensureVisible(find.byKey(const Key('inviteOpenChat')));
@@ -212,12 +212,10 @@ void main() {
     });
 
     testWidgets('SĐT của khách ĐÃ vào: không cần link, mở luôn trò chuyện; SĐT chưa vào: link mới', (tester) async {
-      backend.zaloAutoAvailable = false;
       await pumpHost(tester);
       await tester.enterText(find.byKey(const Key('invitePhone')), '0987000111');
       await tester.tap(find.byKey(const Key('inviteCreate')));
       await settle(tester, frames: 10);
-      expect(find.byKey(const Key('inviteZaloStatus')), findsNothing, reason: 'OA chưa cấu hình: không báo gì, nhân viên tự gửi link');
       final first = tester.widget<SelectableText>(find.byKey(const Key('inviteLink'))).data!;
       await tester.tap(find.byKey(const Key('inviteQrClose')));
       await settle(tester);

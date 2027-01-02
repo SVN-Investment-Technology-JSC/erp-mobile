@@ -158,7 +158,6 @@ class ConnectStaffActionRunner {
           if (customer == null) return false;
           final r = await directory.reentryLink(customer.id);
           if (!context.mounted) return false;
-          final phone = customer.phone ?? '';
           await Navigator.of(context).push<void>(
             MaterialPageRoute(
               fullscreenDialog: true,
@@ -167,15 +166,8 @@ class ConnectStaffActionRunner {
                 inviteeName: customer.displayName,
                 expiresAt: r.expiresAt,
                 reentry: true,
-                phone: customer.phone,
                 tenantName: _tenantName(context),
                 saveQr: saveQr,
-                onSendZalo: directory.caps.zalo && phone.isNotEmpty
-                    ? () async {
-                        final again = await directory.reentryLink(customer.id, sendZalo: true);
-                        return (link: again.link, zalo: again.zalo);
-                      }
-                    : null,
               ),
             ),
           );
@@ -191,7 +183,6 @@ class ConnectStaffActionRunner {
                 link: link,
                 inviteeName: customer.displayName,
                 relinked: true,
-                phone: customer.phone,
                 tenantName: _tenantName(context),
                 saveQr: saveQr,
               ),

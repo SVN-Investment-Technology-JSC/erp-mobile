@@ -321,7 +321,6 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
   final _phone = TextEditingController();
   final _first = TextEditingController();
   ConnectCreatedCustomer? _created;
-  String? _zaloResult;
   bool _busy = false;
   String? _error;
 
@@ -383,7 +382,6 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
             Center(child: Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: ConnectStyle.line)), child: QrImageView(key: const Key('newQr'), data: c.link, size: 200, backgroundColor: Colors.white))),
             const SizedBox(height: 8),
             SelectableText(c.link, key: const Key('newLink'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: ConnectStyle.muted)),
-            if (_zaloResult != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_zaloResult!, key: const Key('newZaloResult'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: ConnectStyle.brandDark))),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -392,17 +390,6 @@ class _ConnectCreateCustomerSheetState extends State<ConnectCreateCustomerSheet>
               children: [
                 OutlinedButton.icon(key: const Key('newCopy'), style: _btn, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionCopyLink, LucideIcons.copy, size: 18), label: Text('connect.invite.sheet.copy'.tr()), onPressed: () => Clipboard.setData(ClipboardData(text: c.link))),
                 OutlinedButton.icon(key: const Key('newQrDownload'), style: _btn, icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionQrDownload, LucideIcons.download, size: 18), label: Text('connect.invite.qr.download'.tr()), onPressed: () => _downloadQr(c)),
-                if (widget.directory.caps.zalo && (c.customer.phone ?? '').isNotEmpty)
-                  OutlinedButton.icon(
-                    key: const Key('newZalo'),
-                    style: _btn,
-                    icon: BrandSlotIcon.lucide(MobileIconSlots.connectActionSendZalo, LucideIcons.send, size: 18),
-                    label: Text('connect.invite.sheet.zalo'.tr()),
-                    onPressed: () async {
-                      final ok = await widget.directory.sendZaloInvite(c.customer.id).catchError((_) => false);
-                      if (mounted) setState(() => _zaloResult = ok ? 'connect.invite.sheet.zalo_sent'.tr() : 'connect.inbox.error'.tr());
-                    },
-                  ),
                 FilledButton(key: const Key('newOpen'), style: FilledButton.styleFrom(backgroundColor: ConnectStyle.brand, foregroundColor: Colors.white, minimumSize: const Size(48, 48)), onPressed: () => Navigator.pop(context, c), child: Text('connect.customers.open_chat'.tr())),
               ],
             ),

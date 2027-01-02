@@ -114,7 +114,7 @@ void main() {
     expect(savedQr.single, 'QR-Anh-Hùng');
   });
 
-  testWidgets('tạo khách có số: "Gửi tới số của khách" gửi link mới; ẩn khi chưa cấu hình kênh gửi', (tester) async {
+  testWidgets('tạo khách có số: link + QR, không có nút gửi qua kênh nhắn ngoài', (tester) async {
     await pumpCustomers(tester);
     await tester.tap(find.byKey(const Key('addCustomer')));
     await settle(tester);
@@ -122,10 +122,9 @@ void main() {
     await tester.enterText(find.byKey(const Key('newPhone')), '0988777666');
     await tester.tap(find.byKey(const Key('newCreate')));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('newZalo')));
-    await settle(tester);
-    expect(backend.zaloSent, isNotEmpty);
-    expect(find.byKey(const Key('newZaloResult')), findsOneWidget);
+    expect(find.byKey(const Key('newLink')), findsOneWidget);
+    expect(find.byKey(const Key('newZalo')), findsNothing);
+    expect(find.textContaining('Zalo'), findsNothing);
   });
 
   testWidgets('tạo nhóm từ danh bạ: chọn khách -> đặt tên -> mở nhóm', (tester) async {
