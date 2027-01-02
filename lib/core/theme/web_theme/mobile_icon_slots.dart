@@ -278,6 +278,7 @@ abstract final class MobileIconSlots {
   static const moduleChat = 'module.chat';
   static const moduleCorrespondence = 'module.correspondence';
   static const moduleCrm = 'module.crm';
+  static const moduleFeed = 'module.feed';
   static const moduleFinance = 'module.finance';
   static const moduleHrm = 'module.hrm';
   static const moduleInventory = 'module.inventory';
@@ -964,6 +965,7 @@ abstract final class MobileIconSlots {
     moduleChat,
     moduleCorrespondence,
     moduleCrm,
+    moduleFeed,
     moduleFinance,
     moduleHrm,
     moduleInventory,

@@ -28,7 +28,7 @@ class SocialAccent {
 /// `PersonalSpaceController.social` để CÙNG màn (thẻ bài, bình luận, soạn bài, trang bài) gọi `personal/social/*`.
 /// Bảng dưới / màn đẩy lên Navigator không thừa kế scope: bọc lại bằng [SocialScope.wrap].
 class SocialScope extends InheritedWidget {
-  const SocialScope({super.key, required this.service, this.accent = SocialAccent.erp, this.slots = const {}, required super.child});
+  const SocialScope({super.key, required this.service, this.accent = SocialAccent.erp, this.slots = const {}, this.personalTitle, required super.child});
 
   final SocialService service;
 
@@ -37,6 +37,12 @@ class SocialScope extends InheritedWidget {
 
   /// Vị trí icon của nhánh theo khoá [SocialSlot] (Nhật ký của khách: `connect.portal.feed.*`); vắng = icon Lucide như cũ.
   final Map<String, String> slots;
+
+  /// Tên mục ở tiêu đề ô soạn của vùng Cá nhân: "<tên> · Bạn bè" / "<tên> · Chỉ mình tôi" (Nhật ký của nhân viên: "Nhật ký cá nhân"); null = "Tạo bài viết".
+  final String? personalTitle;
+
+  /// Tên mục của ô soạn vùng Cá nhân trong nhánh (xem [personalTitle]).
+  static String? personalTitleOf(BuildContext context) => context.getInheritedWidgetOfExactType<SocialScope>()?.personalTitle;
 
   /// Vị trí icon của [key] ([SocialSlot]) trong nhánh; null = không có (vẽ icon Lucide).
   static String? slotOf(BuildContext context, String key) => context.getInheritedWidgetOfExactType<SocialScope>()?.slots[key];
@@ -56,7 +62,7 @@ class SocialScope extends InheritedWidget {
   /// Bọc [child] (bảng dưới, màn mới) bằng scope của [context]; ngoài scope trả nguyên [child].
   static Widget wrap(BuildContext context, Widget child) {
     final s = context.getInheritedWidgetOfExactType<SocialScope>();
-    return s == null ? child : SocialScope(service: s.service, accent: s.accent, slots: s.slots, child: child);
+    return s == null ? child : SocialScope(service: s.service, accent: s.accent, slots: s.slots, personalTitle: s.personalTitle, child: child);
   }
 
   @override

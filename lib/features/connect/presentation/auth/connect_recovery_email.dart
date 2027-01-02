@@ -42,7 +42,7 @@ mixin _ResendCountdown<T extends StatefulWidget> on State<T> {
 
 /// Nhập email → "Gửi mã" → "Mã xác thực" (6 số) → "Xác nhận". [autoStart] + [initialEmail]: gửi mã ngay (vừa tạo tài khoản).
 class ConnectEmailCodeForm extends StatefulWidget {
-  const ConnectEmailCodeForm({super.key, required this.onVerified, this.initialEmail, this.autoStart = false, this.api, this.onLater});
+  const ConnectEmailCodeForm({super.key, required this.onVerified, this.initialEmail, this.autoStart = false, this.api, this.onLater, this.onMailUnavailable});
   final ValueChanged<String> onVerified;
   final String? initialEmail;
   final bool autoStart;
@@ -51,6 +51,9 @@ class ConnectEmailCodeForm extends StatefulWidget {
   /// "Để sau": CHỈ hiện khi máy chủ chưa gửi được thư (`mail_not_configured` / `email_not_ready`) hoặc chưa có chức năng (máy chủ cũ) — bước
   /// email bắt buộc không nhốt người dùng.
   final VoidCallback? onLater;
+
+  /// Máy chủ báo chưa gửi được thư (409 `mail_not_configured`): màn "Cập nhật email" của tài khoản cũ đóng ngay (không nhắc nữa).
+  final VoidCallback? onMailUnavailable;
 
   @override
   State<ConnectEmailCodeForm> createState() => _ConnectEmailCodeFormState();
@@ -92,6 +95,11 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
     try {
       await work();
     } on ConnectRecoveryException catch (e) {
+      final gone = widget.onMailUnavailable;
+      if (e.error == ConnectRecoveryError.mailNotConfigured && gone != null) {
+        gone();
+        return;
+      }
       if (mounted) {
         setState(() {
           _error = e.text;
@@ -197,10 +205,22 @@ class _ConnectEmailCodeFormState extends State<ConnectEmailCodeForm> with _Resen
 
 /// Trang "Email khôi phục" (Cài đặt, hoặc ngay sau khi tạo tài khoản). Xác nhận xong thì đóng trang, trả email.
 class ConnectRecoveryEmailPage extends StatelessWidget {
-  const ConnectRecoveryEmailPage({super.key, this.currentEmail, this.initialEmail, this.autoStart = false, this.api, this.onBack, this.onLater});
+  const ConnectRecoveryEmailPage({
+    super.key,
+    this.currentEmail,
+    this.initialEmail,
+    this.autoStart = false,
+    this.api,
+    this.onBack,
+    this.onLater,
+    this.onMailUnavailable,
+    this.title = 'Email khôi phục',
+  });
 
   /// "Để sau" (bước bắt buộc, chỉ khi máy chủ chưa gửi được thư).
   final VoidCallback? onLater;
+  final VoidCallback? onMailUnavailable;
+  final String title;
   final String? currentEmail;
   final String? initialEmail;
   final bool autoStart;
@@ -213,7 +233,7 @@ class ConnectRecoveryEmailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = (currentEmail ?? '').trim();
     return ConnectAccountScaffold(
-      title: 'Email khôi phục',
+      title: title,
       onBack: onBack,
       child: Column(
         key: const Key('recoveryEmailPage'),
@@ -228,6 +248,7 @@ class ConnectRecoveryEmailPage extends StatelessWidget {
             initialEmail: initialEmail,
             autoStart: autoStart,
             onLater: onLater,
+            onMailUnavailable: onMailUnavailable,
             onVerified: (email) => Navigator.of(context).pop(email),
           ),
         ],
@@ -236,21 +257,40 @@ class ConnectRecoveryEmailPage extends StatelessWidget {
   }
 }
 
-/// Mở [ConnectRecoveryEmailPage]; trả email vừa xác nhận (null = bỏ).
-Future<String?> openConnectRecoveryEmail(BuildContext context, {String? currentEmail, String? initialEmail, bool autoStart = false, bool required = false, ConnectRecoveryApi? api}) =>
-    Navigator.of(context).push<String>(MaterialPageRoute(
-      builder: (ctx) => PopScope(
-        canPop: !required,
-        child: ConnectRecoveryEmailPage(
-          currentEmail: currentEmail,
-          initialEmail: initialEmail,
-          autoStart: autoStart,
-          api: api,
-          onBack: required ? null : () => Navigator.of(ctx).maybePop(),
-          onLater: required ? () => Navigator.of(ctx).pop() : null,
-        ),
-      ),
-    ));
+/// Mở [ConnectRecoveryEmailPage]; trả email vừa xác nhận (null = bỏ). [required]: màn "Cập nhật email" của tài khoản cũ (mở / vào lại app):
+/// không nút quay lại; máy chủ báo chưa gửi được thư thì đóng ngay và [onMailUnavailable].
+Future<String?> openConnectRecoveryEmail(
+  BuildContext context, {
+  String? currentEmail,
+  String? initialEmail,
+  bool autoStart = false,
+  bool required = false,
+  ConnectRecoveryApi? api,
+  VoidCallback? onMailUnavailable,
+}) => Navigator.of(context).push<String>(MaterialPageRoute(
+  settings: RouteSettings(name: required ? kConnectEmailGateRoute : null),
+  builder: (ctx) => PopScope(
+    canPop: !required,
+    child: ConnectRecoveryEmailPage(
+      currentEmail: currentEmail,
+      initialEmail: initialEmail,
+      autoStart: autoStart,
+      api: api,
+      title: required ? 'Cập nhật email' : 'Email khôi phục',
+      onBack: required ? null : () => Navigator.of(ctx).maybePop(),
+      onLater: required ? () => Navigator.of(ctx).pop() : null,
+      onMailUnavailable: required
+          ? () {
+              onMailUnavailable?.call();
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            }
+          : null,
+    ),
+  ),
+));
+
+/// Tên route của màn "Cập nhật email" bắt buộc (nhận ra khi cần).
+const String kConnectEmailGateRoute = 'connect-email-gate';
 
 /// Quên mật khẩu của KHÁCH: Số điện thoại + Email đã xác nhận → mã 6 số → mật khẩu mới → "Đặt lại mật khẩu". Máy chủ cũ (404): lời nhắc cũ.
 /// Xong: đóng màn, trả số điện thoại (màn đăng nhập điền sẵn).

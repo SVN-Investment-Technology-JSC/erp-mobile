@@ -18,6 +18,14 @@ import 'package:power_quality_analysis/features/connect/presentation/shell/conne
 import 'package:power_quality_analysis/features/connect/presentation/shell/customer_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_email_gate.dart';
+import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
+import 'package:power_quality_analysis/features/auth/presentation/providers/auth_provider.dart';
+import 'package:power_quality_analysis/features/call/domain/call_models.dart';
+import 'package:power_quality_analysis/features/call/presentation/widgets/call_overlay_host.dart';
+import 'package:power_quality_analysis/features/chat/presentation/providers/chat_provider.dart';
+import 'package:provider/provider.dart';
+
 import 'connect_test_support.dart';
 import 'fake_connect_server.dart';
 import 'personal_test_support.dart';
@@ -26,11 +34,12 @@ import 'personal_test_support.dart';
 /// quen), đồng bộ danh bạ máy, email khôi phục bắt buộc với tài khoản cũ, đổi ảnh ở đầu Cài đặt.
 
 class _Gateway implements ConnectAccountGateway {
-  _Gateway(this.api, {this.email, this.emailVerified = false, this.emailSupported = true});
+  _Gateway(this.api, {this.email, this.emailVerified = false, this.emailSupported = true, this.emailVerificationRequired = true});
   final MockConnectSettingsApi api;
   String? email;
   bool emailVerified;
   final bool emailSupported;
+  bool emailVerificationRequired;
   int meCalls = 0;
 
   @override
@@ -49,6 +58,7 @@ class _Gateway implements ConnectAccountGateway {
         email: email,
         emailVerified: emailVerified,
         emailSupported: emailSupported,
+        emailVerificationRequired: emailVerificationRequired,
       ),
       companies: const [ConnectAccountCompany(tenantCode: 'demo', tenantName: 'Công ty Demo')],
     );
@@ -271,7 +281,7 @@ void main() {
       expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
     });
 
-    testWidgets('máy chủ chưa gửi được thư (mail_not_configured): hiện "Để sau", bấm thì vào app, không hỏi lại trong phiên', (tester) async {
+    testWidgets('máy chủ chưa gửi được thư (409 mail_not_configured): màn "Cập nhật email" đóng ngay, vào lại app không hiện nữa', (tester) async {
       await setUpConnectEnv();
       final settings = MockConnectSettingsApi();
       ConnectSettingsApis.debugOverride = settings;
@@ -286,14 +296,131 @@ void main() {
       await tester.enterText(find.descendant(of: find.byKey(const Key('recoveryEmail')), matching: find.byType(TextField), matchRoot: true), 'hung@example.com');
       await tester.tap(find.byKey(const Key('recoveryEmailSend')));
       await settle(tester);
-      expect(find.text('Chưa gửi được email. Thử lại sau'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('recoveryEmailLater')));
       await settle(tester, frames: 10);
-      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing, reason: 'không gửi được thư: không nhắc');
+      expect(ConnectEmailGate.mailUnavailable, isTrue);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await settle(tester, frames: 8);
-      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing, reason: 'đã chọn Để sau trong phiên này');
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing, reason: 'vào lại app vẫn không nhắc');
+    });
+
+    Map<String, dynamic> ringing() => {
+      'callId': 'call-9',
+      'connect': {'conversationId': 'conv-direct', 'customerId': 'cust-1', 'customerName': 'Nguyễn Hùng', 'staffName': 'Nguyễn Văn An', 'callerType': 'staff', 'tenantCode': 'demo', 'businessName': 'Công ty Demo'},
+      'media': 'audio',
+      'initiatorId': 'staff-1',
+      'hostId': 'staff-1',
+      'mode': 'pair',
+      'status': 'ringing',
+      'participants': [
+        {'userId': 'staff-1', 'status': 'joined'},
+        {'userId': 'cust-1', 'status': 'invited'},
+      ],
+      'maxParticipants': 2,
+      'startedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    Future<_Gateway> pumpOld(WidgetTester tester, {bool required = true, bool verified = false, Future<String?> Function()? push, bool overlay = false}) async {
+      await setUpConnectEnv();
+      final settings = MockConnectSettingsApi();
+      ConnectSettingsApis.debugOverride = settings;
+      final gw = _Gateway(settings, email: verified ? 'hung@example.com' : null, emailVerified: verified, emailVerificationRequired: required);
+      ConnectAccountGateways.current = gw;
+      ConnectRecoveryApis.debugOverride = MockConnectRecoveryApi();
+      await setScreen(tester, width: 360, height: 800);
+      final auth = TestAuth();
+      await auth.addWalletSession(kTestSession);
+      final shell = CustomerShell(pushTokenProvider: push);
+      if (!overlay) {
+        await tester.pumpWidget(wrapApp(auth: auth, home: shell));
+      } else {
+        // Như main.dart: lớp cuộc gọi bọc quanh Navigator (trên MỌI route, kể cả màn "Cập nhật email").
+        final nav = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            ChangeNotifierProvider<ChatProvider>.value(value: FakeChatProvider()),
+            ChangeNotifierProvider<AppI18n>.value(value: AppI18n.instance),
+          ],
+          child: MaterialApp(navigatorKey: nav, builder: (_, child) => CallOverlayHost(navigatorKey: nav, child: child!), home: shell),
+        ));
+      }
+      await settle(tester, frames: 12);
+      return gw;
+    }
+
+    testWidgets('máy chủ tắt nhắc (emailVerificationRequired: false): không hiện màn "Cập nhật email"', (tester) async {
+      await pumpOld(tester, required: false);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+      expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false, 'emailVerificationRequired': false}}).account.needsRecoveryEmail, isFalse);
+      expect(ConnectAccountMe.fromJson({'account': {'id': 'a', 'emailVerified': false}}).account.needsRecoveryEmail, isTrue, reason: 'vắng cờ = bật');
+    });
+
+    testWidgets('không chặn thông báo đẩy: màn email mở mà app vẫn đăng ký nhận đẩy; tiêu đề "Cập nhật email"', (tester) async {
+      var asked = 0;
+      await pumpOld(tester, push: () async {
+        asked++;
+        return 'fcm-tok';
+      });
+      expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
+      expect(find.text('Cập nhật email'), findsOneWidget);
+      expect(asked, greaterThan(0));
+    });
+
+    testWidgets('đang có cuộc gọi lúc mở app: chờ cuộc gọi xong mới hiện màn email', (tester) async {
+      final calls = attachFakeCalls(me: 'cust-1');
+      calls.onIncoming(CallIncoming(call: CallState.tryParse(ringing())!, ringTimeout: const Duration(seconds: 40)));
+      expect(calls.incoming, isNotNull);
+      await pumpOld(tester);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing, reason: 'đang đổ chuông');
+      calls.dismissIncoming();
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
+    });
+
+    testWidgets('cuộc gọi đến khi màn email đang mở: màn gọi đè lên trên, bấm Nghe được; màn email vẫn nằm dưới', (tester) async {
+      final calls = attachFakeCalls(me: 'cust-1');
+      await pumpOld(tester, overlay: true);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
+      calls.onIncoming(CallIncoming(call: CallState.tryParse(ringing())!, ringTimeout: const Duration(seconds: 40)));
+      await settle(tester);
+      final accept = find.byKey(const Key('incomingAccept'));
+      expect(accept, findsOneWidget);
+      // Bấm vào giữa nút Nghe thì trúng đúng nút (lớp cuộc gọi nằm trên màn email, không bị che).
+      final box = tester.renderObject(accept);
+      bool under(Object? r) {
+        var node = r is RenderObject ? r : null;
+        while (node != null) {
+          if (identical(node, box)) return true;
+          node = node.parent;
+        }
+        return false;
+      }
+      final hit = tester.hitTestOnBinding(tester.getCenter(accept));
+      expect(hit.path.any((e) => under(e.target)), isTrue);
+      expect(find.byKey(const Key('recoveryEmailPage'), skipOffstage: false), findsOneWidget, reason: 'màn email vẫn nằm dưới');
+      calls.dismissIncoming();
+      await settle(tester);
+      expect(find.byKey(const Key('incomingAccept')), findsNothing);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
+    });
+
+    testWidgets('chỉ hiện khi mở / vào lại app: đổi doanh nghiệp, tải lại hồ sơ thì không', (tester) async {
+      final gw = await pumpOld(tester, verified: true);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing);
+      gw
+        ..email = null
+        ..emailVerified = false;
+      final auth = Provider.of<AuthProvider>(tester.element(find.byType(CustomerShell)), listen: false);
+      await auth.addWalletSession(kTestSessionAbc);
+      await settle(tester, frames: 10);
+      expect(gw.meCalls, greaterThan(1), reason: 'đổi ví: đọc lại hồ sơ');
+      expect(find.byKey(const Key('recoveryEmailPage')), findsNothing, reason: 'không phải lúc mở / vào lại app');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester, frames: 10);
+      expect(find.byKey(const Key('recoveryEmailPage')), findsOneWidget);
     });
 
     testWidgets('máy chủ cũ (account/me không có email): không hỏi email', (tester) async {

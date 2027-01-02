@@ -35,12 +35,14 @@ final List<RegExp> kConnectPartnerRoutes = [
   RegExp(r'^me/call-prefs$'),
 ];
 
-/// Route thêm của vùng Cá nhân (`partner/ca-nhan/personal/...`): danh bạ, nhắn bằng số, chặn, nhóm, sự kiện, nhật ký.
+/// Route thêm của vùng Cá nhân (`partner/ca-nhan/personal/...`): danh bạ, nhắn bằng số, chặn, nhóm, sự kiện, sinh nhật, Nhật ký của nhân viên
+/// (`personal/social/*`, docs/connect-mang-xa-hoi.md mục 13; công ty tắt → 404 `feature_disabled`).
 final List<RegExp> kConnectPartnerPersonalRoutes = [
-  RegExp(r'^personal/(home|friends|contacts/open|contacts/match|groups|events)$'),
+  RegExp(r'^personal/(home|friends|contacts/open|contacts/match|groups|events|birthdays)$'),
   RegExp(r'^personal/friends/[A-Za-z0-9._~%-]+(/[A-Za-z0-9._~%-]+)*$'),
   RegExp(r'^personal/blocks/[A-Za-z0-9._~%-]+$'),
   RegExp(r'^personal/diary(/[A-Za-z0-9._~%-]+)*$'),
+  RegExp(r'^personal/social(/[A-Za-z0-9._~%-]+)*$'),
 ];
 
 /// Đường (sau `partner/<mã-dn>/`, không có `?`) có dùng được qua cầu nối không (`partnerRouteAllowed`). Route `personal/*` chỉ của [kConnectPersonalTenant].

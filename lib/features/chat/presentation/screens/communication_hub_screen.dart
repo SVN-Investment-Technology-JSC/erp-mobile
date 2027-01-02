@@ -16,6 +16,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../connect/data/connect_inbox_access.dart';
 import '../../data/services/chat_list_tab_memory.dart';
 import '../../../connect/presentation/chat_list/connect_chat_list.dart';
+import '../../../connect/personal/presentation/staff_feed.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
@@ -37,6 +38,8 @@ class CommunicationHubScreen extends StatefulWidget {
   @visibleForTesting
   final Widget? debugWorkView;
   @visibleForTesting
+  final Widget? debugFeedView;
+  @visibleForTesting
   final bool debugSkipWorkUnread;
 
   const CommunicationHubScreen({
@@ -46,6 +49,7 @@ class CommunicationHubScreen extends StatefulWidget {
     this.debugInternalView,
     this.debugCustomersView,
     this.debugWorkView,
+    this.debugFeedView,
     this.debugSkipWorkUnread = false,
   });
 
@@ -53,8 +57,9 @@ class CommunicationHubScreen extends StatefulWidget {
   State<CommunicationHubScreen> createState() => _CommunicationHubScreenState();
 }
 
-/// Các tab của khung Tin nhắn, đúng thứ tự hiển thị.
-enum CommunicationHubTab { internal, customers, work }
+/// Các tab của khung Tin nhắn, đúng thứ tự hiển thị. [feed]: "Nhật ký" cá nhân của nhân viên (docs/connect-mang-xa-hoi.md mục 13), chỉ khi
+/// máy chủ báo `capabilities.staffFeed`.
+enum CommunicationHubTab { internal, customers, work, feed }
 
 class _CommunicationHubScreenState extends State<CommunicationHubScreen> with TickerProviderStateMixin {
   late TabController _tabController;
@@ -76,10 +81,16 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
 
   bool get _customersAvailable => _customers.enabled || _cachedCustomers;
 
+  AuthProvider? _auth;
+
+  /// Tab "Nhật ký" (Nhật ký cá nhân của nhân viên): theo `capabilities.staffFeed` đã biết.
+  bool get _feedAvailable => widget.debugFeedView != null || (_auth != null && StaffFeedAccess.cached(_auth!) == true);
+
   List<CommunicationHubTab> _computeTabs() => [
     CommunicationHubTab.internal,
     if (_customersAvailable) CommunicationHubTab.customers,
     CommunicationHubTab.work,
+    if (_feedAvailable) CommunicationHubTab.feed,
   ];
 
   /// Tab muốn mở khi chưa ai chọn: Công việc nếu `initialIndex` = 1; không thì Khách hàng khi nhớ/thông báo chọn Khách hàng và có tab đó.
@@ -108,6 +119,10 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
     if (tab == _current) return;
     if (!auto) _userPicked = true;
     setState(() => _current = tab);
+    if (_feedSyncPending && tab != CommunicationHubTab.feed) {
+      _feedSyncPending = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncTabs());
+    }
     // Nhớ Nội bộ / Khách hàng cho lần mở sau (như tab con trước đây); Công việc mở bằng `initialIndex`.
     if (tab == CommunicationHubTab.internal && ChatListTabMemory.selected.value != ChatListTab.internal) {
       unawaited(ChatListTabMemory.select(ChatListTab.internal));
@@ -131,17 +146,31 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
       if (!_userPicked && _current == CommunicationHubTab.internal && _wanted() == CommunicationHubTab.customers) _go(CommunicationHubTab.customers);
       return;
     }
+    // Tab đang xem bị bỏ (Khách hàng / Nhật ký vừa tắt): về Nội bộ.
     final keep = _userPicked ? _current : _wanted();
     final old = _tabController..removeListener(_onTabChanged);
     // TabBar còn gỡ lắng nghe khỏi bộ điều khiển cũ khi dựng lại: huỷ sau khung này.
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     setState(() {
       _tabs = next;
-      _bindController(next.contains(keep) ? keep : (keep == CommunicationHubTab.customers ? CommunicationHubTab.internal : _current));
+      _bindController(next.contains(keep) ? keep : (next.contains(_current) ? _current : CommunicationHubTab.internal));
     });
   }
 
   void _onCustomers() => _syncTabs();
+
+  /// Công ty vừa tắt Nhật ký khi đang xem tab đó: giữ tab (báo "Nhật ký đang tắt") tới khi rời tab, rồi mới bỏ.
+  bool _feedSyncPending = false;
+
+  void _onFeedAccess() {
+    // Đích của tab đang chuyển (chỉ số đổi ngay khi bấm) hoặc tab đang xem.
+    final viewing = _current == CommunicationHubTab.feed || _tabs[_tabController.index] == CommunicationHubTab.feed;
+    if (viewing && !_feedAvailable) {
+      _feedSyncPending = true;
+      return;
+    }
+    _syncTabs();
+  }
 
   /// Bấm thông báo tin khách (khung đang mở): sang tab Khách hàng; chọn lại Nội bộ ở nơi khác thì về Nội bộ.
   void _onTabMemory() {
@@ -162,10 +191,13 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
     } catch (_) {
       auth = null;
     }
+    _auth = auth;
     _cachedCustomers = auth != null && ConnectInboxAccess.canChat(auth) && ConnectInboxAccess.cachedChat(auth) == true;
     _tabs = _computeTabs();
     _bindController(_wanted());
     _customers.addListener(_onCustomers);
+    StaffFeedAccess.changes.addListener(_onFeedAccess);
+    if (auth != null) unawaited(StaffFeedAccess.resolve(auth).then((_) => _syncTabs()));
     ChatListTabMemory.selected.addListener(_onTabMemory);
     unawaited(ChatListTabMemory.load().then((_) => _syncTabs()));
     if (auth != null) {
@@ -191,6 +223,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
   void dispose() {
     ChatBubbleVisibility.leaveChatScreen();
     ChatListTabMemory.selected.removeListener(_onTabMemory);
+    StaffFeedAccess.changes.removeListener(_onFeedAccess);
     _customers.removeListener(_onCustomers);
     _customers.dispose();
     _tabController.removeListener(_onTabChanged);
@@ -231,6 +264,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
   static const double _tabIconGap = 6;
   static const double _tabBadgeGap = 5;
   static const double _tabMinPadding = 6;
+  static const double _tabMinScale = 0.72;
   static const TextStyle _tabTextStyle = TextStyle(fontSize: 12.5);
   static const TextStyle _tabBadgeStyle = TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold, height: 1.1);
 
@@ -257,6 +291,7 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
     // Vị trí icon "Khách hàng" của chat (web cấu hình được), trước đây ở tab con Khách hàng.
     CommunicationHubTab.customers => _HubTabSpec(tab, MobileIconSlots.chatCustomers, LucideIcons.headset, 'connect.chat.tab_customers'.tr(), customersUnread),
     CommunicationHubTab.work => _HubTabSpec(tab, MobileIconSlots.chatWork, LucideIcons.briefcase, 'Công việc', _workspaceInboxUnread),
+    CommunicationHubTab.feed => _HubTabSpec(tab, MobileIconSlots.moduleFeed, LucideIcons.notebookPen, 'Nhật ký', 0),
   };
 
   Widget _view(CommunicationHubTab tab) {
@@ -275,6 +310,8 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
                 }
               },
             );
+      case CommunicationHubTab.feed:
+        return widget.debugFeedView ?? StaffFeedTab(auth: _auth);
     }
   }
 
@@ -316,9 +353,10 @@ class _CommunicationHubScreenState extends State<CommunicationHubScreen> with Ti
             final showIcons = sum(withIcons) <= room;
             final natural = showIcons ? withIcons : noIcons;
             // Vẫn hẹp khi đã bỏ icon: thu mọi nhãn cùng một tỉ lệ (chữ các tab bằng nhau), không xuống dòng, không mất chữ.
-            final shrink = sum(natural) <= room ? 1.0 : room / sum(natural);
+            // Không thu nhỏ quá [_tabMinScale] (bốn tab: thêm "Nhật ký"): vẫn không vừa thì hàng tab cuộn ngang, tab đang chọn tự cuộn vào.
+            final shrink = sum(natural) <= room ? 1.0 : math.max(_tabMinScale, room / sum(natural));
             final w = [for (final x in natural) (x * shrink).floorToDouble()];
-            final pad = ((inner - sum(w)) / (2 * n)).floorToDouble();
+            final pad = math.max(_tabMinPadding, ((inner - sum(w)) / (2 * n)).floorToDouble());
             return TabBar(
               controller: _tabController,
               indicator: indicator,

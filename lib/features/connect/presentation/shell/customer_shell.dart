@@ -33,6 +33,8 @@ import '../../domain/connect_models.dart';
 import '../../domain/connect_repositories.dart';
 import '../auth/connect_biometric_offer.dart';
 import '../auth/customer_entry_screen.dart';
+import '../../../call/domain/call_controller.dart';
+import '../auth/connect_email_gate.dart';
 import '../auth/connect_recovery_email.dart' show openConnectRecoveryEmail;
 import '../auth/invite_start_screen.dart';
 import '../chat/connect_chat_thread_backend.dart';
@@ -154,7 +156,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       if (!mounted) return;
       _ensureActive();
       unawaited(_registerPush());
-      unawaited(_loadAccount());
+      unawaited(_loadAccount(gates: true));
       // Sinh nhật bạn bè (dải nhắc trong ngày ở Chat, dòng Sinh nhật ở Danh bạ).
       final p = _personal;
       if (p != null && !p.isBridge) unawaited(p.loadBirthdays());
@@ -175,6 +177,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _personal?.removeListener(_onPersonal);
     _inbox.dispose();
     _autoSave.dispose();
+    _stopWaitingCall();
     super.dispose();
   }
 
@@ -204,10 +207,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     CustomerTab.settings,
   ];
 
-  /// Quay lại app: đọc lại `account/me` (thoả thuận mới, email khôi phục bắt buộc).
+  /// Quay lại app: đọc lại `account/me` (thoả thuận mới, màn "Cập nhật email").
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) unawaited(_loadAccount());
+    if (state == AppLifecycleState.resumed && mounted) unawaited(_loadAccount(gates: true));
   }
 
   /// Màu của các doanh nghiệp trong ví (ô logo ở danh sách doanh nghiệp; mở doanh nghiệp không phải chờ).
@@ -246,7 +249,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   }
 
   /// Phiên tài khoản (nếu có): hồ sơ cho Cài đặt + doanh nghiệp đã nối nhưng chưa mở trên máy này (đổi thẻ để gộp vào danh sách chat).
-  Future<void> _loadAccount() async {
+  /// [gates]: lúc MỞ / VÀO LẠI app — mới hiện màn Thoả thuận / "Cập nhật email" (đổi doanh nghiệp, tải lại hồ sơ thì không).
+  Future<void> _loadAccount({bool gates = false}) async {
     if (!_gateway.hasAccount) {
       if (_account != null && mounted) {
         setState(() {
@@ -269,9 +273,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         unawaited(context.read<AppI18n>().setLocale(Locale(me.account.language)));
       }
       final terms = me?.terms;
-      if (me != null && me.termsOutdated && terms != null) {
+      if (gates && me != null && me.termsOutdated && terms != null) {
         unawaited(_termsGate(terms));
-      } else if (me != null && me.account.needsRecoveryEmail) {
+      } else if (gates && me != null && me.account.needsRecoveryEmail) {
         unawaited(_emailGate());
       }
       unawaited(_syncAccountCompanies(companies));
@@ -304,19 +308,26 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         accept: (version) => ConnectSettingsApis.current.acceptTerms(version),
         decline: _logout,
       );
-      if (agreed && mounted) await _loadAccount();
+      if (agreed && mounted) await _loadAccount(gates: true);
     } finally {
       _termsGateOpen = false;
     }
   }
 
-  /// Tài khoản cũ chưa có email khôi phục đã xác nhận: bước email BẮT BUỘC như tài khoản mới (mã 6 số). "Để sau" chỉ khi máy chủ chưa gửi
-  /// được thư; xác nhận xong thì đọc lại hồ sơ.
+  /// Tài khoản cũ chưa có email khôi phục đã xác nhận: màn "Cập nhật email" (mã 6 số) khi mở / vào lại app ([ConnectEmailGate]). Không chặn
+  /// tin nhắn / cuộc gọi; đang gọi thì chờ cuộc gọi xong; máy chủ báo chưa gửi được thư thì đóng và thôi nhắc. Xác nhận xong đọc lại hồ sơ.
   Future<void> _emailGate() async {
     if (_emailGateOpen || _emailLater || _termsGateOpen || !mounted) return;
+    await ConnectEmailGate.load();
+    final me = _account;
+    if (!mounted || _emailGateOpen || me == null || !ConnectEmailGate.wanted(me.account)) return;
+    if (ConnectEmailGate.callBusy(CallService.instance.controller.value)) {
+      _waitCallThenEmailGate();
+      return;
+    }
     _emailGateOpen = true;
     try {
-      final email = await openConnectRecoveryEmail(context, required: true);
+      final email = await openConnectRecoveryEmail(context, required: true, onMailUnavailable: () => unawaited(ConnectEmailGate.markMailUnavailable()));
       if (!mounted) return;
       if (email == null) {
         _emailLater = true;
@@ -326,6 +337,44 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     } finally {
       _emailGateOpen = false;
     }
+  }
+
+  /// Chờ cuộc gọi đang có (đổ chuông / đang nói / màn kết thúc) xong rồi mới mở màn "Cập nhật email".
+  bool _emailAfterCall = false;
+  CallController? _watchedCall;
+
+  void _waitCallThenEmailGate() {
+    if (_emailAfterCall) return;
+    _emailAfterCall = true;
+    CallService.instance.controller.addListener(_onCallChanged);
+    _watchCall(CallService.instance.controller.value);
+  }
+
+  void _watchCall(CallController? c) {
+    if (identical(c, _watchedCall)) return;
+    _watchedCall?.removeListener(_onCallChanged);
+    _watchedCall = c;
+    c?.addListener(_onCallChanged);
+  }
+
+  void _onCallChanged() {
+    if (!_emailAfterCall) return;
+    final c = CallService.instance.controller.value;
+    _watchCall(c);
+    if (ConnectEmailGate.callBusy(c)) return;
+    _stopWaitingCall();
+    // Không mở route ngay trong lúc bộ điều khiển cuộc gọi đang báo thay đổi.
+    unawaited(Future<void>.microtask(() {
+      if (mounted) return _emailGate();
+    }));
+  }
+
+  void _stopWaitingCall() {
+    if (!_emailAfterCall && _watchedCall == null) return;
+    _emailAfterCall = false;
+    CallService.instance.controller.removeListener(_onCallChanged);
+    _watchedCall?.removeListener(_onCallChanged);
+    _watchedCall = null;
   }
 
   Future<void> _registerPush() async {

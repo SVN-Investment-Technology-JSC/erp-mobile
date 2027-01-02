@@ -180,6 +180,7 @@ class ConnectAccountProfile {
     this.email,
     this.emailVerified = false,
     this.emailSupported = false,
+    this.emailVerificationRequired = true,
     this.fullName,
     this.dateOfBirth,
   });
@@ -204,11 +205,15 @@ class ConnectAccountProfile {
   /// Máy chủ đã có email khôi phục (trả `email` / `emailVerified` trong `account/me`); máy chủ cũ thì không hỏi email.
   final bool emailSupported;
 
+  /// Máy chủ muốn NHẮC xác thực email (Super admin bật + có thư hệ thống; `emailVerificationRequired` trong hồ sơ). Vắng = bật. Chỉ để nhắc:
+  /// không chặn tin nhắn, cuộc gọi, thông báo.
+  final bool emailVerificationRequired;
+
   /// Có email khôi phục đã xác nhận.
   bool get hasRecoveryEmail => (email ?? '').trim().isNotEmpty && emailVerified;
 
-  /// Cần bước email khôi phục bắt buộc (tài khoản cũ chưa có email đã xác nhận).
-  bool get needsRecoveryEmail => emailSupported && !hasRecoveryEmail;
+  /// Cần màn "Cập nhật email" (tài khoản cũ chưa có email đã xác nhận, máy chủ bật nhắc).
+  bool get needsRecoveryEmail => emailSupported && emailVerificationRequired && !hasRecoveryEmail;
 
   factory ConnectAccountProfile.fromJson(Object? raw) {
     // Máy chủ có thể bọc `{ account }` hoặc trả thẳng (như web `unwrap`).
@@ -226,6 +231,7 @@ class ConnectAccountProfile {
       email: str(j['email']) ?? str(asMap(outer['profile'])['email']),
       emailVerified: j['emailVerified'] == true || asMap(outer['profile'])['emailVerified'] == true,
       emailSupported: j['emailSupported'] == true || j.containsKey('emailVerified') || asMap(outer['profile']).containsKey('emailVerified'),
+      emailVerificationRequired: j['emailVerificationRequired'] != false && asMap(outer['profile'])['emailVerificationRequired'] != false,
       fullName: str(j['fullName']),
       dateOfBirth: str(j['dateOfBirth']),
     );
@@ -254,6 +260,7 @@ class ConnectAccountProfile {
     email: email ?? this.email,
     emailVerified: emailVerified ?? this.emailVerified,
     emailSupported: emailSupported,
+    emailVerificationRequired: emailVerificationRequired,
     fullName: fullName ?? this.fullName,
     dateOfBirth: dateOfBirth ?? this.dateOfBirth,
   );
@@ -363,8 +370,16 @@ class ConnectAccountMe {
     final email = str(acc['email']) ?? str(profile['email']) ?? str(j['email']);
     final emailVerified = acc['emailVerified'] == true || profile['emailVerified'] == true || j['emailVerified'] == true;
     final emailSupported = acc.containsKey('emailVerified') || profile.containsKey('emailVerified') || j.containsKey('emailVerified');
+    // Nhắc xác thực email: cờ ở hồ sơ tài khoản (hoặc `profile` / gốc); vắng = bật, false ở bất kỳ chỗ nào = tắt.
+    final verificationRequired = acc['emailVerificationRequired'] != false && profile['emailVerificationRequired'] != false && j['emailVerificationRequired'] != false;
     return ConnectAccountMe(
-      account: ConnectAccountProfile.fromJson({...acc, 'email': ?email, 'emailVerified': emailVerified, 'emailSupported': emailSupported}),
+      account: ConnectAccountProfile.fromJson({
+        ...acc,
+        'email': ?email,
+        'emailVerified': emailVerified,
+        'emailSupported': emailSupported,
+        'emailVerificationRequired': verificationRequired,
+      }),
       companies: ConnectAccountCompany.listFrom(j['companies']),
       privacy: ConnectAccountPrivacy.fromJson(j['privacy']),
       terms: j['terms'] is Map ? ConnectAccountTerms.fromJson(j['terms']) : null,

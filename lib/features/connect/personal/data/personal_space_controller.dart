@@ -55,7 +55,8 @@ class PersonalSpaceController extends ChangeNotifier {
       : _accountTokenProvider = _noAccountToken,
         _bridge = partner {
     _client = ConnectApiClient(access: _PersonalAccess(this));
-    api = PersonalApi.via((method, path, {data, query}) => partner().call(kPersonalTenantCode, method, path, data: data, query: query));
+    // Ảnh / video Nhật ký tải THẲNG lên URL ký sẵn của kho (không kèm thẻ), như khách.
+    api = PersonalApi.via((method, path, {data, query}) => partner().call(kPersonalTenantCode, method, path, data: data, query: query), putSigned: _client.putSigned);
   }
 
   static String? _noAccountToken() => null;
@@ -105,11 +106,14 @@ class PersonalSpaceController extends ChangeNotifier {
   bool get diaryEnabled => _home?.diaryEnabled ?? _settings.diaryEnabled;
 
   /// Tab "Nhật ký" (Mạng nội bộ của vùng Cá nhân, `personal/social/*`): máy chủ `socialEnabled` (trang chính mới nhất, không có thì cài đặt
-  /// của phiên); vắng = máy chủ cũ, ẩn. Cầu nối của nhân viên chưa có đường Nhật ký (docs/connect-mang-xa-hoi.md mục 11): luôn ẩn.
+  /// của phiên); vắng = máy chủ cũ, ẩn. Cầu nối của nhân viên: ẩn ở đây — Nhật ký của nhân viên là tab riêng ở khu Chat (StaffFeedAccess).
   bool get socialEnabled => !isBridge && !_socialOff && (_home?.socialEnabled ?? _settings.socialEnabled);
 
   /// Máy chủ vừa trả 403 `social_disabled` (Super admin tắt giữa chừng): ẩn tab tới lần đổi thẻ / tải trang chính sau.
   bool _socialOff = false;
+
+  /// Lỗi của một lời gọi Nhật ký (nhân viên: 404 `feature_disabled` khi công ty tắt, 403 `staff_left`) cho nơi mở biết để ẩn lối vào.
+  void Function(ConnectApiException e)? onSocialError;
 
   /// Gọi khi một lời gọi Nhật ký gặp 403 `social_disabled`: ẩn tab Nhật ký.
   void markSocialDisabled() {
@@ -126,6 +130,7 @@ class PersonalSpaceController extends ChangeNotifier {
         return await api.social(method, path, data: data, query: query);
       } on ConnectApiException catch (e) {
         if (e.status == 403 && e.code == 'social_disabled') markSocialDisabled();
+        onSocialError?.call(e);
         throw socialDioError(e, path, method);
       }
     },

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:power_quality_analysis/features/connect/presentation/auth/connect_email_gate.dart';
 import 'package:power_quality_analysis/core/i18n/app_i18n.dart';
 import 'package:power_quality_analysis/core/storage/secure_key_value_store.dart';
 import 'package:power_quality_analysis/core/storage/session_vault.dart';
@@ -225,6 +226,7 @@ Future<MockConnectBackend> setUpConnectEnv({Map<String, Object> prefs = const {}
   ConnectAccountBiometric.authenticator = FakeBiometric();
   ConnectBiometricOffer.cancelPending();
   ConnectCallLog.instance.resetForTest();
+  ConnectEmailGate.reset();
   ChatListTabMemory.resetForTest();
   // Màu ERP theo doanh nghiệp (màn khách): bắt đầu mỗi test từ mặc định ERP, không mang bảng màu của test trước.
   ConnectBrandThemes.instance

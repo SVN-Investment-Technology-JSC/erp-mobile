@@ -2234,6 +2234,10 @@
       "kind": "shared"
     },
     {
+      "id": "module.feed",
+      "kind": "shared"
+    },
+    {
       "id": "module.finance",
       "kind": "shared"
     },

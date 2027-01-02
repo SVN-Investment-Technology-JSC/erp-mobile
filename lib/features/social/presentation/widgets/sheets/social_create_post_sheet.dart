@@ -524,6 +524,8 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     // Màu nhấn của vỏ khách / doanh nghiệp (không phải xanh của Mạng nội bộ).
     final accent = SocialScope.accentOf(context);
+    // Nhật ký của nhân viên: "Nhật ký cá nhân · Bạn bè" để khỏi nhầm với Mạng nội bộ của công ty (web `personalTitle`).
+    final personalTitle = SocialScope.personalTitleOf(context);
     Widget audience(String value, String slotKey, IconData icon, String label) {
       final on = _visibility == value;
       return ChoiceChip(
@@ -572,7 +574,10 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    _isEdit ? 'Sửa bài viết' : 'Tạo bài viết',
+                    personalTitle != null ? '$personalTitle · ${_visibility == 'private' ? 'Chỉ mình tôi' : 'Bạn bè'}' : (_isEdit ? 'Sửa bài viết' : 'Tạo bài viết'),
+                    key: const Key('socialComposeTitle'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900),
                   ),
                 ),
@@ -641,11 +646,17 @@ class _SocialCreatePostSheetState extends State<SocialCreatePostSheet> {
               top: false,
               child: Row(
                 children: [
-                  if (!_isEdit) ...[
-                    tool('socialComposeImage', SocialSlot.image, LucideIcons.image, 'Ảnh', canAdd && !hasVideo ? () => unawaited(_pickMedia(video: false)) : null),
-                    tool('socialComposeVideo', SocialSlot.video, LucideIcons.video, 'Video', canAdd && _media.isEmpty ? () => unawaited(_pickMedia(video: true)) : null),
-                  ],
-                  const Spacer(),
+                  // Hai nút chia nhau phần còn lại (không chia thêm cho khoảng trống): 320 vẫn đủ chữ "Ảnh", "Video".
+                  Expanded(
+                    child: Row(
+                      children: [
+                        if (!_isEdit) ...[
+                          tool('socialComposeImage', SocialSlot.image, LucideIcons.image, 'Ảnh', canAdd && !hasVideo ? () => unawaited(_pickMedia(video: false)) : null),
+                          tool('socialComposeVideo', SocialSlot.video, LucideIcons.video, 'Video', canAdd && _media.isEmpty ? () => unawaited(_pickMedia(video: true)) : null),
+                        ],
+                      ],
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   FilledButton(
                     key: const Key('socialComposeSubmit'),
