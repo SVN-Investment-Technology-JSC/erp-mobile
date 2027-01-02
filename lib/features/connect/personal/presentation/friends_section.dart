@@ -152,7 +152,7 @@ class _FriendsSectionState extends State<FriendsSection> {
     if (widget.embedded) return body;
     return Scaffold(
       backgroundColor: p.bg,
-      appBar: AppBar(title: const Text('Bạn bè'), backgroundColor: p.card, foregroundColor: p.ink, elevation: 0),
+      appBar: AppBar(title: Text('Bạn bè', style: TextStyle(color: p.ink)), backgroundColor: p.card, foregroundColor: p.ink, elevation: 0),
       body: body,
     );
   }

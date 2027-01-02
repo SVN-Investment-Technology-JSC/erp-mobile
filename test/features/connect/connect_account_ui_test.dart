@@ -279,6 +279,7 @@ void main() {
         await tester.enterText(_field('invitePhone'), '0901234567');
         await _tap(tester, 'invitePhoneSubmit');
         expect(find.text(kConnectSignupMessages[code]!), findsOneWidget);
+        expect(tester.getTopLeft(find.byKey(const Key('invitePhone'))).dy, lessThan(260), reason: 'ô nhập số ở trên, không chừa khoảng trống lớn');
         expect(find.byKey(const Key('regPassword')), findsNothing, reason: 'không đi tiếp');
         expect(find.byKey(const Key('invitePhoneSubmit')), findsOneWidget);
         expect(api.calls, isNot(contains('register')));

@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
+import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
 
+import '../../../../core/theme/web_theme/connect_customer_palette.dart';
 import '../../../chat/presentation/widgets/components/chat_info_kit.dart';
 
 import '../../data/api/connect_w3_api.dart';
@@ -13,8 +15,9 @@ import '../../domain/connect_w3_models.dart';
 import '../connect_icon_names.dart';
 import 'connect_w3_look.dart';
 
-/// Nội dung thẻ sự kiện (màn 22): tên, "📅 24/02 · 🕗 Buổi sáng (8:30)", "📍 …", "Tạo bởi Hùng · ⏰ Nhắc trước 1 ngày", RSVP "👍 Tham gia 18 · 🤔 Có thể 5 · 👎 Không 3"
-/// + [Tham gia] [Có thể] [Không]; sinh nhật nền hồng "Lặp hàng năm · nhắc trước 3 ngày", "🎁 Gom quà: 12/32 đã góp" [Tôi đã góp]. Dùng trong chat và lịch nhóm.
+/// Nội dung thẻ sự kiện (màn 22): tên (icon loại), ngày · giờ, địa điểm, "Tạo bởi Hùng · Nhắc trước 1 ngày", số trả lời (Tham gia · Có thể · Không) +
+/// nút gọn Tham gia / Có thể / Không (đang chọn thì tô); sinh nhật nền hồng "Lặp hàng năm · nhắc trước 3 ngày", "Gom quà: 12/32 đã góp" + "Tôi đã góp".
+/// Icon Lucide, không emoji, không dấu ngoặc. Dùng trong chat, lịch nhóm, chi tiết sự kiện.
 class ConnectGroupEventCardView extends StatelessWidget {
   const ConnectGroupEventCardView({super.key, required this.side, required this.event, this.onRsvp, this.onContribute, this.busy = false});
 
@@ -32,7 +35,14 @@ class ConnectGroupEventCardView extends StatelessWidget {
     final day = ConnectGroupEventView.dayOf(e.nextDay);
     final sub = pink
         ? [if (e.repeatYearly) 'Lặp hàng năm', if (e.reminderLabel != null) 'nhắc ${e.reminderLabel}'].join(' · ')
-        : ['Tạo bởi ${connectShortName(e.createdBy.name)}', if (e.reminderLabel != null) '⏰ Nhắc ${e.reminderLabel}', if (e.repeatYearly) 'Lặp hàng năm'].join(' · ');
+        : ['Tạo bởi ${connectShortName(e.createdBy.name)}', if (e.reminderLabel != null) 'Nhắc ${e.reminderLabel}', if (e.repeatYearly) 'Lặp hàng năm'].join(' · ');
+    Widget line(IconData icon, Widget text) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [Icon(icon, size: 14, color: l.muted), const SizedBox(width: 6), Expanded(child: text)],
+      ),
+    );
     return W3Card(
       key: Key('eventCard_${e.id}'),
       side: side,
@@ -42,7 +52,7 @@ class ConnectGroupEventCardView extends StatelessWidget {
         children: [
           Text.rich(TextSpan(children: [
             TextSpan(
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
               children: [
                 ...connectIconPrefixSpans(e.icon, size: 15),
                 TextSpan(text: e.title),
@@ -52,15 +62,17 @@ class ConnectGroupEventCardView extends StatelessWidget {
             if (e.isCancelled) TextSpan(text: ' (đã huỷ)', style: l.mutedStyle),
           ])),
           if (!pink)
-            Text.rich(TextSpan(children: [
-              const TextSpan(text: '📅 '),
-              TextSpan(text: day, style: const TextStyle(fontWeight: FontWeight.w700)),
-              if ((e.timeLabel ?? '').isNotEmpty) TextSpan(text: ' · 🕗 ${e.timeLabel}'),
-            ])),
-          if ((e.place ?? '').isNotEmpty) Text('📍 ${e.place}'),
-          if (sub.isNotEmpty) Text(sub, style: l.mutedStyle),
+            line(
+              LucideIcons.calendar,
+              Text.rich(TextSpan(children: [
+                TextSpan(text: day, style: const TextStyle(fontWeight: FontWeight.w700)),
+                if ((e.timeLabel ?? '').isNotEmpty) TextSpan(text: ' · ${e.timeLabel}'),
+              ])),
+            ),
+          if ((e.place ?? '').isNotEmpty) line(LucideIcons.mapPin, Text(e.place!)),
+          if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(sub, style: l.mutedStyle)),
           if (e.rsvpEnabled && !e.isCancelled) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text.rich(
               key: const Key('eventRsvpCounts'),
               TextSpan(children: [
@@ -80,33 +92,50 @@ class ConnectGroupEventCardView extends StatelessWidget {
               ]),
             ),
             if (onRsvp != null)
-              Wrap(
-                children: [
-                  for (final r in connectRsvps)
-                    W3TextButton(
-                      key: Key('eventRsvp_${e.id}_$r'),
-                      side: side,
-                      selected: e.myRsvp == r,
-                      label: '[${connectRsvpLabels[r]!.label}]',
-                      onPressed: busy ? null : () => onRsvp!(e.myRsvp == r ? null : r),
-                    ),
-                ],
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final r in connectRsvps)
+                      W3Chip(
+                        key: Key('eventRsvp_${e.id}_$r'),
+                        side: side,
+                        selected: e.myRsvp == r,
+                        label: connectRsvpLabels[r]!.label,
+                        onPressed: busy ? null : () => onRsvp!(e.myRsvp == r ? null : r),
+                      ),
+                  ],
+                ),
               ),
           ],
           if (e.contributionEnabled && !e.isCancelled)
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('🎁 Gom quà: ${e.contributionCount}/${e.contributionTotal} đã góp', key: const Key('eventContribution')),
-                if (onContribute != null)
-                  W3TextButton(
-                    key: Key('eventContribute_${e.id}'),
-                    side: side,
-                    selected: e.myContribution,
-                    label: e.myContribution ? '[Bỏ đánh dấu]' : '[Tôi đã góp]',
-                    onPressed: busy ? null : () => onContribute!(!e.myContribution),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.gift, size: 14, color: l.muted),
+                      const SizedBox(width: 6),
+                      Text('Gom quà: ${e.contributionCount}/${e.contributionTotal} đã góp', key: const Key('eventContribution')),
+                    ],
                   ),
-              ],
+                  if (onContribute != null)
+                    W3Chip(
+                      key: Key('eventContribute_${e.id}'),
+                      side: side,
+                      selected: e.myContribution,
+                      label: e.myContribution ? 'Bỏ đánh dấu' : 'Tôi đã góp',
+                      onPressed: busy ? null : () => onContribute!(!e.myContribution),
+                    ),
+                ],
+              ),
             ),
         ],
       ),
@@ -192,7 +221,7 @@ class _ConnectGroupEventCardState extends State<ConnectGroupEventCard> {
               onContribute: (v) => _act(() => widget.api.contribute(widget.conversationId, widget.eventId, v)),
             )
           else
-            W3Card(side: side, child: Text(widget.fallback.isEmpty ? '📅 Sự kiện' : widget.fallback, key: const Key('eventFallback'))),
+            W3Card(side: side, child: Text(widget.fallback.isEmpty ? 'Sự kiện' : widget.fallback, key: const Key('eventFallback'))),
           if (_error != null && e != null) W3Message(side: side, text: _error!, error: true),
         ],
       ),
@@ -374,18 +403,18 @@ class _ConnectGroupEventFormScreenState extends State<ConnectGroupEventFormScree
         W3Check(key: const Key('eventContributionEnabled'), side: _side, checked: _contribution, label: 'Gom quỹ / chia tiền', onChanged: (v) => setState(() => _contribution = v)),
         if (_contribution) Text('Mỗi người tự đánh dấu “đã góp”; ứng dụng không giữ hay chuyển tiền.', style: l.mutedStyle),
         const SizedBox(height: 8),
-        Text('Sự kiện hiện ở lịch nhóm (📅) của từng thành viên; nhắc được gửi tới mọi thành viên (trừ người trả lời “Không”).', style: l.mutedStyle),
+        Text('Sự kiện hiện ở lịch nhóm của từng thành viên; nhắc được gửi tới mọi thành viên (trừ người trả lời “Không”).', style: l.mutedStyle),
         if (_error != null) W3Message(side: _side, text: _error!, error: true),
       ],
     );
   }
 }
 
-/// Mở 📅 lịch nhóm.
+/// Mở lịch nhóm.
 Future<void> showConnectGroupCalendar(BuildContext context, {required ConnectGroupW3Api api, required String conversationId, required String groupTitle, required bool canCreate}) =>
     pushW3Screen<void>(context, ConnectGroupCalendarScreen(api: api, conversationId: conversationId, groupTitle: groupTitle, canCreate: canCreate));
 
-/// 📅 Lịch nhóm (nút ở đầu khung chat nhóm): sự kiện sắp tới (gần nhất trước), RSVP ngay trên thẻ, "＋ Tạo sự kiện mới", sửa/huỷ (người tạo, trưởng/phó).
+/// Lịch nhóm: sự kiện sắp tới (gần nhất trước), RSVP ngay trên thẻ, "＋ Tạo sự kiện mới", sửa/huỷ (người tạo, trưởng/phó).
 /// Nhân viên quản lý nhóm (`group-meta.canManage`) cũng tạo được dù không phải thành viên quản trị.
 class ConnectGroupCalendarScreen extends StatefulWidget {
   const ConnectGroupCalendarScreen({super.key, required this.api, required this.conversationId, required this.groupTitle, required this.canCreate});
@@ -466,7 +495,7 @@ class _ConnectGroupCalendarScreenState extends State<ConnectGroupCalendarScreen>
     final canCreate = !_archived && (widget.canCreate || _manage);
     return W3Scaffold(
       side: _side,
-      title: '📅 ${widget.groupTitle}',
+      title: widget.groupTitle,
       children: [
         if (events == null && _error == null) Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Đang tải…', style: l.mutedStyle))),
         if (events != null && events.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('Chưa có sự kiện sắp tới.', key: const Key('calendarEmpty'), style: l.mutedStyle)),
@@ -490,8 +519,9 @@ class _ConnectGroupCalendarScreenState extends State<ConnectGroupCalendarScreen>
   }
 }
 
-/// Khối "Lịch" trong màn thông tin nhóm (02/01/2027: lịch, sự kiện đưa vào màn thông tin, không để giữa khung chat): sự kiện sắp tới của nhóm
-/// (RSVP ngay trên thẻ, tối đa [max] thẻ), "Tạo sự kiện", "Xem tất cả" (màn lịch nhóm). Nguồn chưa có sự kiện nhóm: ẩn cả khối.
+/// Khối "Lịch" trong màn thông tin nhóm (02/01/2027: lịch, sự kiện đưa vào màn thông tin, không để giữa khung chat): tối đa [max] sự kiện sắp tới,
+/// mỗi sự kiện MỘT dòng gọn (ô ngày, tên, giờ, mình đã trả lời gì), bấm mở chi tiết (RSVP, sửa / huỷ); "Tạo sự kiện", "Xem lịch nhóm".
+/// Nguồn chưa có sự kiện nhóm: ẩn cả khối.
 class ConnectGroupEventsInfoCard extends StatefulWidget {
   const ConnectGroupEventsInfoCard({super.key, required this.api, required this.conversationId, required this.groupTitle, this.canCreate = true, this.max = 3});
 
@@ -508,8 +538,6 @@ class ConnectGroupEventsInfoCard extends StatefulWidget {
 class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard> {
   List<ConnectGroupEventView>? _events;
   bool _hidden = false;
-  bool _busy = false;
-  String? _error;
 
   @override
   void initState() {
@@ -520,26 +548,9 @@ class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard>
   Future<void> _load() async {
     try {
       final list = await widget.api.events(widget.conversationId, upcoming: true);
-      if (mounted) {
-        setState(() {
-          _events = [for (final e in list) if (!e.isCancelled) e];
-          _error = null;
-        });
-      }
+      if (mounted) setState(() => _events = [for (final e in list) if (!e.isCancelled) e]);
     } catch (_) {
       if (mounted) setState(() => _hidden = true);
-    }
-  }
-
-  Future<void> _rsvp(ConnectGroupEventView e, String? r) async {
-    setState(() => _busy = true);
-    try {
-      final next = await widget.api.rsvp(widget.conversationId, e.id, r);
-      if (mounted) setState(() => _events = [for (final x in _events ?? const <ConnectGroupEventView>[]) x.id == next.id ? next : x]);
-    } catch (err) {
-      if (mounted) setState(() => _error = connectW3ErrorText(err, 'Không lưu được.'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -553,10 +564,82 @@ class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard>
     await _load();
   }
 
+  Future<void> _open(ConnectGroupEventView e) async {
+    await pushW3Screen<void>(context, ConnectGroupEventDetailScreen(api: widget.api, conversationId: widget.conversationId, event: e));
+    await _load();
+  }
+
+  static const _months = ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'];
+
+  Widget _row(ConnectGroupEventView e) {
+    final l = W3Look.of(context, widget.api.side);
+    final ymd = e.nextDay;
+    final dd = ymd.length >= 10 ? ymd.substring(8, 10) : '';
+    final mm = ymd.length >= 7 ? int.tryParse(ymd.substring(5, 7)) : null;
+    final tileBg = l.customer ? ConnectCustomerPalette.tileBg : l.primary.withValues(alpha: 0.12);
+    final tileFg = l.customer ? ConnectCustomerPalette.tileInk : l.primary;
+    // Dòng gọn: giờ + mình đã trả lời gì (địa điểm xem ở chi tiết).
+    final when = (e.timeLabel ?? '').trim();
+    final mine = e.myRsvp;
+    final status = !e.rsvpEnabled ? null : (mine == null ? 'Chưa trả lời' : connectRsvpLabels[mine]?.label);
+    return InkWell(
+      key: Key('groupEvent_${e.id}'),
+      onTap: () => unawaited(_open(e)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 46,
+              decoration: BoxDecoration(color: tileBg, borderRadius: BorderRadius.circular(10)),
+              alignment: Alignment.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(dd, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: tileFg, height: 1.1)),
+                  Text(mm == null || mm < 1 || mm > 12 ? '' : _months[mm - 1], style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: tileFg)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: WebPalette.neutral900)),
+                  // Dòng phụ: giờ · nơi · mình đã trả lời gì (một dòng, cắt "…" khi hẹp / chữ to).
+                  if (when.isNotEmpty || status != null)
+                    Text.rich(
+                      TextSpan(children: [
+                        if (when.isNotEmpty) TextSpan(text: when),
+                        if (when.isNotEmpty && status != null) const TextSpan(text: ' · '),
+                        if (status != null)
+                          TextSpan(
+                            text: status,
+                            style: TextStyle(fontWeight: FontWeight.w600, color: mine == null ? WebPalette.neutral500 : (mine == 'no' ? l.danger : tileFg)),
+                          ),
+                      ]),
+                      key: Key('groupEventMine_${e.id}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: WebPalette.neutral500),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(LucideIcons.chevronRight, size: 18, color: WebPalette.neutral400),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_hidden) return const SizedBox.shrink();
-    final side = widget.api.side;
     final events = _events ?? const <ConnectGroupEventView>[];
     final shown = events.take(widget.max).toList();
     return Padding(
@@ -566,14 +649,10 @@ class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ChatInfoSectionLabel(events.isEmpty ? 'Lịch' : 'Lịch (${events.length})'),
-          for (final e in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ConnectGroupEventCardView(side: side, event: e, busy: _busy, onRsvp: (r) => _rsvp(e, r)),
-            ),
-          if (_error != null) W3Message(side: side, text: _error!, error: true),
           ChatInfoCard(
+            dividerIndent: 70,
             children: [
+              for (final e in shown) _row(e),
               if (widget.canCreate)
                 ChatInfoTile(
                   key: const Key('groupEventCreate'),
@@ -593,6 +672,76 @@ class _ConnectGroupEventsInfoCardState extends State<ConnectGroupEventsInfoCard>
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Chi tiết một sự kiện nhóm (bấm dòng ở khối "Lịch" của màn thông tin): thẻ sự kiện đầy đủ, trả lời Tham gia / Có thể / Không, góp quà, sửa / huỷ
+/// (người tạo, trưởng / phó).
+class ConnectGroupEventDetailScreen extends StatefulWidget {
+  const ConnectGroupEventDetailScreen({super.key, required this.api, required this.conversationId, required this.event});
+
+  final ConnectGroupW3Api api;
+  final String conversationId;
+  final ConnectGroupEventView event;
+
+  @override
+  State<ConnectGroupEventDetailScreen> createState() => _ConnectGroupEventDetailScreenState();
+}
+
+class _ConnectGroupEventDetailScreenState extends State<ConnectGroupEventDetailScreen> {
+  late ConnectGroupEventView _e = widget.event;
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _act(Future<ConnectGroupEventView> Function() work) async {
+    setState(() => _busy = true);
+    try {
+      final next = await work();
+      if (mounted) setState(() => _e = next);
+    } catch (e) {
+      if (mounted) setState(() => _error = connectW3ErrorText(e, 'Không lưu được.'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _edit() async {
+    final saved = await showConnectGroupEventForm(context, api: widget.api, conversationId: widget.conversationId, initial: _e);
+    if (saved != null && mounted) setState(() => _e = saved);
+  }
+
+  Future<void> _cancel() async {
+    try {
+      await widget.api.cancelEvent(widget.conversationId, _e.id);
+      if (mounted) Navigator.of(context).pop();
+    } catch (err) {
+      if (mounted) setState(() => _error = connectW3ErrorText(err, 'Không huỷ được.'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final side = widget.api.side;
+    final e = _e;
+    return W3Scaffold(
+      side: side,
+      title: 'Sự kiện',
+      children: [
+        ConnectGroupEventCardView(
+          side: side,
+          event: e,
+          busy: _busy,
+          onRsvp: (r) => _act(() => widget.api.rsvp(widget.conversationId, e.id, r)),
+          onContribute: (v) => _act(() => widget.api.contribute(widget.conversationId, e.id, v)),
+        ),
+        if (e.canEdit && !e.isCancelled)
+          Wrap(children: [
+            W3TextButton(key: Key('eventEdit_${e.id}'), side: side, label: 'Sửa', onPressed: _busy ? null : _edit),
+            W3TextButton(key: Key('eventCancel_${e.id}'), side: side, danger: true, label: 'Huỷ sự kiện', onPressed: _busy ? null : _cancel),
+          ]),
+        if (_error != null) W3Message(side: side, text: _error!, error: true),
+      ],
     );
   }
 }

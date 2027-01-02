@@ -144,7 +144,7 @@ class _ConnectPromotionComposerScreenState extends State<ConnectPromotionCompose
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0.5,
-        title: const Text('Thông báo chương trình khuyến mãi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        title: const Text('Thông báo chương trình khuyến mãi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
       ),
       body: caps != null && !caps.canSendPromotions
           ? const Center(

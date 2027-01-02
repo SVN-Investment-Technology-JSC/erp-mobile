@@ -55,7 +55,7 @@ class _PersonalPortalPageState extends State<PersonalPortalPage> {
         backgroundColor: p.card,
         foregroundColor: p.ink,
         elevation: 0,
-        title: const Text('Cá nhân'),
+        title: Text('Cá nhân', style: TextStyle(color: p.ink)),
       ),
       body: Column(
         children: [

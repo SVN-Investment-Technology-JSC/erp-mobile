@@ -134,7 +134,7 @@ class _GroupNotesScreenState extends State<GroupNotesScreen> {
         backgroundColor: Colors.white,
         foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
-        title: const Text('Ghi chú', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+        title: const Text('Ghi chú', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
         actions: [
           if (widget.canWrite)
             IconButton(
@@ -431,7 +431,7 @@ class _GroupPollsScreenState extends State<GroupPollsScreen> {
         backgroundColor: Colors.white,
         foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
-        title: const Text('Bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+        title: const Text('Bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
         actions: [
           if (widget.canCreate)
             IconButton(key: const Key('groupPollAdd'), icon: BrandSlotIcon.lucide(MobileIconSlots.chatGroupPollCreate, LucideIcons.plus), tooltip: 'Tạo bình chọn', onPressed: _create),
@@ -686,7 +686,7 @@ class _GroupPollCreateScreenState extends State<GroupPollCreateScreen> {
         backgroundColor: Colors.white,
         foregroundColor: WebPalette.neutral900,
         elevation: 0.5,
-        title: const Text('Tạo bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+        title: const Text('Tạo bình chọn', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
         actions: [
           TextButton(
             key: const Key('groupPollSave'),

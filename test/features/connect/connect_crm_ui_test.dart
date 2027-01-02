@@ -133,24 +133,16 @@ void main() {
       return be;
     }
 
-    testWidgets('khách: gợi ý chung "Nhập tin nhắn tới …", gõ # mở bảng chọn, chọn đơn là gửi thẻ và xoá #', (tester) async {
-      await openThread(tester, staff: false);
+    testWidgets('khách (02/01/2027: bỏ "#" gắn đơn): không nút #, gõ # không mở bảng chọn, tin giữ nguyên chữ', (tester) async {
+      final be = await openThread(tester, staff: false);
       expect(find.textContaining('Nhập tin nhắn tới '), findsOneWidget);
+      expect(be.supportsHashRefs, isFalse);
+      expect(find.byKey(const Key('chatHashRefButton')), findsNothing);
       await tester.enterText(find.byType(TextField).last, '#');
       await tester.pumpAndSettle();
-      expect(find.text('Gắn đơn hàng'), findsOneWidget);
-      expect(find.byKey(const Key('erpRef_crm.order_o-1042')), findsOneWidget);
-      expect(find.byKey(const Key('erpRef_crm.payment_term_t-o-1042-2')), findsNothing, reason: 'khách chỉ đơn/hợp đồng');
-      await tester.tap(find.byKey(const Key('erpRef_crm.order_o-1042')));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      final last = backend.tenant('demo').messages['conv-direct']!.last;
-      expect(last.erpCard?['code'], 'SO-1042');
-      expect(last.body, '[Đơn hàng] SO-1042 · Linh kiện thay thế (12 mục)');
-      expect(find.byKey(const Key('erpCard_crm.order_o-1042')), findsOneWidget);
-      final field = tester.widget<TextField>(find.byType(TextField).last);
-      expect(field.controller!.text, isEmpty);
+      expect(find.text('Gắn đơn hàng'), findsNothing);
+      expect(find.byKey(const Key('erpRef_crm.order_o-1042')), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField).last).controller!.text, '#');
     });
 
     testWidgets('nhân viên: nút # gửi thẻ hoá đơn; khách bấm [Xác nhận] trên thẻ → thẻ chốt, hết nút', (tester) async {

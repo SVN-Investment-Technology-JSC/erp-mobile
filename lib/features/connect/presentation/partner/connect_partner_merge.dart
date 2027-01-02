@@ -167,7 +167,7 @@ class _ConnectPartnerMergeScreenState extends State<ConnectPartnerMergeScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Gộp tài khoản khách', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        title: const Text('Gộp tài khoản khách', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: WebPalette.neutral900)),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0.5,

@@ -369,6 +369,14 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
   Widget _threadTile(CustomerThread t) {
     final conv = t.conversation;
     final tag = customerChannelTag(conv);
+    // Hội thoại của doanh nghiệp: nhãn nhỏ tên công ty (phân biệt với chat người quen); nhóm khách làm trưởng nhóm: "Nhóm của tôi".
+    final company = t.isPersonal ? '' : t.session.tenantName.trim();
+    final mine = tag == null ? null : CxTag('connect.shell.my_group'.tr(), blue: true);
+    // Nhãn công ty co lại (cắt "…") khi hẹp / chữ to; tên người vẫn ưu tiên.
+    final companyTag = company.isEmpty
+        ? null
+        : Flexible(child: ConstrainedBox(key: Key('threadCompany_${t.key}'), constraints: const BoxConstraints(maxWidth: 116), child: CxTag(company)));
+    final Widget? titleTag = companyTag == null ? mine : Flexible(child: Row(mainAxisSize: MainAxisSize.min, children: [companyTag, if (mine != null) Flexible(child: mine)]));
     // 1-1 với doanh nghiệp: tin của nhân viên nào cũng ghi tên người gửi (nhiều nhân viên cùng trả lời); chat người quen là 1-1 thật.
     final preview = connectPreviewText(conv, selfId: t.session.accountId, alwaysSender: !conv.personalDirect && !t.isPersonal);
     // Như mọi danh sách chat: vuốt trái lộ "Xoá", nhấn giữ mở menu hội thoại.
@@ -384,7 +392,7 @@ class _CustomerChatTabState extends State<CustomerChatTab> {
         key: Key('thread_${t.key}'),
         avatar: _threadAvatar(t),
         title: customerChannelName(t),
-        titleTag: tag == null ? null : CxTag('connect.shell.my_group'.tr(), blue: true),
+        titleTag: titleTag,
         preview: preview,
         time: conv.lastMessageAt ?? conv.lastMessage?.createdAt ?? conv.createdAt,
         unread: conv.unreadCount,

@@ -268,7 +268,7 @@ class CxTag extends StatelessWidget {
     margin: const EdgeInsets.only(left: 6),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
     decoration: BoxDecoration(color: blue ? Cx.tagBlueBg : Cx.tagGreenBg, borderRadius: BorderRadius.circular(6)),
-    child: Text(text, style: TextStyle(fontSize: 10.5, color: blue ? Cx.tagBlueText : Cx.tagGreenText, fontWeight: FontWeight.w700)),
+    child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: blue ? Cx.tagBlueText : Cx.tagGreenText, fontWeight: FontWeight.w700)),
   );
 }
 
@@ -565,8 +565,11 @@ class CxChips extends StatelessWidget {
   final String keyPrefix;
   final List<int> badges;
 
+  // Canh trái như Zalo (trong Column căn giữa, hàng chip hẹp hơn màn hình vẫn nằm sát trái).
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
     child: Row(
@@ -604,6 +607,7 @@ class CxChips extends StatelessWidget {
           ),
         ],
       ],
+    ),
     ),
   );
 }

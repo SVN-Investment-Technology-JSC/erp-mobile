@@ -934,7 +934,7 @@ Future<void> openCustomerThread(BuildContext context, CustomerThread t, {String?
     participants: c.participants,
     isGroup: c.isGroup,
     initialConversation: c,
-    // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) + "gõ # để gắn đơn"; "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách.
+    // Thẻ nghiệp vụ ERP (đơn hàng, hoá đơn...) nhân viên gửi: "Xem chi tiết · Theo dõi" mở chi tiết đơn của khách. Phía khách không có "#" gắn đơn.
     // Nguồn khác ví (cầu nối): thẻ đi cùng đường cầu nối; trang đơn hàng của khách không có qua cầu nối nên không mở chi tiết đơn.
     erp: source != null
         ? (source.cards == null ? null : ConnectErpChatBinding(side: 'customer', cards: source.cards!))

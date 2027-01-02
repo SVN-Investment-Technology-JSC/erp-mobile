@@ -224,7 +224,7 @@ class _ConnectCustomerMeetingsScreenState extends State<ConnectCustomerMeetingsS
         shape: const Border(bottom: BorderSide(color: ConnectCallColors.barBorder)),
         elevation: 0,
         titleSpacing: 0,
-        title: const Text('Họp online', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5)),
+        title: const Text('Họp online', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.5, color: ConnectCallColors.barFg)),
         actions: [
           if (canCreate)
             TextButton.icon(

@@ -66,7 +66,7 @@ class _ConnectSettingsScreenState extends State<ConnectSettingsScreen> {
         backgroundColor: Colors.white,
         foregroundColor: ConnectStyle.ink,
         elevation: 0.5,
-        title: Text('connect.settings.title'.tr(), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+        title: Text('connect.settings.title'.tr(), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: ConnectStyle.ink)),
       ),
       body: v == null
           ? Center(

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/i18n/app_i18n.dart';
+import '../../../core/theme/personalization.dart';
 import '../../../core/theme/web_theme/connect_customer_palette.dart';
+import '../../../core/theme/web_theme/web_theme_controller.dart';
 import '../data/api/connect_http.dart' show ConnectApiException;
 import '../domain/connect_account.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/web_palette.g.dart';
@@ -42,6 +44,9 @@ class ConnectCustomerTheme {
 
   static const double radius = 8;
 
+  /// Font của app (Cá nhân hoá của người dùng, không thì font công ty trên web). Kiểu chữ của nút không thừa kế font của theme nên phải gắn rõ.
+  static String? get fontFamily => PersonalizationController.instance.settings.font.family ?? WebThemeController.instance.data.mobileFontFamily;
+
   static ButtonStyle primaryButton({double height = 48}) => FilledButton.styleFrom(
     backgroundColor: primary,
     foregroundColor: primaryText,
@@ -49,7 +54,7 @@ class ConnectCustomerTheme {
     disabledForegroundColor: primaryText.withValues(alpha: 0.7),
     minimumSize: Size.fromHeight(height),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
 
   /// Nút phụ kiểu ERP (`.btn`): viền `neutral-200`, chữ tối.
@@ -59,13 +64,13 @@ class ConnectCustomerTheme {
     minimumSize: Size.fromHeight(height),
     side: const BorderSide(color: inputBorder),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
 
   static ButtonStyle linkButton() => TextButton.styleFrom(
     foregroundColor: link,
     minimumSize: const Size(48, 48),
-    textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+    textStyle: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, fontFamily: fontFamily),
   );
 
   static InputDecoration input(String hint, {Widget? suffix, Widget? prefix}) {
@@ -157,7 +162,9 @@ class ConnectAccountScaffold extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: (c.maxHeight - 40).clamp(0, double.infinity)),
-                  child: Center(
+                  // Màn 1 (chào mừng) căn giữa; các bước nhập (số điện thoại, mật khẩu…) nằm trên cùng, không chừa khoảng trống lớn phía trên.
+                  child: Align(
+                    alignment: center ? Alignment.center : Alignment.topCenter,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: DefaultTextStyle.merge(

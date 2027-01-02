@@ -90,7 +90,7 @@ void main() {
     await tester.pumpWidget(wrapApp(auth: auth, home: const CustomerShell()));
     await settle(tester, frames: 10);
     expect(find.text('Bật thông báo để nhận tin nhắn'), findsOneWidget);
-    expect(find.textContaining('Công ty Demo'), findsNothing);
+    expect(find.descendant(of: find.byType(ConnectNotifyBanner), matching: find.textContaining('Công ty Demo')), findsNothing);
     final widths = [for (final t in ['chat', 'contacts', 'settings']) tester.getSize(find.byKey(Key('customerTab_$t'))).width];
     expect(widths.toSet().length, 1, reason: 'ba ô bằng nhau: $widths');
     expect(widths.first, closeTo((360 - 8) / 3, 1), reason: 'chia đều cả chiều ngang (không chừa chỗ ô thứ tư)');

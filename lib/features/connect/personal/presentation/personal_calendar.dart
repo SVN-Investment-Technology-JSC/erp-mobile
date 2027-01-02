@@ -3,11 +3,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/api/connect_http.dart';
 import '../../presentation/connect_style.dart';
+import '../../presentation/customer/cx_theme.dart' show CxTopBar;
 import '../data/personal_space_controller.dart';
 import '../domain/personal_models.dart';
 import 'personal_thread.dart';
 
-/// Lịch cá nhân: gộp sự kiện sắp tới của MỌI nhóm cá nhân (`GET personal/events?upcoming=1`). RSVP làm trong khung chat nhóm (W3).
+/// Lịch cá nhân: gộp sự kiện sắp tới của MỌI nhóm cá nhân (`GET personal/events?upcoming=1`). RSVP làm trong khung chat / màn thông tin nhóm (W3).
+/// Thanh trên như các màn khách (CxTopBar); icon Lucide, không emoji.
 class PersonalCalendar extends StatefulWidget {
   const PersonalCalendar({super.key, required this.controller, this.embedded = false});
   final PersonalSpaceController controller;
@@ -64,7 +66,7 @@ class _PersonalCalendarState extends State<PersonalCalendar> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(LucideIcons.calendar, size: 38, color: p.muted),
             const SizedBox(height: 10),
-            Text('Chưa có sự kiện sắp tới.', style: TextStyle(color: p.muted)),
+            Text('Chưa có sự kiện sắp tới', style: TextStyle(color: p.muted)),
           ]),
         ),
       );
@@ -81,34 +83,55 @@ class _PersonalCalendarState extends State<PersonalCalendar> {
     if (widget.embedded) return body;
     return Scaffold(
       backgroundColor: p.bg,
-      appBar: AppBar(title: const Text('Lịch'), backgroundColor: p.card, foregroundColor: p.ink, elevation: 0),
+      appBar: const CxTopBar(key: Key('personalCalendarBar'), title: 'Lịch'),
       body: body,
     );
   }
 
-  Widget _eventCard(ConnectPalette p, PersonalEventItem e) => Container(
-        key: Key('event_${e.id}'),
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${e.emoji ?? '🎉'} ${e.title}', style: TextStyle(fontWeight: FontWeight.w800, color: p.ink, fontSize: 15)),
-            const SizedBox(height: 4),
-            Text('📅 ${_dateLabel(e)}', style: TextStyle(color: p.ink, fontSize: 13)),
-            if ((e.location ?? '').isNotEmpty) Text('📍 ${e.location}', style: TextStyle(color: p.muted, fontSize: 13)),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(child: Text('Nhóm: ${e.groupTitle} · 👍 ${e.goingCount}', style: TextStyle(color: p.muted, fontSize: 12.5))),
-                TextButton(
-                  onPressed: () => openPersonalConversation(context, _c, e.conversationId, fallbackTitle: e.groupTitle),
-                  child: const Text('Mở nhóm'),
+  Widget _eventCard(ConnectPalette p, PersonalEventItem e) {
+    Widget line(IconData icon, String text, {Color? color, FontWeight? weight}) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: p.muted),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: color ?? p.ink, fontSize: 13.5, fontWeight: weight))),
+        ],
+      ),
+    );
+    return Container(
+      key: Key('event_${e.id}'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.line)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, color: p.ink, fontSize: 15)),
+          line(LucideIcons.calendar, _dateLabel(e), weight: FontWeight.w600),
+          if ((e.location ?? '').isNotEmpty) line(LucideIcons.mapPin, e.location!, color: p.muted),
+          Row(
+            children: [
+              Icon(LucideIcons.usersRound, size: 15, color: p.muted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  e.goingCount > 0 ? '${e.groupTitle} · ${e.goingCount} tham gia' : e.groupTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: p.muted, fontSize: 12.5),
                 ),
-              ],
-            ),
-          ],
-        ),
-      );
+              ),
+              TextButton(
+                key: Key('eventOpen_${e.id}'),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 40), textStyle: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, fontFamily: p.family)),
+                onPressed: () => openPersonalConversation(context, _c, e.conversationId, fallbackTitle: e.groupTitle),
+                child: const Text('Mở nhóm'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

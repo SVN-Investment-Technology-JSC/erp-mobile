@@ -64,6 +64,11 @@ void main() {
     expect(find.byKey(const Key('chipDiary')), findsNothing);
     expect(find.byKey(const Key('thread_demo/conv-direct')), findsOneWidget);
     expect(find.byKey(const Key('thread_ca-nhan/pc-lan')), findsOneWidget);
+    // Hội thoại của doanh nghiệp có nhãn nhỏ tên công ty; chat người quen không có.
+    expect(find.descendant(of: find.byKey(const Key('threadCompany_demo/conv-direct')), matching: find.text('Công ty Demo')), findsOneWidget);
+    expect(find.byKey(const Key('threadCompany_ca-nhan/pc-lan')), findsNothing);
+    // Chip canh trái như Zalo.
+    expect(tester.getTopLeft(find.byKey(const Key('chatFilter_0'))).dx, lessThan(20));
 
     await tester.tap(find.byKey(const Key('chatFilter_1')));
     await settle(tester);
@@ -149,7 +154,9 @@ void main() {
     await tester.tap(find.byKey(const Key('cxSet_calendar')));
     await settle(tester, frames: 10);
     expect(find.byType(PersonalCalendar), findsOneWidget);
+    expect(find.byKey(const Key('personalCalendarBar')), findsOneWidget, reason: 'thanh trên như các màn khách');
     expect(find.byKey(const Key('event_evt-meet')), findsOneWidget, reason: 'lịch cá nhân đầy đủ');
+    expect(find.textContaining(RegExp('[\u{1F300}-\u{1FAFF}]', unicode: true)), findsNothing, reason: 'không emoji');
   });
 
   testWidgets('máy chủ bật lại Nhật ký (diaryEnabled): Cài đặt có dòng Nhật ký', (tester) async {
@@ -167,13 +174,26 @@ void main() {
     await settle(tester, frames: 12);
     expect(find.byType(ConnectGroupInfoScreen), findsOneWidget);
     expect(find.byKey(const Key('groupEventsInfo')), findsOneWidget, reason: 'lịch, sự kiện trong màn thông tin');
-    expect(find.byKey(const Key('eventCard_evt-meet')), findsOneWidget);
+    expect(find.byKey(const Key('groupEvent_evt-meet')), findsOneWidget, reason: 'dòng gọn');
+    expect(find.byKey(const Key('eventCard_evt-meet')), findsNothing, reason: 'không còn thẻ to trong màn thông tin');
+    expect(find.textContaining('Chưa trả lời', findRichText: true), findsWidgets, reason: 'trạng thái trả lời của mình');
     expect(find.byKey(const Key('groupEventCreate')), findsOneWidget);
+    final title = tester.widget<RichText>(find.descendant(of: find.byType(AppBar).last, matching: find.byType(RichText)).last);
+    expect(title.text.style?.color, isNotNull, reason: 'tiêu đề có màu (không trắng trên nền trắng)');
     expect(find.byKey(const Key('groupMembers-toggle')), findsOneWidget);
     expect(find.byKey(const Key('infoMedia')), findsOneWidget);
     expect(find.byKey(const Key('leaveGroupButton')), findsOneWidget);
     expect(find.byKey(const Key('infoGroupCalendar')), findsNothing);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('groupEvent_evt-meet')));
+    await settle(tester, frames: 10);
+    expect(find.byKey(const Key('eventCard_evt-meet')), findsOneWidget, reason: 'bấm mở chi tiết');
+    await tester.tap(find.byKey(const Key('eventRsvp_evt-meet_yes')));
+    await settle(tester, frames: 8);
+    await tester.tap(find.byKey(const Key('w3Back')));
+    await settle(tester, frames: 10);
+    expect(tester.widget<Text>(find.byKey(const Key('groupEventMine_evt-meet'))).textSpan!.toPlainText(), contains('Tham gia'), reason: 'dòng cập nhật trạng thái trả lời');
   });
 
   testWidgets('màn thông tin chat 1-1 người quen: tên gợi nhớ, tệp, Chặn (hỏi lại)', (tester) async {

@@ -121,7 +121,7 @@ class _PersonalDiaryState extends State<PersonalDiary> with SingleTickerProvider
     }
     return Scaffold(
       backgroundColor: p.bg,
-      appBar: AppBar(title: const Text('Nhật ký'), backgroundColor: p.card, foregroundColor: p.ink, elevation: 0),
+      appBar: AppBar(title: Text('Nhật ký', style: TextStyle(color: p.ink)), backgroundColor: p.card, foregroundColor: p.ink, elevation: 0),
       body: body,
       floatingActionButton: fab,
     );
