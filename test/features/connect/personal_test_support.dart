@@ -66,6 +66,8 @@ Map<String, dynamic> personalFriendsJson() => {
     });
   final controller = PersonalSpaceController(
     dio: server.dio(kPersonalTestBase),
+    // PUT lên URL ký sẵn của kho (ảnh / video Nhật ký) cũng vào máy chủ giả.
+    uploadDio: server.dio(''),
     accountTokenProvider: () => 'cid1.account',
     chatRepository: MockConnectChatRepository(backend, side: MockConnectSide.customer, tenantCode: 'ca-nhan'),
   );

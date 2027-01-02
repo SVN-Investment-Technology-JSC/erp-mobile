@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../../core/utils/user_resolver.dart';
 import '../../../data/models/social_models.dart';
-import '../../../data/services/social_service.dart';
+import '../../social_scope.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../components/social_user_avatar.dart';
 import 'social_report_dialog.dart';
@@ -114,7 +114,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
     setState(() => _mentionLoading = true);
     final reqSeq = ++_mentionRequestSeq;
     _mentionDebounce = Timer(const Duration(milliseconds: 200), () async {
-      final results = await SocialService().searchPeople(query: found.query, limit: 12);
+      final results = await SocialScope.read(context).searchPeople(query: found.query, limit: 12);
       if (!mounted || reqSeq != _mentionRequestSeq) return;
       setState(() {
         _mentionSuggestions = results;
@@ -309,12 +309,12 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
 
   Future<void> _loadComments() async {
     setState(() => _isLoading = true);
-    final list = await SocialService().getComments(widget.post.id);
+    final list = await SocialScope.read(context).getComments(widget.post.id);
 
     // Automatically load nested replies for comments with replyCount > 0
     final enriched = await Future.wait(list.map((c) async {
       if (c.replyCount > 0) {
-        final replies = await SocialService().getComments(widget.post.id, parentId: c.id);
+        final replies = await SocialScope.read(context).getComments(widget.post.id, parentId: c.id);
         return c.copyWith(replies: replies);
       }
       return c;
@@ -336,7 +336,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
     setState(() => _isSending = true);
     final encoded = encodeSocialMentions(text, _selectedMentions);
     final parentId = _replyingTo != null ? (_replyingTo!.parentId ?? _replyingTo!.id) : null;
-    final newComment = await SocialService().createComment(
+    final newComment = await SocialScope.read(context).createComment(
       widget.post.id,
       encoded.body,
       parentId: parentId,
@@ -424,7 +424,7 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
       _updateCommentInList(updated);
     });
 
-    await SocialService().setCommentReaction(comment.id, newType);
+    await SocialScope.read(context).setCommentReaction(comment.id, newType);
   }
 
   void _updateCommentInList(SocialComment updated) {
@@ -447,6 +447,8 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
 
   /// Báo cáo được bình luận của người khác (máy chủ từ chối bình luận của chính mình).
   bool _canReportComment(SocialComment comment) {
+    // Nhật ký của khách (vùng Cá nhân): không có báo cáo vi phạm.
+    if (SocialScope.read(context).personal) return false;
     final me = AuthProvider.instance?.userId;
     return comment.id.isNotEmpty && comment.author.id.isNotEmpty && comment.author.id != me;
   }
@@ -467,8 +469,8 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
       ),
     );
 
-    if (confirm == true) {
-      final success = await SocialService().deleteComment(comment.id);
+    if (confirm == true && mounted) {
+      final success = await SocialScope.read(context).deleteComment(comment.id);
       if (success && mounted) {
         setState(() {
           if (comment.parentId == null) {
@@ -540,8 +542,9 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
   Widget _buildCommentBody(String cleanBody, List<SocialUserRef> mentions) {
     final parts = parseSocialCommentBody(cleanBody, mentions);
     if (parts.isEmpty) return const SizedBox.shrink();
-    return RichText(
-      text: TextSpan(
+    // Text.rich (không RichText): theo font của app (DefaultTextStyle), chữ to của người dùng.
+    return Text.rich(
+      TextSpan(
         style: const TextStyle(
           fontSize: 13.5,
           color: WebPalette.neutral800,
@@ -711,12 +714,17 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          comment.author.name,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.bold,
-                            color: WebPalette.neutral900,
+                        // Tên dài / màn hẹp: cắt "…" thay vì tràn (giờ luôn còn chỗ).
+                        Flexible(
+                          child: Text(
+                            comment.author.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: WebPalette.neutral900,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -759,18 +767,22 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    // Reply Button
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _startReply(comment),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                        child: Text(
-                          'Trả lời',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: WebPalette.info500,
+                    // Reply Button (màn hẹp / chữ to: co lại, cắt "…")
+                    Flexible(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _startReply(comment),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          child: Text(
+                            'Trả lời',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: WebPalette.info500,
+                            ),
                           ),
                         ),
                       ),
@@ -919,12 +931,16 @@ class _SocialCommentsSheetState extends State<SocialCommentsSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Bình luận (${_comments.length})',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: WebPalette.neutral900,
+                Expanded(
+                  child: Text(
+                    'Bình luận (${_comments.length})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: WebPalette.neutral900,
+                    ),
                   ),
                 ),
                 IconButton(

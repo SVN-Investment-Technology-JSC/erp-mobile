@@ -36,7 +36,11 @@ class CustomerContactsTab extends StatefulWidget {
     this.groups = const [],
     this.onOpenGroup,
     this.onCreateGroup,
+    this.onViewDiary,
   });
+
+  /// "Xem nhật ký" của một người bạn (tab Nhật ký bật).
+  final void Function(PersonalFriend friend)? onViewDiary;
 
   /// Vùng Cá nhân (null: chưa có tài khoản / chưa gắn).
   final PersonalSpaceController? personal;
@@ -204,6 +208,7 @@ class _CustomerContactsTabState extends State<CustomerContactsTab> {
                           onCall: c.callsEnabled ? widget.onCall : null,
                           aliasOf: widget.aliasOf,
                           onAlias: widget.onAlias,
+                          onViewDiary: widget.onViewDiary,
                         ),
                       },
                     ),

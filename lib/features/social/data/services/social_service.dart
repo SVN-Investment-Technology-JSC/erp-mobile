@@ -6,18 +6,74 @@ import '../models/social_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/api_client_helper.dart';
 
+/// Đường gửi thay cho Dio ERP: nhận đường SAU tiền tố (`feed`, `posts/<id>`…), trả thân JSON; lỗi ném [DioException] có `response`
+/// (mã + thân `{ code, message }`) để mọi hàm của [SocialService] xử lý như nhau.
+typedef SocialSend = Future<dynamic> Function(String method, String path, {Object? data, Map<String, dynamic>? query});
+
+/// PUT nội dung tệp lên URL ký sẵn của kho (không kèm thẻ).
+typedef SocialPutSigned = Future<void> Function(String url, List<int> bytes, String contentType);
+
+/// Mạng nội bộ: mặc định Dio ERP (`/api/social/v1`, thẻ ERP). [SocialService.via] dùng đường gửi khác với CÙNG đường và thân request —
+/// vùng Cá nhân ERP Connect (`/api/connect/v1/personal/social/*`, thẻ cá nhân của khách, docs/connect-mang-xa-hoi.md).
 class SocialService {
   static final SocialService _instance = SocialService._internal();
   factory SocialService() => _instance;
 
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: AuthProvider.authBaseUrl,
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 15),
-  ));
+  SocialService._internal()
+    : _dio = Dio(BaseOptions(
+        baseUrl: AuthProvider.authBaseUrl,
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 15),
+      )),
+      _send = null,
+      _putSigned = null,
+      personal = false,
+      origin = null {
+    ApiClientHelper.configureDio(_dio!);
+    _http = _SocialHttp(this);
+  }
 
-  SocialService._internal() {
-    ApiClientHelper.configureDio(_dio);
+  /// Gửi qua [send] (đường sau tiền tố). [personal]: vùng Cá nhân (ẩn chuyên mục, nhóm, ghim, báo cáo…; quyền xem "Bạn bè" / "Chỉ mình tôi").
+  /// [origin]: gốc của đường tương đối (ảnh đại diện `/api/connect/v1/personal/social/avatars/...`).
+  SocialService.via(SocialSend send, {this.personal = true, this.origin, SocialPutSigned? putSigned})
+    : _dio = null,
+      _send = send,
+      _putSigned = putSigned {
+    _http = _SocialHttp(this);
+  }
+
+  final Dio? _dio;
+  final SocialSend? _send;
+  final SocialPutSigned? _putSigned;
+  late final _SocialHttp _http;
+
+  /// Vùng Cá nhân ERP Connect (Nhật ký của khách).
+  final bool personal;
+
+  /// Gốc ghép đường tương đối (ảnh đại diện); null = máy chủ ERP.
+  final String? origin;
+
+  static const String _base = '/api/social/v1';
+
+  /// Bảng tin và báo lỗi (Nhật ký của vùng Cá nhân): `feed` (bài của tôi + bài "Bạn bè" của bạn bè), [authorId] = trang của một người,
+  /// [bookmarked] = bài đã lưu. Lỗi ném [DioException] (xem [socialErrorCode]).
+  Future<SocialFeedPage> getFeedOrThrow({String? cursor, int limit = 15, String? authorId, bool bookmarked = false}) async {
+    final res = await _http.get(bookmarked ? '$_base/bookmarks' : '$_base/feed', queryParameters: {
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      'limit': limit,
+      if (!bookmarked && authorId != null && authorId.isNotEmpty) 'authorId': authorId,
+    });
+    final data = res.data;
+    return data is Map ? SocialFeedPage.fromJson(Map<String, dynamic>.from(data)) : const SocialFeedPage(items: []);
+  }
+
+  /// Mã lỗi của máy chủ (`social_disabled`, `social_unavailable`, `POST_NOT_FOUND`…); null khi không có (mất mạng…).
+  static String? socialErrorCode(Object error) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map && data['code'] != null) return data['code'].toString();
+    }
+    return null;
   }
 
   /// Lấy danh sách bảng tin (hỗ trợ scope, search, status, bookmarked)
@@ -48,17 +104,17 @@ class SocialService {
         // Web `searchPosts`: GET /search/posts?q= trả một trang bài (GET /search là tổng hợp bài, người, nhóm).
         final q = socialNormalizeSearchQuery(search);
         if (q.isEmpty) return const SocialFeedPage(items: []);
-        path = '/api/social/v1/search/posts';
+        path = '$_base/search/posts';
         queryParams['q'] = q;
       } else if (status != null && status.isNotEmpty) {
-        path = '/api/social/v1/me/posts?status=$status';
+        path = '$_base/me/posts?status=$status';
       } else if (bookmarked == true) {
-        path = '/api/social/v1/bookmarks';
+        path = '$_base/bookmarks';
       } else {
-        path = '/api/social/v1/feed';
+        path = '$_base/feed';
       }
 
-      final res = await _dio.get(path, queryParameters: queryParams);
+      final res = await _http.get(path, queryParameters: queryParams);
       if (res.statusCode == 200 && res.data != null) {
         if (res.data is Map<String, dynamic>) {
           return SocialFeedPage.fromJson(res.data as Map<String, dynamic>);
@@ -77,7 +133,7 @@ class SocialService {
         'scope': scope,
         if (query != null && query.isNotEmpty) 'query': query,
       };
-      final res = await _dio.get('/api/social/v1/groups', queryParameters: queryParams);
+      final res = await _http.get('$_base/groups', queryParameters: queryParams);
       if (res.statusCode == 200 && res.data != null) {
         final raw = res.data['items'] ?? res.data['data'] ?? res.data;
         if (raw is List) {
@@ -96,7 +152,7 @@ class SocialService {
   /// Tham gia nhóm
   Future<bool> joinGroup(String groupId) async {
     try {
-      final res = await _dio.post('/api/social/v1/groups/$groupId/join');
+      final res = await _http.post('$_base/groups/$groupId/join');
       return res.statusCode == 200 || res.statusCode == 201;
     } catch (e) {
       debugPrint('[SocialService] joinGroup error: $e');
@@ -107,7 +163,7 @@ class SocialService {
   /// Rời nhóm
   Future<bool> leaveGroup(String groupId) async {
     try {
-      final res = await _dio.post('/api/social/v1/groups/$groupId/leave');
+      final res = await _http.post('$_base/groups/$groupId/leave');
       return res.statusCode == 200 || res.statusCode == 204;
     } catch (e) {
       debugPrint('[SocialService] leaveGroup error: $e');
@@ -118,7 +174,7 @@ class SocialService {
   /// Lấy danh sách chuyên mục
   Future<List<SocialTopic>> getTopics() async {
     try {
-      final res = await _dio.get('/api/social/v1/topics');
+      final res = await _http.get('$_base/topics');
       if (res.statusCode == 200 && res.data != null) {
         final raw = res.data['items'] ?? res.data['data'] ?? res.data;
         if (raw is List) {
@@ -138,8 +194,8 @@ class SocialService {
   /// Thả phản ứng (like, love, haha...) hoặc gỡ phản ứng (type = null)
   Future<bool> setReaction(String postId, String? type) async {
     try {
-      final res = await _dio.put(
-        '/api/social/v1/posts/$postId/reaction',
+      final res = await _http.put(
+        '$_base/posts/$postId/reaction',
         data: {'type': type},
       );
       return res.statusCode == 200 || res.statusCode == 204;
@@ -152,8 +208,8 @@ class SocialService {
   /// Lưu bài viết (Bookmark)
   Future<bool> setBookmark(String postId, bool bookmarked) async {
     try {
-      final res = await _dio.put(
-        '/api/social/v1/posts/$postId/bookmark',
+      final res = await _http.put(
+        '$_base/posts/$postId/bookmark',
         data: {'bookmarked': bookmarked},
       );
       return res.statusCode == 200 || res.statusCode == 204;
@@ -171,7 +227,7 @@ class SocialService {
       if (limit != null && limit > 0) queryParams['limit'] = limit;
       if (parentId != null && parentId.isNotEmpty) queryParams['parentId'] = parentId;
 
-      final res = await _dio.get('/api/social/v1/posts/$postId/comments', queryParameters: queryParams);
+      final res = await _http.get('$_base/posts/$postId/comments', queryParameters: queryParams);
       if (res.statusCode == 200 && res.data != null) {
         final raw = res.data['items'] ?? res.data['data'] ?? res.data;
         if (raw is List) {
@@ -194,7 +250,7 @@ class SocialService {
         if (query.trim().isNotEmpty) 'query': query.trim(),
         if (limit > 0) 'limit': limit,
       };
-      final res = await _dio.get('/api/social/v1/people', queryParameters: queryParams);
+      final res = await _http.get('$_base/people', queryParameters: queryParams);
       if (res.statusCode == 200 && res.data != null) {
         final raw = res.data is List ? res.data : (res.data['items'] ?? res.data['data']);
         if (raw is List) {
@@ -219,8 +275,8 @@ class SocialService {
     List<String>? mentionUserIds,
   }) async {
     try {
-      final res = await _dio.post(
-        '/api/social/v1/posts/$postId/comments',
+      final res = await _http.post(
+        '$_base/posts/$postId/comments',
         data: {
           'body': content.trim(),
           'content': content.trim(),
@@ -242,8 +298,8 @@ class SocialService {
   /// Thả cảm xúc / react cho bình luận
   Future<bool> setCommentReaction(String commentId, String? reactionType) async {
     try {
-      final res = await _dio.put(
-        '/api/social/v1/comments/$commentId/reaction',
+      final res = await _http.put(
+        '$_base/comments/$commentId/reaction',
         data: {'type': reactionType},
       );
       return res.statusCode == 200 || res.statusCode == 204;
@@ -256,7 +312,7 @@ class SocialService {
   /// Xoá bình luận
   Future<bool> deleteComment(String commentId) async {
     try {
-      final res = await _dio.delete('/api/social/v1/comments/$commentId');
+      final res = await _http.delete('$_base/comments/$commentId');
       return res.statusCode == 200 || res.statusCode == 204;
     } catch (e) {
       debugPrint('[SocialService] deleteComment error: $e');
@@ -288,10 +344,16 @@ class SocialService {
     String? topicId,
     String? kind,
     String? groupId,
+    String? visibility,
+    List<String> attachmentIds = const [],
+    List<String> mentionUserIds = const [],
   }) async {
     final data = <String, dynamic>{
       'bodyHtml': bodyHtml.trim(),
       'kind': kind ?? 'post',
+      'visibility': ?visibility,
+      if (attachmentIds.isNotEmpty) 'attachmentIds': attachmentIds,
+      if (mentionUserIds.isNotEmpty) 'mentionUserIds': mentionUserIds,
     };
     // Bài trong nhóm không có chuyên mục (hợp đồng `CreateSocialPostRequest.groupId`).
     if (groupId != null && groupId.isNotEmpty) data['groupId'] = groupId;
@@ -301,7 +363,7 @@ class SocialService {
     if (topicId != null && topicId.trim().isNotEmpty && (groupId == null || groupId.isEmpty)) {
       data['topicIds'] = [topicId.trim()];
     }
-    final res = await _dio.post('/api/social/v1/posts', data: data);
+    final res = await _http.post('$_base/posts', data: data);
     final body = Map<String, dynamic>.from(res.data as Map);
     return SocialPost.fromJson(body['post'] is Map ? Map<String, dynamic>.from(body['post'] as Map) : body);
   }
@@ -309,7 +371,7 @@ class SocialService {
   /// Lấy thông tin trang cá nhân
   Future<SocialPersonProfile?> getProfile(String userId) async {
     try {
-      final res = await _dio.get('/api/social/v1/people/$userId/profile');
+      final res = await _http.get('$_base/people/$userId/profile');
       if (res.statusCode == 200 && res.data != null && res.data is Map<String, dynamic>) {
         return SocialPersonProfile.fromJson(res.data as Map<String, dynamic>);
       }
@@ -322,8 +384,8 @@ class SocialService {
   /// Ghim / Bỏ ghim bài viết
   Future<bool> pinPost(String postId, bool pinned) async {
     try {
-      final res = await _dio.put(
-        '/api/social/v1/posts/$postId/pin',
+      final res = await _http.put(
+        '$_base/posts/$postId/pin',
         data: {'pinned': pinned},
       );
       return res.statusCode == 200 || res.statusCode == 204;
@@ -336,8 +398,8 @@ class SocialService {
   /// Cập nhật bài viết (sửa nội dung, bật/tắt bình luận...)
   Future<bool> updatePost(String postId, Map<String, dynamic> data) async {
     try {
-      final res = await _dio.patch(
-        '/api/social/v1/posts/$postId',
+      final res = await _http.patch(
+        '$_base/posts/$postId',
         data: data,
       );
       return res.statusCode == 200 || res.statusCode == 204;
@@ -350,7 +412,7 @@ class SocialService {
   /// Xoá bài viết
   Future<bool> deletePost(String postId) async {
     try {
-      final res = await _dio.delete('/api/social/v1/posts/$postId');
+      final res = await _http.delete('$_base/posts/$postId');
       return res.statusCode == 200 || res.statusCode == 204;
     } catch (e) {
       debugPrint('[SocialService] deletePost error: $e');
@@ -361,7 +423,7 @@ class SocialService {
   /// Một bài viết (web `loadPost`: GET /posts/:id) — mở từ thông báo.
   Future<SocialPost?> getPost(String postId) async {
     try {
-      final res = await _dio.get('/api/social/v1/posts/${Uri.encodeComponent(postId)}');
+      final res = await _http.get('$_base/posts/${Uri.encodeComponent(postId)}');
       if (res.statusCode == 200 && res.data is Map) {
         final data = Map<String, dynamic>.from(res.data as Map);
         return SocialPost.fromJson(data['post'] is Map ? Map<String, dynamic>.from(data['post'] as Map) : data);
@@ -375,7 +437,7 @@ class SocialService {
   /// Tên một nhóm (web `loadGroup`: GET /groups/:id) — mở bảng tin của nhóm từ thông báo.
   Future<String?> getGroupName(String groupId) async {
     try {
-      final res = await _dio.get('/api/social/v1/groups/${Uri.encodeComponent(groupId)}');
+      final res = await _http.get('$_base/groups/${Uri.encodeComponent(groupId)}');
       if (res.statusCode == 200 && res.data is Map) {
         final data = res.data as Map;
         final group = data['group'] is Map ? data['group'] as Map : data;
@@ -386,6 +448,58 @@ class SocialService {
       debugPrint('[SocialService] getGroupName error: $e');
     }
     return null;
+  }
+
+  // ---------------------------------------------------------------- Tệp của bài / bình luận (web attachment-upload.ts)
+
+  /// Tệp lớn hơn mức này máy chủ cấp URL tải nhiều phần (S3 multipart, `SOCIAL_MULTIPART_THRESHOLD_BYTES`).
+  static const int multipartThresholdBytes = 10 * 1024 * 1024;
+
+  /// Bước 1: xin URL ký sẵn (`attachments/uploads`). Trả `{ attachmentId, uploadUrl, multipart? }`.
+  Future<Map<String, dynamic>> initiateUpload({required String fileName, required String contentType, required int sizeBytes, String purpose = 'post'}) async {
+    final res = await _http.post('$_base/attachments/uploads', data: {'fileName': fileName, 'contentType': contentType, 'sizeBytes': sizeBytes, 'purpose': purpose});
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  /// Xin lại URL cho vài phần của lần tải nhiều phần (URL phần sống ngắn).
+  Future<List<Map<String, dynamic>>> refreshUploadParts(String attachmentId, String uploadId, List<int> partNumbers) async {
+    final res = await _http.post('$_base/attachments/${Uri.encodeComponent(attachmentId)}/parts', data: {'uploadId': uploadId, 'partNumbers': partNumbers});
+    final raw = res.data is Map ? (res.data as Map)['parts'] : null;
+    return raw is List ? [for (final p in raw.whereType<Map>()) Map<String, dynamic>.from(p)] : const [];
+  }
+
+  /// Bước 3: báo đã tải xong (`attachments/:id/complete`); ảnh kèm kích thước điểm ảnh nếu biết.
+  Future<SocialAttachment> completeUpload(String attachmentId, {String? uploadId, int? width, int? height}) async {
+    final res = await _http.post('$_base/attachments/${Uri.encodeComponent(attachmentId)}/complete', data: {
+      'uploadId': ?uploadId,
+      'width': ?width,
+      'height': ?height,
+    });
+    return SocialAttachment.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// Bỏ tệp chưa gắn vào bài (đóng ô soạn / bấm xoá); lỗi bỏ qua.
+  Future<void> discardAttachment(String attachmentId, {String? uploadId}) async {
+    try {
+      await _http.post('$_base/attachments/${Uri.encodeComponent(attachmentId)}/discard', data: {'uploadId': ?uploadId});
+    } catch (e) {
+      debugPrint('[SocialService] discardAttachment error: $e');
+    }
+  }
+
+  /// Trạng thái chuyển mã của tối đa 10 tệp của chính mình (`attachments/status`).
+  Future<List<SocialAttachment>> attachmentStatus(List<String> ids) async {
+    final res = await _http.post('$_base/attachments/status', data: {'ids': ids.take(10).toList()});
+    final raw = res.data is Map ? (res.data as Map)['items'] : null;
+    return raw is List ? [for (final a in raw.whereType<Map>()) SocialAttachment.fromJson(Map<String, dynamic>.from(a))] : const [];
+  }
+
+  /// PUT một khối lên URL ký sẵn (không kèm thẻ ERP / thẻ khách).
+  Future<void> putSigned(String url, List<int> bytes, String contentType) async {
+    final put = _putSigned;
+    if (put != null) return put(url, bytes, contentType);
+    final d = Dio(BaseOptions(connectTimeout: const Duration(seconds: 20), sendTimeout: const Duration(minutes: 2)));
+    await d.put<dynamic>(url, data: Stream.fromIterable([bytes]), options: Options(headers: {'content-type': contentType, 'content-length': '${bytes.length}'}));
   }
 
   // ---------------------------------------------------------------- Chờ duyệt, báo cáo vi phạm (web pending-view)
@@ -405,7 +519,7 @@ class SocialService {
 
   /// Quyền của người xem (web `loadMe`: GET /me), ví dụ `social.post.moderate`, `social.manage`.
   Future<List<String>> getMyPermissions() async {
-    final res = await _dio.get('/api/social/v1/me');
+    final res = await _http.get('$_base/me');
     final data = res.data;
     final raw = data is Map ? data['permissions'] : null;
     return raw is List ? raw.map((e) => e.toString()).toList() : const [];
@@ -414,7 +528,7 @@ class SocialService {
   /// Số đếm Chờ duyệt (web `loadInbox`: GET /me/inbox); lỗi trả null.
   Future<SocialInboxCounts?> getInboxCounts() async {
     try {
-      final res = await _dio.get('/api/social/v1/me/inbox');
+      final res = await _http.get('$_base/me/inbox');
       if (res.data is Map) return SocialInboxCounts.fromJson(Map<String, dynamic>.from(res.data as Map));
     } catch (e) {
       debugPrint('[SocialService] getInboxCounts error: $e');
@@ -424,7 +538,7 @@ class SocialService {
 
   /// Hàng chờ duyệt của kiểm duyệt viên (web `loadModerationPosts`: GET /moderation/posts).
   Future<SocialFeedPage> getModerationPosts({String? cursor, int limit = 20}) async {
-    final res = await _dio.get('/api/social/v1/moderation/posts', queryParameters: {
+    final res = await _http.get('$_base/moderation/posts', queryParameters: {
       'limit': limit,
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
     });
@@ -433,7 +547,7 @@ class SocialService {
 
   /// Bài của tôi theo trạng thái `pending` | `rejected` (web `loadMyPosts`: GET /me/posts).
   Future<SocialFeedPage> getMyPostsByStatus(String status, {String? cursor, int limit = 20}) async {
-    final res = await _dio.get('/api/social/v1/me/posts', queryParameters: {
+    final res = await _http.get('$_base/me/posts', queryParameters: {
       'status': status,
       'limit': limit,
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
@@ -443,17 +557,17 @@ class SocialService {
 
   /// Duyệt bài (web `approvePost`: POST /posts/:id/approve). Lỗi ném ra để màn báo.
   Future<void> approvePost(String postId) async {
-    await _dio.post('/api/social/v1/posts/${Uri.encodeComponent(postId)}/approve');
+    await _http.post('$_base/posts/${Uri.encodeComponent(postId)}/approve');
   }
 
   /// Từ chối bài kèm lý do (web `rejectPost`: POST /posts/:id/reject).
   Future<void> rejectPost(String postId, String reason) async {
-    await _dio.post('/api/social/v1/posts/${Uri.encodeComponent(postId)}/reject', data: {'reason': reason});
+    await _http.post('$_base/posts/${Uri.encodeComponent(postId)}/reject', data: {'reason': reason});
   }
 
   /// Hàng đợi báo cáo vi phạm của kiểm duyệt viên (web `listModerationReports`: GET /moderation/reports).
   Future<SocialReportPage> getModerationReports({String status = 'open', String? cursor}) async {
-    final res = await _dio.get('/api/social/v1/moderation/reports', queryParameters: {
+    final res = await _http.get('$_base/moderation/reports', queryParameters: {
       'status': status,
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
     });
@@ -462,8 +576,8 @@ class SocialService {
 
   /// Xử lý báo cáo: `resolved` (Đã xử lý) hoặc `dismissed` (Bỏ qua), kèm ghi chú (web `resolveModerationReport`).
   Future<void> resolveModerationReport(String reportId, String status, {String? note}) async {
-    await _dio.post(
-      '/api/social/v1/moderation/reports/${Uri.encodeComponent(reportId)}/resolve',
+    await _http.post(
+      '$_base/moderation/reports/${Uri.encodeComponent(reportId)}/resolve',
       data: {'status': status, if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
     );
   }
@@ -471,14 +585,14 @@ class SocialService {
   /// Sửa bài và trả về bài sau khi sửa (web `updatePost`: PATCH /posts/:id). Lỗi ném ra để màn báo đúng lời máy chủ.
   /// Tác giả sửa bài bị từ chối là gửi lại: máy chủ đưa bài về `pending` (hoặc đăng luôn nếu không còn cần duyệt).
   Future<SocialPost> patchPost(String postId, Map<String, dynamic> data) async {
-    final res = await _dio.patch('/api/social/v1/posts/${Uri.encodeComponent(postId)}', data: data);
+    final res = await _http.patch('$_base/posts/${Uri.encodeComponent(postId)}', data: data);
     final body = Map<String, dynamic>.from(res.data as Map);
     return SocialPost.fromJson(body['post'] is Map ? Map<String, dynamic>.from(body['post'] as Map) : body);
   }
 
   /// Đăng ngay bài hẹn giờ (web `publishPostNow`: POST /posts/:id/publish-now).
   Future<SocialPost> publishPostNow(String postId) async {
-    final res = await _dio.post('/api/social/v1/posts/${Uri.encodeComponent(postId)}/publish-now');
+    final res = await _http.post('$_base/posts/${Uri.encodeComponent(postId)}/publish-now');
     return SocialPost.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
@@ -486,19 +600,19 @@ class SocialService {
 
   /// Cài đặt Mạng nội bộ (web `loadSettings`: GET /settings).
   Future<SocialSettings> getSettings() async {
-    final res = await _dio.get('/api/social/v1/settings');
+    final res = await _http.get('$_base/settings');
     return SocialSettings.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
   /// Bật/tắt "Bài trên Tường công ty cần duyệt" (web `updateSettings`: PATCH /settings; cần `social.manage`).
   Future<SocialSettings> setWallRequireApproval(bool value) async {
-    final res = await _dio.patch('/api/social/v1/settings', data: {'wallRequireApproval': value});
+    final res = await _http.patch('$_base/settings', data: {'wallRequireApproval': value});
     return SocialSettings.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
   /// Gửi báo cáo vi phạm (web `createReport`: POST /reports). [targetType] `group` | `post` | `comment`.
   Future<void> createReport({required String targetType, required String targetId, required String reason}) async {
-    await _dio.post('/api/social/v1/reports', data: {
+    await _http.post('$_base/reports', data: {
       'targetType': targetType,
       'targetId': targetId,
       'reason': reason.trim(),
@@ -507,7 +621,7 @@ class SocialService {
 
   /// Hàng đợi báo cáo của nhóm, cho quản trị nhóm (web `listGroupReports`: GET /groups/:id/reports).
   Future<SocialReportPage> getGroupReports(String groupId, {String status = 'open', String? cursor}) async {
-    final res = await _dio.get('/api/social/v1/groups/${Uri.encodeComponent(groupId)}/reports', queryParameters: {
+    final res = await _http.get('$_base/groups/${Uri.encodeComponent(groupId)}/reports', queryParameters: {
       'status': status,
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
     });
@@ -516,42 +630,42 @@ class SocialService {
 
   /// Xử lý báo cáo của nhóm (web `resolveGroupReport`: POST /groups/:id/reports/:reportId/resolve).
   Future<void> resolveGroupReport(String groupId, String reportId, String status, {String? note}) async {
-    await _dio.post(
-      '/api/social/v1/groups/${Uri.encodeComponent(groupId)}/reports/${Uri.encodeComponent(reportId)}/resolve',
+    await _http.post(
+      '$_base/groups/${Uri.encodeComponent(groupId)}/reports/${Uri.encodeComponent(reportId)}/resolve',
       data: {'status': status, if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
     );
   }
 
   // ------------------------------------------------------------------------------------------ Nhóm
 
-  String _group(String id) => '/api/social/v1/groups/${Uri.encodeComponent(id)}';
+  String _group(String id) => '$_base/groups/${Uri.encodeComponent(id)}';
 
   /// Chi tiết nhóm (web `loadGroup`: GET /groups/:id).
   Future<SocialGroupDetail> getGroupDetail(String groupId) async {
-    final res = await _dio.get(_group(groupId));
+    final res = await _http.get(_group(groupId));
     return SocialGroupDetail.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
   /// Tham gia nhóm; nhóm riêng tư gửi yêu cầu kèm [message] (web `joinGroup`: POST /groups/:id/join).
   Future<SocialJoinResult> requestJoinGroup(String groupId, {String? message}) async {
     final text = message?.trim() ?? '';
-    final res = await _dio.post('${_group(groupId)}/join', data: text.isEmpty ? <String, dynamic>{} : {'message': text});
+    final res = await _http.post('${_group(groupId)}/join', data: text.isEmpty ? <String, dynamic>{} : {'message': text});
     return SocialJoinResult.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
   /// Rời nhóm, ném lỗi để báo lời máy chủ (ví dụ quản trị viên cuối cùng).
   Future<void> leaveGroupOrThrow(String groupId) async {
-    await _dio.post('${_group(groupId)}/leave');
+    await _http.post('${_group(groupId)}/leave');
   }
 
   /// Huỷ yêu cầu tham gia của mình (web `cancelJoinRequest`: DELETE /groups/:id/join-request).
   Future<void> cancelJoinRequest(String groupId) async {
-    await _dio.delete('${_group(groupId)}/join-request');
+    await _http.delete('${_group(groupId)}/join-request');
   }
 
   /// Thành viên nhóm (web `listGroupMembers`: GET /groups/:id/members).
   Future<SocialGroupMemberPage> getGroupMembers(String groupId, {String? query, String? cursor, int limit = 30}) async {
-    final res = await _dio.get('${_group(groupId)}/members', queryParameters: {
+    final res = await _http.get('${_group(groupId)}/members', queryParameters: {
       'limit': limit,
       if (query != null && query.trim().isNotEmpty) 'query': query.trim(),
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
@@ -561,42 +675,42 @@ class SocialService {
 
   /// Đổi vai trò thành viên `admin` | `member` (web `setGroupMemberRole`: PATCH /groups/:id/members/:userId).
   Future<void> setGroupMemberRole(String groupId, String userId, String role) async {
-    await _dio.patch('${_group(groupId)}/members/${Uri.encodeComponent(userId)}', data: {'role': role});
+    await _http.patch('${_group(groupId)}/members/${Uri.encodeComponent(userId)}', data: {'role': role});
   }
 
   /// Mời ra khỏi nhóm (web `removeGroupMember`: DELETE /groups/:id/members/:userId).
   Future<void> removeGroupMember(String groupId, String userId) async {
-    await _dio.delete('${_group(groupId)}/members/${Uri.encodeComponent(userId)}');
+    await _http.delete('${_group(groupId)}/members/${Uri.encodeComponent(userId)}');
   }
 
   /// Thêm thành viên (web `addGroupMembers`: POST /groups/:id/members); trả số người mới vào.
   Future<int> addGroupMembers(String groupId, List<String> userIds) async {
-    final res = await _dio.post('${_group(groupId)}/members', data: {'userIds': userIds});
+    final res = await _http.post('${_group(groupId)}/members', data: {'userIds': userIds});
     final added = res.data is Map ? (res.data as Map)['added'] : null;
     return added is List ? added.length : 0;
   }
 
   /// Yêu cầu tham gia đang chờ (web `listJoinRequests`: GET /groups/:id/join-requests).
   Future<SocialJoinRequestPage> getJoinRequests(String groupId, {String? cursor}) async {
-    final res = await _dio.get('${_group(groupId)}/join-requests', queryParameters: {
+    final res = await _http.get('${_group(groupId)}/join-requests', queryParameters: {
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
     });
     return SocialJoinRequestPage.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
 
   Future<void> approveJoinRequest(String groupId, String requestId) async {
-    await _dio.post('${_group(groupId)}/join-requests/${Uri.encodeComponent(requestId)}/approve');
+    await _http.post('${_group(groupId)}/join-requests/${Uri.encodeComponent(requestId)}/approve');
   }
 
   Future<void> rejectJoinRequest(String groupId, String requestId) async {
-    await _dio.post('${_group(groupId)}/join-requests/${Uri.encodeComponent(requestId)}/reject');
+    await _http.post('${_group(groupId)}/join-requests/${Uri.encodeComponent(requestId)}/reject');
   }
 
   // ----------------------------------------------------------------------------- Sinh nhật, tìm kiếm
 
   /// Sinh nhật sắp tới theo tháng (web `loadBirthdaysUpcoming`: GET /birthdays/upcoming).
   Future<SocialBirthdaysUpcoming> getBirthdaysUpcoming({int months = 3, String? query}) async {
-    final res = await _dio.get('/api/social/v1/birthdays/upcoming', queryParameters: {
+    final res = await _http.get('$_base/birthdays/upcoming', queryParameters: {
       'months': months,
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
     });
@@ -614,7 +728,7 @@ class SocialService {
     final cached = _directoryCache;
     final at = _directoryAt;
     if (!force && cached != null && at != null && DateTime.now().difference(at) < directoryTtl) return cached;
-    final res = await _dio.get('/api/social/v1/directory');
+    final res = await _http.get('$_base/directory');
     final directory = SocialDirectory.fromJson(res.data);
     _directoryCache = directory;
     _directoryAt = DateTime.now();
@@ -634,7 +748,30 @@ class SocialService {
   Future<SocialSearchOverview> searchOverview(String query) async {
     final q = socialNormalizeSearchQuery(query);
     if (q.isEmpty) return const SocialSearchOverview();
-    final res = await _dio.get('/api/social/v1/search', queryParameters: {'q': q});
+    final res = await _http.get('$_base/search', queryParameters: {'q': q});
     return SocialSearchOverview.fromJson(Map<String, dynamic>.from(res.data as Map));
   }
+}
+
+/// Lời gọi HTTP của [SocialService]: Dio ERP, hoặc [SocialService.via] (bỏ tiền tố `/api/social/v1/`, bọc kết quả thành [Response] mã 200).
+class _SocialHttp {
+  _SocialHttp(this._svc);
+  final SocialService _svc;
+
+  Future<Response<dynamic>> _req(String method, String path, {Object? data, Map<String, dynamic>? query}) async {
+    final send = _svc._send;
+    if (send == null) return _svc._dio!.request<dynamic>(path, data: data, queryParameters: query, options: Options(method: method));
+    final uri = Uri.parse(path);
+    var rel = uri.path.startsWith('${SocialService._base}/') ? uri.path.substring(SocialService._base.length + 1) : uri.path;
+    if (rel.startsWith('/')) rel = rel.substring(1);
+    final q = {...uri.queryParameters, ...?query};
+    final body = await send(method, rel, data: data, query: q.isEmpty ? null : q);
+    return Response<dynamic>(data: body, statusCode: 200, requestOptions: RequestOptions(path: path, method: method));
+  }
+
+  Future<Response<dynamic>> get(String path, {Map<String, dynamic>? queryParameters}) => _req('GET', path, query: queryParameters);
+  Future<Response<dynamic>> post(String path, {Object? data, Map<String, dynamic>? queryParameters}) => _req('POST', path, data: data, query: queryParameters);
+  Future<Response<dynamic>> put(String path, {Object? data}) => _req('PUT', path, data: data);
+  Future<Response<dynamic>> patch(String path, {Object? data}) => _req('PATCH', path, data: data);
+  Future<Response<dynamic>> delete(String path, {Object? data}) => _req('DELETE', path, data: data);
 }

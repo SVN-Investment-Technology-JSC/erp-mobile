@@ -12830,6 +12830,7 @@
   "connect.account.approve_device": "Approve a new device sign-in",
   "connect.shell.tab_chat": "Chat",
   "connect.shell.tab_contacts": "Contacts",
+  "connect.shell.tab_feed": "Timeline",
   "connect.shell.tab_settings": "Settings",
   "connect.shell.messages": "Chat",
   "connect.shell.new": "New",

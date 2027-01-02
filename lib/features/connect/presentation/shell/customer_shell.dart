@@ -58,6 +58,7 @@ import '../../personal/presentation/personal_contacts.dart';
 import '../../personal/presentation/personal_diary.dart';
 import '../../personal/presentation/personal_invite_landing.dart';
 import '../../personal/presentation/personal_sheets.dart' show CreatePersonalGroupSheet;
+import '../../personal/presentation/personal_social.dart';
 import '../../personal/presentation/personal_thread.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/brand_slot_icons.dart';
 import 'package:power_quality_analysis/core/theme/web_theme/mobile_icon_slots.dart';
@@ -93,8 +94,9 @@ class CustomerShell extends StatefulWidget {
   State<CustomerShell> createState() => _CustomerShellState();
 }
 
-/// Ba tab của vỏ khách (web `CONNECT_CUSTOMER_TABS`): không còn tab Đơn hàng (thẻ đơn hàng vẫn ở trong chat).
-enum CustomerTab { chat, contacts, settings }
+/// Tab của vỏ khách như Zalo: Chat | Danh bạ | Nhật ký | Cài đặt. "Nhật ký" chỉ khi vùng Cá nhân bật (`socialEnabled`); không còn tab Đơn
+/// hàng (thẻ đơn hàng vẫn ở trong chat).
+enum CustomerTab { chat, contacts, feed, settings }
 
 class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserver {
   late final CustomerInboxController _inbox;
@@ -138,6 +140,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     );
     _inbox.start();
     _inbox.addListener(_onInbox);
+    personal?.addListener(_onPersonal);
     _autoSave = ConnectMediaAutoSave(wallet: () => _auth.customerWallet, repositoryFor: services.customerChatFor)..sync();
     _auth.addListener(_onAuth);
     ConnectBrandThemes.instance.addListener(_onBrand);
@@ -165,6 +168,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     ConnectBrandThemes.instance.removeListener(_onBrand);
     ConnectLinkInbox.pending.removeListener(_onLink);
     _inbox.removeListener(_onInbox);
+    _personal?.removeListener(_onPersonal);
     _inbox.dispose();
     _autoSave.dispose();
     super.dispose();
@@ -173,6 +177,28 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   void _onBrand() {
     if (mounted) setState(() {});
   }
+
+  /// Vùng Cá nhân đổi (trang chính / phiên mới): tab "Nhật ký" hiện / ẩn theo `socialEnabled`.
+  bool _socialShown = false;
+
+  /// Đã mở tab Nhật ký ít nhất một lần (giữ bảng tin khi chuyển tab).
+  bool _feedOpened = false;
+  void _onPersonal() {
+    final on = _personal?.socialEnabled ?? false;
+    if (on == _socialShown || !mounted) return;
+    setState(() {
+      _socialShown = on;
+      if (!on && _tab == CustomerTab.feed) _tab = CustomerTab.chat;
+    });
+  }
+
+  /// Tab đang hiện theo thứ tự thanh dưới.
+  List<CustomerTab> get _visibleTabs => [
+    CustomerTab.chat,
+    CustomerTab.contacts,
+    if (_personal?.socialEnabled ?? false) CustomerTab.feed,
+    CustomerTab.settings,
+  ];
 
   /// Quay lại app: đọc lại `account/me` (thoả thuận mới, email khôi phục bắt buộc).
   @override
@@ -359,6 +385,14 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (link.isInvite) {
       await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => PersonalInviteLanding(controller: personal, code: link.inviteCode!)));
       unawaited(_inbox.reload(silent: true));
+      return;
+    }
+    // Thông báo Nhật ký (`connect.social`): sang tab Nhật ký rồi mở bài (có bình luận thì mở luôn bảng bình luận).
+    if (link.isSocialPost) {
+      if (!await personal.ensureSession() || !mounted) return;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      if (personal.socialEnabled) setState(() => _tab = CustomerTab.feed);
+      await openPersonalSocialPost(context, personal, link.socialPostId!, commentId: link.socialCommentId);
       return;
     }
     final id = link.conversationId;
@@ -719,8 +753,12 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       onCalls: _openCalls,
       onDiary: personal != null && personal.diaryEnabled ? () => Navigator.of(context).push<void>(cxRoute((_) => PersonalDiary(controller: personal))) : null,
     );
-    final tabs = <Widget>[
-      CustomerChatTab(
+    final visible = _visibleTabs;
+    _socialShown = visible.contains(CustomerTab.feed);
+    final tab = visible.contains(_tab) ? _tab : CustomerTab.chat;
+    if (tab == CustomerTab.feed) _feedOpened = true;
+    final pages = <CustomerTab, Widget>{
+      CustomerTab.chat: CustomerChatTab(
         inbox: _inbox,
         companies: rows,
         onOpenThread: _open,
@@ -729,7 +767,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         newMenu: _newMenu(),
         searchSources: _searchSources(),
       ),
-      CustomerContactsTab(
+      CustomerTab.contacts: CustomerContactsTab(
         personal: personal,
         onOpenChat: (id, f) => _openPersonal(id, title: f?.displayName),
         onCall: (id, name, media) => _openPersonal(id, title: name, startCall: media),
@@ -738,9 +776,14 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         groups: _personalGroups,
         onOpenGroup: _open,
         onCreateGroup: personal == null ? null : _newGroup,
+        onViewDiary: personal != null && personal.socialEnabled ? (f) => unawaited(openPersonalSocialOf(context, personal, authorId: f.id, name: f.displayName)) : null,
       ),
-      CustomerSettingsTab(settings: settings),
-    ];
+      // Nhật ký dựng lần đầu khi mở tab (không tải bảng tin lúc mở app).
+      if (personal != null && visible.contains(CustomerTab.feed) && (_feedOpened || tab == CustomerTab.feed))
+        CustomerTab.feed: PersonalSocialFeed(key: const Key('cxFeedTab'), controller: personal),
+      CustomerTab.settings: CustomerSettingsTab(settings: settings),
+    };
+    final tabs = [for (final t in visible) pages[t] ?? const SizedBox.shrink()];
     final unread = _inbox.unreadTotal;
     return CxBrand(
       tenantCode: single,
@@ -749,14 +792,18 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         LayoutBuilder(
           builder: (context, c) {
             final wide = c.maxWidth >= 720;
-            final body = IndexedStack(index: _tab.index, children: tabs);
+            final body = IndexedStack(index: visible.indexOf(tab), children: tabs);
             if (wide) {
               return Scaffold(
                 backgroundColor: Cx.surface,
-                body: Row(children: [_CxRail(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
+                body: Row(children: [_CxRail(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)), Expanded(child: body)]),
               );
             }
-            return Scaffold(backgroundColor: Cx.surface, body: body, bottomNavigationBar: _CxTabBar(tab: _tab, unread: unread, onTab: (t) => setState(() => _tab = t)));
+            return Scaffold(
+              backgroundColor: Cx.surface,
+              body: body,
+              bottomNavigationBar: _CxTabBar(tabs: visible, tab: tab, unread: unread, onTab: (t) => setState(() => _tab = t)),
+            );
           },
         ),
       ),
@@ -764,7 +811,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   }
 }
 
-/// Vị trí icon web gán được của từng tab (cổng khách, nhóm ERP Connect).
+/// Vị trí icon web gán được của từng tab (cổng khách, nhóm ERP Connect). "Nhật ký" chờ web đăng ký `connect.portal.tab.feed`.
 const Map<CustomerTab, String> _tabSlot = {
   CustomerTab.chat: MobileIconSlots.connectPortalTabChat,
   CustomerTab.contacts: MobileIconSlots.connectPortalTabContacts,
@@ -773,11 +820,13 @@ const Map<CustomerTab, String> _tabSlot = {
 const Map<CustomerTab, IconData> _tabIcon = {
   CustomerTab.chat: LucideIcons.messageCircle,
   CustomerTab.contacts: LucideIcons.users,
+  CustomerTab.feed: LucideIcons.clock,
   CustomerTab.settings: LucideIcons.settings,
 };
 const Map<CustomerTab, String> _tabLabel = {
   CustomerTab.chat: 'connect.shell.tab_chat',
   CustomerTab.contacts: 'connect.shell.tab_contacts',
+  CustomerTab.feed: 'connect.shell.tab_feed',
   CustomerTab.settings: 'connect.shell.tab_settings',
 };
 
@@ -837,7 +886,8 @@ class _CxNavButton extends StatelessWidget {
 
 /// Thanh tab dưới kiểu ERP (mẫu `.tabbar`): nền trắng, gạch trên mảnh, tab đang chọn có "viên" màu nhấn của công ty.
 class _CxTabBar extends StatelessWidget {
-  const _CxTabBar({required this.tab, required this.unread, required this.onTab});
+  const _CxTabBar({required this.tabs, required this.tab, required this.unread, required this.onTab});
+  final List<CustomerTab> tabs;
   final CustomerTab tab;
   final int unread;
   final ValueChanged<CustomerTab> onTab;
@@ -852,7 +902,7 @@ class _CxTabBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
         child: Row(
           children: [
-            for (final t in CustomerTab.values) Expanded(child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t))),
+            for (final t in tabs) Expanded(child: _CxNavButton(tab: t, selected: t == tab, unread: unread, onTap: () => onTab(t))),
           ],
         ),
       ),
@@ -862,7 +912,8 @@ class _CxTabBar extends StatelessWidget {
 
 /// Máy tính bảng / màn rộng (mẫu `.rail`): cột trắng 72px gạch phải mảnh, nút tab như thanh dưới.
 class _CxRail extends StatelessWidget {
-  const _CxRail({required this.tab, required this.unread, required this.onTab});
+  const _CxRail({required this.tabs, required this.tab, required this.unread, required this.onTab});
+  final List<CustomerTab> tabs;
   final CustomerTab tab;
   final int unread;
   final ValueChanged<CustomerTab> onTab;
@@ -877,7 +928,7 @@ class _CxRail extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 12),
-          for (final t in CustomerTab.values)
+          for (final t in tabs)
             Tooltip(
               message: _tabLabel[t]!.tr(),
               child: Padding(

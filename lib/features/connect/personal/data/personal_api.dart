@@ -247,6 +247,19 @@ class PersonalApi {
     return put(uploadUrl, bytes, headers);
   }
 
+  // ---- Nhật ký (Mạng nội bộ của vùng Cá nhân, docs/connect-mang-xa-hoi.md) ----
+
+  /// `personal/social/<path>`: cùng đường và thân với `/api/social/v1/<path>` của Mạng nội bộ (danh sách cho phép ở mục 3 của hợp đồng).
+  Future<dynamic> social(String method, String path, {Object? data, Map<String, dynamic>? query}) =>
+      _call(method, '$_r/social/$path', data: data, query: query);
+
+  /// PUT tệp Nhật ký lên URL ký sẵn của kho (không kèm thẻ).
+  Future<void> putSignedSocial(String url, List<int> bytes, String contentType) {
+    final put = _putSigned;
+    if (put == null) throw const ConnectApiException(code: 'no_upload', message: 'Đường gửi này không tải tệp được.');
+    return put(url, bytes, {'content-type': contentType});
+  }
+
   // ---- Đẩy ----
 
   /// Đăng ký thiết bị nhận push của VÙNG CÁ NHÂN (bằng thẻ cá nhân).

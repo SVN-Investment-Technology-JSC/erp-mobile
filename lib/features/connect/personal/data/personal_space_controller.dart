@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/config/app_environment.dart';
 import '../../../../core/lifecycle/polling_controller.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../social/data/services/social_service.dart';
 import '../../data/api/api_connect_repositories.dart';
 import '../../data/api/connect_api_client.dart';
 import '../../data/api/connect_http.dart';
@@ -102,6 +104,35 @@ class PersonalSpaceController extends ChangeNotifier {
   /// Mục "Nhật ký" có mở không (máy chủ `diaryEnabled`, mặc định tắt): tắt thì ẩn mọi lối vào Nhật ký.
   bool get diaryEnabled => _home?.diaryEnabled ?? _settings.diaryEnabled;
 
+  /// Tab "Nhật ký" (Mạng nội bộ của vùng Cá nhân, `personal/social/*`): máy chủ `socialEnabled` (trang chính mới nhất, không có thì cài đặt
+  /// của phiên); vắng = máy chủ cũ, ẩn. Cầu nối của nhân viên chưa có đường Nhật ký (docs/connect-mang-xa-hoi.md mục 11): luôn ẩn.
+  bool get socialEnabled => !isBridge && !_socialOff && (_home?.socialEnabled ?? _settings.socialEnabled);
+
+  /// Máy chủ vừa trả 403 `social_disabled` (Super admin tắt giữa chừng): ẩn tab tới lần đổi thẻ / tải trang chính sau.
+  bool _socialOff = false;
+
+  /// Gọi khi một lời gọi Nhật ký gặp 403 `social_disabled`: ẩn tab Nhật ký.
+  void markSocialDisabled() {
+    if (_socialOff) return;
+    _socialOff = true;
+    notifyListeners();
+  }
+
+  /// Mạng nội bộ của vùng Cá nhân (Nhật ký): cùng [SocialService] của nhân viên, đi `personal/social/*` bằng thẻ cá nhân.
+  late final SocialService social = SocialService.via(
+    (method, path, {data, query}) async {
+      try {
+        if (!await ensureSession()) throw const ConnectApiException(status: 401, code: 'no-session', message: 'Chưa có phiên cá nhân.');
+        return await api.social(method, path, data: data, query: query);
+      } on ConnectApiException catch (e) {
+        if (e.status == 403 && e.code == 'social_disabled') markSocialDisabled();
+        throw socialDioError(e, path, method);
+      }
+    },
+    origin: AppEnvironment.connectBaseUrl,
+    putSigned: (url, bytes, type) => api.putSignedSocial(url, bytes, type),
+  );
+
   /// Số lời mời kết bạn đang chờ (huy hiệu trên chip "Bạn bè").
   int get incomingCount => _home?.incomingRequests.length ?? _friends?.incoming.length ?? 0;
 
@@ -166,6 +197,7 @@ class PersonalSpaceController extends ChangeNotifier {
       final res = await PersonalApi.createSession(_client, token);
       _session = res.session;
       _settings = res.settings;
+      _socialOff = false;
       _errorMessage = null;
       _set(PersonalSpaceState.ready);
       instance = this;
@@ -340,4 +372,17 @@ class PersonalSpaceController extends ChangeNotifier {
     if (identical(instance, this)) instance = null;
     super.dispose();
   }
+}
+
+/// Lỗi của Nhật ký (đường `personal/social/*`) thành [DioException] có `response` (mã + `{ code, message }`) như Dio ERP, để [SocialService]
+/// xử lý một kiểu: `SocialService.errorText`, `socialErrorCode`.
+DioException socialDioError(ConnectApiException e, String path, String method) {
+  final req = RequestOptions(path: path, method: method);
+  return DioException(
+    requestOptions: req,
+    type: e.network ? DioExceptionType.connectionError : DioExceptionType.badResponse,
+    response: e.network ? null : Response<dynamic>(requestOptions: req, statusCode: e.status, data: {...?e.body, 'statusCode': e.status, 'code': e.code, 'message': e.message}),
+    error: e,
+    message: e.message,
+  );
 }

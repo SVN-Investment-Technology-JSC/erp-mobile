@@ -594,8 +594,12 @@ class PersonalContactsView extends StatefulWidget {
     this.syncOwner,
     this.mode = PersonalContactsMode.all,
     this.onAlias,
+    this.onViewDiary,
   });
   final PersonalSpaceController controller;
+
+  /// "Xem nhật ký" ở menu của một người bạn (Nhật ký bật); null = ẩn mục đó.
+  final void Function(PersonalFriend friend)? onViewDiary;
 
   /// Phần hiện (mặc định bản gộp cũ).
   final PersonalContactsMode mode;
@@ -753,6 +757,8 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(key: const Key('contactMenuChat'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalContactsMessage, LucideIcons.messageCircle, color: p.ink), title: const Text('Nhắn tin'), onTap: () => Navigator.pop(ctx, 'chat')),
+            if (widget.onViewDiary != null)
+              ListTile(key: const Key('contactMenuDiary'), leading: Icon(LucideIcons.clock, color: p.ink), title: const Text('Xem nhật ký'), onTap: () => Navigator.pop(ctx, 'diary')),
             if (widget.onAlias != null)
               ListTile(key: const Key('contactMenuAlias'), leading: BrandSlotIcon.lucide(MobileIconSlots.connectPortalRename, LucideIcons.idCard, color: p.ink), title: const Text('Đặt tên gợi nhớ'), onTap: () => Navigator.pop(ctx, 'alias')),
             ListTile(
@@ -776,6 +782,8 @@ class _PersonalContactsViewState extends State<PersonalContactsView> {
     switch (pick) {
       case 'chat':
         await _open(_ContactEntry.friend(f, name: name));
+      case 'diary':
+        widget.onViewDiary?.call(f);
       case 'alias':
         await widget.onAlias?.call(f);
       case 'remove':

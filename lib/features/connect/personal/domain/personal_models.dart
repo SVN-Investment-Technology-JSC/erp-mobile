@@ -75,7 +75,14 @@ class PersonalOpenResult {
 
 /// Cài đặt vùng cá nhân do máy chủ trả trong `settings` của `POST personal/session` (Super admin cấu hình được theo tenant).
 class ConnectPersonalSettings {
-  const ConnectPersonalSettings({this.callsEnabled = false, this.callMax = 0, this.filesAutoDelete = true, this.diaryEnabled = false});
+  const ConnectPersonalSettings({
+    this.callsEnabled = false,
+    this.callMax = 0,
+    this.filesAutoDelete = true,
+    this.diaryEnabled = false,
+    this.socialEnabled = false,
+    this.socialStorageMb = 0,
+  });
 
   /// Bật gọi cá nhân/nhóm trong vùng Cá nhân (ẩn nút gọi nếu tắt).
   final bool callsEnabled;
@@ -90,6 +97,12 @@ class ConnectPersonalSettings {
   /// Mục "Nhật ký" (02/01/2027: bỏ). Mặc định TẮT (vắng cũng coi là tắt): ẩn mọi lối vào Nhật ký.
   final bool diaryEnabled;
 
+  /// Tab "Nhật ký" kiểu Zalo trên nền Mạng nội bộ (`personal/social/*`, docs/connect-mang-xa-hoi.md). Vắng = máy chủ cũ: ẩn.
+  final bool socialEnabled;
+
+  /// Dung lượng tệp Nhật ký mỗi người (MB); 0 = máy chủ không nói.
+  final int socialStorageMb;
+
   static ConnectPersonalSettings parse(Object? raw) {
     final j = asMap(raw);
     final files = j['filesAutoDelete'];
@@ -98,6 +111,8 @@ class ConnectPersonalSettings {
       callMax: (j['callMax'] as num?)?.toInt() ?? 0,
       filesAutoDelete: files is bool ? files : true,
       diaryEnabled: j['diaryEnabled'] == true,
+      socialEnabled: j['socialEnabled'] == true,
+      socialStorageMb: (j['socialStorageMb'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -286,6 +301,7 @@ class ConnectPersonalHome {
     this.privacyNote,
     this.filesAutoDelete,
     this.diaryEnabled,
+    this.socialEnabled,
   });
   final List<PersonalHomeItem> items;
   final List<PersonalFriendRequest> incomingRequests;
@@ -296,6 +312,9 @@ class ConnectPersonalHome {
 
   /// `filesAutoDelete` của trang chính (null = máy chủ không nói, dùng cài đặt của phiên).
   final bool? filesAutoDelete;
+
+  /// `socialEnabled` (Nhật ký) của trang chính; null = máy chủ không nói, dùng cài đặt của phiên.
+  final bool? socialEnabled;
 
   /// Câu cam kết (nếu máy chủ trả; mặc định app dùng chữ mẫu).
   final String? privacyNote;
@@ -309,6 +328,7 @@ class ConnectPersonalHome {
       privacyNote: str(j['privacyNote']),
       filesAutoDelete: j['filesAutoDelete'] is bool ? j['filesAutoDelete'] as bool : null,
       diaryEnabled: j['diaryEnabled'] is bool ? j['diaryEnabled'] as bool : null,
+      socialEnabled: j['socialEnabled'] is bool ? j['socialEnabled'] as bool : null,
     );
   }
 }
