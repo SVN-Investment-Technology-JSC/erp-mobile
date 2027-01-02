@@ -56,16 +56,18 @@ const _token = {'url': 'wss://lk.example', 'token': 'tkn', 'roomName': 'r', 'ide
 class _FakeSocket implements ConnectCallSocket {
   final Map<String, void Function(Map<String, dynamic>)> handlers = {};
   VoidCallback? connected;
+  void Function(String? reason)? disconnected;
   bool disposed = false;
+  int connects = 0;
 
   @override
   void on(String event, void Function(Map<String, dynamic> data) handler) => handlers[event] = handler;
   @override
   void onConnect(VoidCallback handler) => connected = handler;
   @override
-  void onDisconnect(VoidCallback handler) {}
+  void onDisconnect(void Function(String? reason) handler) => disconnected = handler;
   @override
-  void connect() {}
+  void connect() => connects++;
   @override
   void reconnect() {}
   @override
@@ -240,6 +242,55 @@ void main() {
       off();
       b.dispose();
       expect(sockets.values.every((s) => s.disposed), isTrue);
+    });
+
+    test('máy chủ ngắt socket vì thẻ hết hạn (io server disconnect): làm mới thẻ, mở socket mới, nhặt lại chuông', () async {
+      final sockets = <String, _FakeSocket>{};
+      final refreshed = <String>[];
+      var reconnected = 0;
+      final b = ConnectCallBinding(
+        session: kTestSession,
+        wallet: const [kTestSession, kTestSessionAbc],
+        connectApi: ConnectCustomerCallApi(tenantCode: 'demo', tenants: () => ['demo', 'abc'], send: (t, m, p, {data}) async => {'items': []}),
+        switchTenant: (_) async {},
+        socketFactory: (token) => sockets[token] = _FakeSocket(),
+        refreshToken: (tenant, expired) async {
+          refreshed.add('$tenant:$expired');
+          return tenant == 'demo' ? 'tok-2' : null;
+        },
+        recoveryDelay: (_) => Duration.zero,
+      );
+      final got = <Map<String, dynamic>>[];
+      b.listen(kCallIncomingEvent, got.add, onReconnected: () => reconnected++);
+      final old = sockets['tok']!;
+      old.connected!();
+      expect(b.connection.value, isTrue);
+
+      // Rớt mạng thường: socket.io tự nối lại, không làm mới thẻ.
+      old.disconnected!('transport close');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(refreshed, isEmpty);
+      expect(b.connection.value, isFalse);
+
+      old.disconnected!('io server disconnect');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(refreshed, ['demo:tok']);
+      expect(old.disposed, isTrue);
+      final fresh = sockets['tok-2']!;
+      expect(fresh.connects, 1, reason: 'socket mới mang thẻ mới tự nối');
+      fresh.connected!();
+      expect(b.connection.value, isTrue);
+      expect(reconnected, 1, reason: 'coi như nối lại: nhặt lại chuông/trạng thái');
+      fresh.handlers[kCallIncomingEvent]!({'call': _call(), 'ringTimeoutMs': 40000});
+      expect(got, hasLength(1), reason: 'người nghe cũ vẫn nhận qua socket mới');
+
+      // Doanh nghiệp khác: làm mới không được (thẻ bị bỏ) thì thôi, không mở lại.
+      sockets['tok-abc']!.disconnected!('io server disconnect');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(refreshed.last, 'abc:tok-abc');
+      expect(sockets.keys.toSet(), {'tok', 'tok-abc', 'tok-2'});
+      b.dispose();
+      expect(fresh.disposed, isTrue);
     });
 
     test('cuộc gọi kết thúc thì ghi nhật ký tab Cuộc gọi', () async {

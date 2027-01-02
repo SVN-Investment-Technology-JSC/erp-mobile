@@ -240,11 +240,15 @@ class PersonalSpaceController extends ChangeNotifier {
           realtime: ConnectRealtime(
             tokenProvider: () => _session?.accessToken,
             tenantProvider: () => kPersonalTenantCode,
+            refreshToken: refreshAfterReject,
           ),
         ),
       ));
 
   // ---- Cuộc gọi vùng cá nhân (dùng chung hạ tầng call với thẻ CÁ NHÂN) ----
+
+  /// Thẻ cá nhân mới sau khi [expiredToken] bị máy chủ realtime ngắt (chung một lần làm mới với REST); null = hết phiên.
+  Future<String?> refreshAfterReject(String expiredToken) => _client.refreshAfterReject(expiredToken);
 
   /// Gửi REST cuộc gọi (`/api/connect/v1/calls/...`) bằng thẻ cá nhân. Bỏ qua [tenant] (vùng cá nhân chỉ một thẻ) — giữ đúng
   /// chữ ký [ConnectCallSend] để [ConnectCustomerCallApi] dùng lại y hệt cuộc gọi khách của doanh nghiệp.

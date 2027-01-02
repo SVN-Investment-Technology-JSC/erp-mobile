@@ -1322,14 +1322,19 @@ class CallController extends ChangeNotifier {
       onIncomingShown?.call(call);
     } catch (_) {}
     _clearIncomingTimer();
-    // Lưới an toàn: máy chủ cũng gửi `call.state` kết thúc khi hết chuông.
+    // Lưới an toàn khi KHÔNG có `call.state` kết thúc từ máy chủ (socket rớt / bị ngắt đúng lúc hết chuông): hết chuông + [incomingGrace]
+    // thì tắt chuông ở máy này và báo nhỡ như khi máy chủ báo hết giờ. `call.state` đến muộn sau đó không báo lại (cuộc đã xử lý).
     _incomingTimer = Timer(message.ringTimeout + _timings.incomingGrace, () {
-      if (_incoming?.call.callId == call.callId) {
-        _clearIncomingTimer();
-        _incoming = null;
-        _markResolved(call.callId);
-        _emit();
-      }
+      final current = _incoming;
+      if (_disposed || current == null || current.call.callId != call.callId) return;
+      _clearIncomingTimer();
+      _incoming = null;
+      _markResolved(call.callId);
+      _emit();
+      _mark(call.callId, CallTelemetryStage.endedLocal, detail: 'ring_timeout');
+      final seen = current.call;
+      _showNotice('Cuộc gọi ${seen.media.label} nhỡ từ ${_nameOf(seen.initiatorId)}.');
+      onMissedCall?.call(seen);
     });
     // Hỏi máy chủ trong lúc đổ chuông: người gọi huỷ / thiết bị khác của mình nhận hay từ chối bằng REST thì máy chủ hiện KHÔNG
     // phát `call.state` — không hỏi thì máy này đổ chuông tới hết giờ.

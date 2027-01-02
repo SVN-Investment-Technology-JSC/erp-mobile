@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:socket_io_client/socket_io_client.dart' as sio;
@@ -9,6 +10,7 @@ import '../../call/domain/call_api.dart';
 import '../../call/domain/call_binding.dart';
 import '../../call/domain/call_models.dart';
 import '../../call/domain/call_telemetry.dart';
+import '../data/api/connect_realtime.dart' show ConnectRealtime, kSocketServerDisconnect;
 import '../data/connect_services.dart';
 import '../domain/connect_models.dart';
 import '../personal/data/personal_space_controller.dart';
@@ -19,7 +21,9 @@ import 'connect_call_log.dart';
 abstract class ConnectCallSocket {
   void on(String event, void Function(Map<String, dynamic> data) handler);
   void onConnect(VoidCallback handler);
-  void onDisconnect(VoidCallback handler);
+
+  /// [reason] như socket.io; `io server disconnect` (thẻ hết hạn lúc nối lại) thì socket.io không tự nối lại.
+  void onDisconnect(void Function(String? reason) handler);
   void connect();
   void reconnect();
   void dispose();
@@ -46,7 +50,7 @@ class _IoCallSocket implements ConnectCallSocket {
   void onConnect(VoidCallback handler) => _s.onConnect((_) => handler());
 
   @override
-  void onDisconnect(VoidCallback handler) => _s.onDisconnect((_) => handler());
+  void onDisconnect(void Function(String? reason) handler) => _s.onDisconnect((reason) => handler(reason?.toString()));
 
   @override
   void connect() => _s.connect();
@@ -63,6 +67,8 @@ class _IoCallSocket implements ConnectCallSocket {
 
 /// Phiên cuộc gọi của KHÁCH cho doanh nghiệp đang mở trong ví (gắn vào `CallService`). Nghe socket của MỌI doanh nghiệp trong ví:
 /// cuộc gọi đến của doanh nghiệp khác thì chuyển doanh nghiệp đang mở (phiên này bị thay, phiên mới tự nhặt chuông qua `calls/ringing`).
+/// Máy chủ ngắt socket vì thẻ hết hạn (`io server disconnect`): làm mới thẻ của doanh nghiệp đó qua [refreshToken] rồi mở socket mới
+/// (doanh nghiệp đang mở thì coi như nối lại: nhặt lại chuông/trạng thái).
 class ConnectCallBinding extends CallBinding {
   ConnectCallBinding({
     required this.session,
@@ -70,14 +76,27 @@ class ConnectCallBinding extends CallBinding {
     required this.connectApi,
     required this.switchTenant,
     ConnectCallSocket Function(String token)? socketFactory,
+    this.refreshToken,
+    Duration Function(int attempt)? recoveryDelay,
   }) : _wallet = wallet,
-       _socketFactory = socketFactory ?? _IoCallSocket.new;
+       _socketFactory = socketFactory ?? _IoCallSocket.new,
+       _recoveryDelay = recoveryDelay ?? _jitterDelay;
 
   final CustomerSession session;
   final List<CustomerSession> _wallet;
   final ConnectCustomerCallApi connectApi;
   final Future<void> Function(String tenantCode) switchTenant;
   final ConnectCallSocket Function(String token) _socketFactory;
+
+  /// Thẻ mới của [tenantCode] sau khi [expiredToken] bị máy chủ ngắt; null = không làm mới được (thôi nghe doanh nghiệp đó).
+  final Future<String?> Function(String tenantCode, String expiredToken)? refreshToken;
+  final Duration Function(int attempt) _recoveryDelay;
+  static const int _maxRecoveries = 3;
+  static final math.Random _rng = math.Random();
+  static Duration _jitterDelay(int attempt) => Duration(milliseconds: (500 + _rng.nextInt(2500)) * attempt);
+  final Map<String, int> _recoveries = {};
+  final Map<String, DateTime> _connectedAt = {};
+  bool _firstConnect = true;
 
   final ValueNotifier<bool> _connected = ValueNotifier<bool>(false);
   final Map<String, ConnectCallSocket> _sockets = {};
@@ -100,6 +119,7 @@ class ConnectCallBinding extends CallBinding {
         tenants: () => [for (final w in AuthProvider.instance?.customerWallet ?? const <CustomerSession>[]) w.tenantCode],
       ),
       switchTenant: (code) async => AuthProvider.instance?.setActiveWorkspace(code),
+      refreshToken: (code, expired) => services.customerClientFor(code).refreshAfterReject(expired),
     );
   }
 
@@ -119,6 +139,7 @@ class ConnectCallBinding extends CallBinding {
       ),
       // Vùng cá nhân chỉ một "doanh nghiệp" ẩn: không chuyển doanh nghiệp.
       switchTenant: (_) async {},
+      refreshToken: (_, expired) => controller.refreshAfterReject(expired),
     );
   }
 
@@ -145,27 +166,59 @@ class ConnectCallBinding extends CallBinding {
     if (_sockets.isNotEmpty || _disposed) return;
     for (final w in _wallet) {
       if (w.accessToken.isEmpty) continue;
-      final socket = _socketFactory(w.accessToken);
-      final mine = w.tenantCode == session.tenantCode;
-      for (final ev in const [kCallIncomingEvent, kCallStateEvent]) {
-        socket.on(ev, (data) => _dispatch(w.tenantCode, ev, data));
+      _openSocket(w.tenantCode, w.accessToken);
+    }
+  }
+
+  void _openSocket(String tenant, String token) {
+    final socket = _socketFactory(token);
+    final mine = tenant == session.tenantCode;
+    for (final ev in const [kCallIncomingEvent, kCallStateEvent]) {
+      socket.on(ev, (data) => _dispatch(tenant, ev, data));
+    }
+    socket.onConnect(() {
+      _connectedAt[tenant] = DateTime.now();
+      if (!mine) return;
+      _connected.value = true;
+      // Lần nối đầu của phiên thì thôi; nối lại (kể cả bằng socket mới sau khi làm mới thẻ) thì nhặt lại chuông/trạng thái.
+      if (_firstConnect) {
+        _firstConnect = false;
+        return;
       }
-      if (mine) {
-        var first = true;
-        socket.onConnect(() {
-          _connected.value = true;
-          if (first) {
-            first = false;
-            return;
-          }
-          for (final cb in List<VoidCallback>.of(_reconnected)) {
-            cb();
-          }
-        });
-        socket.onDisconnect(() => _connected.value = false);
+      for (final cb in List<VoidCallback>.of(_reconnected)) {
+        cb();
       }
-      socket.connect();
-      _sockets[w.tenantCode] = socket;
+    });
+    socket.onDisconnect((reason) {
+      if (mine) _connected.value = false;
+      if (reason != kSocketServerDisconnect) return;
+      final at = _connectedAt.remove(tenant);
+      if (at != null && DateTime.now().difference(at) > ConnectRealtime.stableAfter) _recoveries[tenant] = 0;
+      unawaited(_recover(tenant, socket, token));
+    });
+    socket.connect();
+    _sockets[tenant] = socket;
+  }
+
+  Future<void> _recover(String tenant, ConnectCallSocket old, String usedToken) async {
+    while ((_recoveries[tenant] ?? 0) < _maxRecoveries) {
+      final attempt = (_recoveries[tenant] ?? 0) + 1;
+      _recoveries[tenant] = attempt;
+      await Future<void>.delayed(_recoveryDelay(attempt));
+      if (_disposed || !identical(_sockets[tenant], old)) return;
+      String? fresh;
+      try {
+        fresh = refreshToken == null ? null : await refreshToken!(tenant, usedToken);
+      } catch (e) {
+        debugPrint('[ConnectCall] refresh after server disconnect failed: $e');
+        continue;
+      }
+      if (_disposed || !identical(_sockets[tenant], old)) return;
+      if (fresh == null || fresh.isEmpty) return;
+      _sockets.remove(tenant);
+      old.dispose();
+      _openSocket(tenant, fresh);
+      return;
     }
   }
 

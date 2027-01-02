@@ -84,7 +84,11 @@ class ConnectServices {
   void useApi() {
     final access = _AuthSessionAccess();
     final client = ConnectApiClient(access: access);
-    final realtime = ConnectRealtime(tokenProvider: () => access.active?.accessToken, tenantProvider: () => access.active?.tenantCode);
+    final realtime = ConnectRealtime(
+      tokenProvider: () => access.active?.accessToken,
+      tenantProvider: () => access.active?.tenantCode,
+      refreshToken: client.refreshAfterReject,
+    );
     final staff = StaffConnectApi();
     String selfId() => AuthProvider.instance?.userId ?? '';
     auth = ApiConnectAuthRepository(client);
@@ -100,7 +104,7 @@ class ConnectServices {
     _customerChatFactory = (code) {
       final c = customerClientFor(code);
       final pinned = c.access;
-      final rt = ConnectRealtime(tokenProvider: () => pinned.active?.accessToken, tenantProvider: () => code);
+      final rt = ConnectRealtime(tokenProvider: () => pinned.active?.accessToken, tenantProvider: () => code, refreshToken: c.refreshAfterReject);
       return ApiConnectChatRepository(CustomerChatTransport(c, realtime: rt));
     };
     _ready = true;

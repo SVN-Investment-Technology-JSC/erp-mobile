@@ -461,6 +461,30 @@ void main() {
       expect(h.controller.incoming, isNull);
     });
 
+    test('hết chuông + 3 s mà máy chủ không báo kết thúc: tắt chuông đúng hạn, báo nhỡ một lần; call.state/call.incoming đến muộn không kêu lại', () async {
+      final h = Harness(timings: const CallTimings(incomingGrace: Duration(milliseconds: 40), heartbeat: Duration(hours: 1)));
+      expect(const CallTimings().incomingGrace, const Duration(seconds: 3), reason: 'mặc định ringTimeout + 3 s');
+      final missed = <String>[];
+      h.controller.onMissedCall = (c) => missed.add(c.callId);
+      final ringing = state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'});
+      h.controller.onIncoming(CallIncoming(call: ringing, ringTimeout: const Duration(milliseconds: 40)));
+      // Cập nhật giữa chừng (vẫn "được mời") không huỷ / kéo dài hẹn giờ.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      h.controller.onState(state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited', carol: 'invited'}));
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(h.controller.incoming, isNotNull, reason: 'chưa hết ringTimeout + grace');
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(h.controller.incoming, isNull);
+      expect(h.controller.notice, 'Cuộc gọi video nhỡ từ Bob.');
+      expect(missed, ['c1']);
+      expect(h.api.calls, isEmpty, reason: 'chỉ tắt ở máy này, không gửi từ chối');
+
+      h.controller.onState(state(status: 'ended', initiator: bob, endReason: 'timeout', people: {bob: 'joined', me: 'missed'}));
+      h.controller.onIncoming(CallIncoming(call: ringing, ringTimeout: kCallRingTimeout));
+      expect(h.controller.incoming, isNull, reason: 'gói đến muộn của cuộc đã hết chuông');
+      expect(missed, ['c1'], reason: 'không báo nhỡ lần hai');
+    });
+
     test('người gọi huỷ: tắt chuông, báo cuộc gọi nhỡ', () {
       final h = Harness();
       h.controller.onIncoming(CallIncoming(call: state(status: 'ringing', initiator: bob, people: {bob: 'joined', me: 'invited'}), ringTimeout: kCallRingTimeout));
